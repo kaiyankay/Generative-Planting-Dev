@@ -1,6 +1,6 @@
 # Generative Planting Dev
 
-Current milestone: **Phase 01 — UBC Main Mall Sections 3–5 / Environmental Site Model** (branch `feature/main-mall-phase01`, stable version tagged `phase-01-stable`).
+Current milestone: **Phase 01 — UBC Main Mall Sections 3–5 / Environmental Site Model** (branch `feature/main-mall-phase01`, stable version tagged `phase-01-stable-r2`).
 
 A true-scale, rotatable, layered and queryable model of the existing site: real geometry from UBC open data
 and NRCan LiDAR, seven environmental layers with units, sources and explicit "unknown", and three views

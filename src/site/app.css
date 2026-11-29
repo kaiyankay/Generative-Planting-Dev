@@ -29,7 +29,7 @@ aside { position: absolute; right: 18px; background: rgba(255,255,255,.97); bord
 #layers { top: 56px; width: 292px; max-height: calc(100% - 76px); z-index: 4; }
 #inspector { top: 56px; width: 318px; max-height: calc(100% - 132px); z-index: 3; }
 #app[data-layers="1"] #inspector { right: 322px; }
-#app[data-layers="1"] #layers { max-height: calc(100% - 92px - var(--legend-h, 0px)); }
+#app[data-layers="1"] #layers { max-height: max(190px, calc(100% - 92px - var(--legend-h, 0px))); }
 #app[data-view="section"] #inspector { max-height: calc(46% - 70px); }
 h2 { margin: 0 0 8px; font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
 h2 + .grid { margin-bottom: 14px; }
@@ -128,3 +128,5 @@ table.kv small { display: block; color: var(--muted); font-size: 10.5px; line-he
 .lab.spot { font-size: 9.5px; color: #5E5137; font-variant-numeric: tabular-nums; }
 .lab.unk { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: #6D7168; background: rgba(255,255,255,.86); padding: 1px 6px; border-radius: 2px; text-shadow: none; }
 @media (max-width: 760px) { #orient { left: 44px; bottom: 62px; } .lg ul.sw { grid-template-columns: 1fr; } }
+/* small windows: legends keep title, classes and units; the explanatory note moves to the hover title */
+@media (max-height: 700px), (max-width: 1100px) { .lg small:not(.warn):not(.act) { display: none; } .lg { padding: 6px 9px; } .lg.scope { padding: 4px 9px; } .lg ul.sw { margin: 4px 0 0; gap: 2px 10px; } }

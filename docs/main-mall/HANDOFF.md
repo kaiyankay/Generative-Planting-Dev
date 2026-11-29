@@ -1,6 +1,6 @@
 # 交接 · Phase 01 — UBC Main Mall Sections 3–5 环境场地模型
 
-2026-11-28 · 仓库 `kaiyankay/Generative-Planting-Dev` · 分支 `feature/main-mall-phase01`（`main` 未改动）· **Phase 01 稳定版：标签 `phase-01-stable`**
+2026-11-28 · 仓库 `kaiyankay/Generative-Planting-Dev` · 分支 `feature/main-mall-phase01`（`main` 未改动）· **Phase 01 稳定版：标签 `phase-01-stable-r2`**（`phase-01-stable` 是同一轮的前一次提交，缺少小窗口下的图例版式修正）
 
 最后一轮是视觉收尾（Plan 默认方向、Planting focus、分级的分析图、显示范围），做了什么、前后对比和核对结论见 [VISUAL_QA.md §4](VISUAL_QA.md)。那一轮没有改数据和查询模块。
 
