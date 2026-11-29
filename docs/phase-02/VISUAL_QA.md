@@ -6,6 +6,8 @@
 
 ## 1. 截图索引
 
+2026-11-29 修订：34 张截图已在站点数据 1.1 上重拍（Section 4 / 5 的草坪现在到斜向步道边缘）。两个数据版本在接缝处的对照截图在 `audit/app-*.png`，说明见 [PLANTABLE_AUDIT.md §6](PLANTABLE_AUDIT.md)。
+
 `qa/shots/1440/` 与 `qa/shots/1024/` 各 17 张，同名同内容（`qa/shots.json` 记有每张的网址参数）。除“进行中”的三张外，画面内容是演示设计（`demo/main-mall-demo-context.json`）。
 
 | # | 文件 | 内容 | 任务书要求的画面 |

@@ -4,7 +4,7 @@
 import os
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-Q = os.path.join(ROOT, "docs", "phase-02", "qa"); before = after = 0
+Q = os.path.join(ROOT, "docs", "phase-02"); before = after = 0      # qa/ and audit/
 for d, _, files in os.walk(Q):
     for f in files:
         if not f.endswith(".png"): continue

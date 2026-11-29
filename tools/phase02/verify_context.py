@@ -3,7 +3,8 @@
     .venv/bin/python tools/phase02/verify_context.py docs/phase-02/demo/main-mall-demo-context.json [more files]
                                                      [--out docs/phase-02/qa/verify_context.json]
 
-Recomputed from the geometry in the file and from data/main-mall/site.json:
+Recomputed from the geometry in the file and from the site model of the data version named in the file
+(data/main-mall/site.json for 1.0, data/main-mall/v1.1/site.json for 1.1):
   cells      each cell lies in its 1 m square of the stated grid and in its lawn piece; cells of a piece add up to the piece
   beds       valid polygons; stated area; inside the plantable framework; nothing on paving or buildings; no two beds overlap
   fragments  bed x cell intersections recomputed by GEOS: same cells, same areas; they add up to the bed
@@ -93,9 +94,12 @@ def verify(path, site):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("files", nargs="+"); ap.add_argument("--out"); a = ap.parse_args()
     import shapely
-    site = json.load(open(os.path.join(ROOT, "data", "main-mall", "site.json"))); res = {"tool": f"Shapely {shapely.__version__} (GEOS {shapely.geos_version_string})", "files": []}; bad = 0
+    # the site model of the data version the file was exported on (files from before data versions were named are 1.0.0)
+    SITES = {"1.0.0": os.path.join(ROOT, "data", "main-mall", "site.json"), "1.1.0": os.path.join(ROOT, "data", "main-mall", "v1.1", "site.json")}
+    res = {"tool": f"Shapely {shapely.__version__} (GEOS {shapely.geos_version_string})", "files": []}; bad = 0
     for f in a.files:
-        r = verify(os.path.abspath(f), site); res["files"].append(r); print(f"{r['file']}  {r['passed']}/{r['total']}")
+        dv = json.load(open(f))["site"].get("dataVersion", "1.0.0"); site = json.load(open(SITES[dv]))
+        r = verify(os.path.abspath(f), site); r["siteDataVersion"] = dv; res["files"].append(r); print(f"{r['file']}  {r['passed']}/{r['total']}")
         for k in r["checks"]:
             if not k["ok"]: bad += 1; print("  FAIL", k["name"], json.dumps({x: y for x, y in k.items() if x not in ("name", "ok")})[:600])
     if a.out: json.dump(res, open(a.out, "w"), indent=1)

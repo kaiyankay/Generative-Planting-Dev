@@ -12,6 +12,9 @@ from UBC open data and LiDAR, seven environmental layers with units, sources and
 
 The environmental classes are computed; the beds are drawn by the designer; the overlay is derived from both and changes neither.
 
+Site data versions: the page reads **site data 1.1** (`data/main-mall/v1.1/`), in which the plantable framework is every central lawn panel whole, up to its paving edge.
+Site data 1.0 (`data/main-mall/`, the Phase 01 record) is unchanged and opens with `?data=1.0`; it left 43.8 m² of lawn out at the section seams ([audit](docs/phase-02/PLANTABLE_AUDIT.md)).
+
 ```
 python3 -I tools/serve.py --port 8801      # then open http://127.0.0.1:8801/
 ```
@@ -27,6 +30,7 @@ tools/deploy_preview.sh                    # publishes HEAD of the current branc
 | Read (Phase 02) | For |
 |---|---|
 | [docs/phase-02/HANDOFF.md](docs/phase-02/HANDOFF.md) | what was delivered, the full operating sequence, limits, the interface for Phase 03 |
+| [docs/phase-02/PLANTABLE_AUDIT.md](docs/phase-02/PLANTABLE_AUDIT.md) | audit of the plantable framework: 43.8 m² of lawn dropped at the section seams in site data 1.0, the cause, true-geometry figures, site data 1.1 |
 | [docs/phase-02/DATA_CONTRACT.md](docs/phase-02/DATA_CONTRACT.md) | cells, classes, scenarios, beds, overlay, the design-context file |
 | [docs/phase-02/METHOD_AND_SOURCES.md](docs/phase-02/METHOD_AND_SOURCES.md) | slide pages and public sources against what was built; libraries and licences |
 | [docs/phase-02/TEST_REPORT.md](docs/phase-02/TEST_REPORT.md) | what the tests check and their results, Phase 01 regression included |

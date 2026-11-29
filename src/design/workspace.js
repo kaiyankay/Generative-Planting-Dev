@@ -63,7 +63,9 @@ export class DesignWorkspace {
   }
   get scenario() { return this.scenarios[this.activeScenarioId]; }
   get ruleVersion() { return 'rule.' + ruleKey(this.rule); }
-  get modelVersions() { const s = this.model.doc.site; return { geometry: s.geometryVersion, terrain: s.terrainVersion, sun: this.model.sun.analysisVersion, grid: this.grid.version }; }
+  get modelVersions() { const s = this.model.doc.site; return { data: s.dataVersion || '1.0.0', geometry: s.geometryVersion, terrain: s.terrainVersion, sun: this.model.sun.analysisVersion, grid: this.grid.version }; }
+  // an older data version of this site that the model declares it replaces (same frame, same lattice, same framework ids, framework only grown)
+  _superseded(geometryVersion) { return (this.model.doc.site.supersedes || []).find((x) => x.geometryVersion === geometryVersion) || null; }
 
   // ---------------------------------------------------------------- scenario -> site model overrides (in memory only)
   _sync() {
@@ -262,7 +264,7 @@ export class DesignWorkspace {
     const sc = (s) => ({ id: s.id, label: s.label, kind: s.kind, assumption: !!s.assumption, description: s.description, revision: s.revision, records: clone(s.records.map((r) => ({ ...r, areaM2: r.areaM2 ?? r4(areaMP(toMP(r.geometry))) }))), points: clone(s.points) });
     return {
       schema: DESIGN_SCHEMA, schemaVersion: DESIGN_SCHEMA_VERSION, apiVersion: DESIGN_API_VERSION, exportedAt: this.now(), phase: '02 spatial design and environmental overlay',
-      site: { id: m.id, name: D.site.name, siteSchemaVersion: D.schemaVersion, modelVersions: this.modelVersions },
+      site: { id: m.id, name: D.site.name, siteSchemaVersion: D.schemaVersion, dataVersion: D.site.dataVersion || '1.0.0', modelVersions: this.modelVersions },
       frame: { name: 'UBC-MM-LOCAL-2026', units: 'metres', crs: D.georef.crs || 'EPSG:26910', definition: 'x = grid east, y = grid north of EPSG:26910 minus the origin; z = orthometric height', originEN: D.georef.origin || D.georef.originEN || null, originLonLat: D.georef.originLonLat, mallAxis: D.georef.mallAxis, verticalDatum: D.terrain.verticalDatum },
       units: { length: 'm', area: 'm2', sunExposure: 'h/day of potential direct sun (clear sky)', slope: '%', soilPH: 'pH', soilDepth: 'm' },
       grid: { ...g.spec, version: g.version },
@@ -272,7 +274,7 @@ export class DesignWorkspace {
       classRegistry: clone(this.registry), classLegend: this.getClassLegend(ids),
       evidenceCatalog: { elevation: D.terrain.evidence, slope: E.slope.evidence, sunExposure: m.sun.evidence, proximity: E.proximity.evidence, soilUnknown: E.soilMoisture.evidence, soilValues: 'see scenario.records[].evidence; a cell names the record as "<status>:<record id>"' },
       framework: ids.map((id) => { const c = m.byId.get(id); return { id, sectionId: c.sectionId, lawnId: c.lawnId, areaM2: c.areaM2, geometry: c.geometry, cellCount: g.byFramework.get(id).length }; }),
-      constraints: { knownExclusions: 'the framework is existing lawn minus hard landscape, buildings and water features, cut at the official section limits (site model, candidatePlantable)', notVerified: ['tree root zones', 'irrigation', 'buried services', 'soil (unless a scenario record says otherwise)', 'sun exposure is not field-checked'], permission: 'the framework is a candidate mask for study, not a construction permission' },
+      constraints: { knownExclusions: 'the framework is the candidatePlantable layer of the site model: ' + ((m.candidates[0] && m.candidates[0].evidence && m.candidates[0].evidence.method) || 'existing lawn minus hard landscape, buildings and water features'), frameworkRule: (D.site.plantableFramework && D.site.plantableFramework.rule) || 1, notVerified: ['tree root zones', 'irrigation', 'buried services', 'soil (unless a scenario record says otherwise)', 'sun exposure is not field-checked'], permission: 'the framework is a candidate mask for study, not a construction permission' },
       coverage: this.coverage(ids),
       cells: cells ? this._cells(ids).map((c) => this.cellJSON(c, { compact: true })) : null,
       beds: clone(this.beds), bedSeq: this.bedSeq, overlay: { summary: this.getOverlaySummary(), byBed: Object.fromEntries(this.beds.map((b) => [b.bedId, this.getBedOverlay(b.bedId, { fragments, compact: true })])) },
@@ -291,8 +293,12 @@ export class DesignWorkspace {
     if (maj !== cmaj || min !== cmin) throw new DesignError('BAD_VERSION', `schema version ${ctx.schemaVersion} is not readable by ${DESIGN_SCHEMA_VERSION}`);
     const V = this.modelVersions, fv = (ctx.site && ctx.site.modelVersions) || {};
     if (!ctx.site || ctx.site.id !== this.model.id) bad(`made for site "${ctx.site && ctx.site.id}", this is "${this.model.id}"`);
-    if (fv.geometry !== V.geometry) bad(`made for geometry version ${fv.geometry}; the site model is ${V.geometry}`);
-    if (fv.grid !== V.grid) bad(`made for cell grid ${fv.grid}; the grid is ${V.grid}`);
+    const older = fv.geometry !== V.geometry ? this._superseded(fv.geometry) : null;
+    if (fv.geometry !== V.geometry && !older) bad(`made for geometry version ${fv.geometry}; the site model is ${V.geometry}`);
+    if (older) {
+      const a = ctx.grid || {}, b = this.grid.spec; if (!['u0', 'v0', 'nu', 'nv', 'cellM'].every((k) => a[k] === b[k])) bad('made on a different cell lattice');
+      warnings.push(`This design was drawn on site data ${older.dataVersion}. The plantable area has grown since (site data ${V.data}): beds and condition records are kept as drawn; cells, classes and the overlay are recomputed.`);
+    } else if (fv.grid !== V.grid) bad(`made for cell grid ${fv.grid}; the grid is ${V.grid}`);
     if (fv.terrain !== V.terrain) warnings.push(`terrain version differs (${fv.terrain} / ${V.terrain}): elevation and slope are recomputed from the current model`);
     if (fv.sun !== V.sun) warnings.push(`sun analysis version differs (${fv.sun} / ${V.sun}): classes are recomputed from the current analysis`);
     let rule = null; try { rule = normalizeRule(ctx.rule); } catch (e) { bad('rule: ' + e.message); }
@@ -327,7 +333,7 @@ export class DesignWorkspace {
     this._ov.clear(); this._sync(); this.emit('restore', { imported: true });
     // the overlay written in the file against the overlay recomputed now
     const check = []; for (const b of this.beds) { const f = ctx.overlay && ctx.overlay.byBed && ctx.overlay.byBed[b.bedId]; if (!f) continue; const now = this.getBedOverlay(b.bedId, { fragments: false }); check.push({ bedId: b.bedId, fileAreaM2: f.areaM2, areaM2: now.areaM2, sameClasses: JSON.stringify((f.byClass || []).map((c) => [c.classId, c.areaM2])) === JSON.stringify(now.byClass.map((c) => [c.classId, c.areaM2])) }); }
-    return { ok: true, warnings, beds: this.beds.length, records: this.scenario.records.filter((r) => r.level === 'user').length, overlayCheck: check, overlayMatchesFile: check.every((c) => c.sameClasses) };
+    return { ok: true, warnings, migratedFrom: older ? older.dataVersion : null, beds: this.beds.length, records: this.scenario.records.filter((r) => r.level === 'user').length, overlayCheck: check, overlayMatchesFile: check.every((c) => c.sameClasses) };
   }
 
   // ---------------------------------------------------------------- undo / redo (beds and condition records)
@@ -345,9 +351,10 @@ export class DesignWorkspace {
     if (!raw) return { restored: false, reason: 'nothing saved' };
     try {
       const s = JSON.parse(raw); if (s.v !== 1 || s.siteId !== this.model.id) return { restored: false, reason: 'saved for another site or version' };
-      if (s.versions.geometry !== this.modelVersions.geometry || s.versions.grid !== this.modelVersions.grid) return { restored: false, reason: 'the site geometry changed since this design was saved; it was left in storage and not loaded', stale: true };
+      const older = s.versions.geometry !== this.modelVersions.geometry ? this._superseded(s.versions.geometry) : null;
+      if (!older && (s.versions.geometry !== this.modelVersions.geometry || s.versions.grid !== this.modelVersions.grid)) return { restored: false, reason: 'the site geometry changed since this design was saved; it was left in storage and not loaded', stale: true };
       this.rule = normalizeRule(s.rule); this.day = s.day; this.variant = s.variant; this.ruleRevision = s.ruleRevision || 1; this.registry = s.registry || {}; this._unsnap(JSON.stringify(s.state));
-      this.undoStack.length = 0; this.redoStack.length = 0; return { restored: true, savedAt: s.savedAt, beds: this.beds.length };
+      this.undoStack.length = 0; this.redoStack.length = 0; return { restored: true, savedAt: s.savedAt, beds: this.beds.length, migratedFrom: older ? older.dataVersion : null };
     } catch (e) { return { restored: false, reason: 'saved design could not be read: ' + e.message }; }
   }
   clearSaved() { if (this.storage) try { this.storage.removeItem(this.storageKey); } catch { /* storage not available */ } }

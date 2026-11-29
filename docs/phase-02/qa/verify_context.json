@@ -3,17 +3,18 @@
  "files": [
   {
    "file": "docs/phase-02/demo/main-mall-demo-context.json",
-   "bytes": 2910737,
+   "bytes": 2975389,
    "checks": [
     {
      "name": "file: schema, site and model versions",
      "ok": true,
      "schemaVersion": "0.1.0",
      "modelVersions": {
-      "geometry": "3f2da5c947636b55",
+      "data": "1.1.0",
+      "geometry": "daaa5d6faa685748",
       "terrain": "3702ed8c22c27abe",
       "sun": "b253bc0c5f3af340",
-      "grid": "grid.7797b1c8"
+      "grid": "grid.9f4eb7c4"
      }
     },
     {
@@ -28,7 +29,7 @@
     {
      "name": "cells: ids are column and row of the stated grid, unique",
      "ok": true,
-     "cells": 2010
+     "cells": 2054
     },
     {
      "name": "cells: each polygon lies inside its own 1 m square",
@@ -51,23 +52,23 @@
      "differenceM2ByPiece": {
       "cp.mm.01": -6e-06,
       "cp.mm.02": -5e-06,
-      "cp.mm.03a": -1.2e-05,
+      "cp.mm.03a": -1e-05,
       "cp.mm.03b": -1e-05,
       "cp.mm.04": -1.3e-05,
-      "cp.mm.05": -9e-06,
-      "cp.mm.06": -1.2e-05
+      "cp.mm.05": -1e-05,
+      "cp.mm.06": -1.3e-05
      },
-     "totalM2": 1827.0999
+     "totalM2": 1870.858
     },
     {
      "name": "cells: every cell has elevation, slope and sun; soil is a value or null, never NaN or a filler 0",
      "ok": true,
      "soilMoisture": {
-      "moist": 1908,
+      "moist": 1952,
       "wet": 102
      },
      "soilPH": {
-      "6.5": 2010
+      "6.5": 2054
      },
      "drainageKnown": 0
     },
@@ -95,8 +96,8 @@
      "ok": true,
      "areasM2": {
       "bed.001": [
-       74.4987,
-       74.4987
+       77.116,
+       77.116
       ],
       "bed.002": [
        75.3441,
@@ -112,7 +113,7 @@
      "name": "beds: inside the plantable framework",
      "ok": true,
      "outsideM2": {
-      "bed.001": 4e-07,
+      "bed.001": 1.5e-06,
       "bed.002": 0.0,
       "bed.003": 7e-07
      }
@@ -121,11 +122,11 @@
      "name": "beds: nothing on paving or under buildings (beyond the millimetre rounding of the site model's own shared edges)",
      "ok": true,
      "onPavingM2": {
-      "bed.001": 0.0018919,
+      "bed.001": 0.0018971,
       "bed.002": 0.0,
       "bed.003": 0.0001497
      },
-     "siteModelFloorM2": 0.01728
+     "siteModelFloorM2": 0.021205
     },
     {
      "name": "beds: no two beds overlap",
@@ -135,10 +136,10 @@
     {
      "name": "overlay bed.001: GEOS finds the same cells and the same areas",
      "ok": true,
-     "fragments": 106,
-     "recomputed": 106,
-     "cutCells": 44,
-     "smallestFragmentM2": 0.000289,
+     "fragments": 112,
+     "recomputed": 112,
+     "cutCells": 49,
+     "smallestFragmentM2": 0.001162,
      "worstAreaDifferenceM2": 1.2631279986408117e-06,
      "onlyInFile": [],
      "onlyRecomputed": []
@@ -151,23 +152,23 @@
     {
      "name": "overlay bed.001: fragments add up to the bed",
      "ok": true,
-     "bedM2": 74.498655,
-     "fragmentsM2": 74.498655,
-     "recomputedM2": 74.498649,
+     "bedM2": 77.115997,
+     "fragmentsM2": 77.115997,
+     "recomputedM2": 77.115989,
      "toleranceM2": 0.001
     },
     {
      "name": "overlay bed.001: class areas = fragments by class, and fragments carry the class of their cell",
      "ok": true,
      "byClassM2": {
-      "01": 58.3614,
-      "02": 16.1372
+      "01": 60.5517,
+      "02": 16.5643
      }
     },
     {
      "name": "overlay bed.001: merged class regions cover the bed once",
      "ok": true,
-     "regionsM2": 74.498649
+     "regionsM2": 77.115991
     },
     {
      "name": "overlay bed.002: GEOS finds the same cells and the same areas",
@@ -246,9 +247,9 @@
     {
      "name": "summary: beds, classes and undesigned lawn add up to the framework",
      "ok": true,
-     "bedsM2": 219.4197,
-     "undesignedM2": 1607.6793,
-     "frameworkM2": 1827.1
+     "bedsM2": 222.037,
+     "undesignedM2": 1648.82,
+     "frameworkM2": 1870.858
     },
     {
      "name": "legend: class areas add up to the extent; every class key carries the rule version",
@@ -257,12 +258,12 @@
       [
        "01",
        "Sun < 6 h \u00b7 Moist",
-       1094.6675
+       1121.5237
       ],
       [
        "02",
        "Sun \u2265 6 h \u00b7 Moist",
-       630.4325
+       647.3344
       ],
       [
        "03",
@@ -273,21 +274,23 @@
     }
    ],
    "passed": 33,
-   "total": 33
+   "total": 33,
+   "siteDataVersion": "1.1.0"
   },
   {
    "file": "tools/.cache/phase02-e2e-context.json",
-   "bytes": 3379960,
+   "bytes": 3464156,
    "checks": [
     {
      "name": "file: schema, site and model versions",
      "ok": true,
      "schemaVersion": "0.1.0",
      "modelVersions": {
-      "geometry": "3f2da5c947636b55",
+      "data": "1.1.0",
+      "geometry": "daaa5d6faa685748",
       "terrain": "3702ed8c22c27abe",
       "sun": "b253bc0c5f3af340",
-      "grid": "grid.7797b1c8"
+      "grid": "grid.9f4eb7c4"
      }
     },
     {
@@ -302,7 +305,7 @@
     {
      "name": "cells: ids are column and row of the stated grid, unique",
      "ok": true,
-     "cells": 2010
+     "cells": 2054
     },
     {
      "name": "cells: each polygon lies inside its own 1 m square",
@@ -325,24 +328,24 @@
      "differenceM2ByPiece": {
       "cp.mm.01": -6e-06,
       "cp.mm.02": -5e-06,
-      "cp.mm.03a": -1.2e-05,
+      "cp.mm.03a": -1e-05,
       "cp.mm.03b": -1e-05,
       "cp.mm.04": -1.3e-05,
-      "cp.mm.05": -9e-06,
-      "cp.mm.06": -1.2e-05
+      "cp.mm.05": -1e-05,
+      "cp.mm.06": -1.3e-05
      },
-     "totalM2": 1827.0999
+     "totalM2": 1870.858
     },
     {
      "name": "cells: every cell has elevation, slope and sun; soil is a value or null, never NaN or a filler 0",
      "ok": true,
      "soilMoisture": {
-      "moist": 1881,
-      "wet": 99,
-      "dry": 30
+      "dry": 30,
+      "moist": 1925,
+      "wet": 99
      },
      "soilPH": {
-      "6.5": 2010
+      "6.5": 2054
      },
      "drainageKnown": 0
     },
@@ -375,8 +378,8 @@
        25.7724
       ],
       "bed.002": [
-       12.0048,
-       12.0048
+       12.0112,
+       12.0112
       ],
       "bed.003": [
        50.3518,
@@ -387,12 +390,12 @@
        66.5029
       ],
       "bed.005": [
-       296.9164,
-       296.9164
+       315.124,
+       315.124
       ],
       "bed.006": [
-       75.1919,
-       75.1919
+       75.1841,
+       75.1841
       ]
      }
     },
@@ -402,8 +405,8 @@
      "outsideM2": {
       "bed.001": 0.0,
       "bed.002": 0.0,
-      "bed.003": 1.9e-06,
-      "bed.004": 0.0,
+      "bed.003": 1.4e-06,
+      "bed.004": 7e-07,
       "bed.005": 0.0,
       "bed.006": 9e-07
      }
@@ -414,12 +417,12 @@
      "onPavingM2": {
       "bed.001": 0.0,
       "bed.002": 0.0,
-      "bed.003": 0.0001278,
-      "bed.004": 0.0003116,
-      "bed.005": 0.0042125,
+      "bed.003": 0.000126,
+      "bed.004": 0.0003141,
+      "bed.005": 0.0051359,
       "bed.006": 0.0004609
      },
-     "siteModelFloorM2": 0.01728
+     "siteModelFloorM2": 0.021205
     },
     {
      "name": "beds: no two beds overlap",
@@ -430,29 +433,26 @@
      "name": "overlay bed.001: GEOS finds the same cells and the same areas",
      "ok": true,
      "fragments": 40,
-     "recomputed": 44,
+     "recomputed": 41,
      "cutCells": 28,
-     "smallestFragmentM2": 0.223451,
-     "worstAreaDifferenceM2": 1.0561353845917054e-06,
+     "smallestFragmentM2": 0.223453,
+     "worstAreaDifferenceM2": 1.0597598131267816e-06,
      "onlyInFile": [],
      "onlyRecomputed": [
-      "c.110.81",
-      "c.110.83",
-      "c.111.81",
-      "c.111.83"
+      "c.110.81"
      ]
     },
     {
      "name": "overlay bed.001: fragment polygons have their stated area",
      "ok": true,
-     "worstM2": 1.3542180001824278e-06
+     "worstM2": 9.906269994308659e-07
     },
     {
      "name": "overlay bed.001: fragments add up to the bed",
      "ok": true,
-     "bedM2": 25.772442,
-     "fragmentsM2": 25.77244,
-     "recomputedM2": 25.772442,
+     "bedM2": 25.772423,
+     "fragmentsM2": 25.772423,
+     "recomputedM2": 25.772423,
      "toleranceM2": 0.001
     },
     {
@@ -460,15 +460,15 @@
      "ok": true,
      "byClassM2": {
       "01": 7.3813,
-      "02": 7.0028,
-      "04": 10.7342,
-      "05": 0.6542
+      "02": 7.0327,
+      "04": 10.7129,
+      "05": 0.6455
      }
     },
     {
      "name": "overlay bed.001: merged class regions cover the bed once",
      "ok": true,
-     "regionsM2": 25.772439
+     "regionsM2": 25.772422
     },
     {
      "name": "overlay bed.002: GEOS finds the same cells and the same areas",
@@ -476,59 +476,61 @@
      "fragments": 24,
      "recomputed": 24,
      "cutCells": 20,
-     "smallestFragmentM2": 0.004776,
-     "worstAreaDifferenceM2": 7.925941356567989e-07,
+     "smallestFragmentM2": 0.001007,
+     "worstAreaDifferenceM2": 8.035440715037367e-07,
      "onlyInFile": [],
      "onlyRecomputed": []
     },
     {
      "name": "overlay bed.002: fragment polygons have their stated area",
      "ok": true,
-     "worstM2": 8.42526000258137e-07
+     "worstM2": 8.689209999301895e-07
     },
     {
      "name": "overlay bed.002: fragments add up to the bed",
      "ok": true,
-     "bedM2": 12.004763,
-     "fragmentsM2": 12.004763,
-     "recomputedM2": 12.004763,
+     "bedM2": 12.011241,
+     "fragmentsM2": 12.011239,
+     "recomputedM2": 12.011241,
      "toleranceM2": 0.001
     },
     {
      "name": "overlay bed.002: class areas = fragments by class, and fragments carry the class of their cell",
      "ok": true,
      "byClassM2": {
-      "01": 2.5427,
-      "02": 9.462
+      "01": 2.7081,
+      "02": 9.3032
      }
     },
     {
      "name": "overlay bed.002: merged class regions cover the bed once",
      "ok": true,
-     "regionsM2": 12.004762
+     "regionsM2": 12.011241
     },
     {
      "name": "overlay bed.003: GEOS finds the same cells and the same areas",
      "ok": true,
      "fragments": 73,
-     "recomputed": 73,
+     "recomputed": 74,
      "cutCells": 28,
      "smallestFragmentM2": 0.000846,
-     "worstAreaDifferenceM2": 9.534430007729355e-07,
+     "worstAreaDifferenceM2": 1.3716870818081262e-06,
      "onlyInFile": [],
-     "onlyRecomputed": []
+     "onlyRecomputed": [
+      "c.169.80"
+     ]
     },
     {
      "name": "overlay bed.003: fragment polygons have their stated area",
      "ok": true,
-     "worstM2": 1.0301274988577802e-06
+     "worstM2": 9.72740000659833e-07
     },
     {
      "name": "overlay bed.003: fragments add up to the bed",
      "ok": true,
-     "bedM2": 50.351757,
-     "fragmentsM2": 50.351756,
-     "recomputedM2": 50.351753,
+     "bedM2": 50.351774,
+     "fragmentsM2": 50.351772,
+     "recomputedM2": 50.351771,
      "toleranceM2": 0.001
     },
     {
@@ -542,7 +544,7 @@
     {
      "name": "overlay bed.003: merged class regions cover the bed once",
      "ok": true,
-     "regionsM2": 50.351758
+     "regionsM2": 50.351769
     },
     {
      "name": "overlay bed.004: GEOS finds the same cells and the same areas",
@@ -551,21 +553,21 @@
      "recomputed": 103,
      "cutCells": 72,
      "smallestFragmentM2": 1.9e-05,
-     "worstAreaDifferenceM2": 1.0045843747974459e-06,
+     "worstAreaDifferenceM2": 1.0722810906971247e-06,
      "onlyInFile": [],
      "onlyRecomputed": []
     },
     {
      "name": "overlay bed.004: fragment polygons have their stated area",
      "ok": true,
-     "worstM2": 9.27473999934314e-07
+     "worstM2": 9.123300002134016e-07
     },
     {
      "name": "overlay bed.004: fragments add up to the bed",
      "ok": true,
-     "bedM2": 66.502933,
-     "fragmentsM2": 66.502936,
-     "recomputedM2": 66.502933,
+     "bedM2": 66.502947,
+     "fragmentsM2": 66.502945,
+     "recomputedM2": 66.502946,
      "toleranceM2": 0.001
     },
     {
@@ -579,15 +581,15 @@
     {
      "name": "overlay bed.004: merged class regions cover the bed once",
      "ok": true,
-     "regionsM2": 66.502933
+     "regionsM2": 66.502946
     },
     {
      "name": "overlay bed.005: GEOS finds the same cells and the same areas",
      "ok": true,
-     "fragments": 319,
-     "recomputed": 319,
+     "fragments": 341,
+     "recomputed": 341,
      "cutCells": 0,
-     "smallestFragmentM2": 0.009504,
+     "smallestFragmentM2": 4e-06,
      "worstAreaDifferenceM2": 1.4854539989173077e-06,
      "onlyInFile": [],
      "onlyRecomputed": []
@@ -600,23 +602,23 @@
     {
      "name": "overlay bed.005: fragments add up to the bed",
      "ok": true,
-     "bedM2": 296.91642,
-     "fragmentsM2": 296.916421,
-     "recomputedM2": 296.916407,
+     "bedM2": 315.123963,
+     "fragmentsM2": 315.123964,
+     "recomputedM2": 315.12395,
      "toleranceM2": 0.001
     },
     {
      "name": "overlay bed.005: class areas = fragments by class, and fragments carry the class of their cell",
      "ok": true,
      "byClassM2": {
-      "01": 28.3076,
-      "02": 268.6088
+      "01": 29.6822,
+      "02": 285.4417
      }
     },
     {
      "name": "overlay bed.005: merged class regions cover the bed once",
      "ok": true,
-     "regionsM2": 296.916417
+     "regionsM2": 315.123961
     },
     {
      "name": "overlay bed.006: GEOS finds the same cells and the same areas",
@@ -632,35 +634,35 @@
     {
      "name": "overlay bed.006: fragment polygons have their stated area",
      "ok": true,
-     "worstM2": 1.0327254996722601e-06
+     "worstM2": 1.0894700014363323e-06
     },
     {
      "name": "overlay bed.006: fragments add up to the bed",
      "ok": true,
-     "bedM2": 75.191861,
-     "fragmentsM2": 75.191858,
-     "recomputedM2": 75.191855,
+     "bedM2": 75.184122,
+     "fragmentsM2": 75.18412,
+     "recomputedM2": 75.184117,
      "toleranceM2": 0.001
     },
     {
      "name": "overlay bed.006: class areas = fragments by class, and fragments carry the class of their cell",
      "ok": true,
      "byClassM2": {
-      "01": 74.191,
+      "01": 74.1832,
       "02": 1.0009
      }
     },
     {
      "name": "overlay bed.006: merged class regions cover the bed once",
      "ok": true,
-     "regionsM2": 75.19186
+     "regionsM2": 75.184122
     },
     {
      "name": "summary: beds, classes and undesigned lawn add up to the framework",
      "ok": true,
-     "bedsM2": 526.7402,
-     "undesignedM2": 1300.3588,
-     "frameworkM2": 1827.1
+     "bedsM2": 544.9464,
+     "undesignedM2": 1325.9106,
+     "frameworkM2": 1870.858
     },
     {
      "name": "legend: class areas add up to the extent; every class key carries the rule version",
@@ -669,12 +671,12 @@
       [
        "01",
        "Sun < 6 h \u00b7 Moist",
-       1071.6675
+       1098.5237
       ],
       [
        "02",
        "Sun \u2265 6 h \u00b7 Moist",
-       626.4325
+       643.3344
       ],
       [
        "03",
@@ -695,7 +697,8 @@
     }
    ],
    "passed": 48,
-   "total": 48
+   "total": 48,
+   "siteDataVersion": "1.1.0"
   }
  ]
 }

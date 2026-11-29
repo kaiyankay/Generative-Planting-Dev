@@ -3,7 +3,8 @@
 //   F. synthetic fixture: an axis-aligned frame (u = x, v = y) with two lawn pieces, a path between them and a
 //      slanted lawn edge. Every expected area below was worked out by hand. It is not UBC data.
 //   M. the real Main Mall dataset.
-// Gates: A = environmental cells and condition input, B = planting bed tools, C = spatial overlay.
+// Gates: A = environmental cells and condition input, B = planting bed tools, C = spatial overlay,
+//        D = site data 1.1 (corrected plantable framework) against 1.0, and designs made on 1.0.
 import { SiteModel } from '../src/site/model.js';
 import { DesignWorkspace, DESIGN_SCHEMA, SOIL_INPUTS } from '../src/design/workspace.js';
 import { binOf, classify, normalizeRule, ruleKey, cellId } from '../src/design/cells.js';
@@ -371,12 +372,14 @@ T('C', 'design context: one JSON document, re-imported gives the same design; wr
 });
 
 // ================================================================ M. real Main Mall data
-const M = await SiteModel.load('../data/main-mall/'), DOC0 = JSON.stringify(M.doc), FIELD0 = [sum(Array.from(M.field('slope', {}).values).filter((v) => !Number.isNaN(v))), JSON.stringify(M.querySiteAt(12.72, -13.59))];
+// site data version under test: 1.1 by default (the corrected plantable framework), ?data=1.0 runs the same tests on the Phase 01 record
+const DATA = { '1.0': '../data/main-mall/', '1.1': '../data/main-mall/v1.1/' }, CELLS = { '1.0.0': 2010, '1.1.0': 2054 };      // cell counts from tools/phase02/audit_plantable.py (GEOS)
+const M = await SiteModel.load(DATA[new URLSearchParams(location.search).get('data') || '1.1']), DV = M.doc.site.dataVersion || '1.0.0', DOC0 = JSON.stringify(M.doc), FIELD0 = [sum(Array.from(M.field('slope', {}).values).filter((v) => !Number.isNaN(v))), JSON.stringify(M.querySiteAt(12.72, -13.59))];
 const MW = fresh(M);
-T('A', 'Main Mall grid: 2010 cells on the stored 1 m lattice; each lawn piece is covered exactly; full cells are whole squares', () => {
-  const g = MW.grid, L = M.sun.storage.lattice; eq([g.spec.u0, g.spec.v0, g.spec.nu, g.spec.nv], [L.u0, L.v0, L.nu, L.nv]); eq(g.list.length, 2010);
+T('A', `Main Mall grid (site data ${DV}): ${CELLS[DV]} cells on the stored 1 m lattice; each lawn piece is covered exactly; full cells are whole squares`, () => {
+  const g = MW.grid, L = M.sun.storage.lattice; eq([g.spec.u0, g.spec.v0, g.spec.nu, g.spec.nv], [L.u0, L.v0, L.nu, L.nv]); eq(g.list.length, CELLS[DV]);
   for (const c of M.candidates) near(sum(g.byFramework.get(c.id), (id) => sum(g.cells.get(id).pieces.filter((p) => p.frameworkId === c.id), (p) => p.areaM2)), c.areaM2, 0.001, c.id + ' closes on its model area');
-  near(sum(g.list, (c) => c.areaM2), M.getDesignExtent('all').areaM2, 0.002, 'all cells = 1827.1 m2'); yes(g.list.every((c) => c.areaM2 > 0 && c.areaM2 <= 1 + 1e-9 && c.coverage <= 1 + 1e-9), 'no cell larger than its square');
+  near(sum(g.list, (c) => c.areaM2), M.getDesignExtent('all').areaM2, 0.002, 'all cells = the plantable area'); yes(g.list.every((c) => c.areaM2 > 0 && c.areaM2 <= 1 + 1e-9 && c.coverage <= 1 + 1e-9), 'no cell larger than its square');
   eq(new Set(g.list.map((c) => c.id)).size, g.list.length); yes(g.list.every((c) => c.id === cellId(c.col, c.row) && g.at(c.centre[0], c.centre[1]) === c), 'the id is the lattice index and the centre finds the cell');
   const sl = g.list.filter((c) => c.sampleMethod.includes('sliver')); yes(sl.length <= 2 && sl.every((c) => c.areaM2 < 0.01), 'at most a couple of boundary slivers have no interior sample point: ' + JSON.stringify(sl.map((c) => [c.id, c.areaM2])));
   yes(g.list.every((c) => sl.includes(c) || (!M.aHard.at(c.sample[0], c.sample[1]) && !M.aBld.at(c.sample[0], c.sample[1]))), 'every other cell is sampled on lawn, not on paving or under a building');
@@ -442,9 +445,81 @@ T('C', 'Main Mall performance: grid, first classification, an overlay and a cont
   REC.performanceMs = { grid: tg, firstClassification: tc, reclassifyOnDateChange: tr, overlayOf532m2Bed: to, contextExport: tx }; yes(tg < 3000 && tc < 4000 && tr < 1500 && to < 3000 && tx < 4000, JSON.stringify(REC.performanceMs)); w.setScenario('observed');
 });
 
+// ================================================================ D. site data 1.1: the corrected plantable framework
+// Version 1.0 of the site data dropped 43.8 m2 of existing lawn at the section seams (docs/phase-02/PLANTABLE_AUDIT.md).
+// These tests compare the two data versions side by side and read a design exported on 1.0.
+if (DV !== '1.0.0') {
+  const M10 = await SiteModel.load(DATA['1.0']), W10 = fresh(M10), OLD = await (await fetch('fixtures/design-context-site-data-1.0.json')).json();
+  const SEAM = (u) => (u >= 60.5 && u <= 64.5) || (u >= 132.5 && u <= 146.5), fwArea = (m) => m.getDesignExtent('all').areaM2;
+  T('D', 'Site data 1.1: the lawn that 1.0 dropped is plantable (two triangles at the diagonal path, two strips at the cairn); paving is not', () => {
+    const lawn = [[138.5, 5.5, 'cp.mm.05'], [140.6, 6.4, 'cp.mm.05'], [136.0, -5.5, 'cp.mm.06'], [134.6, -6.5, 'cp.mm.06'], [62.5, 5.0, 'cp.mm.03a'], [63.0, 5.0, 'cp.mm.03b'], [62.5, -5.0, 'cp.mm.03a'], [63.0, -5.0, 'cp.mm.03b']];
+    for (const [u, v, id] of lawn) { const [x, y] = M.xy(u, v), q = M.querySiteAt(x, y), q0 = M10.querySiteAt(x, y);
+      eq([q.candidatePlantable, q.candidateId, q.surface, q.softscapeType], [true, id, 'softscape', 'Lawn'], `(${u}, ${v}) in 1.1`); eq([q0.candidatePlantable, q0.candidateId, q0.surface, q0.softscapeType], [false, null, 'softscape', 'Lawn'], `(${u}, ${v}) in 1.0: lawn, yet not plantable`);
+      const c = MW.cellAt(x, y); yes(c && c.frameworkIds.includes(id) && G.pointInMP(G.toMP(M.byId.get(id).geometry), x, y), `a cell of ${id} covers (${u}, ${v})`); yes(MW.cellJSON(c).classId, 'and it has a class'); }
+    for (const [u, v] of [[137.5, 0], [134.2, -4], [141, 4], [62.76, 0], [123.0, 0.2]]) { const [x, y] = M.xy(u, v), q = M.querySiteAt(x, y); eq([q.candidatePlantable, q.surface], [false, 'hardscape'], `paving at (${u}, ${v})`); }
+    REC.dataVersion = { tested: DV, geometryVersion: M.doc.site.geometryVersion, supersedes: M.doc.site.supersedes.map((s) => [s.dataVersion, s.geometryVersion]), frameworkRule: M.doc.site.plantableFramework.rule };
+  });
+  T('D', 'Site data 1.1: same piece ids, lawns and sections; every 1.0 piece lies inside its 1.1 piece; the framework is the whole central lawn minus paving', () => {
+    eq(M.candidates.map((c) => [c.id, c.lawnId, c.sectionId]), M10.candidates.map((c) => [c.id, c.lawnId, c.sectionId])); const per = {};
+    for (const c of M10.candidates) { const n = M.byId.get(c.id), a = G.toMP(c.geometry), b = G.toMP(n.geometry); yes(G.areaMP(G.difference(a, b)) < 1e-4, c.id + ' of 1.0 inside 1.1'); per[c.id] = { v10: c.areaM2, v11: n.areaM2, addedM2: n.areaM2 - c.areaM2 }; }
+    near(per['cp.mm.05'].addedM2, 18.59, 0.02); near(per['cp.mm.06'].addedM2, 18.21, 0.02); near(per['cp.mm.03a'].addedM2 + per['cp.mm.03b'].addedM2, 6.96, 0.02); for (const id of ['cp.mm.01', 'cp.mm.02', 'cp.mm.04']) near(per[id].addedM2, 0, 0.005, id + ' unchanged');
+    near(fwArea(M) - fwArea(M10), 43.76, 0.03, 'area added');
+    const fw = MW.tools.frameworkMP('all'), hard = G.union(...M.hardscape.map((h) => G.toMP(h.geometry))), lawn = G.difference(G.union(...M.lawns.map((l) => G.toMP(M.byId.get(l.softscapeId).geometry))), hard);
+    near(G.areaMP(fw), G.areaMP(lawn), 0.05, 'framework = central lawn minus paving'); // both are written to the millimetre: about 700 m of shared edges leave slivers of a few cm2
+    const out = [G.areaMP(G.difference(lawn, fw)), G.areaMP(G.difference(fw, lawn))]; yes(out[0] < 0.05, 'no central lawn outside the framework: ' + out[0]); yes(out[1] < 0.05, 'no framework outside the lawn: ' + out[1]);
+    for (let i = 0; i < M.candidates.length; i++) for (let j = i + 1; j < M.candidates.length; j++) yes(G.areaMP(G.intersection(G.toMP(M.candidates[i].geometry), G.toMP(M.candidates[j].geometry))) < 1e-4, 'pieces do not overlap');
+    eq([M.doc.sections, M.hardscape, M.softscape, M.trees.length, M.doc.site.terrainVersion, M.sun.analysisVersion], [M10.doc.sections, M10.hardscape, M10.softscape, M10.trees.length, M10.doc.site.terrainVersion, M10.sun.analysisVersion], 'sections, paving, softscape, terrain and sun analysis are the 1.0 data');
+    REC.framework = { v10AreaM2: fwArea(M10), v11AreaM2: fwArea(M), perPiece: per, centralLawnMinusPavingM2: G.areaMP(lawn), lawnOutsideFrameworkM2: out[0], frameworkOutsideLawnM2: out[1] };
+  });
+  T('D', 'Site data 1.1 cells: every 1.0 cell is kept with the same id; cells grow or appear only at the two seams and account for the added area; elsewhere sample points and classes are identical', () => {
+    const g = MW.grid, g0 = W10.grid, cj = new Map(MW.getCells('all', { compact: true }).map((c) => [c.cellId, c])), cj0 = new Map(W10.getCells('all', { compact: true }).map((c) => [c.cellId, c]));
+    let grown = 0, grownM2 = 0, moved = 0, reclassed = 0, same = 0;
+    for (const c of g0.list) { const n = g.cells.get(c.id); yes(n, c.id + ' still exists'); yes(n.areaM2 >= c.areaM2 - 1e-9, c.id + ' did not shrink');
+      if (n.areaM2 > c.areaM2 + 1e-9) { grown++; grownM2 += n.areaM2 - c.areaM2; yes(SEAM(M.uv(n.centre[0], n.centre[1])[0]), c.id + ' grew away from a seam'); if (JSON.stringify(n.sample) !== JSON.stringify(c.sample)) moved++; if (cj.get(c.id).classKey !== cj0.get(c.id).classKey) reclassed++; }
+      else { same++; eq([n.sample, cj.get(c.id).classKey, cj.get(c.id).classId], [c.sample, cj0.get(c.id).classKey, cj0.get(c.id).classId], c.id + ' unchanged cell'); } }
+    const added = g.list.filter((c) => !g0.cells.has(c.id)); yes(added.every((c) => SEAM(M.uv(c.centre[0], c.centre[1])[0])), 'new cells only at the seams');
+    near(grownM2 + sum(added, (c) => c.areaM2), fwArea(M) - fwArea(M10), 0.003, 'grown + new cells = added area'); near(sum(g.list, (c) => c.areaM2), fwArea(M), 0.002, 'cells close on the framework');
+    const lg = MW.getClassLegend('all'), lg0 = W10.getClassLegend('all'); near(sum(lg.classes, (c) => c.areaM2), fwArea(M), 0.002, 'class areas close'); eq(lg.classes.map((c) => [c.classId, c.label]), lg0.classes.map((c) => [c.classId, c.label]), 'same classes, same numbers');
+    REC.cells11 = { v10: g0.list.length, v11: g.list.length, unchanged: same, grown, grownM2, added: added.length, addedM2: sum(added, (c) => c.areaM2), grownCellsWhoseSamplePointMoved: moved, grownCellsWhoseClassChanged: reclassed, classes: lg.classes.map((c) => ({ classId: c.classId, label: c.label, v10M2: (lg0.classes.find((k) => k.classId === c.classId) || {}).areaM2, v11M2: c.areaM2 })) };
+  });
+  T('D', 'Site data 1.1 beds and overlay at the diagonal path: a whole-piece bed reaches the paving edge, a bed drawn across the path keeps the path clear, overlays close', () => {
+    const w = fresh(M), T2 = w.tools, hard = G.union(...M.hardscape.map((h) => G.toMP(h.geometry))), xy = (pts) => pts.map(([u, v]) => M.xy(u, v)); REC.seamBeds = [];
+    const whole = T2.commit(T2.preview({ type: 'wholePiece', extentIds: ['cp.mm.05'] }).id); near(w.beds[0].areaM2, M.byId.get('cp.mm.05').areaM2, 0.002, 'whole piece 05'); yes(G.pointInMP(G.toMP(w.beds[0].geometry), ...M.xy(138.5, 5.5)), 'the bed holds the former gap');
+    T2.remove(w.beds[0].bedId);
+    const tri = T2.preview({ type: 'createBed', ring: xy([[136.9, 6.3], [140.4, 6.3], [136.9, 2.4]]) }), tj = proposalJSON(tri); yes(tj.ok && !tj.cutOffByFramework, 'a triangle drawn inside the former gap of lawn 05 is wholly plantable: ' + JSON.stringify(tj.errors)); near(tj.areaM2, 3.5 * 3.9 / 2, 0.001); eq(tj.frameworkIds, ['cp.mm.05']); T2.commit(tri.id);
+    const across = T2.preview({ type: 'createBed', ring: xy([[133.5, -4.5], [143.5, -4.5], [143.5, -1], [133.5, -1]]) }), aj = proposalJSON(across); yes(aj.ok && aj.cutOffByFramework && aj.cutOffByFramework.areaM2 > 9, 'the path is cut out of a bed drawn across it: ' + JSON.stringify(aj.cutOffByFramework && aj.cutOffByFramework.areaM2)); eq(aj.frameworkIds, ['cp.mm.05', 'cp.mm.06']); near(aj.areaM2 + aj.cutOffByFramework.areaM2, 35, 0.002, 'kept + cut = drawn'); T2.commit(across.id);
+    for (const b of w.beds) { const o = w.getBedOverlay(b.bedId); yes(o.closure.closed, b.bedId + ' closes: ' + JSON.stringify(o.closure)); near(sum(o.byClass, (c) => c.areaM2), b.areaM2, 0.002); yes(G.areaMP(G.intersection(G.toMP(b.geometry), hard)) < 0.05, b.bedId + ' has nothing on paving');
+      REC.seamBeds.push({ bedId: b.bedId, areaM2: b.areaM2, pieces: b.frameworkIds, parts: b.geometry.coordinates.length, fragments: o.fragmentCount, closureDifferenceM2: o.closure.differenceM2, classes: o.byClass.map((c) => [c.classId, c.areaM2]) }); }
+    yes(w.beds[1].geometry.coordinates.length === 2, 'two parts, one on each side of the path');
+    // the same two outlines on site data 1.0: most of the triangle is refused, the bed across the path loses lawn
+    const t0 = proposalJSON(W10.tools.preview({ type: 'createBed', ring: xy([[136.9, 6.3], [140.4, 6.3], [136.9, 2.4]]) })), a0 = proposalJSON(W10.tools.preview({ type: 'createBed', ring: xy([[133.5, -4.5], [143.5, -4.5], [143.5, -1], [133.5, -1]]) }));
+    yes(t0.areaM2 < tj.areaM2 - 3 && a0.areaM2 < aj.areaM2 - 5, 'on 1.0 the same outlines keep less: ' + JSON.stringify([t0.areaM2, a0.areaM2])); REC.seamBeds10 = { triangleM2: t0.areaM2, acrossM2: a0.areaM2 }; W10.tools.cancel && W10.tools.pending.clear();
+  });
+  T('D', 'A design exported on site data 1.0 opens on 1.1: beds and records as drawn, cells and overlay recomputed, areas close; an unknown version is still refused', () => {
+    eq(OLD.site.modelVersions.geometry, M10.doc.site.geometryVersion, 'the fixture was exported on 1.0'); const w = fresh(M), r = w.importContext(JSON.parse(JSON.stringify(OLD)));
+    eq([r.ok, r.migratedFrom, r.beds], [true, '1.0.0', OLD.beds.length]); yes(r.warnings.some((t) => t.includes('site data 1.0.0')), 'the user is told: ' + r.warnings.join(' | '));
+    eq(w.beds.map((b) => [b.bedId, b.name, b.geometry, b.areaM2]), OLD.beds.map((b) => [b.bedId, b.name, b.geometry, b.areaM2]), 'bed ids, names, outlines and areas as in the file');
+    eq(w.scenario.records.filter((k) => k.level === 'user').map((k) => [k.id, k.values]), OLD.scenarios.find((s) => s.id === OLD.activeScenarioId).records.filter((k) => k.level === 'user').map((k) => [k.id, k.values]), 'condition records as in the file');
+    REC.oldDesign = { file: 'tests/fixtures/design-context-site-data-1.0.json', beds: [] };
+    for (const b of w.beds) { const o = w.getBedOverlay(b.bedId, { fragments: false }), f = OLD.overlay.byBed[b.bedId]; yes(o.closure.closed, b.bedId + ' closes'); near(o.areaM2, f.areaM2, 1e-6, b.bedId + ' area');
+      const now = Object.fromEntries(o.byClass.map((c) => [c.label, c.areaM2])), was = Object.fromEntries(f.byClass.map((c) => [c.label, c.areaM2])); let moved = 0; for (const k of new Set([...Object.keys(now), ...Object.keys(was)])) moved += Math.abs((now[k] || 0) - (was[k] || 0)) / 2;
+      yes(moved < 0.02 * o.areaM2, b.bedId + ': less than 2 % of the bed changes class after the recomputation (' + moved.toFixed(4) + ' m2)'); REC.oldDesign.beds.push({ bedId: b.bedId, areaM2: o.areaM2, fileAreaM2: f.areaM2, areaThatChangedClassM2: moved, sameClassAreasAsFile: r.overlayCheck.find((c) => c.bedId === b.bedId).sameClasses }); }
+    w.undo(); eq(w.beds.length, 0, 'the import can be undone');
+    const bad = JSON.parse(JSON.stringify(OLD)); bad.site.modelVersions.geometry = 'ffff000011112222'; const e = throws(() => fresh(M).importContext(bad), 'INCOMPATIBLE'); yes(e.message.includes('geometry version'), e.message);
+    const lat = JSON.parse(JSON.stringify(OLD)); lat.grid.u0 += 0.5; throws(() => fresh(M).importContext(lat), 'INCOMPATIBLE', 'another lattice');
+    // the other way round is refused when a bed uses the added lawn
+    const w1 = fresh(M); w1.tools.commit(w1.tools.preview({ type: 'createBed', ring: [[136.9, 6.3], [140.4, 6.3], [136.9, 2.4]].map(([u, v]) => M.xy(u, v)) }).id); const e2 = throws(() => fresh(M10).importContext(w1.getDesignContext({ cells: false, fragments: false })), 'INCOMPATIBLE', '1.1 design on 1.0'); REC.oldDesign.newDesignOnOldData = e2.message;
+  });
+  T('D', 'A design saved in the browser on site data 1.0 is restored on 1.1 and says so; a design saved for an unknown geometry is left alone', () => {
+    const st = mem(), a = new DesignWorkspace(M10, { storage: st, today: '2026-11-29' }); a.tools.commit(a.tools.preview({ type: 'createBed', ring: [[100, -3], [108, -3], [108, 3], [100, 3]].map(([u, v]) => M.xy(u, v)) }).id); a.save();
+    const b = new DesignWorkspace(M, { storage: st, today: '2026-11-29' }), r = b.load(); eq([r.restored, r.migratedFrom, r.beds], [true, '1.0.0', 1]); near(b.beds[0].areaM2, 48, 0.001); yes(b.getBedOverlay(b.beds[0].bedId, { fragments: false }).closure.closed, 'restored bed closes');
+    const raw = JSON.parse(st.getItem(a.storageKey)); raw.versions.geometry = 'ffff000011112222'; st.setItem(a.storageKey, JSON.stringify(raw)); const c = new DesignWorkspace(M, { storage: st, today: '2026-11-29' }), r2 = c.load(); eq([r2.restored, r2.stale, c.beds.length], [false, true, 0]);
+  });
+}
+
 const ok = results.filter((r) => r.ok).length;
 document.querySelector('#count').textContent = `${ok}/${results.length}`;
 document.querySelector('#list').innerHTML = results.map((r) => `<div class="${r.ok ? 'ok' : 'no'}">${r.ok ? 'PASS' : 'FAIL'} [${r.gate}] ${r.name}${r.ok ? '' : ' -> ' + r.detail.replace(/</g, '&lt;')}</div>`).join('');
 const round = (o) => JSON.parse(JSON.stringify(o, (k, v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v)));
-window.DESIGN_TESTS = { ok, total: results.length, results, record: round(REC), soilInputs: SOIL_INPUTS.map((s) => s.key), proposalShape: Object.keys(proposalJSON({ id: 'x', op: 'x', target: null, errors: [], warnings: [], conflicts: [], geometry: [] })) };
+window.DESIGN_TESTS = { ok, total: results.length, dataVersion: DV, results, record: round(REC), soilInputs: SOIL_INPUTS.map((s) => s.key), proposalShape: Object.keys(proposalJSON({ id: 'x', op: 'x', target: null, errors: [], warnings: [], conflicts: [], geometry: [] })) };
 document.querySelector('#summary').dataset.done = '1';

@@ -28,7 +28,9 @@ let model, scene, sectionApi = null, cams = {}, design = null;
 
 // ---------------------------------------------------------------- start
 async function main() {
-  model = await SiteModel.load(Q.get('data') || 'data/main-mall/');
+  // site data versions: 1.1 (default) corrects the plantable framework; 1.0 is the Phase 01 record. ?data=1.0 opens the older one, a path opens any other folder.
+  const DATA = { '1.0': 'data/main-mall/', '1.1': 'data/main-mall/v1.1/' };
+  model = await SiteModel.load(DATA[Q.get('data')] || Q.get('data') || DATA['1.1']);
   if (Q.get('ui') === '0') app.dataset.ui = '0';
   scene = new SiteScene($('#c3d'), model, { noMotion: Q.get('motion') === '0', preserve: Q.has('preserve') });
   S.cut = model.sectionPresets().find((p) => p.id === S.cutPreset).cut;

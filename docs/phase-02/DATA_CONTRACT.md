@@ -1,12 +1,12 @@
 # 数据契约 · Phase 02
 
-2026-11-29 · design context schema `generative-planting/design-context` **0.1.0** · design API **0.1.0**（`src/design/`）· 站点模型 schema 0.2.0 / API 0.1.0 **未改**
+2026-11-29 · design context schema `generative-planting/design-context` **0.1.0** · design API **0.1.0**（`src/design/`）· 站点模型 schema 0.2.0 / API 0.1.0 **未改** · 站点数据 **1.1**（修正了 Plantable Framework，见 [PLANTABLE_AUDIT.md](PLANTABLE_AUDIT.md)；数据 1.0 保留）
 
 **四个对象，四套身份，互不替代：**
 
 | 对象 | 是什么 | 身份 | 谁产生 | 存在哪里 |
 |---|---|---|---|---|
-| Plantable framework | 可研究的 7 块草坪（候选掩膜） | `cp.mm.01 … 06` | Phase 01 站点模型 | `data/main-mall/site.json`，本阶段只读 |
+| Plantable framework | 可研究的 7 块草坪（候选掩膜）：每块中央草坪整块，到真实铺装边缘为止 | `cp.mm.01 … 06` | 站点模型的构建流程 | `data/main-mall/v1.1/site.json`（数据 1.1，默认）；`data/main-mall/site.json` 是数据 1.0。网页只读 |
 | Cell | 1 m × 1 m 的计算采样单元 | `c.<col>.<row>` | 算法，由站点模型派生 | 不落盘；按需计算，随设计文件导出 |
 | Environmental class | 条件相近的 cell 的编号组 | `classKey`（规则含义）与 `classId`（可读别名 01、02…） | 规则 + 情景 | 规则、情景、类号登记表随设计保存 |
 | Planting bed | 设计师画的矢量区域 | `bed.001 …` | 人（或工具提案 + 人确认） | 浏览器存储、导出的设计文件 |
@@ -17,7 +17,7 @@ Overlay（bed × cell 的相交片段）是**派生**的：它从不改变 bed�
 
 - 几何一律是站点模型的局部米制坐标 `UBC-MM-LOCAL-2026`（EPSG:26910 减原点 (481560, 5457000)；x 东、y 北）。GeoJSON 形状，`MultiPolygon`，环闭合，坐标保留到 1 µm。
 - 网格就是 Phase 01 已有的 Mall 对齐 1 m 栅格（`environment.sunExposure.storage.lattice`，也是 `site.field()` 的栅格）：`u0 = −40, v0 = −82, nu = 240, nv = 164`。cell `(col, row)` 占 `u ∈ [u0+col, u0+col+1]`、`v ∈ [v0+row, v0+row+1]`。**编号来自全场行列号，与当前工作范围无关**，切换范围不会重新编号。
-- 只有与候选草坪有面积交集的格才成为 cell：全场 **2010 个**（1472 个整格，538 个被草坪边缘裁切），面积合计 1827.0999 m²，与 7 块草坪逐块闭合（差 ≤ 1.3 × 10⁻⁵ m²）。
+- 只有与候选草坪有面积交集的格才成为 cell：全场 **2054 个**（1506 个整格，548 个被草坪边缘裁切），面积合计 1870.858 m²，与 7 块草坪逐块闭合（差 ≤ 0.001 m²）。数据 1.0 是 2010 个、1827.100 m²；1.0 的每个 cell 在 1.1 里 id 相同、面积不减。
 - 相交面积小于 **1 mm²**（`MIN_PART_M2 = 1e-6`）的不算 cell，也不算 fragment：存储几何舍入到 1 µm，更小的面积是数值噪声。（按 1e-9 计本来会多出 1 个落在草坪与铺装公共边上的碎片格，面积不足 1 mm²。）
 - `grid.version`（当前 `grid.7797b1c8`）由栅格参数与站点 `geometryVersion` 算出；几何一变它就变，旧设计文件会被拒绝导入。
 
@@ -154,7 +154,7 @@ proposal（`run` 的返回值）：`{ proposalId, op, bedId, ok, errors, warning
 {
   "bedId": "bed.002", "name": "Sample island", "bedRevision": 2, "areaM2": 75.3441, "frameworkIds": ["cp.mm.04"],
   "scenarioId": "vancouver-demo", "scenarioRevision": 1, "ruleVersion": "rule.d7a70502", "day": "summer-solstice", "variant": "seasonal",
-  "modelVersions": { "geometry": "3f2da5c947636b55", "terrain": "3702ed8c22c27abe", "sun": "b253bc0c5f3af340", "grid": "grid.7797b1c8" },
+  "modelVersions": { "data": "1.1.0", "geometry": "daaa5d6faa685748", "terrain": "3702ed8c22c27abe", "sun": "b253bc0c5f3af340", "grid": "grid.9f4eb7c4" },
   "closure": { "bedAreaM2": 75.3441, "fragmentAreaM2": 75.3441, "differenceM2": -1.2e-7, "toleranceM2": 0.001, "closed": true },
   "fragmentCount": 100, "classCount": 2,
   "byClass": [ { "classId": "01", "classKey": "…", "label": "Sun < 6 h · Moist", "hasUnknown": false, "color": "#E6D7AC",
@@ -187,7 +187,8 @@ proposal（`run` 的返回值）：`{ proposalId, op, bedId, ok, errors, warning
 
 `schema, schemaVersion, apiVersion, exportedAt, phase, site { id, name, siteSchemaVersion, modelVersions }, frame { name, units, crs, originEN, originLonLat, mallAxis, verticalDatum }, units, grid, sun { day, date, variant, variantMeaning, analysisVersion, note }, scenario, scenarios, activeScenarioId, rule, classRegistry, classLegend, evidenceCatalog, framework [{ id, sectionId, lawnId, areaM2, geometry, cellCount }], constraints { knownExclusions, notVerified, permission }, coverage, cells, beds, bedSeq, overlay { summary, byBed }, toolContract, notes`
 
-- 约 2.9 MB（2010 个 cell 各带多边形）；不含凭据、附件、浏览器信息。
+- 约 3.0 MB（2054 个 cell 各带多边形）；不含凭据、附件、浏览器信息。`site.dataVersion` 写明导出时的站点数据版本（没有这个键的文件是 1.0.0）。
+- **跨数据版本**：站点模型用 `site.supersedes` 声明它取代的旧版本（同一坐标系、同一网格、同一组 Framework id，Framework 只增不减）。来自被取代版本的文件可以导入：bed 与条件记录原样保留，cell、类和 overlay 重算，返回值带 `migratedFrom`，界面给出说明。其他几何版本仍然整份拒绝。
 - **导入**（`importContext(ctx)`，界面上是 Import…）：先全部检查，任何一项不过就**整份拒绝、什么都不写**：schema 名与主次版本、站点 id、`geometry` 与 `grid` 版本、规则、日照日期、每块 bed 的几何有效性、是否在候选草坪内、bed 之间是否重叠、每条记录的取值与证据。`terrain` 或 `sun` 版本不同只给警告。
 - 导入只取“人做的东西”：情景记录与点样、规则、类号登记表、bed。**cell、类、overlay 一律按当前站点模型重算**，再与文件里写的 overlay 比对并报告是否一致。
 - 示例：`docs/phase-02/demo/main-mall-demo-context.json`（真实 Main Mall 模型上的演示设计：Vancouver demo 情景、一块假设的湿地、三块示例 bed；由 `tools/phase02/make_demo.py` 通过同一套工具生成；Overlay 面板的 **Load demo design** 载入的就是它）。`sample-beds.geojson` 是其中三块 bed 的轮廓，可用来试 Import outline…。
@@ -196,8 +197,8 @@ proposal（`run` 的返回值）：`{ proposalId, op, bedId, ok, errors, warning
 
 - 浏览器 `localStorage`，键 `gp.design.<site id>.v1`，每次改动后写入：bed、用户的条件记录与点样、当前情景、规则、类号登记表。**不存**：撤销历史、站点模型、任何派生数据。
 - 按“浏览器 × 网址”分开：本机预览与 GitHub Pages 预览各有各的；换浏览器或清除站点数据就没有了。要带走或交给别人，用 Export JSON。
-- 站点几何版本变了，旧存档不会被载入（留在存储里，界面状态里说明）。**Reset design** 清空设计并删除存档（在刷新前可撤销）。`?store=0` 可关闭存储。
+- 站点几何版本变了，旧存档不会被载入（留在存储里，界面状态里说明）；例外是被当前站点数据声明取代的版本（1.0 → 1.1），这样的存档会被恢复并说明来源。**Reset design** 清空设计并删除存档（在刷新前可撤销）。`?store=0` 可关闭存储。
 
 ## 9. 没有改动的
 
-`data/main-mall/` 五个文件、`src/site/model.js`、`src/site/analysis.js`、`src/lib/geom.js`、`site.json` 的 `futureLayers`（仍是 `null`）、`legacy/`：与 `phase-01-stable-r2` 逐字节相同。Phase 02 的全部数据在 `src/design/` 的内存对象、浏览器存储和导出文件里。
+`data/main-mall/` 里 Phase 01 的五个文件（数据 1.0）、`src/site/model.js`、`src/site/analysis.js`、`src/lib/geom.js`、`site.json` 的 `futureLayers`（仍是 `null`）、`legacy/`：与 `phase-01-stable-r2` 逐字节相同。Phase 02 的全部数据在 `src/design/` 的内存对象、浏览器存储和导出文件里。
