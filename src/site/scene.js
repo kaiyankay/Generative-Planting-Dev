@@ -1,0 +1,416 @@
+// Linework renderer of the site model: orthographic camera, opaque white massing, depth-tested feature
+// edges, crowns as outlined volumes. It only draws the model; it owns no site data.
+// World (three.js, y up) = (x - cx, z - z0, -(y - cy)) in metres, vertical scale 1:1.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+import { polysOf } from '../lib/geom.js';
+import { treeLobes, rng } from './trees.js';
+import { FILL, LINE, TREE_OUTLINE, POINT, PAPER, ACCENT, NODATA_RGBA } from './style.js';
+
+const GROUND_STEP = 2;          // m, display mesh (queries use the 1 m grid)
+const LIFT = 0.04;              // m, lines above the surface they lie on
+const DEG = Math.PI / 180;
+export const VIEW_PRESETS = { axo: { az: 292, el: 38 }, plan: { az: 0, el: 90 } };
+
+const ease = (t) => 1 - Math.pow(1 - t, 3);
+
+export class SiteScene {
+  constructor(canvas, model, opts = {}) {
+    this.canvas = canvas; this.m = model; this.opts = opts;
+    const [u0, v0, u1, v1] = opts.crop || model.ctxUV; this.uvBox = [u0, v0, u1, v1];
+    const c = model.xy((u0 + u1) / 2, (v0 + v1) / 2); this.cx = c[0]; this.cy = c[1];
+    this.z0 = model.doc.terrain.statsInContext.meanM;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: !!opts.preserve, powerPreference: 'high-performance' });
+    this.renderer.setClearColor(PAPER, 1);
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -3000, 3000);
+    this.controls = new OrbitControls(this.camera, canvas);
+    Object.assign(this.controls, { enableDamping: false, zoomToCursor: true, screenSpacePanning: true, minZoom: 0.6, maxZoom: 60, maxPolarAngle: 86 * DEG, rotateSpeed: 0.7, zoomSpeed: 1.4 });
+    this.controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+    this.controls.addEventListener('change', () => { this._userMoved = true; this.requestRender(); });
+    this.controls.addEventListener('start', () => { this._cancelTween(); });
+    this.lineMats = []; this.layers = {}; this.frames = 0; this._raf = 0; this._tween = null; this.onRender = null;
+    this.treeMode = 'veil'; this.view = 'axo';
+    this.vis = { buildings: true, hardscape: true, softscape: true, existingTrees: true, fixedElements: true, candidatePlantable: true, contours: true, sections: false, baseFills: true };
+    this._build();
+    this.resize();
+  }
+
+  // ---------------------------------------------------------------- coordinates
+  W(x, y, z) { return new THREE.Vector3(x - this.cx, z - this.z0, -(y - this.cy)); }
+  w3(x, y, z, out, o) { out[o] = x - this.cx; out[o + 1] = z - this.z0; out[o + 2] = -(y - this.cy); }
+  local(v) { return [v.x + this.cx, -v.z + this.cy, v.y + this.z0]; }
+  zAt(x, y) { const z = this.m.sampleZ(x, y); return z === null ? this.z0 : z; }
+  inBox(x, y, pad = 0) { const [u, v] = this.m.uv(x, y), b = this.uvBox; return u >= b[0] - pad && u <= b[2] + pad && v >= b[1] - pad && v <= b[3] + pad; }
+  get wpp() { return 1 / this.camera.zoom; }                  // world metres per CSS pixel
+
+  // ---------------------------------------------------------------- build
+  _group(name) { const g = new THREE.Group(); g.name = name; this.scene.add(g); this.layers[name] = g; return g; }
+  _lines(group, key, segs, opts = {}) {
+    if (!segs.length) return null;
+    const [w, color] = LINE[key];
+    const geo = new LineSegmentsGeometry(); geo.setPositions(segs);
+    const mat = new LineMaterial({ color, linewidth: w, worldUnits: false, alphaToCoverage: true, dashed: !!opts.dashed, dashSize: opts.dash || 1.2, gapSize: opts.gap || 0.9, depthTest: opts.depthTest !== false });
+    this.lineMats.push(mat);
+    const o = new LineSegments2(geo, mat); if (opts.dashed) o.computeLineDistances();
+    o.renderOrder = opts.order ?? 5; o.frustumCulled = false; o.userData.style = key; group.add(o); return o;
+  }
+  // polyline in local xy draped on the terrain -> segment list
+  _drape(ring, out, lift = LIFT, clip = true) {
+    for (let i = 0; i < ring.length - 1; i++) {
+      const a = ring[i], b = ring[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(len / 2));
+      for (let k = 0; k < n; k++) {
+        const x0 = a[0] + ((b[0] - a[0]) * k) / n, y0 = a[1] + ((b[1] - a[1]) * k) / n, x1 = a[0] + ((b[0] - a[0]) * (k + 1)) / n, y1 = a[1] + ((b[1] - a[1]) * (k + 1)) / n;
+        if (clip && !(this.inBox(x0, y0, 0.01) && this.inBox(x1, y1, 0.01))) continue;
+        const o = out.length; out.length += 6; this.w3(x0, y0, this.zAt(x0, y0) + lift, out, o); this.w3(x1, y1, this.zAt(x1, y1) + lift, out, o + 3);
+      }
+    }
+  }
+  _ringsOf(geometry) { const r = []; for (const p of polysOf(geometry)) for (const ring of p) r.push(ring); return r; }
+  // is this ring edge on the context boundary? (clipped features should not draw the cut as a kerb)
+  _onBoundary(a, b) { const m = this.m, B = m.ctxUV, e = 0.02, p = m.uv(a[0], a[1]), q = m.uv(b[0], b[1]);
+    return (Math.abs(p[0] - B[0]) < e && Math.abs(q[0] - B[0]) < e) || (Math.abs(p[0] - B[2]) < e && Math.abs(q[0] - B[2]) < e) || (Math.abs(p[1] - B[1]) < e && Math.abs(q[1] - B[1]) < e) || (Math.abs(p[1] - B[3]) < e && Math.abs(q[1] - B[3]) < e); }
+  _drapeGeom(geometry, out, lift) { for (const ring of this._ringsOf(geometry)) { let run = [ring[0]]; for (let i = 0; i < ring.length - 1; i++) { if (this._onBoundary(ring[i], ring[i + 1])) { if (run.length > 1) this._drape(run, out, lift); run = [ring[i + 1]]; } else run.push(ring[i + 1]); } if (run.length > 1) this._drape(run, out, lift); } }
+
+  _build() {
+    const m = this.m;
+    this._buildGround();
+    // ground linework
+    let seg = []; for (const h of m.hardscape) this._drapeGeom(h.geometry, seg); this._lines(this._group('hardscape'), 'hard', seg);
+    seg = []; for (const s of m.softscape) this._drapeGeom(s.geometry, seg, LIFT + 0.01); this._lines(this._group('softscape'), 'soft', seg);
+    seg = []; for (const c of m.candidates) this._drapeGeom(c.geometry, seg, LIFT + 0.02); this._lines(this._group('candidatePlantable'), 'candidate', seg);
+    const gc = this._group('contours'); seg = []; const segI = [];
+    for (const c of m.doc.terrain.contours.lines) { const out = c.index ? segI : seg; const pts = c.coordinates; for (let i = 0; i < pts.length - 1; i++) { if (!(this.inBox(pts[i][0], pts[i][1]) && this.inBox(pts[i + 1][0], pts[i + 1][1]))) continue; const o = out.length; out.length += 6; this.w3(pts[i][0], pts[i][1], this.zAt(pts[i][0], pts[i][1]) + LIFT, out, o); this.w3(pts[i + 1][0], pts[i + 1][1], this.zAt(pts[i + 1][0], pts[i + 1][1]) + LIFT, out, o + 3); } }
+    this._lines(gc, 'contour', seg, { order: 4 }); this._lines(gc, 'contourIndex', segI, { order: 4 });
+    seg = []; for (const s of m.sections) this._drapeGeom(s.geometry, seg, LIFT + 0.06); this._lines(this._group('sections'), 'section', seg, { dashed: true, dash: 1.6, gap: 1.1 });
+    this._buildBuildings(); this._buildTrees(); this._buildFixed(); this._buildScaleBar();
+    this.hi = this._group('highlight'); this.cutG = this._group('cut');
+    this.applyVisibility();
+  }
+
+  _buildGround() {
+    const m = this.m, [u0, v0, u1, v1] = this.uvBox, nu = Math.round((u1 - u0) / GROUND_STEP), nv = Math.round((v1 - v0) / GROUND_STEP);
+    const pos = new Float32Array((nu + 1) * (nv + 1) * 3), uv = new Float32Array((nu + 1) * (nv + 1) * 2), idx = [];
+    const zEdge = [];
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+      const [x, y] = m.xy(u0 + (i * (u1 - u0)) / nu, v0 + (j * (v1 - v0)) / nv), z = this.zAt(x, y), k = j * (nu + 1) + i;
+      this.w3(x, y, z, pos, k * 3); uv[k * 2] = i / nu; uv[k * 2 + 1] = j / nv;
+      if (i === 0 || j === 0 || i === nu || j === nv) zEdge.push(z);
+    }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; idx.push(a, b, d, a, d, c); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx);
+    const k = Math.min(18, 4096 / (u1 - u0)); this.gk = k;
+    const mk = () => { const c = document.createElement('canvas'); c.width = Math.round((u1 - u0) * k); c.height = Math.round((v1 - v0) * k); return c; };
+    this.gCanvas = mk(); this.ok = k / 2; this.oCanvas = document.createElement('canvas'); this.oCanvas.width = Math.round((u1 - u0) * this.ok); this.oCanvas.height = Math.round((v1 - v0) * this.ok);
+    const tex = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.renderer.capabilities.getMaxAnisotropy(); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t; };
+    this.gTex = tex(this.gCanvas); this.oTex = tex(this.oCanvas);
+    const g = this._group('ground');
+    this.ground = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: this.gTex, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 })); this.ground.renderOrder = 0; g.add(this.ground);
+    this.overlay = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: this.oTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 })); this.overlay.renderOrder = 10; this.overlay.visible = false; g.add(this.overlay);
+    // thin terrain edge: real relief along the boundary, a light skirt below it
+    const zb = Math.min(...zEdge) - 0.7, ring = [];
+    for (let i = 0; i <= nu; i++) ring.push(m.xy(u0 + (i * (u1 - u0)) / nu, v0)); for (let j = 1; j <= nv; j++) ring.push(m.xy(u1, v0 + (j * (v1 - v0)) / nv));
+    for (let i = nu - 1; i >= 0; i--) ring.push(m.xy(u0 + (i * (u1 - u0)) / nu, v1)); for (let j = nv - 1; j >= 0; j--) ring.push(m.xy(u0, v0 + (j * (v1 - v0)) / nv));
+    const sp = [], si = [], top = [], bot = [], vert = [];
+    for (let i = 0; i < ring.length - 1; i++) {
+      const a = ring[i], b = ring[i + 1], za = this.zAt(a[0], a[1]), zbb = this.zAt(b[0], b[1]), o = sp.length / 3;
+      for (const [p, z] of [[a, za], [b, zbb], [b, zb], [a, zb]]) { const t = [0, 0, 0]; this.w3(p[0], p[1], z, t, 0); sp.push(...t); }
+      si.push(o, o + 1, o + 2, o, o + 2, o + 3);
+      let q = top.length; top.length += 6; this.w3(a[0], a[1], za + 0.01, top, q); this.w3(b[0], b[1], zbb + 0.01, top, q + 3);
+      q = bot.length; bot.length += 6; this.w3(a[0], a[1], zb, bot, q); this.w3(b[0], b[1], zb, bot, q + 3);
+    }
+    for (const [u, v] of [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]) { const p = m.xy(u, v), q = vert.length; vert.length += 6; this.w3(p[0], p[1], this.zAt(p[0], p[1]), vert, q); this.w3(p[0], p[1], zb, vert, q + 3); }
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); sg.setIndex(si);
+    const skirt = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: '#FAFAF8', side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 })); g.add(skirt);
+    this._lines(g, 'context', top, { order: 6 }); this._lines(g, 'contextThin', bot); this._lines(g, 'contextThin', vert);
+    this.zBase = zb;
+    this.paintGround();
+  }
+  _path(geometry, k = this.gk) { const p = new Path2D(), b = this.uvBox; for (const ring of this._ringsOf(geometry)) { ring.forEach((q, i) => { const [u, v] = this.m.uv(q[0], q[1]), x = (u - b[0]) * k, y = (b[3] - v) * k; if (i) p.lineTo(x, y); else p.moveTo(x, y); }); p.closePath(); } return p; }
+  paintGround() {
+    const m = this.m, c = this.gCanvas, g = c.getContext('2d'), V = this.vis;
+    g.fillStyle = FILL.paper; g.fillRect(0, 0, c.width, c.height);
+    if (V.baseFills) {
+      if (V.hardscape) for (const h of m.hardscape) { g.fillStyle = h.type === 'Driveway' ? FILL.driveway : h.type === 'Concrete' ? FILL.concrete : FILL.pedestrian; g.fill(this._path(h.geometry), 'evenodd'); }
+      if (V.softscape) for (const s of m.softscape) { g.fillStyle = s.type === 'Lawn' ? FILL.lawn : FILL.bed; g.fill(this._path(s.geometry), 'evenodd'); }
+      if (V.candidatePlantable) for (const k of m.candidates) { g.fillStyle = FILL.candidate; g.fill(this._path(k.geometry), 'evenodd'); }
+      if (V.fixedElements) for (const f of m.fixed) if (f.kind === 'waterFeature') { g.fillStyle = FILL.water; g.fill(this._path(f.geometry), 'evenodd'); }
+    }
+    this.gTex.needsUpdate = true; this.requestRender();
+  }
+
+  _buildBuildings() {
+    const m = this.m, g = this._group('buildings'), pos = [], col = [], idx = [], owner = [];
+    const roof = new THREE.Color(FILL.roof), wl = new THREE.Color(FILL.wallLight), wd = new THREE.Color(FILL.wallDark), tmp = new THREE.Color();
+    const main = [], vert = [], base = []; const light = [Math.cos(215 * DEG), Math.sin(215 * DEG)];   // fixed drawing light, plan direction only
+    const pushV = (x, y, z, c) => { const o = pos.length; pos.length += 3; this.w3(x, y, z, pos, o); col.push(c.r, c.g, c.b); return o / 3; };
+    this.bldTop = new Map();
+    for (const b of m.buildings) {
+      const parts = b.displayParts || b.parts; let best = null;
+      for (const p of parts) {
+        const top = b.baseZ + p.heightM, low = b.baseZ - 2.5;
+        for (const poly of polysOf(p.geometry)) {
+          if (!poly[0].some((q) => this.inBox(q[0], q[1], 1))) continue;
+          const strip = (r) => r.slice(0, -1).map((q) => new THREE.Vector2(q[0], q[1]));
+          const contour = strip(poly[0]), holes = poly.slice(1).map(strip), all = contour.concat(...holes), start = pos.length / 3, f0 = idx.length / 3;
+          for (const v of all) pushV(v.x, v.y, top, roof);
+          for (const t of THREE.ShapeUtils.triangulateShape(contour, holes)) idx.push(start + t[0], start + t[1], start + t[2]);
+          for (const [ri, ring] of poly.entries()) {
+            const n = ring.length - 1; let area = 0; for (let i = 0; i < n; i++) area += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1];
+            const out = (area > 0 ? 1 : -1) * (ri ? -1 : 1);            // +1: outward normal is (dy, -dx)
+            for (let i = 0; i < n; i++) {
+              const a = ring[i], c = ring[i + 1], dx = c[0] - a[0], dy = c[1] - a[1], len = Math.hypot(dx, dy) || 1;
+              const t = 0.5 + 0.5 * out * ((dy / len) * light[0] - (dx / len) * light[1]);
+              tmp.copy(wd).lerp(wl, Math.max(0, Math.min(1, t)));
+              const v0 = pushV(a[0], a[1], low, tmp), v1 = pushV(c[0], c[1], low, tmp), v2 = pushV(c[0], c[1], top, tmp), v3 = pushV(a[0], a[1], top, tmp);
+              idx.push(v0, v1, v2, v0, v2, v3);
+              let o = main.length; main.length += 6; this.w3(a[0], a[1], top, main, o); this.w3(c[0], c[1], top, main, o + 3);
+              // wall corner: only where the plan really turns and the faces are not pixel steps
+              const p0 = ring[(i - 1 + n) % n], l0 = Math.hypot(a[0] - p0[0], a[1] - p0[1]), turn = Math.abs(Math.atan2((a[0] - p0[0]) * dy - (a[1] - p0[1]) * dx, (a[0] - p0[0]) * dx + (a[1] - p0[1]) * dy));
+              if (turn > 28 * DEG && (len > 1.6 || l0 > 1.6)) { o = vert.length; vert.length += 6; this.w3(a[0], a[1], this.zAt(a[0], a[1]), vert, o); this.w3(a[0], a[1], top, vert, o + 3); }
+            }
+            this._drape(ring, base, LIFT + 0.03);
+          }
+          for (let f = f0; f < idx.length / 3; f++) owner[f] = b.id;
+          if (!best || p.heightM > best.h) { let sx = 0, sy = 0; for (const v of contour) { sx += v.x; sy += v.y; } best = { h: p.heightM, x: sx / contour.length, y: sy / contour.length, z: top }; }
+        }
+      }
+      if (best) this.bldTop.set(b.id, best);
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx);
+    this.bldMesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }));
+    this.bldMesh.userData.owner = owner; g.add(this.bldMesh);
+    this._lines(g, 'bldBase', base); this._lines(g, 'bldVert', vert); this._lines(g, 'bldMain', main, { order: 6 });
+  }
+
+  _buildTrees() {
+    const m = this.m, g = this._group('existingTrees'), sph = [], cone = [], trunk = [], vein = [];
+    this.treeOf = { sphere: [], cone: [] }; this.treeHead = new Map();
+    for (const t of m.trees) {
+      if (!t.present) continue; const c = t.geometry.coordinates; if (!this.inBox(c[0], c[1], 0)) continue;
+      const L = treeLobes(t); if (!L) continue;
+      const gz = t.groundZ, h = t.heightM.value;
+      let o = trunk.length; trunk.length += 6; this.w3(c[0], c[1], gz, trunk, o); this.w3(c[0], c[1], gz + L.cb + (t.form === 'conifer' ? 0 : L.ch * 0.3), trunk, o + 3);
+      this.treeHead.set(t.id, { x: c[0], y: c[1], z: gz + h });
+      const R = rng(t.id + 'v');
+      for (const [i, l] of L.lobes.entries()) {
+        if (l.cone) { cone.push(l); this.treeOf.cone.push(t.id); continue; }
+        sph.push(l); this.treeOf.sphere.push(t.id);
+        if (i === 0 && l.r > 1.6) { // a few branch-like arcs on the surface of the main lobe (hidden on the far side by depth)
+          const k = l.r > 4 ? 3 : 2, a0 = R() * 6.283;
+          for (let j = 0; j < k; j++) { const az = a0 + (j / k) * 6.283 + (R() - 0.5) * 0.9, p0 = 2.75, p1 = 0.75 + R() * 0.5; let prev = null;
+            for (let s = 0; s <= 8; s++) { const ph = p0 + ((p1 - p0) * s) / 8, q = [l.x + l.r * 1.015 * Math.sin(ph) * Math.cos(az + s * 0.035), l.y + l.r * 1.015 * Math.sin(ph) * Math.sin(az + s * 0.035), l.z + l.ry * 1.015 * Math.cos(ph)];
+              if (prev) { o = vein.length; vein.length += 6; this.w3(prev[0], prev[1], prev[2], vein, o); this.w3(q[0], q[1], q[2], vein, o + 3); } prev = q; } }
+        }
+      }
+    }
+    this._lines(g, 'trunk', trunk); this.veins = this._lines(g, 'vein', vein);
+    const hullMat = new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, uniforms: { uW: { value: 0.1 }, uBias: { value: 1.1 }, uColor: { value: new THREE.Color(TREE_OUTLINE.color) } },
+      // outline = back faces pushed out by a constant screen width; their depth is pushed back by about one lobe radius,
+      // so a lobe's rim is hidden where another lobe of the crown lies behind it and only the outline of the whole crown is drawn
+      vertexShader: 'uniform float uW; uniform float uBias; void main(){ mat3 m3 = mat3(instanceMatrix); vec3 s2 = vec3(dot(m3[0],m3[0]), dot(m3[1],m3[1]), dot(m3[2],m3[2])); vec3 nW = normalize(mat3(modelMatrix) * (m3 * (normal / s2))); vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0); wp.xyz += nW * uW; gl_Position = projectionMatrix * viewMatrix * wp; gl_Position.z += uBias * sqrt(s2.x) * (-projectionMatrix[2][2]); }',
+      fragmentShader: 'uniform vec3 uColor; void main(){ gl_FragColor = vec4(uColor, 1.0); \n#include <colorspace_fragment>\n }' });
+    this.hullMat = hullMat;
+    this.crownDepth = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true });
+    this.crownFill = new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+    const mat4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color();
+    const make = (geo, list, kind) => {
+      if (!list.length) return [];
+      const out = [];
+      for (const [mat, order] of [[this.crownDepth, 20], [this.crownFill, 21], [hullMat, 22]]) {
+        const im = new THREE.InstancedMesh(geo, mat, list.length); im.frustumCulled = false; im.renderOrder = order; im.userData.kind = kind;
+        list.forEach((l, i) => {
+          if (l.cone) mat4.compose(this.W(l.x, l.y, l.z0 + l.hgt / 2), q, new THREE.Vector3(l.r, l.hgt, l.r)); else mat4.compose(this.W(l.x, l.y, l.z), q, new THREE.Vector3(l.r, l.ry, l.r));
+          im.setMatrixAt(i, mat4);
+          if (mat === this.crownFill) { const t = m.byId.get(this.treeOf[kind][i]); im.setColorAt(i, col.set(t.leafHabit.value === 'evergreen' ? FILL.crownEvergreen : FILL.crown)); }
+        });
+        im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; g.add(im); out.push(im);
+      }
+      return out;
+    };
+    const coneGeo = new THREE.ConeGeometry(1, 1, 14, 1, false), cp = coneGeo.attributes.position, cn = coneGeo.attributes.normal;
+    for (let i = 0; i < cp.count; i++) if (cn.getY(i) < -0.9) { const r = Math.hypot(cp.getX(i), cp.getZ(i)); if (r > 0.5) cn.setXYZ(i, cp.getX(i) / r, 0, cp.getZ(i) / r); }   // base rim pushes outwards, so a cone keeps its outline in plan
+    this.crownMeshes = [...make(new THREE.IcosahedronGeometry(1, 2), sph, 'sphere'), ...make(coneGeo, cone, 'cone')];
+    this.pickCrowns = this.crownMeshes.filter((o) => o.material === this.crownDepth);
+  }
+
+  _buildFixed() {
+    const m = this.m, g = this._group('fixedElements'), seg = [];
+    for (const f of m.fixed) if (f.geometry.type !== 'Point') this._drapeGeom(f.geometry, seg, LIFT + 0.03);
+    this._lines(g, 'fixed', seg);
+    for (const kind of Object.keys(POINT)) {
+      const pts = [];
+      for (const f of m.fixed) if (f.kind === kind && this.inBox(...f.geometry.coordinates)) { const c = f.geometry.coordinates, o = pts.length; pts.length += 3; this.w3(c[0], c[1], this.zAt(c[0], c[1]) + 0.25, pts, o); }
+      if (!pts.length) continue;
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      const p = new THREE.Points(geo, new THREE.PointsMaterial({ color: POINT[kind][0], size: POINT[kind][1], sizeAttenuation: false })); p.renderOrder = 7; p.userData.kind = kind; g.add(p);
+    }
+  }
+  _buildScaleBar() { // a 20 m bar lying on the ground just outside the model edge: true in every view
+    const m = this.m, b = this.uvBox, g = this._group('scale'), seg = [], v = b[1] - 5, u1 = b[2] - 4, u0 = u1 - 20, z = this.zBase + 0.7;
+    const add = (ua, va, ub, vb) => { const p = m.xy(ua, va), q = m.xy(ub, vb), o = seg.length; seg.length += 6; this.w3(p[0], p[1], z, seg, o); this.w3(q[0], q[1], z, seg, o + 3); };
+    add(u0, v, u1, v); for (const u of [u0, u0 + 10, u1]) add(u, v - 1.2, u, v + 1.2); add(u0 + 5, v - 0.6, u0 + 5, v + 0.6);
+    this._lines(g, 'scale', seg);
+    this.scaleBar = { a: [...m.xy(u0, v - 4), z], b: [...m.xy(u1, v - 4), z], mid: [...m.xy(u0 + 10, v - 4), z] };
+  }
+
+  // ---------------------------------------------------------------- visibility and display modes
+  applyVisibility() {
+    for (const k of ['buildings', 'hardscape', 'softscape', 'existingTrees', 'fixedElements', 'candidatePlantable', 'contours', 'sections']) if (this.layers[k]) this.layers[k].visible = !!this.vis[k];
+    this.paintGround(); this.requestRender();
+  }
+  setLayer(id, on) { if (this.vis[id] === !!on) return; this.vis[id] = !!on; this.applyVisibility(); }
+  setTreeMode(mode) { // solid | veil | outline
+    this.treeMode = mode; const f = this.crownFill;
+    f.opacity = mode === 'solid' ? 1 : mode === 'veil' ? (this.view === 'plan' ? 0.26 : 0.5) : 0; f.visible = mode !== 'outline'; f.needsUpdate = true; this.requestRender();
+  }
+
+  // ---------------------------------------------------------------- overlay (analysis layers and selection), display only
+  // specs: [{ type:'field', lattice, ramp, domain:[a,b], opacity }, { type:'hatch', geometries, opacity, color }, { type:'fill', geometries, color, opacity }]
+  setOverlay(specs) {
+    const c = this.oCanvas, g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
+    const b = this.uvBox, k = this.ok;
+    for (const s of specs || []) {
+      g.save(); g.globalAlpha = s.opacity ?? 1;
+      if (s.type === 'field') {
+        const L = s.lattice, im = document.createElement('canvas'); im.width = L.nu; im.height = L.nv; const ig = im.getContext('2d'), d = ig.createImageData(L.nu, L.nv), [lo, hi] = s.domain;
+        for (let j = 0; j < L.nv; j++) for (let i = 0; i < L.nu; i++) { const v = L.values[j * L.nu + i], o = ((L.nv - 1 - j) * L.nu + i) * 4; const col = Number.isNaN(v) ? NODATA_RGBA : [...s.ramp((v - lo) / (hi - lo || 1)), 255]; d.data[o] = col[0]; d.data[o + 1] = col[1]; d.data[o + 2] = col[2]; d.data[o + 3] = col[3]; }
+        ig.putImageData(d, 0, 0); g.imageSmoothingEnabled = L.cellM < 2; g.imageSmoothingQuality = 'high';
+        g.drawImage(im, (L.u0 - b[0]) * k, (b[3] - (L.v0 + L.nv * L.cellM)) * k, L.nu * L.cellM * k, L.nv * L.cellM * k);
+      } else if (s.type === 'hatch') {
+        const p = document.createElement('canvas'); p.width = p.height = 14; const pg = p.getContext('2d'); pg.strokeStyle = s.color || '#9A9E95'; pg.lineWidth = 1.1; pg.beginPath(); pg.moveTo(-2, 16); pg.lineTo(16, -2); pg.moveTo(-9, 9); pg.lineTo(9, -9); pg.moveTo(5, 23); pg.lineTo(23, 5); pg.stroke();
+        g.fillStyle = g.createPattern(p, 'repeat'); for (const geo of s.geometries) g.fill(this._path(geo, k), 'evenodd');
+      } else if (s.type === 'fill') { g.fillStyle = s.color; for (const geo of s.geometries) g.fill(this._path(geo, k), 'evenodd'); }
+      g.restore();
+    }
+    this.overlay.visible = !!(specs && specs.length); this.oTex.needsUpdate = true; this.requestRender();
+  }
+  _swap(group, key, segs, opts) { for (const o of [...group.children]) { group.remove(o); o.geometry.dispose(); const i = this.lineMats.indexOf(o.material); if (i >= 0) this.lineMats.splice(i, 1); o.material.dispose(); } const o = this._lines(group, key, segs, opts); this._res(); return o; }
+  // accent outlines: candidate pieces, one building, one tree
+  setHighlight({ candidateIds = [], objectId = null } = {}) {
+    const m = this.m, seg = [];
+    for (const id of candidateIds) this._drapeGeom(m.byId.get(id).geometry, seg, LIFT + 0.08);
+    const o = objectId && m.byId.get(objectId);
+    if (o && o.id.startsWith('bld.')) { for (const p of o.displayParts || o.parts) for (const ring of this._ringsOf(p.geometry)) for (let i = 0; i < ring.length - 1; i++) { const q = seg.length; seg.length += 6; this.w3(ring[i][0], ring[i][1], o.baseZ + p.heightM + 0.05, seg, q); this.w3(ring[i + 1][0], ring[i + 1][1], o.baseZ + p.heightM + 0.05, seg, q + 3); } }
+    else if (o && o.id.startsWith('tree.')) { const c = o.geometry.coordinates, r = o.crownRadiusM.value || 1, ring = []; for (let i = 0; i <= 48; i++) ring.push([c[0] + Math.cos((i / 48) * 6.283) * r, c[1] + Math.sin((i / 48) * 6.283) * r]); this._drape(ring, seg, LIFT + 0.08, false); const q = seg.length; seg.length += 6; this.w3(c[0], c[1], o.groundZ, seg, q); this.w3(c[0], c[1], o.groundZ + (o.heightM.value || 2), seg, q + 3); }
+    else if (o && o.geometry && o.geometry.type !== 'Point') this._drapeGeom(o.geometry, seg, LIFT + 0.08);
+    this._swap(this.hi, 'select', seg, { order: 30 });
+    this.requestRender();
+  }
+  setCut(cut) { const seg = []; if (cut) this._drape([[cut[0], cut[1]], [cut[2], cut[3]]], seg, 0.25, false); this._swap(this.cutG, 'cut', seg, { order: 31, depthTest: false }); this.cut = cut; this.requestRender(); }
+  setMarker(p) { this.marker = p; this.requestRender(); }
+
+  // ---------------------------------------------------------------- camera
+  resize() {
+    const w = this.canvas.clientWidth || 1, h = this.canvas.clientHeight || 1, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.renderer.setPixelRatio(dpr); this.renderer.setSize(w, h, false); this.w = w; this.h = h;
+    Object.assign(this.camera, { left: -w / 2, right: w / 2, top: h / 2, bottom: -h / 2 }); this.camera.updateProjectionMatrix(); this._res(); this.requestRender();
+  }
+  _res() { for (const m of this.lineMats) m.resolution.set(this.w || 1, this.h || 1); }
+  getCamera() {
+    const t = this.controls.target, p = this.camera.position, d = p.clone().sub(t), r = d.length();
+    const el = 90 - Math.acos(Math.max(-1, Math.min(1, d.y / r))) / DEG, th = Math.atan2(d.x, d.z);
+    return { az: ((-th / DEG) % 360 + 360) % 360, el, zoom: this.camera.zoom, x: t.x + this.cx, y: -t.z + this.cy, z: t.y + this.z0 };
+  }
+  setCamera(c) {
+    const el = Math.max(4, Math.min(90, c.el)), ph = Math.max(0.0005, (90 - el) * DEG), th = -c.az * DEG, t = this.W(c.x, c.y, c.z ?? this.z0), r = 900;
+    this.controls.target.copy(t); this.camera.position.set(t.x + r * Math.sin(ph) * Math.sin(th), t.y + r * Math.cos(ph), t.z + r * Math.sin(ph) * Math.cos(th));
+    this.camera.zoom = c.zoom; this.camera.up.set(0, 1, 0); this.camera.lookAt(t); this.camera.updateProjectionMatrix(); this.camera.updateMatrixWorld();
+    this.requestRender();
+  }
+  // camera that shows the given local points [x, y, z] inside the canvas minus insets (CSS px)
+  frame(points, az, el, inset = { l: 24, r: 24, t: 24, b: 24 }) {
+    const ph = Math.max(0.0005, (90 - el) * DEG), th = -az * DEG;
+    const back = new THREE.Vector3(Math.sin(ph) * Math.sin(th), Math.cos(ph), Math.sin(ph) * Math.cos(th));
+    const right = new THREE.Vector3(0, 1, 0).cross(back).normalize(); if (right.lengthSq() < 0.5) right.set(Math.cos(th), 0, -Math.sin(th));
+    const up = back.clone().cross(right).normalize();
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const p of points) { const w = this.W(p[0], p[1], p[2]), a = w.dot(right), b = w.dot(up); if (a < x0) x0 = a; if (a > x1) x1 = a; if (b < y0) y0 = b; if (b > y1) y1 = b; }
+    const aw = Math.max(40, this.w - inset.l - inset.r), ah = Math.max(40, this.h - inset.t - inset.b), zoom = Math.min(aw / (x1 - x0 || 1), ah / (y1 - y0 || 1));
+    const cxp = (x0 + x1) / 2 + (inset.r - inset.l) / 2 / zoom, cyp = (y0 + y1) / 2 + (inset.t - inset.b) / 2 / zoom;
+    const ctr = right.clone().multiplyScalar(cxp).add(up.clone().multiplyScalar(cyp));
+    // slide along the view direction onto the mean ground plane so orbiting pivots on the site
+    const k = back.y > 1e-4 ? ctr.y / back.y : 0; ctr.sub(back.clone().multiplyScalar(k));
+    return { az, el, zoom, x: ctr.x + this.cx, y: -ctr.z + this.cy, z: ctr.y + this.z0 };
+  }
+  extentPoints(geometry) { const pts = []; if (geometry) for (const r of this._ringsOf(geometry)) for (const q of r) pts.push([q[0], q[1], this.zAt(q[0], q[1])]); return pts; }
+  sitePoints() {
+    const m = this.m, b = this.uvBox, pts = [];
+    for (const [u, v] of [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]]) { const p = m.xy(u, v); pts.push([p[0], p[1], this.zBase]); pts.push([p[0], p[1], this.zAt(p[0], p[1])]); }
+    if (this.vis.buildings) for (const bld of m.buildings) for (const p of bld.displayParts || bld.parts) for (const ring of this._ringsOf(p.geometry)) for (const q of ring) if (this.inBox(q[0], q[1], 1)) pts.push([q[0], q[1], bld.baseZ + p.heightM]);
+    if (this.vis.existingTrees) for (const [, h] of this.treeHead) pts.push([h.x, h.y, h.z]);
+    pts.push(this.scaleBar.a, this.scaleBar.b);
+    return pts;
+  }
+  flyTo(cam, ms = 520) {
+    this._cancelTween();
+    const from = this.getCamera(), reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || ms <= 0 || this.opts.noMotion) { this.setCamera(cam); this._after(); return; }
+    let daz = ((cam.az - from.az + 540) % 360) - 180; const t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / ms), e = ease(k);
+      this.setCamera({ az: from.az + daz * e, el: from.el + (cam.el - from.el) * e, zoom: Math.exp(Math.log(from.zoom) + (Math.log(cam.zoom) - Math.log(from.zoom)) * e), x: from.x + (cam.x - from.x) * e, y: from.y + (cam.y - from.y) * e, z: from.z + (cam.z - from.z) * e });
+      this._render(); if (k < 1) this._tween = requestAnimationFrame(step); else { this._tween = null; this._after(); }
+    };
+    this._tween = requestAnimationFrame(step);
+  }
+  _after() { this.controls.update(); this._userMoved = false; this.requestRender(); }
+  _cancelTween() { if (this._tween) { cancelAnimationFrame(this._tween); this._tween = null; } }
+  setView(view) { // axo | plan: same scene, same camera object
+    this.view = view; const plan = view === 'plan';
+    this.controls.enableRotate = !plan; this.controls.minPolarAngle = 0; this.controls.maxPolarAngle = plan ? 0.0006 : 86 * DEG;
+    this.controls.mouseButtons.LEFT = plan ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE; this.controls.touches.ONE = plan ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
+    this.setTreeMode(this.treeMode);
+  }
+
+  // ---------------------------------------------------------------- render on demand (no idle loop)
+  requestRender() { if (this._raf || this._tween) return; this._raf = requestAnimationFrame(() => { this._raf = 0; this._render(); }); }
+  _render() {
+    const z = this.camera.zoom;
+    this.hullMat.uniforms.uW.value = TREE_OUTLINE.px / z;
+    if (this.veins) this.veins.visible = z > 3.2;                   // level of detail: arcs only when a crown is large on screen
+    this.renderer.render(this.scene, this.camera); this.frames++;
+    if (this.onRender) this.onRender();
+  }
+  renderNow() { if (this._raf) { cancelAnimationFrame(this._raf); this._raf = 0; } this._render(); }
+  project(x, y, z) { const v = this.W(x, y, z).project(this.camera); return [(v.x * 0.5 + 0.5) * this.w, (-v.y * 0.5 + 0.5) * this.h, v.z]; }
+
+  // ---------------------------------------------------------------- picking: against world geometry, never against what is on screen
+  _ray(px, py) {
+    const o = new THREE.Vector3((px / this.w) * 2 - 1, -(py / this.h) * 2 + 1, -1).unproject(this.camera), d = new THREE.Vector3(); this.camera.getWorldDirection(d); return { o, d };
+  }
+  groundAt(px, py) {
+    const { o, d } = this._ray(px, py), m = this.m; if (d.y > -1e-4) return null;
+    const zTop = this.z0 + 80, t0 = (zTop - this.z0 - o.y) / d.y, step = 0.5; let prev = null;
+    for (let t = t0; t < t0 + 900; t += step) {
+      const p = o.clone().addScaledVector(d, t), [x, y, z] = this.local(p), g = m.sampleZ(x, y);
+      if (g !== null && z <= g) {
+        let a = prev ?? t - step, b = t; for (let i = 0; i < 18; i++) { const mid = (a + b) / 2, q = this.local(o.clone().addScaledVector(d, mid)), gz = m.sampleZ(q[0], q[1]); if (gz !== null && q[2] <= gz) b = mid; else a = mid; }
+        const q = this.local(o.clone().addScaledVector(d, b)); return { x: q[0], y: q[1], z: m.sampleZ(q[0], q[1]), t: b };
+      }
+      prev = t; if (z < this.z0 - 40) break;
+    }
+    return null;
+  }
+  pick(px, py, { objects = true } = {}) {
+    const g = this.groundAt(px, py); let best = g && this.inBox(g.x, g.y) ? { kind: 'ground', ...g } : null;
+    if (objects) {
+      const { o, d } = this._ray(px, py), rc = new THREE.Raycaster(o.clone().addScaledVector(d, -1500), d, 0, 6000), list = [];
+      if (this.vis.buildings) list.push(this.bldMesh); if (this.vis.existingTrees) list.push(...this.pickCrowns);
+      const save = this.pickCrowns.map((c) => c.material); this.pickCrowns.forEach((c) => (c.material = this._pickMat || (this._pickMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }))));
+      const hits = rc.intersectObjects(list, false); this.pickCrowns.forEach((c, i) => (c.material = save[i]));
+      if (hits.length) {
+        const h = hits[0], t = h.distance - 1500;
+        if (!best || t < best.t) { const p = this.local(h.point); const id = h.object === this.bldMesh ? this.bldMesh.userData.owner[h.faceIndex] : this.treeOf[h.object.userData.kind][h.instanceId];
+          best = { kind: h.object === this.bldMesh ? 'building' : 'tree', id, x: p[0], y: p[1], z: p[2], t, ground: g && this.inBox(g.x, g.y) ? g : null }; }
+      }
+    }
+    return best;
+  }
+  stats() { const i = this.renderer.info; return { frames: this.frames, calls: i.render.calls, triangles: i.render.triangles, lines: this.lineMats.length, geometries: i.memory.geometries, textures: i.memory.textures, zoom: this.camera.zoom }; }
+  dispose() { this._cancelTween(); if (this._raf) cancelAnimationFrame(this._raf); this.controls.dispose(); this.renderer.dispose(); }
+}
+export { ACCENT };

@@ -1,0 +1,8 @@
+private-inputs/
+.venv/
+__pycache__/
+.DS_Store
+*.log
+tools/.cache/
+.claude/settings.local.json
+.env*
