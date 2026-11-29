@@ -34,6 +34,7 @@ python3 -I tools/serve.py --port 8801          # 只用标准库；打开 http:/
 .venv/bin/python tools/phase02/make_demo.py            # 重新生成演示设计
 .venv/bin/python tools/phase02/verify_context.py docs/phase-02/demo/main-mall-demo-context.json    # 用 GEOS 独立复核
 .venv/bin/python tools/phase02/shots.py                # 两种窗口尺寸的截图
+.venv/bin/python tools/phase02/check_live.py https://kaiyankay.github.io/Generative-Planting-Dev/    # 核对线上预览
 ```
 
 ## 3. 完整操作流程

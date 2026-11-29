@@ -119,4 +119,4 @@ Phase 01 的测试文件 `tests/site-tests.js` 与 `phase-01-stable-r2` 逐字�
 - 多人同时编辑、两个标签页同时写同一份存档。
 - 人工读入 PDF / 照片类报告（没有实现）。
 - 语言模型调用工具（没有接入；工具入口本身有测试）。
-- GitHub Pages 上的页面：部署后只检查了资源能取到、`preview.json` 的提交号、模块测试页在线上通过与否，见 [HANDOFF.md](HANDOFF.md) 和最终报告。
+- GitHub Pages 上的预览不重跑 26 步旅程。部署后用 `tools/phase02/check_live.py` 核对：`preview.json` 的提交号、20 个关键文件能取到、两张测试页在线上的结果、应用能载入演示设计且 overlay 闭合。这一次核对的结果写在最终报告里，不在仓库里（它发生在提交之后）。
