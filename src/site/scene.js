@@ -9,6 +9,7 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { polysOf } from '../lib/geom.js';
 import { treeLobes, rng } from './trees.js';
 import { FILL, LINE, TREE_OUTLINE, POINT, PAPER, ACCENT, NODATA_RGBA } from './style.js';
+import { paintClassed } from './analysis.js';
 
 const GROUND_STEP = 2;          // m, display mesh (queries use the 1 m grid)
 const LIFT = 0.04;              // m, lines above the surface they lie on
@@ -33,7 +34,7 @@ export class SiteScene {
     this.controls.addEventListener('change', () => { this._userMoved = true; this.requestRender(); });
     this.controls.addEventListener('start', () => { this._cancelTween(); });
     this.lineMats = []; this.layers = {}; this.frames = 0; this._raf = 0; this._tween = null; this.onRender = null;
-    this.treeMode = 'veil'; this.view = 'axo';
+    this.treeMode = 'veil'; this.view = 'axo'; this.fills = { ...FILL }; this.crownK = 1; this._paintCache = new Map();
     this.vis = { buildings: true, hardscape: true, softscape: true, existingTrees: true, fixedElements: true, candidatePlantable: true, contours: true, sections: false, baseFills: true };
     this._build();
     this.resize();
@@ -87,7 +88,7 @@ export class SiteScene {
     this._lines(gc, 'contour', seg, { order: 4 }); this._lines(gc, 'contourIndex', segI, { order: 4 });
     seg = []; for (const s of m.sections) this._drapeGeom(s.geometry, seg, LIFT + 0.06); this._lines(this._group('sections'), 'section', seg, { dashed: true, dash: 1.6, gap: 1.1 });
     this._buildBuildings(); this._buildTrees(); this._buildFixed(); this._buildScaleBar();
-    this.hi = this._group('highlight'); this.cutG = this._group('cut');
+    this.anaG = this._group('analysis'); this.hi = this._group('highlight'); this.cutG = this._group('cut');
     this.applyVisibility();
   }
 
@@ -132,12 +133,12 @@ export class SiteScene {
   _path(geometry, k = this.gk) { const p = new Path2D(), b = this.uvBox; for (const ring of this._ringsOf(geometry)) { ring.forEach((q, i) => { const [u, v] = this.m.uv(q[0], q[1]), x = (u - b[0]) * k, y = (b[3] - v) * k; if (i) p.lineTo(x, y); else p.moveTo(x, y); }); p.closePath(); } return p; }
   paintGround() {
     const m = this.m, c = this.gCanvas, g = c.getContext('2d'), V = this.vis;
-    g.fillStyle = FILL.paper; g.fillRect(0, 0, c.width, c.height);
+    const F = this.fills; g.fillStyle = F.paper; g.fillRect(0, 0, c.width, c.height);
     if (V.baseFills) {
-      if (V.hardscape) for (const h of m.hardscape) { g.fillStyle = h.type === 'Driveway' ? FILL.driveway : h.type === 'Concrete' ? FILL.concrete : FILL.pedestrian; g.fill(this._path(h.geometry), 'evenodd'); }
-      if (V.softscape) for (const s of m.softscape) { g.fillStyle = s.type === 'Lawn' ? FILL.lawn : FILL.bed; g.fill(this._path(s.geometry), 'evenodd'); }
-      if (V.candidatePlantable) for (const k of m.candidates) { g.fillStyle = FILL.candidate; g.fill(this._path(k.geometry), 'evenodd'); }
-      if (V.fixedElements) for (const f of m.fixed) if (f.kind === 'waterFeature') { g.fillStyle = FILL.water; g.fill(this._path(f.geometry), 'evenodd'); }
+      if (V.hardscape) for (const h of m.hardscape) { g.fillStyle = h.type === 'Driveway' ? F.driveway : h.type === 'Concrete' ? F.concrete : F.pedestrian; g.fill(this._path(h.geometry), 'evenodd'); }
+      if (V.softscape) for (const s of m.softscape) { g.fillStyle = s.type === 'Lawn' ? F.lawn : F.bed; g.fill(this._path(s.geometry), 'evenodd'); }
+      if (V.candidatePlantable) for (const k of m.candidates) { g.fillStyle = F.candidate; g.fill(this._path(k.geometry), 'evenodd'); }
+      if (V.fixedElements) for (const f of m.fixed) if (f.kind === 'waterFeature') { g.fillStyle = F.water; g.fill(this._path(f.geometry), 'evenodd'); }
     }
     this.gTex.needsUpdate = true; this.requestRender();
   }
@@ -265,28 +266,63 @@ export class SiteScene {
   setLayer(id, on) { if (this.vis[id] === !!on) return; this.vis[id] = !!on; this.applyVisibility(); }
   setTreeMode(mode) { // solid | veil | outline
     this.treeMode = mode; const f = this.crownFill;
-    f.opacity = mode === 'solid' ? 1 : mode === 'veil' ? (this.view === 'plan' ? 0.26 : 0.5) : 0; f.visible = mode !== 'outline'; f.needsUpdate = true; this.requestRender();
+    f.opacity = mode === 'solid' ? 1 : mode === 'veil' ? (this.view === 'plan' ? 0.26 : 0.5) * this.crownK : 0; f.visible = mode !== 'outline'; f.needsUpdate = true; this.requestRender();
+  }
+
+  // display emphasis: line weights, line colours and ground fills. Geometry and data are not touched.
+  // theme = { lines: { styleKey: [width px, colour] }, fills: { ... }, treeOutline, crownOpacity }
+  restyle(theme = {}) {
+    const key = JSON.stringify(theme); if (key === this._themeKey) return; this._themeKey = key;
+    const L = theme.lines || {};
+    this.scene.traverse((o) => { const k = o.userData && o.userData.style; if (k && LINE[k] && o.material && o.material.isLineMaterial) { const s = L[k] || LINE[k]; o.material.linewidth = s[0]; o.material.color.set(s[1]); } });
+    this.fills = { ...FILL, ...(theme.fills || {}) };
+    this.hullMat.uniforms.uColor.value.set(theme.treeOutline || TREE_OUTLINE.color);
+    this.crownK = theme.crownOpacity ?? 1; this.setTreeMode(this.treeMode); this.paintGround();
   }
 
   // ---------------------------------------------------------------- overlay (analysis layers and selection), display only
-  // specs: [{ type:'field', lattice, ramp, domain:[a,b], opacity }, { type:'hatch', geometries, opacity, color }, { type:'fill', geometries, color, opacity }]
+  // specs, drawn in order, each optionally clipped to `clip` (list of geometries: the display scope):
+  //   { type:'classed', lattice, classes, key }   values quantised into classes (see analysis.js)
+  //   { type:'field', lattice, ramp, domain }     continuous ramp
+  //   { type:'hatch', geometries, color }  { type:'fill', geometries, color }
   setOverlay(specs) {
     const c = this.oCanvas, g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
     const b = this.uvBox, k = this.ok;
     for (const s of specs || []) {
       g.save(); g.globalAlpha = s.opacity ?? 1;
-      if (s.type === 'field') {
+      if (s.clip) { const cp = new Path2D(); for (const geo of s.clip) cp.addPath(this._path(geo, k)); g.clip(cp, 'evenodd'); }
+      if (s.type === 'classed') {
+        let im = s.key && this._paintCache.get(s.key);
+        if (!im) { im = document.createElement('canvas'); im.width = c.width; im.height = c.height; const ig = im.getContext('2d'); ig.putImageData(paintClassed(ig, s.lattice, s.classes, b, k), 0, 0);
+          if (s.key) { if (this._paintCache.size >= 6) this._paintCache.delete(this._paintCache.keys().next().value); this._paintCache.set(s.key, im); } }
+        g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0);
+      } else if (s.type === 'field') {
         const L = s.lattice, im = document.createElement('canvas'); im.width = L.nu; im.height = L.nv; const ig = im.getContext('2d'), d = ig.createImageData(L.nu, L.nv), [lo, hi] = s.domain;
         for (let j = 0; j < L.nv; j++) for (let i = 0; i < L.nu; i++) { const v = L.values[j * L.nu + i], o = ((L.nv - 1 - j) * L.nu + i) * 4; const col = Number.isNaN(v) ? NODATA_RGBA : [...s.ramp((v - lo) / (hi - lo || 1)), 255]; d.data[o] = col[0]; d.data[o + 1] = col[1]; d.data[o + 2] = col[2]; d.data[o + 3] = col[3]; }
-        ig.putImageData(d, 0, 0); g.imageSmoothingEnabled = L.cellM < 2; g.imageSmoothingQuality = 'high';
+        ig.putImageData(d, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
         g.drawImage(im, (L.u0 - b[0]) * k, (b[3] - (L.v0 + L.nv * L.cellM)) * k, L.nu * L.cellM * k, L.nv * L.cellM * k);
       } else if (s.type === 'hatch') {
-        const p = document.createElement('canvas'); p.width = p.height = 14; const pg = p.getContext('2d'); pg.strokeStyle = s.color || '#9A9E95'; pg.lineWidth = 1.1; pg.beginPath(); pg.moveTo(-2, 16); pg.lineTo(16, -2); pg.moveTo(-9, 9); pg.lineTo(9, -9); pg.moveTo(5, 23); pg.lineTo(23, 5); pg.stroke();
+        const p = document.createElement('canvas'); p.width = p.height = 10; const pg = p.getContext('2d'); pg.strokeStyle = s.color || '#9A9E95'; pg.lineWidth = 0.9; pg.beginPath(); pg.moveTo(-2, 12); pg.lineTo(12, -2); pg.moveTo(-7, 7); pg.lineTo(7, -7); pg.moveTo(3, 17); pg.lineTo(17, 3); pg.stroke();
         g.fillStyle = g.createPattern(p, 'repeat'); for (const geo of s.geometries) g.fill(this._path(geo, k), 'evenodd');
       } else if (s.type === 'fill') { g.fillStyle = s.color; for (const geo of s.geometries) g.fill(this._path(geo, k), 'evenodd'); }
       g.restore();
     }
     this.overlay.visible = !!(specs && specs.length); this.oTex.needsUpdate = true; this.requestRender();
+  }
+  // analysis linework lying on the terrain, in screen-pixel widths like every other line of the drawing.
+  // sets: [{ segs: Float32Array [u0, v0, u1, v1, ...] in the mall frame, color, width, dashed, lift }]
+  setAnalysisLines(sets) {
+    const grp = this.anaG;
+    for (const o of [...grp.children]) { grp.remove(o); o.geometry.dispose(); const i = this.lineMats.indexOf(o.material); if (i >= 0) this.lineMats.splice(i, 1); o.material.dispose(); }
+    for (const s of sets || []) {
+      const out = [], q = s.segs;
+      for (let i = 0; i < q.length; i += 4) this._drape([this.m.xy(q[i], q[i + 1]), this.m.xy(q[i + 2], q[i + 3])], out, s.lift ?? LIFT + 0.05, false);
+      if (!out.length) continue;
+      const geo = new LineSegmentsGeometry(); geo.setPositions(out);
+      const mat = new LineMaterial({ color: s.color, linewidth: s.width, worldUnits: false, alphaToCoverage: true, dashed: !!s.dashed, dashSize: 1.0, gapSize: 0.8 });
+      this.lineMats.push(mat); const o = new LineSegments2(geo, mat); if (s.dashed) o.computeLineDistances(); o.renderOrder = s.order ?? 12; o.frustumCulled = false; grp.add(o);
+    }
+    this._res(); this.requestRender();
   }
   _swap(group, key, segs, opts) { for (const o of [...group.children]) { group.remove(o); o.geometry.dispose(); const i = this.lineMats.indexOf(o.material); if (i >= 0) this.lineMats.splice(i, 1); o.material.dispose(); } const o = this._lines(group, key, segs, opts); this._res(); return o; }
   // accent outlines: candidate pieces, one building, one tree

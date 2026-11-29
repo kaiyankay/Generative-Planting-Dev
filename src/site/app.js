@@ -2,7 +2,8 @@
 import { SiteModel, SOIL_FIELDS, SITE_API_VERSION } from './model.js';
 import { SiteScene, VIEW_PRESETS } from './scene.js';
 import { renderSection, wind } from './sectionview.js';
-import { RAMPS, cssRgb, ENV_LAYERS, BASE_LAYERS, SUN_DAYS, SUN_VARIANTS, PROX_TARGETS } from './style.js';
+import { RAMPS, cssRgb, ENV_LAYERS, BASE_LAYERS, SUN_DAYS, SUN_VARIANTS, PROX_TARGETS, THEMES, SCOPES } from './style.js';
+import { classesFor, displayLattice, latticeAt, isolines, clipSegments, simplifySegments, classShares, PROXIMITY, LINE_COLOR, NODATA_FILL } from './analysis.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const h = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v === true) e.setAttribute(k, ''); else if (v !== false && v != null) e.setAttribute(k, v); } for (const k of kids.flat()) if (k != null && k !== false) e.append(k.nodeType ? k : document.createTextNode(k)); return e; };
@@ -14,7 +15,10 @@ const INSET = () => (innerWidth < 760 ? { l: 14, r: 14, t: 96, b: 70 } : { l: 40
 const app = $('#app');
 const S = {                       // the whole view state; data never lives here
   view: 'axo', base: { ...BASE_DEFAULT }, env: {}, solo: null, day: 'summer-solstice', variant: 'seasonal', target: 'path',
-  trees: 'veil', sel: [], inspect: null, cut: null, cutPreset: 'cross-4', ve: 1, layersOpen: false, planNorth: true,
+  trees: 'veil', sel: [], inspect: null, cut: null, cutPreset: 'cross-4', ve: 1, layersOpen: false,
+  planNorth: false,                // plan camera: false = mall aligned (default), true = grid north up. Camera only.
+  focus: 'planting',               // display emphasis without analysis: 'planting' | 'site'
+  scope: 'plantable',              // where analysis layers are drawn: 'site' | 'plantable' | 'selected'. Display mask only.
 };
 let model, scene, sectionApi = null, cams = {};
 
@@ -39,18 +43,24 @@ function homeCamera(view = S.view) {
   if (view === 'axo') return scene.frame(scene.sitePoints(), VIEW_PRESETS.axo.az, VIEW_PRESETS.axo.el, INSET());
   const ground = scene.sitePoints().filter((q) => q[2] < scene.z0 + 6);
   if (view === 'section') return scene.frame(ground, mallAz(), 90, innerWidth < 760 ? { l: 10, r: 10, t: 92, b: 8 } : { l: 30, r: 30, t: 62, b: 14 });
-  return scene.frame(ground, S.planNorth ? 0 : mallAz(), 90, INSET());
+  // plan sheet: the drawing on the left, a column on the right for the legends (the site is height-limited, so this costs no scale)
+  return scene.frame(ground, S.planNorth ? 0 : mallAz(), 90, innerWidth < 1100 ? INSET() : { l: 40, r: 292, t: 92, b: 84 });
 }
 
 // ---------------------------------------------------------------- state -> everything
 function applyAll(first) {
   app.dataset.view = S.view; app.dataset.layers = S.layersOpen ? '1' : '0';
+  for (const b of document.querySelectorAll('#orient button')) b.setAttribute('aria-pressed', String((b.dataset.orient === 'north') === S.planNorth));
   $('#sectionPane').hidden = S.view !== 'section';
   for (const b of $('#views').children) b.setAttribute('aria-selected', String(b.dataset.v === S.view));
   scene.setView(S.view === 'axo' ? 'axo' : 'plan');
-  for (const k of Object.keys(scene.vis)) if (k in S.base) scene.vis[k] = S.base[k];
+  const analysis = Object.keys(S.env).length > 0;
+  app.dataset.analysis = analysis ? '1' : '0'; app.dataset.planNorth = S.planNorth ? '1' : '0';
+  for (const k of Object.keys(scene.vis)) if (k in S.base) scene.vis[k] = S.solo ? false : S.base[k];      // show alone = the data and nothing else
+  if (S.env.elevation && !S.solo) scene.vis.contours = false;                                               // the elevation drawing brings its own 0.5 m contours
+  scene.restyle(analysis ? THEMES.analysis : S.focus === 'site' ? THEMES.site : THEMES.planting);
   scene.vis.baseFills = !S.solo; scene.applyVisibility();
-  scene.setTreeMode(S.solo ? 'outline' : S.trees);
+  scene.setTreeMode(analysis && S.trees !== 'solid' ? 'outline' : S.trees);
   scene.resize();
   if (first) { const c = camFromUrl(); scene.setCamera(c || homeCamera()); if (c) scene._userMoved = true; }
   applyOverlay(); applySelection(); scene.setCut(S.view === 'section' ? S.cut : null);
@@ -63,30 +73,83 @@ function setView(v) {
   scene.flyTo(cams[v] && cams[v].moved ? cams[v] : homeCamera(v)); if (cams[S.view]) cams[S.view].moved = false;
   cams[Object.keys(cams).find((k) => k !== v) || v].moved = moved;
 }
-function resetAll() { S.base = { ...BASE_DEFAULT }; S.env = {}; S.solo = null; S.trees = 'veil'; S.sel = []; S.inspect = null; S.day = 'summer-solstice'; S.variant = 'seasonal'; S.target = 'path'; S.ve = 1; cams = {}; applyAll(); scene.flyTo(homeCamera()); }
+function resetAll() { S.base = { ...BASE_DEFAULT }; S.env = {}; S.solo = null; S.trees = 'veil'; S.sel = []; S.inspect = null; S.day = 'summer-solstice'; S.variant = 'seasonal'; S.target = 'path'; S.ve = 1; S.planNorth = false; S.focus = 'planting'; S.scope = 'plantable'; cams = {}; applyAll(); scene.flyTo(homeCamera()); }
+function setPlanNorth(up) { if (S.planNorth === up) return; S.planNorth = up; applyAll(); if (S.view === 'plan') scene.flyTo(homeCamera()); }
 function fit() { const ext = S.sel.length ? model.getDesignExtent(S.sel) : null; const c = scene.getCamera(); scene.flyTo(ext ? scene.frame(scene.extentPoints(ext.geometry), c.az, c.el, { l: 120, r: 120, t: 130, b: 130 }) : homeCamera()); }
 
-// ---------------------------------------------------------------- analysis overlay (display only: values come from the model)
+// ---------------------------------------------------------------- analysis drawing (display only: every value comes from the model)
 function envDomain(id) {
   const def = ENV_LAYERS.find((l) => l.id === id);
   if (id === 'sunExposure') return [0, model.sunDays.get(S.day).windowHours];
   if (def.domain) return def.domain;
   const f = model.field(id, {}); return [f.min, f.max];
 }
-function envField(id) { return id === 'sunExposure' ? model.field(id, { day: S.day, variant: S.variant }) : id === 'proximity' ? model.field(id, { target: S.target }) : model.field(id, {}); }
+const envOpts = (id) => (id === 'sunExposure' ? { day: S.day, variant: S.variant } : id === 'proximity' ? { target: S.target } : {});
+const envClasses = (id) => classesFor(id, id === 'elevation' ? { range: [model.field('elevation', {}).min, model.field('elevation', {}).max] } : envOpts(id));
+const fieldIds = () => Object.keys(S.env).filter((id) => ENV_LAYERS.find((l) => l.id === id)?.kind === 'field');
+// Where the analysis layers are drawn. A display mask: queries, fields and the shade analysis never read it.
+function scopeInfo() {
+  let mode = S.scope, fallback = false;
+  if (mode === 'selected' && !S.sel.length) { mode = 'plantable'; fallback = true; }
+  const ids = mode === 'selected' ? S.sel.slice() : mode === 'plantable' ? model.candidates.map((c) => c.id) : null, set = ids && new Set(ids);
+  return { mode, requested: S.scope, fallback, ids, geoms: ids ? ids.map((id) => model.byId.get(id).geometry) : null,
+    inside: ids ? (u, v) => { const [x, y] = model.xy(u, v), c = model.aCand.at(x, y); return !!c && set.has(c.id); } : null,
+    areaM2: ids ? model.getDesignExtent(ids).areaM2 : model.doc.georef.contextExtent.areaM2 };
+}
+const joinF32 = (list) => { let n = 0; for (const a of list) n += a.length; const out = new Float32Array(n); let o = 0; for (const a of list) { out.set(a, o); o += a.length; } return out; };
+const ringSegs = (rings) => { const out = []; for (const r of rings) for (let i = 0; i < r.length - 1; i++) { const a = model.uv(r[i][0], r[i][1]), b = model.uv(r[i + 1][0], r[i + 1][1]); out.push(a[0], a[1], b[0], b[1]); } return new Float32Array(out); };
+const circle = (c, r, n = 28) => { const ring = []; for (let i = 0; i <= n; i++) ring.push([c[0] + Math.cos((i / n) * 6.2832) * r, c[1] + Math.sin((i / n) * 6.2832) * r]); return ring; };
+// the real geometry a distance is measured to: edges, crown circles, trunk and element positions
+function targetSegs(t) {
+  const rings = [], poly = (g) => { for (const p of (g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [])) for (const r of p) rings.push(r); };
+  if (t === 'path') for (const h of model.hardscape) poly(h.geometry);
+  else if (t === 'building') for (const b of model.buildings) poly(b.geometry);
+  else if (t === 'water') { for (const f of model.fixed) if (f.kind === 'waterFeature') poly(f.geometry); }
+  else if (t === 'fixed') { for (const f of model.fixed) { if (f.geometry.type === 'Point') rings.push(circle(f.geometry.coordinates, 0.45, 12)); else poly(f.geometry); } }
+  else if (t === 'treeTrunk') for (const tr of model.liveTrees) rings.push(circle(tr.geometry.coordinates, 0.35, 12));
+  else if (t === 'treeCrown') { for (const tr of model.liveTrees) if (tr.crownRadiusM.value != null) rings.push(circle(tr.geometry.coordinates, tr.crownRadiusM.value, 40)); }
+  const B = model.ctxUV; return clipSegments(ringSegs(rings), (u, v) => u >= B[0] && u <= B[2] && v >= B[1] && v <= B[3]);
+}
+const lineCache = new Map();
+function isoSegs(id, o, L, levels, sc) {
+  const key = id + JSON.stringify(o) + '|' + levels.join(',') + '|' + (sc.ids ? sc.ids.join(',') : 'site'); if (lineCache.has(key)) return lineCache.get(key);
+  const out = []; for (const [, s] of isolines(L, levels)) { const c = sc.inside ? clipSegments(s, sc.inside) : s; if (c.length) out.push(simplifySegments(c, 0.04)); }
+  const r = joinF32(out); if (lineCache.size > 40) lineCache.delete(lineCache.keys().next().value); lineCache.set(key, r); return r;
+}
+let display = null, dynLabels = [], lastLines = '', lastLabels = '';
 function applyOverlay() {
-  const specs = [];
-  for (const def of ENV_LAYERS) {
-    const on = S.env[def.id]; if (!on) continue;
-    if (def.kind === 'field') specs.push({ type: 'field', lattice: envField(def.id), ramp: RAMPS[def.id], domain: envDomain(def.id), opacity: on.opacity });
-    else {
-      specs.push({ type: 'hatch', geometries: model.softscape.map((s) => s.geometry), opacity: on.opacity });
-      const key = def.id; const ov = model.listOverrides().filter((o) => o.layer === key || o.layer.startsWith(key + '.'));
-      if (ov.length) specs.push({ type: 'fill', geometries: ov.map((o) => o.geometry), color: 'rgba(212,87,59,0.22)', opacity: 1 });
+  const specs = [], lines = [], labs = [], sc = scopeInfo(), fids = fieldIds(), top = fids[fids.length - 1] || null, clip = sc.geoms, sk = sc.ids ? sc.ids.join(',') : 'site';
+  display = { scope: { mode: sc.mode, requested: sc.requested, fallback: sc.fallback, areaM2: sc.areaM2, ids: sc.ids }, top, layers: {} };
+  for (const id of fids) {
+    const on = S.env[id], o = envOpts(id), L = displayLattice(model, id, o), C = envClasses(id), isTop = id === top, cont = on.mode === 'continuous', ko = id + JSON.stringify(o);
+    display.layers[id] = { role: isTop ? 'fill' : 'lines', mode: isTop && cont ? 'continuous' : 'classed', cellM: L.cellM, breaks: C.breaks, classes: C.classes.map((c) => c.label), note: L.note };
+    if (isTop) specs.push(cont ? { type: 'field', lattice: L, ramp: RAMPS[id], domain: envDomain(id), opacity: on.opacity, clip } : { type: 'classed', lattice: L, classes: C, key: ko, opacity: on.opacity, clip });
+    if (id === 'elevation') {
+      const idx = C.breaks.filter((b) => Math.abs(b - Math.round(b)) < 1e-6), minor = C.breaks.filter((b) => Math.abs(b - Math.round(b)) > 1e-6);
+      lines.push({ key: ko + 'm' + sk, segs: isoSegs(id, o, L, minor, sc), color: isTop ? '#A3926F' : LINE_COLOR.elevation, width: 0.6 }, { key: ko + 'i' + sk, segs: isoSegs(id, o, L, idx, sc), color: isTop ? '#86734F' : LINE_COLOR.elevation, width: 1.05 });
+      // labels: index contours where they cross the lawn axis; spot levels are plain queries of the terrain
+      for (const lv of idx) for (const v of [0, 3, -3, 5, -5]) { let hit = null;
+        for (let u = L.u0 + L.cellM; u < L.u0 + L.nu * L.cellM - L.cellM && !hit; u += L.cellM) { const a = latticeAt(L, u, v), b = latticeAt(L, u + L.cellM, v); if (a === a && b === b && (a - lv) * (b - lv) < 0) { const uc = u + (L.cellM * (lv - a)) / (b - a); if (!sc.inside || sc.inside(uc, v)) hit = [uc, v]; } }
+        if (hit) { const [x, y] = model.xy(hit[0], hit[1]); labs.push({ cls: 'lev', text: String(Math.round(lv)), x, y }); break; } }
+      for (const c of model.candidates) { if (sc.ids && !sc.ids.includes(c.id)) continue; const q = c.geometry.type === 'Polygon' ? c.geometry.coordinates[0] : c.geometry.coordinates[0][0]; let x = 0, y = 0; for (const p of q.slice(0, -1)) { x += p[0]; y += p[1]; } x /= q.length - 1; y /= q.length - 1;
+        const z = model.aCand.at(x, y) ? model.sampleZ(x, y) : null; if (z !== null) labs.push({ cls: 'spot', text: '+ ' + z.toFixed(2), x, y }); }
+    } else if (!isTop || id === 'proximity') {
+      lines.push({ key: ko + 'b' + sk + (isTop ? 't' : ''), segs: isoSegs(id, o, L, C.breaks, sc), color: isTop ? '#6F9897' : LINE_COLOR[id], width: isTop ? 0.55 : 0.85 });
     }
+    if (id === 'proximity') { const k = 'target' + S.target; if (!lineCache.has(k)) lineCache.set(k, targetSegs(S.target)); lines.push({ key: k, segs: lineCache.get(k), color: '#5F8C8D', width: 0.75, order: 13 }); }
   }
-  if (S.sel.length) specs.push({ type: 'fill', geometries: S.sel.map((id) => model.byId.get(id).geometry), color: 'rgba(212,87,59,0.11)', opacity: 1 });
+  for (const def of ENV_LAYERS) {
+    const on = S.env[def.id]; if (!on || def.kind === 'field') continue;
+    specs.push({ type: 'hatch', geometries: clip || model.softscape.map((s) => s.geometry), opacity: on.opacity, color: '#A3A79E' });
+    const ov = model.listOverrides().filter((o) => o.layer === def.id || o.layer.startsWith(def.id + '.'));
+    if (ov.length) specs.push({ type: 'fill', geometries: ov.map((o) => o.geometry), color: 'rgba(212,87,59,0.22)', opacity: 1, clip });
+    if (!labs.some((l) => l.cls === 'unk')) for (const s of model.sections) { const cs = model.candidates.filter((k) => k.sectionId === s.id && (!sc.ids || sc.ids.includes(k.id))); if (!cs.length) continue; const pts = cs.flatMap((k) => k.geometry.coordinates.flat(k.geometry.type === 'Polygon' ? 1 : 2)); let x = 0, y = 0; for (const q of pts) { x += q[0]; y += q[1]; } x /= pts.length; y /= pts.length; labs.push({ cls: 'unk', text: 'Unknown', x, y }); }
+  }
+  if (S.sel.length && !Object.keys(S.env).length) specs.push({ type: 'fill', geometries: S.sel.map((id) => model.byId.get(id).geometry), color: 'rgba(212,87,59,0.11)', opacity: 1 });
   scene.setOverlay(specs);
+  const lk = lines.map((l) => l.key + l.color + l.width).join('~'); if (lk !== lastLines) { lastLines = lk; scene.setAnalysisLines(lines.filter((l) => l.segs.length)); }
+  const bk = labs.map((l) => l.cls + l.text + l.x.toFixed(1) + l.y.toFixed(1)).join('~');
+  if (bk !== lastLabels) { lastLabels = bk; for (const l of dynLabels) l.e.remove(); dynLabels = labs.map((l) => { const e = h('div', { class: 'lab dyn ' + l.cls }, l.text); $('#labels').append(e); return { e, pos: [l.x, l.y, scene.zAt(l.x, l.y) + 0.3] }; }); }
 }
 function applySelection() { scene.setHighlight({ candidateIds: S.sel, objectId: S.inspect && S.inspect.id ? S.inspect.id : null }); scene.setMarker(S.inspect && S.inspect.point ? S.inspect.point : null); }
 
@@ -95,7 +158,8 @@ function buildChrome() {
   const v = $('#views'); for (const [id, label] of [['axo', 'Axo'], ['plan', 'Plan'], ['section', 'Section']]) v.append(h('button', { role: 'tab', 'data-v': id, onclick: () => setView(id) }, label));
   $('#btnLayers').addEventListener('click', () => { S.layersOpen = !S.layersOpen; $('#btnLayers').setAttribute('aria-expanded', String(S.layersOpen)); $('#layers').hidden = !S.layersOpen; app.dataset.layers = S.layersOpen ? '1' : '0'; writeUrl(); });
   $('#btnFit').addEventListener('click', fit); $('#btnReset').addEventListener('click', resetAll);
-  $('#north').addEventListener('click', () => { if (S.view !== 'plan') return; S.planNorth = !S.planNorth; scene.flyTo(homeCamera()); writeUrl(); });
+  $('#north').addEventListener('click', () => { if (S.view === 'plan') setPlanNorth(!S.planNorth); });
+  const or = h('div', { id: 'orient', class: 'seg', role: 'group', 'aria-label': 'Plan orientation' }, h('button', { 'data-orient': 'mall', title: 'Mall aligned: long axis horizontal, Agricultural Road on the left. Camera only.', onclick: () => setPlanNorth(false) }, 'Mall aligned'), h('button', { 'data-orient': 'north', title: 'Grid north up. Camera only.', onclick: () => setPlanNorth(true) }, 'North up')); app.append(or);
   const lab = $('#labels'); labels = [];
   const add = (cls, text, pos, layer) => { const e = h('div', { class: 'lab ' + cls }, text); lab.append(e); labels.push({ e, pos, layer }); };
   for (const b of model.buildings) { const t = scene.bldTop.get(b.id); if (t) add('', (b.shortName || b.name).replace(/ Building.*| - .*/, ''), [t.x, t.y, t.z + 1], 'buildings'); }
@@ -108,11 +172,15 @@ let labels = [];
 function afterRender() {
   const c = scene.getCamera(), showNames = S.base.labels && app.dataset.ui !== '0' && innerWidth >= 760;
   for (const l of labels) {
-    const vis = l.layer === null ? true : l.layer === 'sections*' ? showNames : showNames && S.base[l.layer];
+    const vis = l.layer === null ? true : S.solo ? false : l.layer === 'sections*' ? showNames : showNames && S.base[l.layer];
     if (!vis) { l.e.style.display = 'none'; continue; }
     const p = scene.project(...l.pos); const ok = p[0] > -40 && p[1] > -20 && p[0] < scene.w + 40 && p[1] < scene.h + 20;
     l.e.style.display = ok ? '' : 'none'; if (ok) { l.e.style.left = p[0] + 'px'; l.e.style.top = p[1] + 'px'; }
   }
+  const placed = [];   // analysis labels: earlier ones (contour levels) win where two would overlap
+  for (const l of dynLabels) { const p = scene.project(...l.pos), w = l.e.textContent.length * 6.2 + 12, r = [p[0] - w / 2, p[1] - 8, p[0] + w / 2, p[1] + 8];
+    const ok = p[0] > 0 && p[1] > 0 && p[0] < scene.w && p[1] < scene.h && !placed.some((q) => !(r[2] < q[0] || r[0] > q[2] || r[3] < q[1] || r[1] > q[3]));
+    l.e.style.display = ok ? '' : 'none'; if (ok) { placed.push(r); l.e.style.left = p[0] + 'px'; l.e.style.top = p[1] + 'px'; } }
   $('#northNeedle').setAttribute('transform', `rotate(${-c.az})`); app.dataset.names = S.view === 'section' ? '0' : '1';
   const hs = $('#handles').children;
   if (S.view === 'section' && S.cut) for (const k of [0, 1]) { const x = S.cut[k * 2], y = S.cut[k * 2 + 1], p = scene.project(x, y, scene.zAt(x, y) + 0.3); hs[k].style.display = ''; hs[k].style.left = p[0] + 'px'; hs[k].style.top = p[1] + 'px'; } else for (const e of hs) e.style.display = 'none';
@@ -122,7 +190,10 @@ function afterRender() {
 function renderLayers() {
   const el = $('#layers'); el.hidden = !S.layersOpen; $('#btnLayers').setAttribute('aria-expanded', String(S.layersOpen)); el.replaceChildren();
   const st = model.layerStatus();
-  el.append(h('h2', {}, 'Base', h('button', { class: 'link', onclick: resetAll }, 'Existing site')));
+  el.append(h('h2', {}, 'Base', h('button', { class: 'link', onclick: resetAll }, 'reset')));
+  const fo = h('div', { class: 'seg', role: 'group', 'aria-label': 'Emphasis' });
+  for (const [id, label, tip] of [['planting', 'Planting focus', 'The plantable area leads; buildings and existing trees step back'], ['site', 'Existing site', 'The existing-site drawing, all layers at their normal weight']]) fo.append(h('button', { 'aria-pressed': String(S.focus === id), 'data-focus': id, title: tip, onclick: () => { S.focus = id; applyAll(); } }, label));
+  el.append(h('div', { class: 'optrow' }, fo));
   const g = h('div', { class: 'grid' });
   for (const L of BASE_LAYERS) g.append(h('label', { class: 'chk' }, h('input', { type: 'checkbox', 'data-base': L.id, checked: S.base[L.id], onchange: (e) => { S.base[L.id] = e.target.checked; applyAll(); } }), L.label));
   el.append(g);
@@ -130,6 +201,9 @@ function renderLayers() {
   for (const [id, label] of [['veil', 'Veil'], ['solid', 'Solid'], ['outline', 'Outline']]) seg.append(h('button', { 'aria-pressed': String(S.trees === id), 'data-trees': id, onclick: () => { S.trees = id; applyAll(); } }, label));
   el.append(h('div', { style: 'margin:-6px 0 14px;color:var(--muted);font-size:11.5px' }, 'Crowns ', seg));
   el.append(h('h2', {}, 'Environment'));
+  const sg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Analysis scope' });
+  for (const [id, label] of SCOPES) sg.append(h('button', { 'aria-pressed': String(S.scope === id), 'data-scope': id, title: 'Where the layers are drawn. Display only: values and queries do not change.', onclick: () => { S.scope = id; applyAll(); } }, label.replace('Entire site', 'Site').replace(' areas', '').replace(' area', '')));
+  el.append(h('div', { class: 'optrow' }, h('span', { class: 'cap2' }, 'Show in'), sg));
   for (const L of ENV_LAYERS) {
     const on = S.env[L.id], status = st[L.id].status.split(' ')[0];
     const row = h('div', { class: 'row' }, h('label', { class: 'chk' }, h('input', { type: 'checkbox', 'data-env': L.id, checked: !!on, onchange: (e) => { if (e.target.checked) S.env[L.id] = { opacity: L.kind === 'field' ? 0.85 : 1 }; else { delete S.env[L.id]; if (S.solo === L.id) S.solo = null; } applyAll(); } }), L.label), h('span', { class: 'st ' + status }, status.replace('_', ' ')));
@@ -139,7 +213,8 @@ function renderLayers() {
       if (L.id === 'sunExposure') { more.append(sel(SUN_DAYS, S.day, (v) => { S.day = v; applyAll(); }, 'day'), sel(SUN_VARIANTS, S.variant, (v) => { S.variant = v; applyAll(); }, 'variant')); }
       if (L.id === 'proximity') more.append(sel(PROX_TARGETS, S.target, (v) => { S.target = v; applyAll(); }, 'target'));
       more.append(h('input', { type: 'range', min: 0.15, max: 1, step: 0.05, value: on.opacity, 'aria-label': L.label + ' opacity', 'data-opacity': L.id, oninput: (e) => { on.opacity = +e.target.value; applyOverlay(); writeUrl(); } }));
-      more.append(h('button', { class: 'link', 'data-solo': L.id, onclick: () => { if (S.solo === L.id) S.solo = null; else { S.solo = L.id; S.env = { [L.id]: on }; } applyAll(); } }, S.solo === L.id ? 'show with site' : 'show alone'));
+      more.append(h('button', { class: 'link', 'data-solo': L.id, title: 'Only this layer, no site linework', onclick: () => { if (S.solo === L.id) S.solo = null; else { S.solo = L.id; S.env = { [L.id]: on }; } applyAll(); } }, S.solo === L.id ? 'show with site' : 'show alone'));
+      if (L.kind === 'field') more.append(h('button', { class: 'link', 'data-mode': L.id, title: 'Classes with stated limits, or a continuous ramp', onclick: () => { on.mode = on.mode === 'continuous' ? 'classed' : 'continuous'; applyAll(); } }, on.mode === 'continuous' ? 'classes' : 'continuous'));
       box.append(more);
     }
     el.append(box);
@@ -147,26 +222,54 @@ function renderLayers() {
 }
 function sel(options, value, on, name) { const s = h('select', { 'data-sel': name, onchange: (e) => on(e.target.value) }); for (const [v, label] of options) s.append(h('option', { value: v, selected: v === value }, label)); return s; }
 
-function renderLegend() {
-  const el = $('#legend'); el.replaceChildren();
+const shareCache = new Map();
+function renderLegend() { renderLegendBoxes(); app.style.setProperty('--legend-h', $('#legend').offsetHeight + 'px'); }
+function renderLegendBoxes() {
+  const el = $('#legend'); el.replaceChildren(); if (!display || !Object.keys(S.env).length) return;
+  const sc = scopeInfo(), sk = sc.ids ? sc.ids.join(',') : 'site', d = model.sunDays.get(S.day);
+  const scopeText = sc.mode === 'site' ? 'Entire site' : sc.mode === 'plantable' ? 'Plantable areas' : `Selected area · ${sc.ids.length} piece${sc.ids.length > 1 ? 's' : ''}`;
+  el.append(h('div', { class: 'lg scope', 'data-legend': 'scope', 'data-scope-mode': sc.mode }, h('div', {}, h('span', { class: 'cap2' }, 'Shown in'), ' ', h('b', {}, scopeText), ' ', h('span', { class: 'num' }, `${fmt(sc.areaM2, 0)} m²`)),
+    sc.fallback ? h('small', { class: 'warn' }, 'Nothing is selected: showing all plantable areas. Click a lawn or S3 / S4 / S5.') : null,
+    h('small', {}, sc.mode === 'site' ? 'All valid values; buildings and paths stay as reference.' : 'A display mask. Values, queries and the shade analysis are the same in every scope.')));
   for (const L of ENV_LAYERS) {
-    if (!S.env[L.id]) continue;
+    const on = S.env[L.id]; if (!on) continue;
     const box = h('div', { class: 'lg', 'data-legend': L.id });
     if (L.kind === 'field') {
-      const [a, b] = envDomain(L.id), stops = [0, 0.25, 0.5, 0.75, 1].map((t) => `${cssRgb(RAMPS[L.id](t))} ${t * 100}%`).join(',');
-      const E = model.doc.environment, d = model.sunDays.get(S.day);
-      const title = L.id === 'sunExposure' ? `Sun exposure · ${SUN_DAYS.find((q) => q[0] === S.day)[1]}` : L.id === 'proximity' ? `Distance to ${PROX_TARGETS.find((q) => q[0] === S.target)[1].toLowerCase()}` : L.label;
-      const note = L.id === 'sunExposure' ? `Potential direct sun, clear sky. ${model.sun.variants[S.variant].split(':')[0]}. Window ${d.windowLocalStandardTime.join('–')} PST (${d.windowHours} h). 1 m lattice, 10 min steps. Grey = under a building.`
-        : L.id === 'elevation' ? `${model.doc.terrain.verticalDatum}. Bare earth, ${model.doc.terrain.survey.label}. Under buildings interpolated.`
-        : L.id === 'slope' ? `Horn gradient over a ${3 * (model.doc.environment.slope.stepM ?? model.tg.cellM)} m window. Scale capped at 12 %. Grey = under a building.`
-        : `Exact horizontal distance, shown on a 2 m lattice. Scale capped at ${b} m. A distance is not a clearance rule.`;
-      box.append(h('div', {}, h('b', {}, title), ' ', h('span', { class: 'st ' + (L.id === 'elevation' ? 'source' : 'calculated') }, L.id === 'elevation' ? 'source' : 'calculated')), h('div', { class: 'bar', style: `background:linear-gradient(90deg,${stops})` }),
-        h('div', { class: 'ends' }, h('span', {}, `${fmt(a, L.id === 'elevation' ? 1 : 0)} ${L.unit}`), h('span', {}, `${fmt(b, L.id === 'elevation' ? 1 : 0)}${L.id === 'slope' || L.id === 'proximity' ? '+' : ''} ${L.unit}`)), h('small', {}, note));
-      void E;
+      const D = display.layers[L.id], o = envOpts(L.id), C = envClasses(L.id), lat = displayLattice(model, L.id, o), P = L.id === 'proximity' ? PROXIMITY[S.target] : null;
+      const title = L.id === 'sunExposure' ? `Sun exposure · ${SUN_DAYS.find((q) => q[0] === S.day)[1]}` : P ? `Distance to ${P.label.toLowerCase()}` : L.label, status = L.id === 'elevation' ? 'source' : 'calculated';
+      box.dataset.role = D.role; box.dataset.mode = D.mode;
+      box.append(h('div', {}, h('b', {}, title), ' ', h('span', { class: 'st ' + status }, status)));
+      const key = L.id + JSON.stringify(o) + sk; if (!shareCache.has(key)) { if (shareCache.size > 30) shareCache.delete(shareCache.keys().next().value); shareCache.set(key, classShares(lat, C, sc.inside)); }
+      const sh = shareCache.get(key);
+      if (D.role === 'lines') {
+        box.append(h('div', { class: 'ln' }, h('i', { style: `border-top-color:${LINE_COLOR[L.id]}` }), L.id === 'elevation' ? 'contours every 0.5 m, heavier every 1 m' : `class limits at ${C.breaks.join(', ')} ${C.unit}`),
+          h('small', {}, 'Drawn as lines because another layer is filled. ', h('button', { class: 'link', 'data-front': L.id, onclick: () => { const v = S.env[L.id]; delete S.env[L.id]; S.env[L.id] = v; applyAll(); } }, 'fill this layer')));
+      } else if (D.mode === 'continuous') {
+        const [a, b] = envDomain(L.id), stops = [0, 0.25, 0.5, 0.75, 1].map((t) => `${cssRgb(RAMPS[L.id](t))} ${t * 100}%`).join(',');
+        box.append(h('div', { class: 'bar', style: `background:linear-gradient(90deg,${stops})` }), h('div', { class: 'ends' }, h('span', {}, `${fmt(a, L.id === 'elevation' ? 1 : 0)} ${L.unit}`), h('span', {}, `${fmt(b, L.id === 'elevation' ? 1 : 0)}${L.id === 'slope' || L.id === 'proximity' ? '+' : ''} ${L.unit}`)));
+      } else if (L.id === 'elevation') {
+        const n = C.classes.length, stops = C.classes.map((c, i) => `${c.color} ${(i / n) * 100}% ${((i + 1) / n) * 100}%`).join(','), ticks = h('div', { class: 'ticks' });
+        for (let z = Math.ceil(C.lo); z <= Math.floor(C.hi); z++) ticks.append(h('span', { style: `left:${((z - C.lo) / (C.hi - C.lo)) * 100}%` }, String(z)));
+        let lo = Infinity, hi = -Infinity; sh.counts.forEach((k, i) => { if (k) { lo = Math.min(lo, C.lo + i * C.step); hi = Math.max(hi, C.lo + (i + 1) * C.step); } });
+        box.append(h('div', { class: 'bar stepped', style: `background:linear-gradient(90deg,${stops})` }), ticks,
+          h('div', { class: 'ln' }, h('i', { style: 'border-top-color:#A3926F;border-top-width:1px' }), '0.5 m contour ', h('i', { style: 'border-top-color:#86734F;border-top-width:2px' }), '1 m contour'),
+          h('div', { class: 'ends' }, h('span', {}, '0.5 m bands'), h('span', {}, Number.isFinite(lo) ? `here ${lo.toFixed(1)}–${hi.toFixed(1)} m` : '')));
+      } else {
+        const ul = h('ul', { class: 'sw' });
+        C.classes.forEach((c, i) => ul.append(h('li', { class: sh.counts[i] ? '' : 'absent', 'data-class': String(i), title: sh.counts[i] ? `${fmt((sh.counts[i] / sh.total) * 100, 0)} % of the cells shown` : 'not present in this scope' }, h('i', { style: `background:${c.color};opacity:${on.opacity}` }), c.label)));
+        if (L.id !== 'proximity') ul.append(h('li', { class: 'wide' + (sh.nodata ? '' : ' absent'), 'data-class': 'nodata' }, h('i', { style: `background:${NODATA_FILL}` }), 'no value · under a building'));
+        box.append(ul);
+        if (P) box.append(h('div', { class: 'ln' }, h('i', { style: 'border-top-color:#5F8C8D;border-top-width:1.5px' }), L.id === 'proximity' && (S.target === 'treeTrunk' || S.target === 'fixed') ? 'real position or edge of the target' : 'real edge of the target'));
+      }
+      const note = L.id === 'sunExposure' ? `Hours of potential direct sun summed over the day, clear sky. Not a shadow at one moment. ${model.sun.variants[S.variant].split(':')[0]}. Window ${d.windowLocalStandardTime.join('–')} PST (${d.windowHours} h). 1 m lattice, 10 min steps. Same classes on every date.`
+        : L.id === 'elevation' ? `Metres ${model.doc.terrain.verticalDatum}. Bare earth, ${model.doc.terrain.survey.label}. Bands and contours come from the same grid, smoothed over ${model.doc.terrain.contours.smoothingSigmaM} m for drawing; spot levels are plain queries. Under buildings not drawn.`
+        : L.id === 'slope' ? `Horn gradient over a ${3 * (model.doc.environment.slope.stepM ?? model.tg.cellM)} m window, 1 m lattice. The classes are drawing classes taken from the values of this site, not thresholds.`
+        : `Distance to the nearest ${P.noun} only; bands never add up. Drawn from a ${lat.cellM} m raster of the real geometry, the point query is exact. Not a setback, a root zone or a permission.`;
+      box.append(h('small', {}, note));
     } else {
       const n = model.listOverrides().filter((o) => o.layer === L.id || o.layer.startsWith(L.id + '.')).length;
-      box.append(h('div', {}, h('b', {}, L.label), ' ', h('span', { class: 'st unknown' }, 'unknown')), h('div', { class: 'hatch' }),
-        h('small', {}, `No measurement or observation for this site. Hatch = soft landscape with no value; nothing is interpolated. ${n ? n + ' user-defined area(s) shown in red tint.' : 'Coverage 0 %.'}`));
+      box.append(h('div', {}, h('b', {}, L.label), ' ', h('span', { class: 'st unknown' }, 'unknown')), h('ul', { class: 'sw' }, h('li', { class: 'wide' }, h('i', { class: 'hatch' }), 'Unknown · no value is drawn')),
+        h('small', {}, `No measurement or observation for this site. Nothing is interpolated or assumed. ${n ? n + ' user-defined area(s) shown in red tint, with their own source.' : 'Coverage 0 %.'}`));
     }
     el.append(box);
   }
@@ -174,7 +277,7 @@ function renderLegend() {
 
 // ---------------------------------------------------------------- extent
 function renderExtent() {
-  const el = $('#extent'); el.replaceChildren(h('span', { class: 'cap' }, 'Extent'));
+  const el = $('#extent'); el.replaceChildren(h('span', { class: 'cap', title: 'Plantable area = existing lawn minus known obstacles (a candidate mask). It is not a planting bed: beds are drawn by the designer in a later phase.' }, 'Plantable area'));
   const set = new Set(S.sel);
   for (const s of model.sections) {
     const ids = model.resolveCandidateIds([s.id]), n = ids.filter((i) => set.has(i)).length;
@@ -183,7 +286,7 @@ function renderExtent() {
   const all = model.resolveCandidateIds('all');
   el.append(h('button', { 'data-extent': 'all', 'aria-pressed': String(S.sel.length === all.length), onclick: () => { S.sel = S.sel.length === all.length ? [] : all; S.inspect = null; applyAll(); } }, 'All'));
   const ext = S.sel.length ? model.getDesignExtent(S.sel) : null;
-  el.append(h('span', { class: 'sum', 'data-extent-sum': '' }, ext ? `${ext.ids.length} piece${ext.ids.length > 1 ? 's' : ''} · ${fmt(ext.areaM2, 0)} m²` : 'click a lawn'));
+  el.append(h('span', { class: 'sum', 'data-extent-sum': '' }, ext ? `${ext.ids.length} piece${ext.ids.length > 1 ? 's' : ''} · ${fmt(ext.areaM2, 0)} m²` : `${fmt(model.getDesignExtent('all').areaM2, 0)} m² · click a lawn`));
   if (ext) el.append(h('button', { class: 'link', onclick: () => { S.sel = []; applyAll(); } }, 'clear'));
 }
 function toggleExtent(ids, add) {
@@ -313,9 +416,11 @@ function camFromUrl() { if (!Q.has('zoom')) return null; return { az: +Q.get('az
 function readUrl() {
   if (Q.get('view')) S.view = Q.get('view');
   if (Q.has('base')) { const on = new Set(Q.get('base').split(',').filter(Boolean)); for (const k of Object.keys(S.base)) S.base[k] = on.has(k); }
-  if (Q.get('env')) for (const p of Q.get('env').split(',')) { const [id, o] = p.split(':'); if (ENV_LAYERS.some((l) => l.id === id)) S.env[id] = { opacity: o ? +o : 0.85 }; }
+  if (Q.get('env')) for (const p of Q.get('env').split(',')) { const [id, o, m] = p.split(':'); if (ENV_LAYERS.some((l) => l.id === id)) S.env[id] = { opacity: o ? +o : 0.85, ...(m === 'c' ? { mode: 'continuous' } : {}) }; }
   for (const k of ['day', 'variant', 'target', 'trees', 'solo']) if (Q.get(k)) S[k] = Q.get(k);
-  if (Q.get('north') === 'mall') S.planNorth = false;
+  if (Q.get('north') === 'up') S.planNorth = true; else if (Q.get('north') === 'mall') S.planNorth = false;
+  if (SCOPES.some((s) => s[0] === Q.get('scope'))) S.scope = Q.get('scope'); if (Q.get('focus') === 'site') S.focus = 'site';
+  if (S.target && !PROX_TARGETS.some((q) => q[0] === S.target)) S.target = 'path';
   if (Q.get('sel')) S.sel = model.resolveCandidateIds(Q.get('sel').split(','));
   if (Q.get('at')) { const [x, y] = Q.get('at').split(',').map(Number); S.inspect = { point: [x, y] }; }
   if (Q.get('obj')) S.inspect = { id: Q.get('obj') };
@@ -326,12 +431,13 @@ function writeUrl() {
   if (!scene) return; const p = new URLSearchParams(), c = scene.getCamera();
   if (S.view !== 'axo') p.set('view', S.view);
   if (JSON.stringify(S.base) !== JSON.stringify(BASE_DEFAULT)) p.set('base', Object.keys(S.base).filter((k) => S.base[k]).join(','));
-  const env = Object.entries(S.env).map(([k, v]) => `${k}:${v.opacity}`).join(','); if (env) p.set('env', env);
+  const env = Object.entries(S.env).map(([k, v]) => `${k}:${v.opacity}${v.mode === 'continuous' ? ':c' : ''}`).join(','); if (env) p.set('env', env);
+  if (env && S.scope !== 'plantable') p.set('scope', S.scope); if (S.focus !== 'planting') p.set('focus', S.focus);
   if (S.env.sunExposure) { p.set('day', S.day); p.set('variant', S.variant); } if (S.env.proximity) p.set('target', S.target);
   if (S.trees !== 'veil') p.set('trees', S.trees); if (S.solo) p.set('solo', S.solo); if (S.sel.length) p.set('sel', S.sel.join(','));
   if (S.inspect?.point) p.set('at', S.inspect.point.map((v) => v.toFixed(2)).join(',')); if (S.inspect?.id) p.set('obj', S.inspect.id);
   if (S.view === 'section') { p.set('cut', S.cutPreset || S.cut.map((v) => v.toFixed(2)).join(',')); if (S.ve !== 1) p.set('ve', S.ve); }
-  if (S.layersOpen) p.set('layers', '1'); if (!S.planNorth) p.set('north', 'mall');
+  if (S.layersOpen) p.set('layers', '1'); if (S.planNorth) p.set('north', 'up');
   if (scene._userMoved) { p.set('az', c.az.toFixed(1)); p.set('el', c.el.toFixed(1)); p.set('zoom', c.zoom.toFixed(3)); p.set('cx', c.x.toFixed(1)); p.set('cy', c.y.toFixed(1)); p.set('cz', c.z.toFixed(1)); }
   for (const k of ['ui', 'motion', 'data', 'preserve']) if (Q.has(k)) p.set(k, Q.get(k));
   const s = p.toString(); history.replaceState(null, '', location.pathname + (s ? '?' + s : ''));
@@ -346,6 +452,7 @@ function viewApi() {
     screenOf: (x, y, z) => scene.project(x, y, z ?? scene.zAt(x, y)).slice(0, 2), pickAt: (px, py) => scene.pick(px, py), groundAt: (px, py) => scene.groundAt(px, py),
     stats: () => scene.stats(), section: () => sectionApi && { lengthM: sectionApi.profile.lengthM, bearingDeg: sectionApi.profile.bearingDeg, runs: sectionApi.profile.runs, trees: sectionApi.profile.trees.length, pxPerM: sectionApi.pxPerM, ve: sectionApi.ve },
     scene: () => scene,
+    display: () => JSON.parse(JSON.stringify(display)), setPlanNorth,
   };
 }
 main().catch((e) => { console.error(e); app.dataset.ready = 'error'; document.body.append(h('pre', { style: 'position:fixed;left:20px;bottom:20px;color:#b00;white-space:pre-wrap;max-width:80%' }, String(e.stack || e))); });

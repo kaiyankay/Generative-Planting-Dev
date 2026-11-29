@@ -41,6 +41,7 @@ def main():
             return J(f"(() => {{ const r = document.querySelector({json.dumps(sel)}).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width, r.height]; }})()")
 
         def tap(sel):
+            c.eval(f"document.querySelector({json.dumps(sel)}).scrollIntoView({{ block: 'nearest' }})")      # a person scrolls the panel to reach a row
             r = rect(sel); c.click(r[0], r[1]); time.sleep(0.15)
 
         def find(margin=0.6, right=40):
@@ -171,16 +172,21 @@ def main():
             tap("#layers [data-env=slope]"); tap("#layers [data-env=soilPH]"); time.sleep(0.3); st2 = state(); lg2 = J("[...document.querySelectorAll('#legend .lg')].map(e => e.dataset.legend)"); unk = J("document.querySelector('#legend [data-legend=soilPH]').innerText")
             c.eval("GP.view.scene().renderNow()"); c.screenshot(os.path.join(SHOTS, "three-layers.png"))
             v = J("GP.site.querySiteAt(14.9, -0.6).soilPH")
-            return {"ok": list(st["env"]) == ["sunExposure"] and lg == ["sunExposure"] and op < 0.6 and sorted(st2["env"]) == ["slope", "soilPH", "sunExposure"] and lg2 == ["slope", "sunExposure", "soilPH"] and "unknown" in unk.lower() and v["value"] is None,
-                    "afterFirst": {"env": st["env"], "legends": lg}, "opacityAfterSliderClick": op, "afterThree": {"env": st2["env"], "legends": lg2}, "soilLegend": unk, "soilPHValueStill": v}
-        step("C", "layers-on-opacity-multi", "Tick Sun exposure, click its opacity slider at one quarter, then tick Slope and Soil pH.", "Each layer has its own legend with unit and status; opacity changes; three layers are shown together; Soil pH is a hatch marked unknown and its value stays null.", s_env)
+            roles = J("Object.fromEntries([...document.querySelectorAll('#legend .lg[data-role]')].map(e => [e.dataset.legend, e.dataset.role]))"); disp = J("GP.view.display()")
+            return {"ok": list(st["env"]) == ["sunExposure"] and lg == ["scope", "sunExposure"] and op < 0.6 and sorted(st2["env"]) == ["slope", "soilPH", "sunExposure"] and lg2 == ["scope", "slope", "sunExposure", "soilPH"] and "unknown" in unk.lower() and v["value"] is None
+                          and roles == {"slope": "fill", "sunExposure": "lines"} and disp["top"] == "slope" and disp["scope"]["mode"] == "plantable",
+                    "afterFirst": {"env": st["env"], "legends": lg}, "opacityAfterSliderClick": op, "afterThree": {"env": st2["env"], "legends": lg2, "roles": roles}, "soilLegend": unk, "soilPHValueStill": v}
+        step("C", "layers-on-opacity-multi", "Tick Sun exposure, click its opacity slider at one quarter, then tick Slope and Soil pH.", "Each layer has its own legend with unit and status; opacity changes; three layers are shown together without mixing colours: the last field layer is filled, the other is drawn as class-limit lines; Soil pH is a hatch marked unknown and its value stays null.", s_env)
 
         def s_solo_reset():
             tap("#layers [data-solo=sunExposure]"); time.sleep(0.3); st = state(); fills = J("GP.view.scene().vis.baseFills")
             c.eval("GP.view.scene().renderNow()"); c.screenshot(os.path.join(SHOTS, "sun-alone.png"))
-            r = J("(() => { const b = [...document.querySelectorAll('#layers .link')].find(e => e.textContent === 'Existing site').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()"); c.click(r[0], r[1]); time.sleep(0.3); st2 = state()
-            return {"ok": st["solo"] == "sunExposure" and list(st["env"]) == ["sunExposure"] and fills is False and not st2["env"] and st2["solo"] is None and J("GP.view.scene().vis.baseFills") is True, "solo": {"solo": st["solo"], "env": list(st["env"]), "baseFills": fills}, "afterExistingSite": {"env": st2["env"], "solo": st2["solo"]}}
-        step("C", "show-alone-and-back", "Click 'show alone' on Sun exposure, then 'Existing site'.", "Only that layer over a blank ground; one click returns to the existing site with no analysis layer.", s_solo_reset)
+            hidden = J("(() => { const s = GP.view.scene(); return ['buildings', 'hardscape', 'softscape', 'existingTrees', 'candidatePlantable'].map(k => s.layers[k].visible); })()"); base = st["base"]
+            c.eval("document.querySelector('#layers').scrollTop = 0")
+            r = J("(() => { const b = [...document.querySelectorAll('#layers .link')].find(e => e.textContent === 'reset').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()"); c.click(r[0], r[1]); time.sleep(0.3); st2 = state()
+            return {"ok": st["solo"] == "sunExposure" and list(st["env"]) == ["sunExposure"] and fills is False and hidden == [False] * 5 and base["buildings"] is True and not st2["env"] and st2["solo"] is None and J("GP.view.scene().vis.baseFills") is True and J("GP.view.scene().layers.buildings.visible") is True,
+                    "solo": {"solo": st["solo"], "env": list(st["env"]), "baseFills": fills, "siteLayersVisible": hidden, "baseChoiceKept": base["buildings"]}, "afterReset": {"env": st2["env"], "solo": st2["solo"]}}
+        step("C", "show-alone-and-back", "Click 'show alone' on Sun exposure, then 'reset'.", "Only that layer: no site linework, no massing, no trees (the user's layer choices are kept for later); one click returns to the existing site with no analysis layer.", s_solo_reset)
 
         def s_sun_select():
             c.eval("GP.view.set({ env: { sunExposure: { opacity: 0.9 } }, layersOpen: true })"); time.sleep(0.2)
@@ -191,14 +197,75 @@ def main():
 
         # ------------------------------------------------------------ plan and section
         def s_plan():
-            tap("#views [data-v=plan]"); time.sleep(0.3); cam = J("GP.view.camera()"); a = anchors()
+            tap("#views [data-v=plan]"); time.sleep(0.3); cam = J("GP.view.camera()"); a = anchors(); mall = J("(GP.site.doc.georef.mallAxis.bearingGridDeg + 270) % 360")
             c.drag(700, 500, 760, 540, steps=8); time.sleep(0.2); cam2 = J("GP.view.camera()")
             pts = find(); p = pts["cp.mm.02"]; c.click(p["sx"], p["sy"]); time.sleep(0.2); st = state()
-            return {"ok": abs(cam["el"] - 90) < 0.1 and abs(cam["az"]) < 0.1 and abs(cam2["el"] - 90) < 0.1 and abs(cam2["az"]) < 0.1 and all(q["err"] < 0.05 for q in a) and st["sel"] == ["cp.mm.02"],
-                    "camera": {"az": round(cam["az"], 2), "el": round(cam["el"], 2)}, "afterLeftDrag": {"az": round(cam2["az"], 2), "el": round(cam2["el"], 2)}, "maxGroundErrorM": max(q["err"] for q in a), "sel": st["sel"]}
-        step("B/C", "plan-is-true-top-view", "Switch to Plan, drag with the left button, click lawn piece cp.mm.02.", "Straight-down orthographic view, grid north up; dragging pans and never tilts; the same world coordinates and ids as in Axo.", s_plan, shot=True)
+            ends = J("(() => { const M = GP.site, V = GP.view, b = M.ctxUV; return [V.screenOf(...M.xy(b[0], 0)), V.screenOf(...M.xy(b[2], 0))]; })()")      # Agricultural Road end, fountain end
+            return {"ok": abs(cam["el"] - 90) < 0.1 and abs(cam["az"] - mall) < 0.1 and abs(cam2["el"] - 90) < 0.1 and abs(cam2["az"] - mall) < 0.1 and all(q["err"] < 0.05 for q in a) and st["sel"] == ["cp.mm.02"]
+                          and ends[1][0] - ends[0][0] > 600 and abs(ends[1][1] - ends[0][1]) < 2 and st["planNorth"] is False,
+                    "camera": {"az": round(cam["az"], 2), "el": round(cam["el"], 2)}, "mallAzimuth": round(mall, 2), "afterLeftDrag": {"az": round(cam2["az"], 2), "el": round(cam2["el"], 2)}, "maxGroundErrorM": max(q["err"] for q in a), "sel": st["sel"], "mallAxisOnScreen": ends}
+        step("B/C", "plan-is-true-top-view", "Switch to Plan, drag with the left button, click lawn piece cp.mm.02.", "Straight-down orthographic view, mall aligned by default: the long axis is horizontal with Agricultural Road on the left and the fountain end on the right; dragging pans and never tilts; the same world coordinates and ids as in Axo.", s_plan, shot=True)
+
+        def s_orient():
+            q0 = c.eval("JSON.stringify([GP.site.querySiteAt(14.9, -0.6), GP.site.sunHours(14.9, -0.6, 'summer-solstice', 'seasonal'), GP.site.doc.georef.mallAxis])"); sel0 = state()["sel"]
+            needle = lambda: J("(() => { const m = /rotate\\(([-0-9.]+)\\)/.exec(document.querySelector('#northNeedle').getAttribute('transform')); return +m[1]; })()")   # noqa: E731
+            n0 = needle(); tap("#orient [data-orient=north]"); time.sleep(0.3); cam = J("GP.view.camera()"); n1 = needle(); url1 = J("location.search"); st1 = state(); a1 = anchors()
+            pts = find(); p = pts["cp.mm.05"]; c.click(p["sx"], p["sy"]); time.sleep(0.2); sel1 = state()["sel"]
+            tap("#orient [data-orient=mall]"); time.sleep(0.3); cam2 = J("GP.view.camera()"); n2 = needle(); url2 = J("location.search"); a2 = anchors()
+            q1 = c.eval("JSON.stringify([GP.site.querySiteAt(14.9, -0.6), GP.site.sunHours(14.9, -0.6, 'summer-solstice', 'seasonal'), GP.site.doc.georef.mallAxis])")
+            mall = J("(GP.site.doc.georef.mallAxis.bearingGridDeg + 270) % 360")
+            return {"ok": abs(cam["az"]) < 0.1 and st1["planNorth"] is True and "north=up" in url1 and abs(n1) < 0.1 and sel1 == ["cp.mm.05"] and abs(cam2["az"] - mall) < 0.1 and "north=" not in url2 and abs(n2 + mall) < 0.1 and abs(n0 + mall) < 0.1
+                          and q0 == q1 and all(q["err"] < 0.05 for q in a1 + a2),
+                    "selectionBefore": sel0, "northUp": {"az": round(cam["az"], 2), "needleDeg": n1, "url": url1, "clickSelects": sel1}, "mallAligned": {"az": round(cam2["az"], 2), "needleDeg": n2, "url": url2}, "queryAndSunIdentical": q0 == q1, "maxGroundErrorM": max(q["err"] for q in a1 + a2)}
+        step("B/C", "plan-orientation-is-camera-only", "In Plan click 'North up', click lawn piece cp.mm.05, then click 'Mall aligned'.", "A visible control switches the orientation; the north arrow turns with the camera, the address records it, a click still selects the piece under the pointer, and a point query, its sun hours and the mall axis are identical before and after: only the camera turns.", s_orient, shot=True)
+
+        def s_scope():
+            c.eval("GP.view.set({ env: { slope: { opacity: 0.85 } }, sel: [], inspect: null, layersOpen: true })"); time.sleep(0.4)
+            probe = "JSON.stringify([GP.site.querySiteAt(14.9, -0.6), GP.site.querySiteAt(25.78, -20.95), GP.site.summarize(['cp.mm.04']), Array.from(GP.site.field('slope', {}).values).reduce((a, b) => (a * 31 + (Number.isNaN(b) ? 7 : Math.round(b * 1000))) % 1000003, 7), Array.from(GP.site.sunPlane('summer-solstice', 'seasonal')).reduce((a, b) => (a * 31 + b) % 1000003, 7)])"
+            alpha = "(() => { const s = GP.view.scene(), M = GP.site, g = s.oCanvas.getContext('2d'), at = (x, y) => { const [u, v] = M.uv(x, y), b = s.uvBox; return g.getImageData(Math.floor((u - b[0]) * s.ok), Math.floor((b[3] - v) * s.ok), 1, 1).data[3]; }; return { inPiece04: at(14.9, -0.6), inPiece01: at(...(() => { const r = M.byId.get('cp.mm.01').geometry.coordinates[0]; let x = 0, y = 0; for (const p of r.slice(0, -1)) { x += p[0]; y += p[1]; } return [x / (r.length - 1), y / (r.length - 1)]; })()), onPath: at(25.78, -20.95) }; })()"
+            p0 = c.eval(probe); out = {}
+            for mode in ("site", "plantable", "selected"):
+                tap(f"#layers [data-scope={mode}]"); time.sleep(0.35); d = J("GP.view.display().scope"); out[mode] = {"scope": {k: d[k] for k in ("mode", "requested", "fallback")}, "areaM2": round(d["areaM2"], 1), "alpha": J(alpha), "url": J("location.search"), "warn": J("!!document.querySelector('#legend .warn')")}
+            tap("#extent [data-extent='section.4']"); time.sleep(0.35); d = J("GP.view.display().scope"); out["selectedS4"] = {"scope": {k: d[k] for k in ("mode", "requested", "fallback", "ids")}, "areaM2": round(d["areaM2"], 1), "alpha": J(alpha), "warn": J("!!document.querySelector('#legend .warn')")}
+            p1 = c.eval(probe); c.eval("GP.view.scene().renderNow()")
+            ok = (out["site"]["alpha"]["onPath"] > 0 and out["site"]["alpha"]["inPiece04"] > 0 and out["plantable"]["alpha"] == {"inPiece04": out["site"]["alpha"]["inPiece04"], "inPiece01": out["site"]["alpha"]["inPiece01"], "onPath": 0}
+                  and out["selected"]["scope"] == {"mode": "plantable", "requested": "selected", "fallback": True} and out["selected"]["warn"] is True and out["selected"]["alpha"]["onPath"] == 0 and out["selected"]["alpha"]["inPiece01"] > 0
+                  and out["selectedS4"]["scope"]["mode"] == "selected" and out["selectedS4"]["scope"]["fallback"] is False and out["selectedS4"]["alpha"]["inPiece04"] > 0 and out["selectedS4"]["alpha"]["inPiece01"] == 0 and out["selectedS4"]["warn"] is False
+                  and "scope=site" in out["site"]["url"] and "scope=" not in out["plantable"]["url"] and abs(out["plantable"]["areaM2"] - 1827.1) < 0.2 and abs(out["selectedS4"]["areaM2"] - 882.7) < 0.2 and p0 == p1)
+            return {"ok": ok, **out, "queriesFieldAndSunIdentical": p0 == p1}
+        step("C", "analysis-scope-is-a-display-mask", "With Slope on, click Site, Plantable and Selected in the Layers panel (nothing selected), then click S4.", "Entire site draws everywhere outside buildings; Plantable areas (the default) draws only inside the candidate mask; Selected with nothing selected falls back to the plantable areas and says so; after S4 only Section 4 is drawn. Two point queries, a region summary, the slope field and the sun plane are byte-identical throughout.", s_scope, shot=True)
+
+        def s_classes():
+            c.eval("GP.view.set({ scope: 'site', sel: [], inspect: null, env: { sunExposure: { opacity: 1 } }, day: 'winter-solstice', layersOpen: false })"); time.sleep(0.4)
+            r = json.loads(c.eval("(async () => { const A = await import('./src/site/analysis.js'), M = GP.site, s = GP.view.scene(), g = s.oCanvas.getContext('2d'), L = A.displayLattice(M, 'sunExposure', { day: 'winter-solstice', variant: 'seasonal' }), C = A.classesFor('sunExposure'); const rows = [], pts = [[14.9, -0.6], [60, 20], [-30, 60], [25.78, -20.95], [40, -60], [-10, -29]]; find0: for (let j = 2; j < L.nv - 2; j++) for (let i = 2; i < L.nu - 2; i++) { let z = true; for (let b = -1; b <= 1 && z; b++) for (let a = -1; a <= 1; a++) if (L.values[(j + b) * L.nu + i + a] !== 0) { z = false; break; } if (z) { pts.push(M.xy(L.u0 + (i + 0.5) * L.cellM, L.v0 + (j + 0.5) * L.cellM)); break find0; } } for (const [x, y] of pts) { const [u, v] = M.uv(x, y), b = s.uvBox, px = Math.floor((u - b[0]) * s.ok), py = Math.floor((b[3] - v) * s.ok), d = g.getImageData(px, py, 1, 1).data, val = A.latticeAt(L, b[0] + (px + 0.5) / s.ok, b[3] - (py + 0.5) / s.ok), ci = A.classIndex(val, C); rows.push({ value: Number.isNaN(val) ? null : +val.toFixed(2), queried: M.sunHours(x, y, 'winter-solstice', 'seasonal'), cls: ci < 0 ? 'no value' : C.classes[ci].label, painted: '#' + [0, 1, 2].map(k => d[k].toString(16).padStart(2, '0')).join(''), expected: (ci < 0 ? A.NODATA_FILL : C.classes[ci].color).toLowerCase() }); } const lg = [...document.querySelectorAll('#legend [data-legend=sunExposure] ul.sw li')].map(e => [e.textContent, getComputedStyle(e.querySelector('i')).backgroundColor]); return JSON.stringify({ rows, legend: lg, classes: C.classes.map(c => [c.label, c.color]) }); })()"))
+            hexrgb = lambda h: "rgb(%d, %d, %d)" % (int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16))   # noqa: E731
+            same = all(a["painted"] == a["expected"] for a in r["rows"]); leg = [[lab, col] for lab, col in r["legend"][:len(r["classes"])]] == [[lab, hexrgb(col)] for lab, col in r["classes"]]
+            kinds = {a["cls"] for a in r["rows"]}; txt = J("document.querySelector('#legend [data-legend=sunExposure]').innerText")
+            c.eval("GP.view.set({ env: {}, scope: 'plantable', day: 'summer-solstice' })")
+            return {"ok": same and leg and "no value" in kinds and any(k.startswith("0 h") for k in kinds) and len(kinds) >= 3 and "Not a shadow at one moment" in txt and r["legend"][-1][0].startswith("no value"),
+                    "paintedEqualsClassOfValue": same, "legendEqualsClasses": leg, "samples": r["rows"], "legend": r["legend"]}
+        step("C", "classes-on-the-drawing-match-the-legend", "Show Sun exposure for 21 December over the entire site and read seven pixels of the drawing, one of them in a place with no direct sun that day.", "Each pixel has exactly the colour of the class its value falls in; the legend lists the same classes with the same colours; 0 h of sun and 'no value under a building' are two different entries; the legend says the hours are summed over the day.", s_classes, shot=True)
+
+        def s_elev():
+            c.eval("GP.view.set({ scope: 'plantable', sel: [], inspect: null, env: { elevation: { opacity: 0.85 } } })"); time.sleep(0.5)
+            r = J("(() => { const M = GP.site, d = GP.view.display().layers.elevation, lev = [...document.querySelectorAll('.lab.lev')].map(e => e.textContent), spot = [...document.querySelectorAll('.lab.spot')].map(e => +e.textContent.replace('+', '')); const z = M.candidates.map(c => { const r = c.geometry.type === 'Polygon' ? c.geometry.coordinates[0] : c.geometry.coordinates[0][0]; let x = 0, y = 0; for (const p of r.slice(0, -1)) { x += p[0]; y += p[1]; } x /= r.length - 1; y /= r.length - 1; return M.aCand.at(x, y) ? +M.sampleZ(x, y).toFixed(2) : null; }).filter(v => v !== null); return { breaks: d.breaks, cellM: d.cellM, levelLabels: lev, spotLabels: spot, queried: z, baseContoursVisible: GP.view.scene().layers.contours.visible, analysisLineObjects: GP.view.scene().layers.analysis.children.length, datum: M.doc.terrain.verticalDatum, legend: document.querySelector('#legend [data-legend=elevation]').innerText }; })()")
+            steps = {round(b - a, 3) for a, b in zip(r["breaks"], r["breaks"][1:])}
+            ok = steps == {0.5} and r["cellM"] == 0.5 and len(r["levelLabels"]) >= 2 and all(v.isdigit() for v in r["levelLabels"]) and sorted(r["spotLabels"]) == sorted(r["queried"]) and r["baseContoursVisible"] is False and r["analysisLineObjects"] == 2 and r["datum"] in r["legend"] and "0.5 m" in r["legend"]
+            c.eval("GP.view.set({ env: {} })"); time.sleep(0.2)
+            return {"ok": ok and J("GP.view.scene().layers.contours.visible") is True and J("GP.view.scene().layers.analysis.children.length") == 0, **{k: r[k] for k in ("cellM", "levelLabels", "spotLabels", "queried", "analysisLineObjects")}, "bandStepsM": sorted(steps)}
+        step("C", "elevation-contours-and-spot-levels", "Tick Elevation.", "Bands and contours every 0.5 m from the same grid, heavier lines every metre with their level written on them; each spot level on a lawn equals the terrain query at that point; the legend names the datum; switching the layer off removes the lines and returns the base contours.", s_elev, shot=True)
+
+        def s_focus():
+            c.eval("GP.view.setView('axo'); GP.view.set({ layersOpen: true, env: {}, sel: [], inspect: null })"); time.sleep(0.6)
+            look = "(() => { const s = GP.view.scene(); let cand = null, bld = null; s.scene.traverse(o => { if (o.userData && o.userData.style === 'candidate') cand = [o.material.linewidth, '#' + o.material.color.getHexString()]; if (o.userData && o.userData.style === 'bldMain') bld = [o.material.linewidth, '#' + o.material.color.getHexString()]; }); return { candidateLine: cand, buildingLine: bld, candidateFill: s.fills.candidate, area: GP.site.getDesignExtent('all').areaM2, pieces: GP.site.candidates.map(c => JSON.stringify(c.geometry)).join('').length }; })()"
+            a = J(look); tap("#layers [data-focus=site]"); time.sleep(0.3); b = J(look); url = J("location.search"); c.eval("GP.view.scene().renderNow()"); c.screenshot(os.path.join(SHOTS, "focus-existing-site.png"))
+            tap("#layers [data-focus=planting]"); time.sleep(0.3); d = J(look); c.eval("GP.view.set({ layersOpen: false })")
+            return {"ok": a == d and a["candidateLine"][0] > b["candidateLine"][0] and a["buildingLine"][0] < b["buildingLine"][0] and a["candidateFill"] != b["candidateFill"] and a["area"] == b["area"] and a["pieces"] == b["pieces"] and "focus=site" in url,
+                    "plantingFocus": a, "existingSite": b, "url": url}
+        step("B", "planting-focus-and-existing-site", "In Axo switch the emphasis to 'Existing site' and back to 'Planting focus'.", "Planting focus (default) draws the plantable area with a stronger fill and edge and lightens massing and trees; Existing site is the earlier drawing; the candidate geometry and its area are identical in both: only weights and tones change.", s_focus, shot=True)
 
         def s_section():
+            c.eval("GP.view.set({ sel: ['cp.mm.02'] })"); time.sleep(0.2)
             tap("#views [data-v=section]"); time.sleep(0.4); s0 = J("GP.view.section()"); st0 = state()
             h = J("[...document.querySelectorAll('#handles .handle')].map(e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })")
             c.drag(h[1][0], h[1][1], h[1][0] - 120, h[1][1] + 40, steps=14); time.sleep(0.4); s1 = J("GP.view.section()"); st1 = state()

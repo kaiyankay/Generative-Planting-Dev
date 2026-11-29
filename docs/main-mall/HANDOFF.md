@@ -1,6 +1,8 @@
 # 交接 · Phase 01 — UBC Main Mall Sections 3–5 环境场地模型
 
-2026-11-28 · 仓库 `kaiyankay/Generative-Planting-Dev` · 分支 `feature/main-mall-phase01`（`main` 未改动）
+2026-11-28 · 仓库 `kaiyankay/Generative-Planting-Dev` · 分支 `feature/main-mall-phase01`（`main` 未改动）· **Phase 01 稳定版：标签 `phase-01-stable`**
+
+最后一轮是视觉收尾（Plan 默认方向、Planting focus、分级的分析图、显示范围），做了什么、前后对比和核对结论见 [VISUAL_QA.md §4](VISUAL_QA.md)。那一轮没有改数据和查询模块。
 
 ## 1. 交付了什么
 
@@ -9,7 +11,8 @@
 - **数据**：`data/main-mall/site.json` + `terrain.bin` + `sun.bin` + `climate.json`，由 `tools/main_mall/` 的脚本从 UBC 开放数据、官方场地图、City of Vancouver LiDAR 2022（地形与高度）和 NRCan HRDEM 2016（检核）生成，可重跑。LiDAR 2022 的两个瓦片要由人下载（见 SOURCE_MANIFEST §4b）；没有它们时构建退回 2016 年 1 m 数据并在模型里写明。
 - **查询模块**：`src/site/model.js`（无 DOM、无渲染）：`querySiteAt`、`sampleZ`、`slopeAt`、`sunHours`、`proximityAt`、`getDesignExtent`、`summarize`、`profile`、override。
 - **三个视图，一份模型**：Axo（默认）与 Plan 是同一个 WebGL 场景的两种相机；Section 是从同一模型沿剖切线生成的 SVG。
-- **界面**：视图切换、一个可折叠的 Layers 面板（Base / Environment）、选中才出现的 Inspector、底部的 Extent 条、角落读数、指北针、图例。
+- **界面**：视图切换、一个可折叠的 Layers 面板（Base / Environment，含显示强调与分析显示范围）、选中才出现的 Inspector、底部的 Plantable area 条、角落读数、指北针与 Plan 方向切换、分级图例。
+- **分析图画法**：`src/site/analysis.js`（分级、显示栅格、等值线），只影响画面。
 - **验收材料**：`docs/main-mall/qa/` 下的真实截图、A/B 试验、修改前后对比、三套测试的结果文件。
 
 没有做的（按任务书留给后续阶段）：环境 Cell 分类、Planting Bed 绘制与 Overlay、数据库、LLM、Planting Mix、任何新植物。
@@ -57,7 +60,8 @@ python3 -I tools/serve.py --port 8801          # 只用标准库；打开 http:/
 3. **日照没有实地校核**，树冠只有“不透明 / 不存在”两种状态。
 4. **建筑屋面分区**来自 0.5 m 栅格，转角仍可能有半米级折线；`BLDG_HEIGHT` 与 LiDAR 主屋面相差 2–7 m（最高点 vs 主体）。**树高**：UBC 记录与 LiDAR 的不一致很普遍（范围内 143 棵中 59 棵相差超过容差），目前只在 LiDAR 能证伪记录时改值，其余保留记录。
 5. **基准**：UBC 数据与 LiDAR 之间未施加平面基准平移，整数米级检核为零偏移，亚米级未量化。
-6. **界面**：没有 override 的输入界面（只有 API）；没有图层爆炸视图；没有打印 / 矢量导出；触摸手势未实测；只在 Chrome 中测试。
+6. **界面**：没有 override 的输入界面（只有 API）；没有图层爆炸视图；没有打印 / 矢量导出；触摸手势未实测；只在 Chrome 中测试。Axo 里的分析标注不参与遮挡。
+7. **没有做的三件事**（核对结果见 VISUAL_QA §4.8）：Rhino 底图没有整合；两侧橡树下的草带没有纳入候选范围；没有 Existing / Future 两套遮阴情景。
 7. **Proximity 图层首次打开约 1–2 s**（现算栅格）。
 8. **树的画法**比用户参考图简单（树干一条线，冠内只有少量弧线）。
 9. **Hairline 的 build / validate / look 脚本没有运行**（无 Node），也没有做独立 figure。
