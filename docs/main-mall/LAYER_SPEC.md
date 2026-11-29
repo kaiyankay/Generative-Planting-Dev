@@ -1,6 +1,6 @@
 # 图层说明与数据契约 · UBC Main Mall Sections 3–5
 
-2026-11-28 · schema `generative-planting/site-model` 0.1.0 · 运行时 API 0.1.0（`src/site/model.js`）
+2026-11-28 · schema `generative-planting/site-model` 0.2.0（0.1.0 → 0.2.0：地形改为 LiDAR 2022 / 0.5 m；`lidarHeight2016M` 改名 `lidarHeightM` 并加 `lidarSurvey`；树加 `heightCheck`；`terrain.survey`、`environment.slope.stepM`）· 运行时 API 0.1.0（`src/site/model.js`）
 
 **原则：数据结构与显示结构分离。** 所有视图（Axo / Plan / Section）、图例、Inspector 和以后的算法都通过 `SiteModel` 读同一份 `data/main-mall/site.json` + 两个二进制文件。显示开关只改 `scene.vis`，不进入任何计算。
 
@@ -18,17 +18,17 @@
 |---|---|---|---|
 | `site.sections` | `sections[]` | `section.3 / .4 / .5`：官方活动范围边界（708 / 923 / 289 m²），含官方标注尺寸 | source（PDF 矢量，约 1 m） |
 | `site.georef` | `georef` | CRS、原点、收敛角、比例因子、竖向基准、轴线、配准检核 | — |
-| `site.terrain` | `terrain` + `terrain.bin` | 1 m 高程网格（mm 存储）、等高线 0.25 m | source（HRDEM 2016） |
+| `site.terrain` | `terrain` + `terrain.bin` | 0.5 m 高程网格（mm 存储）、等高线 0.25 m；`terrain.survey` 写明测次 | source（City of Vancouver LiDAR 2022） |
 | `site.climate` | `climate` | VANCOUVER INT'L A 1981–2010 月均温、最高/最低温、降水、降雨、降雪、>5 °C 积温 | source，区域尺度；不派生微气候 |
 
 ## 3. B · Physical Layers（默认画面）
 
 | ID | 数量 | 字段要点 | 证据 |
 |---|---|---|---|
-| `buildings` | 4（Henry Angus、David Lam、Chemistry B–E、Mathematics Annex） | `geometry` 全轮廓；`parts[]` 屋面分区（`heightM`）；`displayParts[]` 裁到范围；`baseZ`；`ubcHeightM`；`lidarHeight2016M` | 轮廓 source；高度 calculated（LiDAR 2016）或 source（UBC 记录） |
+| `buildings` | 4（Henry Angus、David Lam、Chemistry B–E、Mathematics Annex） | `geometry` 全轮廓；`parts[]` 屋面分区（`heightM`）；`displayParts[]` 裁到范围；`baseZ`；`ubcHeightM`；`lidarHeightM`（+ `lidarSurvey`） | 轮廓 source；高度 calculated（LiDAR 2022）或 source（UBC 记录） |
 | `hardscape` | 16 | `type` Pedestrian / Driveway / Concrete | source |
 | `softscape` | 91 | `type` Lawn / PlantingBed | source |
-| `existingTrees` | 143 | 点、`taxon`、`heightM`、`crownRadiusM`、`crownBaseM`、`dbhCm`、`leafHabit`、`form`、`present`、`rootZone`（unknown） | 每个值各自带 evidence：measured / estimated / unknown |
+| `existingTrees` | 143 | 点、`taxon`、`heightM`、`crownRadiusM`、`crownBaseM`、`dbhCm`、`leafHabit`、`form`、`present`、`rootZone`（unknown）、`lidarHeightM`、`heightCheck`（记录与 LiDAR 的比对结果） | 每个值各自带 evidence：measured / calculated / estimated / unknown。树高 calculated = 记录被 LiDAR 否定后改用 LiDAR，原值在 `evidence.replaces` |
 | `fixedElements` | 21 | 喷泉与水景（面）、草坪中的八边形铺地、护柱 3、消防栓 3、电源点 12 | 面 source；消防栓/电源点来自图面符号，`positionUncertaintyM: 3.5` |
 | `lawnParcels` | 6 | `lawn.mm.01–06`，对应 `softscapeId` 与所属 Section | — |
 | `candidatePlantable` | 7 | `cp.mm.01, 02, 03a, 03b, 04, 05, 06`；`lawnId`、`sectionId`、`areaM2` | calculated；**只是候选掩膜，不是施工许可** |
@@ -42,7 +42,7 @@
 | Layer | 值 / 单位 | 方法 | 状态 | 覆盖 |
 |---|---|---|---|---|
 | `elevation` | m（CGVD2013） | 与地形同一网格，双线性 | **source** | 范围 100 %；建筑下方为插值，查询时标 `estimated` |
-| `slope`（附 `aspect`） | %（并给度）；坡向为下坡方向、自格网北顺时针 | 查询时在 1 m 网格上做 Horn 3×3；坡度 < 0.5 % 时坡向为 `null` | **calculated** | 建筑以外；建筑下方 `null` |
+| `slope`（附 `aspect`） | %（并给度）；坡向为下坡方向、自格网北顺时针 | 查询时在地形表面上以 1 m 步长做 Horn 3×3（3 m 窗口，`environment.slope.stepM`）；坡度 < 0.5 % 时坡向为 `null` | **calculated** | 建筑以外；建筑下方 `null` |
 | `sunExposure` | h/日（潜在直射） | 见 4.3 | **calculated** | 建筑以外，1 m 格 |
 | `soilMoisture` | 类别或含水率 | 无观测 | **unknown** | 0 % |
 | `soilPH` | pH | 无土壤检测 | **unknown** | 0 % |
@@ -50,7 +50,7 @@
 | `proximity` | m | 到目标几何边界的精确水平距离，目标内部为 0 | **calculated** | 处处可查 |
 
 ### 4.1 Elevation / Slope
-同一份 `terrain.bin`，没有第二套高程。精度说明：1 m LiDAR 网格上几厘米的微起伏会表现为约 1–2 % 的坡度变化；建筑和密冠下的地面由数据生产方插值。存储为毫米，避免量化给坡度引入误差（厘米存储会带来约 0.07 % 的误差，已在测试中发现并改掉）。
+同一份 `terrain.bin`，没有第二套高程。精度说明：0.5 m 网格由 LiDAR 2022 地面点逐格平均得到，发布方给出的垂直精度是 0.081 m（95 %）；几厘米的微起伏会表现为约 1–2 % 的坡度变化；建筑和密冠下没有地面点，由周围地面插值（候选草坪上没有这种格）。存储为毫米，避免量化给坡度引入误差（厘米存储会带来约 0.07 % 的误差，已在测试中发现并改掉）。
 
 ### 4.2 Proximity
 目标：`path`（全部硬景）、`building`、`treeTrunk`、`treeCrown`（树干距离减冠幅，冠下为 0）、`fixed`、`water`。每个返回值带 `nearestId`。没有该类目标时返回 `null`（不是 0 或 ∞）。消防栓/电源点的距离附 `positionUncertaintyM`。**距离不是净距规则。**
@@ -58,10 +58,10 @@
 ### 4.3 Sun exposure
 - 代表日（2026）：3-20、6-21、9-22、12-21。每 10 分钟一个样本，只统计太阳高度 ≥ 5° 的时段；该时段长度存为 `windowHours`（11.0 / 14.83 / 10.83 / 6.67 h），窗口起止时刻用太平洋标准时给出。
 - 太阳位置：NOAA GML 公式；真方位按收敛角换成格网方位。
-- 遮挡：建筑屋面分区（不透明棱柱，138 栋）+ 树冠（按记录的树高、枝下高、冠幅建立的椭球；光可以从冠下穿过；3585 棵）。在 1 m 障碍栅格上向太阳方向步进，最长 600 m。
+- 遮挡：建筑屋面分区（不透明棱柱，138 栋）+ 树冠（按树高、枝下高、冠幅建立的椭球；光可以从冠下穿过；3616 棵；树高取值规则见 SOURCE_MANIFEST §4 第 8 条）。在 1 m 障碍栅格上向太阳方向步进，最长 600 m。
 - 三种假设各存一份：`buildingsOnly`（上限）、`allCanopy`（全部树冠不透明，下限）、`seasonal`（默认：常绿常年 + 落叶仅在 05-01…10-15 有叶）。
 - **未纳入**：天气与云、散射光、树冠部分透光、分析范围外的障碍、未进入 UBC 建筑数据的新建工程。没有树高或冠幅的树不产生阴影。阴影边缘有 1 m / 10 分钟的粒度（约 ±0.3 h）。有叶期是假设。
-- 候选草坪上的均值（seasonal）：Section 3 夏至 5.1 h（2.5–9.8），Section 5 夏至 7.2 h（4.2–8.8）。
+- 候选草坪上的均值（seasonal）：Section 3 夏至 5.6 h（3.2–10.3），Section 5 夏至 7.2 h（4.2–8.7）。Section 3 比使用记录树高时多约 0.5 h，因为几棵被记录为 30 m 以上的红橡按 LiDAR 降到了 19–24 m。
 
 ### 4.4 Soil
 默认全部 `null` + `unknown`。**不从地形推断湿度**（若以后做汇流代理，必须是另一个单独命名的图层）。不把 Vancouver 的通用 pH 铺满场地。界面上以中性斜线表示“没有数值的软景”，图例写明覆盖率 0 %。
@@ -132,17 +132,17 @@ model.addOverride({ layer: 'soilPH',                       // soilMoisture | soi
 
 | 位置 | x, y | 地表 | 候选 | 高程 m | 坡度 % | 日照 h（下限–上限） | 到路 / 建筑 / 树干 / 冠缘 m | 土壤 |
 |---|---|---|---|---|---|---|---|---|
-| 草坪内（cp.mm.04） | 12.72, −13.59 | Lawn | 是 · Section 4 | 90.76 | 2.9（朝 WNW） | 3.3（3.3–12.0） | 5.59 / 28.67 / 15.41 / 4.43 | 全部 null |
-| 草坪间步道上 | 25.78, −20.95 | Pedestrian | 否 | 90.86 | 1.2 | 4.8（4.8–11.0） | 0 / 21.37 / 9.33 / 0.01 | null |
-| 红橡 tree.2017 旁 2.2 m | 26.53, 1.16 | Pedestrian | 否 | 91.01 | 6.1 | 3.0（3.0–13.0） | 0 / 22.20 / 2.24 / 0（冠下） | null |
-| Henry Angus 墙外 1.2 m | −10.06, −29.23 | Pedestrian | 否 | 91.30 | 5.3 | 2.0（2.0–6.7） | 0 / 1.22 / 14.05 / 5.13 | null |
+| 草坪内（cp.mm.04） | 12.72, −13.59 | Lawn | 是 · Section 4 | 90.73 | 2.8（朝 WNW） | 3.5（3.5–12.0） | 5.59 / 28.67 / 15.41 / 4.43 | 全部 null |
+| 草坪间步道上 | 25.78, −20.95 | Pedestrian | 否 | 90.86 | 2.0 | 5.2（5.2–11.3） | 0 / 21.37 / 9.33 / 0.01 | null |
+| 红橡 tree.2017 旁 2.2 m | 26.53, 1.16 | Pedestrian | 否 | 90.94 | 6.1 | 2.7（2.7–13.0） | 0 / 22.20 / 2.24 / 0（冠下） | null |
+| Henry Angus 墙外 1.2 m | −10.06, −29.23 | Pedestrian | 否 | 91.37 | 4.2 | 2.0（2.0–6.7） | 0 / 1.22 / 14.05 / 5.13 | null |
 
 两个不同区域的可复现汇总（0.5 m 采样，重复两次结果逐字节相同）：
 
 | 区域 | 面积 m² | 高程均值（范围）m | 坡度均值 % | 夏至日照均值 h | 冠下比例 | 土壤未知比例 |
 |---|---|---|---|---|---|---|
-| Section 3（cp.mm.01, 02, 03a） | 647.5 | 89.82（89.49–90.16） | 2.2 | 5.1 | 10 % | 100 % |
-| Section 5（cp.mm.06） | 296.9 | 91.26（91.05–91.39） | 1.9 | 7.2 | 0 % | 100 % |
+| Section 3（cp.mm.01, 02, 03a） | 647.5 | 89.79（89.44–90.14） | 2.6 | 5.6 | 10 % | 100 % |
+| Section 5（cp.mm.06） | 296.9 | 91.25（91.02–91.42） | 2.3 | 7.2 | 0 % | 100 % |
 
 ## 9. 界面中的图层（显示结构）
 

@@ -117,6 +117,20 @@ class ShadeMarch(unittest.TestCase):
                 np.testing.assert_allclose(r["seasonal"], r["allCanopy"])
 
 
+class CrownTop(unittest.TestCase):
+    """synthetic height raster: the reading inside a radius, and nothing outside it."""
+    def test_reads_the_highest_cell_inside_the_radius_only(self):
+        import build_site as B
+        g = B.Grid(-10, -10, 10, 10, 0.5); nd = np.full((g.ny, g.nx), np.nan, np.float32)
+        def put(x, y, v):
+            nd[int((g.y1 - y) / g.cell), int((x - g.x0) / g.cell)] = v
+        put(0.25, 0.25, 12.0); put(2.25, 0.25, 15.0); put(6.25, 0.25, 30.0)
+        self.assertEqual(B.crown_top(nd, g, 0.0, 0.0, 1.5), 12.0)
+        self.assertEqual(B.crown_top(nd, g, 0.0, 0.0, 3.0), 15.0)
+        self.assertEqual(B.crown_top(nd, g, 0.0, 0.0, 7.0), 30.0)
+        self.assertIsNone(B.crown_top(nd, g, -8.0, -8.0, 1.0))
+
+
 class ModelFiles(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -172,7 +186,7 @@ class ModelFiles(unittest.TestCase):
     def test_trees_carry_their_own_evidence(self):
         for t in self.m["layers"]["existingTrees"]:
             for k in ("heightM", "crownRadiusM", "crownBaseM"):
-                d = t[k]; self.assertIn(d["evidence"]["status"], ("measured", "estimated", "unknown"))
+                d = t[k]; self.assertIn(d["evidence"]["status"], ("measured", "calculated", "estimated", "unknown"))
                 self.assertEqual(d["value"] is None, d["evidence"]["status"] == "unknown", (t["id"], k))
             self.assertIsNone(t["rootZone"]["value"])
 
@@ -194,6 +208,33 @@ class ModelFiles(unittest.TestCase):
             self.assertTrue((a[ok] <= se[ok]).all() and (se[ok] <= b[ok]).all())
             self.assertLessEqual(b[ok].max() / 10, d["windowHours"] + 1e-6)
             self.assertGreater(ok.mean(), 0.6)
+
+    def test_terrain_names_its_survey_and_agrees_with_the_independent_one(self):
+        t = self.m["terrain"]; ids = {s["id"] for s in self.m["sources"]}
+        self.assertIn(t["survey"]["sourceId"], ids); self.assertEqual(t["survey"]["sourceId"], t["evidence"]["sourceId"])
+        self.assertEqual(t["grid"]["cellM"], t["evidence"]["resolutionM"])
+        with open(os.path.join(D, "build_report.json")) as f:
+            rep = json.load(f)
+        if t["survey"]["sourceId"] == "cov-lidar-2022":
+            c = rep["elevationCheck"]
+            self.assertLess(abs(c["hardscape"]["medianM"]), 0.03)          # datum shift: paving did not move between 2016 and 2022
+            self.assertLess(abs(c["candidateLawns"]["medianM"]), 0.06)
+            self.assertGreaterEqual(c["groundReturns"]["candidateLawnsPct"], 99.0)   # no interpolated ground on the lawns
+
+    def test_a_replaced_tree_height_keeps_the_record_and_is_lower(self):
+        n = 0
+        for tr in self.m["layers"]["existingTrees"]:
+            ev = tr["heightM"]["evidence"]; chk = tr["heightCheck"]
+            self.assertIn(chk["result"], ("agrees", "recordAboveLidar", "lidarAboveRecord", "noVegetationReturn", "noRecord"))
+            self.assertEqual("replaces" in ev, chk["result"] == "recordAboveLidar", tr["id"])
+            if "replaces" in ev:
+                n += 1
+                self.assertEqual(ev["status"], "calculated"); self.assertEqual(ev["replaces"]["sourceId"], "ubc-trees")
+                self.assertGreater(ev["replaces"]["value"] - tr["heightM"]["value"], 2.0 - 0.06)
+                self.assertAlmostEqual(tr["heightM"]["value"], chk["topInCrownM"], delta=0.06)
+            if chk["result"] == "noRecord":
+                self.assertIn(ev["status"], ("estimated", "unknown"))
+        self.assertEqual(n, sum(1 for tr in self.m["layers"]["existingTrees"] if tr["heightM"]["evidence"]["status"] == "calculated"))
 
     def test_no_private_material_in_the_published_data(self):
         with open(os.path.join(D, "site.json")) as f:

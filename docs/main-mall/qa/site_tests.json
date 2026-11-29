@@ -188,51 +188,57 @@
    "candidateId": "cp.mm.04",
    "lawnId": "lawn.mm.04",
    "elevation": {
-    "value": 90.758,
+    "value": 90.727,
     "unit": "m",
     "evidence": {
      "status": "source",
-     "sourceId": "hrdem-2016",
-     "date": "2016-09-12",
-     "method": "HRDEM DTM (bare earth), native 1 m in EPSG:3979, bilinear resampling to the local 1 m grid; stored to 1 mm so that storage adds no slope error",
-     "resolutionM": 1,
-     "uncertainty": "resampling adds no accuracy; ground under buildings and dense canopy is interpolated by the producer; acquisition 2016, later regrading not included"
+     "sourceId": "cov-lidar-2022",
+     "date": "2022-09-09",
+     "method": "mean of ground-class returns per 0.5 m cell of the classified point cloud (54.2 pts/m2 in the analysis square); cells without a ground return are TIN-interpolated; heights moved from CGVD28GVRD to CGVD2013 by +0.112 m (N(HT2_2010v70) - N(CGG2013a) at the site origin, NRCan grids from cdn.proj.org; constant over the square); stored to 1 mm",
+     "resolutionM": 0.5,
+     "uncertainty": "publisher states 0.081 m vertical at 95 %; the datum shift is good to a few cm; under buildings and dense canopy the ground is interpolated; acquisition 2022-09-09, later regrading not included",
+     "check": {
+      "against": "hrdem-2016",
+      "medianDifferenceOnPavingM": -0.005,
+      "medianDifferenceOnCandidateLawnsM": -0.023,
+      "groundReturnCoverageOfCandidateLawnsPct": 100
+     }
     },
     "datum": "CGVD2013"
    },
    "slope": {
-    "value": 2.87,
+    "value": 2.75,
     "unit": "%",
     "evidence": {
      "status": "calculated",
      "inputIds": [
-      "hrdem-2016"
+      "cov-lidar-2022"
      ],
-     "resolutionM": 1,
-     "uncertainty": "1 m LiDAR grid: micro-relief and noise of a few cm show as slope changes of about 1-2 %; under buildings the ground is interpolated and slope is not reported"
+     "resolutionM": 2,
+     "uncertainty": "read over a 3 m window of the 0.5 m terrain: micro-relief and noise of a few cm show as slope changes of about 1-2 %; under buildings the ground is interpolated and slope is not reported"
     },
-    "degrees": 1.65
+    "degrees": 1.58
    },
    "aspect": {
-    "value": 285.6,
+    "value": 285.9,
     "unit": "deg from grid north, downslope",
     "evidence": {
      "status": "calculated",
      "inputIds": [
-      "hrdem-2016"
+      "cov-lidar-2022"
      ],
-     "resolutionM": 1,
-     "uncertainty": "1 m LiDAR grid: micro-relief and noise of a few cm show as slope changes of about 1-2 %; under buildings the ground is interpolated and slope is not reported"
+     "resolutionM": 2,
+     "uncertainty": "read over a 3 m window of the 0.5 m terrain: micro-relief and noise of a few cm show as slope changes of about 1-2 %; under buildings the ground is interpolated and slope is not reported"
     }
    },
    "sunExposure": {
-    "value": 3.3,
+    "value": 3.5,
     "unit": "h/day",
     "evidence": {
      "status": "calculated",
      "inputIds": [
       "ubc-buildings",
-      "hrdem-2016",
+      "cov-lidar-2022",
       "ubc-trees"
      ],
      "date": "2026-11-28",
@@ -250,9 +256,9 @@
     ],
     "bounds": {
      "buildingsOnly": 12,
-     "allCanopy": 3.3
+     "allCanopy": 3.5
     },
-    "analysisVersion": "6fc1f0de7b1e9c65"
+    "analysisVersion": "b253bc0c5f3af340"
    },
    "soilMoisture": {
     "value": null,
@@ -399,9 +405,9 @@
    },
    "underCrownOf": [],
    "versions": {
-    "geometry": "dc5ce32be482bc3e",
-    "terrain": "364f1cf0b1b45dfe",
-    "sun": "6fc1f0de7b1e9c65"
+    "geometry": "3f2da5c947636b55",
+    "terrain": "3702ed8c22c27abe",
+    "sun": "b253bc0c5f3af340"
    }
   },
   "path": {
@@ -423,51 +429,57 @@
    "candidateId": null,
    "lawnId": null,
    "elevation": {
-    "value": 90.863,
+    "value": 90.862,
     "unit": "m",
     "evidence": {
      "status": "source",
-     "sourceId": "hrdem-2016",
-     "date": "2016-09-12",
-     "method": "HRDEM DTM (bare earth), native 1 m in EPSG:3979, bilinear resampling to the local 1 m grid; stored to 1 mm so that storage adds no slope error",
-     "resolutionM": 1,
-     "uncertainty": "resampling adds no accuracy; ground under buildings and dense canopy is interpolated by the producer; acquisition 2016, later regrading not included"
+     "sourceId": "cov-lidar-2022",
+     "date": "2022-09-09",
+     "method": "mean of ground-class returns per 0.5 m cell of the classified point cloud (54.2 pts/m2 in the analysis square); cells without a ground return are TIN-interpolated; heights moved from CGVD28GVRD to CGVD2013 by +0.112 m (N(HT2_2010v70) - N(CGG2013a) at the site origin, NRCan grids from cdn.proj.org; constant over the square); stored to 1 mm",
+     "resolutionM": 0.5,
+     "uncertainty": "publisher states 0.081 m vertical at 95 %; the datum shift is good to a few cm; under buildings and dense canopy the ground is interpolated; acquisition 2022-09-09, later regrading not included",
+     "check": {
+      "against": "hrdem-2016",
+      "medianDifferenceOnPavingM": -0.005,
+      "medianDifferenceOnCandidateLawnsM": -0.023,
+      "groundReturnCoverageOfCandidateLawnsPct": 100
+     }
     },
     "datum": "CGVD2013"
    },
    "slope": {
-    "value": 1.23,
+    "value": 2.01,
     "unit": "%",
     "evidence": {
      "status": "calculated",
      "inputIds": [
-      "hrdem-2016"
+      "cov-lidar-2022"
      ],
-     "resolutionM": 1,
-     "uncertainty": "1 m LiDAR grid: micro-relief and noise of a few cm show as slope changes of about 1-2 %; under buildings the ground is interpolated and slope is not reported"
+     "resolutionM": 2,
+     "uncertainty": "read over a 3 m window of the 0.5 m terrain: micro-relief and noise of a few cm show as slope changes of about 1-2 %; under buildings the ground is interpolated and slope is not reported"
     },
-    "degrees": 0.7
+    "degrees": 1.15
    },
    "aspect": {
-    "value": 331.2,
+    "value": 300.6,
     "unit": "deg from grid north, downslope",
     "evidence": {
      "status": "calculated",
      "inputIds": [
-      "hrdem-2016"
+      "cov-lidar-2022"
      ],
-     "resolutionM": 1,
-     "uncertainty": "1 m LiDAR grid: micro-relief and noise of a few cm show as slope changes of about 1-2 %; under buildings the ground is interpolated and slope is not reported"
+     "resolutionM": 2,
+     "uncertainty": "read over a 3 m window of the 0.5 m terrain: micro-relief and noise of a few cm show as slope changes of about 1-2 %; under buildings the ground is interpolated and slope is not reported"
     }
    },
    "sunExposure": {
-    "value": 4.8,
+    "value": 5.2,
     "unit": "h/day",
     "evidence": {
      "status": "calculated",
      "inputIds": [
       "ubc-buildings",
-      "hrdem-2016",
+      "cov-lidar-2022",
       "ubc-trees"
      ],
      "date": "2026-11-28",
@@ -484,10 +496,10 @@
      "19:40"
     ],
     "bounds": {
-     "buildingsOnly": 11,
-     "allCanopy": 4.8
+     "buildingsOnly": 11.3,
+     "allCanopy": 5.2
     },
-    "analysisVersion": "6fc1f0de7b1e9c65"
+    "analysisVersion": "b253bc0c5f3af340"
    },
    "soilMoisture": {
     "value": null,
@@ -634,9 +646,9 @@
    },
    "underCrownOf": [],
    "versions": {
-    "geometry": "dc5ce32be482bc3e",
-    "terrain": "364f1cf0b1b45dfe",
-    "sun": "6fc1f0de7b1e9c65"
+    "geometry": "3f2da5c947636b55",
+    "terrain": "3702ed8c22c27abe",
+    "sun": "b253bc0c5f3af340"
    }
   },
   "tree": {
@@ -658,51 +670,57 @@
    "candidateId": null,
    "lawnId": null,
    "elevation": {
-    "value": 91.01,
+    "value": 90.942,
     "unit": "m",
     "evidence": {
      "status": "source",
-     "sourceId": "hrdem-2016",
-     "date": "2016-09-12",
-     "method": "HRDEM DTM (bare earth), native 1 m in EPSG:3979, bilinear resampling to the local 1 m grid; stored to 1 mm so that storage adds no slope error",
-     "resolutionM": 1,
-     "uncertainty": "resampling adds no accuracy; ground under buildings and dense canopy is interpolated by the producer; acquisition 2016, later regrading not included"
+     "sourceId": "cov-lidar-2022",
+     "date": "2022-09-09",
+     "method": "mean of ground-class returns per 0.5 m cell of the classified point cloud (54.2 pts/m2 in the analysis square); cells without a ground return are TIN-interpolated; heights moved from CGVD28GVRD to CGVD2013 by +0.112 m (N(HT2_2010v70) - N(CGG2013a) at the site origin, NRCan grids from cdn.proj.org; constant over the square); stored to 1 mm",
+     "resolutionM": 0.5,
+     "uncertainty": "publisher states 0.081 m vertical at 95 %; the datum shift is good to a few cm; under buildings and dense canopy the ground is interpolated; acquisition 2022-09-09, later regrading not included",
+     "check": {
+      "against": "hrdem-2016",
+      "medianDifferenceOnPavingM": -0.005,
+      "medianDifferenceOnCandidateLawnsM": -0.023,
+      "groundReturnCoverageOfCandidateLawnsPct": 100
+     }
     },
     "datum": "CGVD2013"
    },
    "slope": {
-    "value": 6.1,
+    "value": 6.08,
     "unit": "%",
     "evidence": {
      "status": "calculated",
      "inputIds": [
-      "hrdem-2016"
+      "cov-lidar-2022"
      ],
-     "resolutionM": 1,
-     "uncertainty": "1 m LiDAR grid: micro-relief and noise of a few cm show as slope changes of about 1-2 %; under buildings the ground is interpolated and slope is not reported"
+     "resolutionM": 2,
+     "uncertainty": "read over a 3 m window of the 0.5 m terrain: micro-relief and noise of a few cm show as slope changes of about 1-2 %; under buildings the ground is interpolated and slope is not reported"
     },
-    "degrees": 3.49
+    "degrees": 3.48
    },
    "aspect": {
-    "value": 45,
+    "value": 45.8,
     "unit": "deg from grid north, downslope",
     "evidence": {
      "status": "calculated",
      "inputIds": [
-      "hrdem-2016"
+      "cov-lidar-2022"
      ],
-     "resolutionM": 1,
-     "uncertainty": "1 m LiDAR grid: micro-relief and noise of a few cm show as slope changes of about 1-2 %; under buildings the ground is interpolated and slope is not reported"
+     "resolutionM": 2,
+     "uncertainty": "read over a 3 m window of the 0.5 m terrain: micro-relief and noise of a few cm show as slope changes of about 1-2 %; under buildings the ground is interpolated and slope is not reported"
     }
    },
    "sunExposure": {
-    "value": 3,
+    "value": 2.7,
     "unit": "h/day",
     "evidence": {
      "status": "calculated",
      "inputIds": [
       "ubc-buildings",
-      "hrdem-2016",
+      "cov-lidar-2022",
       "ubc-trees"
      ],
      "date": "2026-11-28",
@@ -720,9 +738,9 @@
     ],
     "bounds": {
      "buildingsOnly": 13,
-     "allCanopy": 3
+     "allCanopy": 2.7
     },
-    "analysisVersion": "6fc1f0de7b1e9c65"
+    "analysisVersion": "b253bc0c5f3af340"
    },
    "soilMoisture": {
     "value": null,
@@ -871,9 +889,9 @@
     "tree.2017"
    ],
    "versions": {
-    "geometry": "dc5ce32be482bc3e",
-    "terrain": "364f1cf0b1b45dfe",
-    "sun": "6fc1f0de7b1e9c65"
+    "geometry": "3f2da5c947636b55",
+    "terrain": "3702ed8c22c27abe",
+    "sun": "b253bc0c5f3af340"
    }
   },
   "building": {
@@ -895,41 +913,47 @@
    "candidateId": null,
    "lawnId": null,
    "elevation": {
-    "value": 91.304,
+    "value": 91.367,
     "unit": "m",
     "evidence": {
      "status": "source",
-     "sourceId": "hrdem-2016",
-     "date": "2016-09-12",
-     "method": "HRDEM DTM (bare earth), native 1 m in EPSG:3979, bilinear resampling to the local 1 m grid; stored to 1 mm so that storage adds no slope error",
-     "resolutionM": 1,
-     "uncertainty": "resampling adds no accuracy; ground under buildings and dense canopy is interpolated by the producer; acquisition 2016, later regrading not included"
+     "sourceId": "cov-lidar-2022",
+     "date": "2022-09-09",
+     "method": "mean of ground-class returns per 0.5 m cell of the classified point cloud (54.2 pts/m2 in the analysis square); cells without a ground return are TIN-interpolated; heights moved from CGVD28GVRD to CGVD2013 by +0.112 m (N(HT2_2010v70) - N(CGG2013a) at the site origin, NRCan grids from cdn.proj.org; constant over the square); stored to 1 mm",
+     "resolutionM": 0.5,
+     "uncertainty": "publisher states 0.081 m vertical at 95 %; the datum shift is good to a few cm; under buildings and dense canopy the ground is interpolated; acquisition 2022-09-09, later regrading not included",
+     "check": {
+      "against": "hrdem-2016",
+      "medianDifferenceOnPavingM": -0.005,
+      "medianDifferenceOnCandidateLawnsM": -0.023,
+      "groundReturnCoverageOfCandidateLawnsPct": 100
+     }
     },
     "datum": "CGVD2013"
    },
    "slope": {
-    "value": 5.29,
+    "value": 4.15,
     "unit": "%",
     "evidence": {
      "status": "calculated",
      "inputIds": [
-      "hrdem-2016"
+      "cov-lidar-2022"
      ],
-     "resolutionM": 1,
-     "uncertainty": "1 m LiDAR grid: micro-relief and noise of a few cm show as slope changes of about 1-2 %; under buildings the ground is interpolated and slope is not reported"
+     "resolutionM": 2,
+     "uncertainty": "read over a 3 m window of the 0.5 m terrain: micro-relief and noise of a few cm show as slope changes of about 1-2 %; under buildings the ground is interpolated and slope is not reported"
     },
-    "degrees": 3.03
+    "degrees": 2.38
    },
    "aspect": {
-    "value": 59.5,
+    "value": 92,
     "unit": "deg from grid north, downslope",
     "evidence": {
      "status": "calculated",
      "inputIds": [
-      "hrdem-2016"
+      "cov-lidar-2022"
      ],
-     "resolutionM": 1,
-     "uncertainty": "1 m LiDAR grid: micro-relief and noise of a few cm show as slope changes of about 1-2 %; under buildings the ground is interpolated and slope is not reported"
+     "resolutionM": 2,
+     "uncertainty": "read over a 3 m window of the 0.5 m terrain: micro-relief and noise of a few cm show as slope changes of about 1-2 %; under buildings the ground is interpolated and slope is not reported"
     }
    },
    "sunExposure": {
@@ -939,7 +963,7 @@
      "status": "calculated",
      "inputIds": [
       "ubc-buildings",
-      "hrdem-2016",
+      "cov-lidar-2022",
       "ubc-trees"
      ],
      "date": "2026-11-28",
@@ -959,7 +983,7 @@
      "buildingsOnly": 6.7,
      "allCanopy": 2
     },
-    "analysisVersion": "6fc1f0de7b1e9c65"
+    "analysisVersion": "b253bc0c5f3af340"
    },
    "soilMoisture": {
     "value": null,
@@ -1106,9 +1130,9 @@
    },
    "underCrownOf": [],
    "versions": {
-    "geometry": "dc5ce32be482bc3e",
-    "terrain": "364f1cf0b1b45dfe",
-    "sun": "6fc1f0de7b1e9c65"
+    "geometry": "3f2da5c947636b55",
+    "terrain": "3702ed8c22c27abe",
+    "sun": "b253bc0c5f3af340"
    }
   },
   "section3": {
@@ -1125,23 +1149,23 @@
    "underCrownFraction": 0.104,
    "elevation": {
     "unit": "m",
-    "mean": 89.816,
-    "min": 89.493,
-    "max": 90.158,
+    "mean": 89.786,
+    "min": 89.443,
+    "max": 90.142,
     "validCoverage": 1
    },
    "slope": {
     "unit": "%",
-    "mean": 2.223,
-    "min": 0.047,
-    "max": 5.438,
+    "mean": 2.598,
+    "min": 0.097,
+    "max": 7.462,
     "validCoverage": 1
    },
    "sunExposure": {
     "unit": "h/day",
-    "mean": 5.115,
-    "min": 2.5,
-    "max": 9.8,
+    "mean": 5.593,
+    "min": 3.2,
+    "max": 10.3,
     "validCoverage": 1,
     "day": "summer-solstice",
     "variant": "seasonal",
@@ -1227,23 +1251,23 @@
    "underCrownFraction": 0,
    "elevation": {
     "unit": "m",
-    "mean": 91.257,
-    "min": 91.05,
-    "max": 91.386,
+    "mean": 91.245,
+    "min": 91.016,
+    "max": 91.421,
     "validCoverage": 1
    },
    "slope": {
     "unit": "%",
-    "mean": 1.861,
-    "min": 0.077,
-    "max": 4.249,
+    "mean": 2.278,
+    "min": 0.113,
+    "max": 6.17,
     "validCoverage": 1
    },
    "sunExposure": {
     "unit": "h/day",
-    "mean": 7.197,
+    "mean": 7.214,
     "min": 4.2,
-    "max": 8.8,
+    "max": 8.7,
     "validCoverage": 1,
     "day": "summer-solstice",
     "variant": "seasonal",
@@ -1320,7 +1344,7 @@
   "profiles": {
    "long": {
     "lengthM": 228,
-    "rise": 1.9,
+    "rise": 1.906,
     "runs": 19
    },
    "cross4": {
@@ -1346,8 +1370,8 @@
    }
   }
  },
- "wallSeconds": 3.0,
+ "wallSeconds": 3.4,
  "consoleErrors": [],
  "runner": "headless Chrome over CDP",
- "ran": "2026-11-28 18:08:14"
+ "ran": "2026-11-28 21:42:22"
 }

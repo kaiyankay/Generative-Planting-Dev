@@ -1,5 +1,5 @@
 {
- "taken": "2026-11-28 18:06:55",
+ "taken": "2026-11-28 21:38:10",
  "browser": "headless Chrome, ANGLE metal",
  "deviceScaleFactor": 2,
  "shots": [
@@ -15,13 +15,13 @@
    "stats": {
     "frames": 3,
     "calls": 27,
-    "triangles": 386523,
+    "triangles": 385946,
     "lines": 16,
     "geometries": 23,
     "textures": 1,
-    "zoom": 4.107201531548907
+    "zoom": 4.070150554256327
    },
-   "seconds": 1.8
+   "seconds": 1.7
   },
   {
    "name": "axo-detail",
@@ -35,13 +35,13 @@
    "stats": {
     "frames": 3,
     "calls": 26,
-    "triangles": 386523,
+    "triangles": 385946,
     "lines": 16,
     "geometries": 22,
     "textures": 1,
     "zoom": 11
    },
-   "seconds": 1.3
+   "seconds": 1.2
   },
   {
    "name": "axo-rotated",
@@ -55,7 +55,7 @@
    "stats": {
     "frames": 3,
     "calls": 27,
-    "triangles": 386523,
+    "triangles": 385946,
     "lines": 16,
     "geometries": 23,
     "textures": 1,
@@ -75,11 +75,11 @@
    "stats": {
     "frames": 3,
     "calls": 25,
-    "triangles": 288955,
+    "triangles": 288502,
     "lines": 16,
     "geometries": 23,
     "textures": 1,
-    "zoom": 4.107201531548907
+    "zoom": 4.070150554256327
    },
    "seconds": 1.2
   },
@@ -95,13 +95,13 @@
    "stats": {
     "frames": 3,
     "calls": 26,
-    "triangles": 377355,
+    "triangles": 376682,
     "lines": 16,
     "geometries": 22,
     "textures": 1,
-    "zoom": 2.5820875090868736
+    "zoom": 2.5820776630491697
    },
-   "seconds": 1.1
+   "seconds": 1.2
   },
   {
    "name": "plan-detail",
@@ -115,7 +115,7 @@
    "stats": {
     "frames": 3,
     "calls": 27,
-    "triangles": 386523,
+    "triangles": 385946,
     "lines": 16,
     "geometries": 23,
     "textures": 1,
@@ -135,13 +135,13 @@
    "stats": {
     "frames": 3,
     "calls": 27,
-    "triangles": 377727,
+    "triangles": 377054,
     "lines": 17,
     "geometries": 23,
     "textures": 1,
-    "zoom": 1.9537346087842742
+    "zoom": 1.9537240590781173
    },
-   "seconds": 1.3
+   "seconds": 1.2
   },
   {
    "name": "section-long",
@@ -155,13 +155,13 @@
    "stats": {
     "frames": 3,
     "calls": 27,
-    "triangles": 378039,
+    "triangles": 377366,
     "lines": 17,
     "geometries": 23,
     "textures": 1,
-    "zoom": 1.9537346087842742
+    "zoom": 1.9537240590781173
    },
-   "seconds": 1.5
+   "seconds": 1.3
   },
   {
    "name": "section-long-ve5",
@@ -175,13 +175,13 @@
    "stats": {
     "frames": 3,
     "calls": 27,
-    "triangles": 378039,
+    "triangles": 377366,
     "lines": 17,
     "geometries": 23,
     "textures": 1,
-    "zoom": 1.9537346087842742
+    "zoom": 1.9537240590781173
    },
-   "seconds": 1.3
+   "seconds": 1.2
   },
   {
    "name": "terrain-alone",
@@ -195,13 +195,13 @@
    "stats": {
     "frames": 3,
     "calls": 11,
-    "triangles": 76348,
+    "triangles": 75946,
     "lines": 16,
     "geometries": 9,
     "textures": 2,
-    "zoom": 4.185978964845908
+    "zoom": 4.1487773768210126
    },
-   "seconds": 1.3
+   "seconds": 1.4
   },
   {
    "name": "env-sun-summer",
@@ -215,13 +215,13 @@
    "stats": {
     "frames": 3,
     "calls": 26,
-    "triangles": 319147,
+    "triangles": 318598,
     "lines": 16,
     "geometries": 22,
     "textures": 2,
-    "zoom": 2.5820875090868736
+    "zoom": 2.5820776630491697
    },
-   "seconds": 1.5
+   "seconds": 1.4
   },
   {
    "name": "env-sun-winter",
@@ -235,11 +235,11 @@
    "stats": {
     "frames": 3,
     "calls": 26,
-    "triangles": 319147,
+    "triangles": 318598,
     "lines": 16,
     "geometries": 22,
     "textures": 2,
-    "zoom": 2.5820875090868736
+    "zoom": 2.5820776630491697
    },
    "seconds": 1.4
   },
@@ -255,13 +255,13 @@
    "stats": {
     "frames": 3,
     "calls": 27,
-    "triangles": 328315,
+    "triangles": 327862,
     "lines": 16,
     "geometries": 23,
     "textures": 2,
-    "zoom": 4.107201531548907
+    "zoom": 4.070150554256327
    },
-   "seconds": 1.6
+   "seconds": 1.4
   },
   {
    "name": "env-slope",
@@ -275,13 +275,13 @@
    "stats": {
     "frames": 3,
     "calls": 26,
-    "triangles": 319147,
+    "triangles": 318598,
     "lines": 16,
     "geometries": 22,
     "textures": 2,
-    "zoom": 2.5820875090868736
+    "zoom": 2.5820776630491697
    },
-   "seconds": 1.6
+   "seconds": 1.5
   },
   {
    "name": "env-proximity-path",
@@ -295,13 +295,13 @@
    "stats": {
     "frames": 3,
     "calls": 26,
-    "triangles": 319147,
+    "triangles": 318598,
     "lines": 16,
     "geometries": 22,
     "textures": 2,
-    "zoom": 2.5820875090868736
+    "zoom": 2.5820776630491697
    },
-   "seconds": 3.6
+   "seconds": 3.4
   },
   {
    "name": "env-proximity-crown",
@@ -315,13 +315,13 @@
    "stats": {
     "frames": 3,
     "calls": 26,
-    "triangles": 319147,
+    "triangles": 318598,
     "lines": 16,
     "geometries": 22,
     "textures": 2,
-    "zoom": 2.5820875090868736
+    "zoom": 2.5820776630491697
    },
-   "seconds": 3.9
+   "seconds": 3.4
   },
   {
    "name": "env-soil-unknown",
@@ -335,13 +335,13 @@
    "stats": {
     "frames": 3,
     "calls": 26,
-    "triangles": 319147,
+    "triangles": 318598,
     "lines": 16,
     "geometries": 22,
     "textures": 2,
-    "zoom": 2.5820875090868736
+    "zoom": 2.5820776630491697
    },
-   "seconds": 1.4
+   "seconds": 1.3
   },
   {
    "name": "env-multi",
@@ -355,13 +355,13 @@
    "stats": {
     "frames": 3,
     "calls": 26,
-    "triangles": 319147,
+    "triangles": 318598,
     "lines": 16,
     "geometries": 22,
     "textures": 2,
-    "zoom": 2.5820875090868736
+    "zoom": 2.5820776630491697
    },
-   "seconds": 1.5
+   "seconds": 1.4
   },
   {
    "name": "extent-one",
@@ -375,11 +375,11 @@
    "stats": {
     "frames": 3,
     "calls": 30,
-    "triangles": 426231,
+    "triangles": 425654,
     "lines": 17,
     "geometries": 24,
     "textures": 2,
-    "zoom": 4.107201531548907
+    "zoom": 4.070150554256327
    },
    "seconds": 1.3
   },
@@ -395,13 +395,13 @@
    "stats": {
     "frames": 3,
     "calls": 29,
-    "triangles": 417321,
+    "triangles": 416648,
     "lines": 17,
     "geometries": 23,
     "textures": 2,
-    "zoom": 2.5820875090868736
+    "zoom": 2.5820776630491697
    },
-   "seconds": 1.6
+   "seconds": 1.7
   },
   {
    "name": "extent-all",
@@ -415,13 +415,13 @@
    "stats": {
     "frames": 3,
     "calls": 30,
-    "triangles": 427503,
+    "triangles": 426926,
     "lines": 17,
     "geometries": 24,
     "textures": 2,
-    "zoom": 4.107201531548907
+    "zoom": 4.070150554256327
    },
-   "seconds": 1.6
+   "seconds": 1.5
   },
   {
    "name": "inspect-tree",
@@ -435,13 +435,13 @@
    "stats": {
     "frames": 3,
     "calls": 28,
-    "triangles": 386817,
+    "triangles": 386240,
     "lines": 17,
     "geometries": 24,
     "textures": 1,
-    "zoom": 4.107201531548907
+    "zoom": 4.070150554256327
    },
-   "seconds": 1.4
+   "seconds": 1.3
   },
   {
    "name": "narrow",
@@ -455,7 +455,7 @@
    "stats": {
     "frames": 3,
     "calls": 26,
-    "triangles": 377355,
+    "triangles": 376682,
     "lines": 16,
     "geometries": 22,
     "textures": 1,
@@ -475,13 +475,13 @@
    "stats": {
     "frames": 3,
     "calls": 27,
-    "triangles": 377727,
+    "triangles": 377054,
     "lines": 17,
     "geometries": 23,
     "textures": 1,
-    "zoom": 1.4970924960802574
+    "zoom": 1.4970844121338236
    },
-   "seconds": 1.0
+   "seconds": 1.1
   }
  ],
  "consoleErrors": []

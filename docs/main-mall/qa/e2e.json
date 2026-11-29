@@ -1,6 +1,6 @@
 {
  "runner": "headless Chrome over CDP, ANGLE Metal; real mouse / wheel / keyboard events",
- "started": "2026-11-28 18:05:36",
+ "started": "2026-11-28 21:36:50",
  "viewport": [
   1440,
   900
@@ -17,27 +17,27 @@
     "camera": {
      "az": 292,
      "el": 37.99999999999999,
-     "zoom": 4.107201531548907,
-     "x": 1.8374756517557151,
-     "y": 9.289354051411797,
-     "z": 89.77
+     "zoom": 4.070150554256327,
+     "x": 3.07470684541612,
+     "y": 8.789480201751658,
+     "z": 89.81
     },
     "siteCornersOnScreen": [
      [
-      786.3926815219946,
-      88.07687917235518
+      785.7937545600303,
+      88.1759506323401
      ],
      [
-      154.47950775565795,
-      538.5894744187951
+      159.58105603754393,
+      534.7236589834196
      ],
      [
-      671.4455181868641,
-      806.5978259397416
+      671.883527130251,
+      800.7443671635522
      ],
      [
-      1303.3586919532006,
-      352.4171103294224
+      1298.0962256527373,
+      349.56730024225186
      ]
     ],
     "inspectorHidden": true,
@@ -45,7 +45,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/01-default-axo.png",
-   "seconds": 0.14,
+   "seconds": 0.15,
    "newConsoleErrors": []
   },
   {
@@ -70,11 +70,11 @@
    "action": "Move the pointer over the Section 4 lawn, then away.",
    "expected": "The corner read-out names what is under the pointer (coordinates, elevation, piece id) and says 'rest' otherwise; nothing is written into the drawing (Hairline 10).",
    "observed": {
-    "overLawn": "16.9, -23.4 \u00b7 90.94 m \u00b7 cp.mm.04",
+    "overLawn": "16.9, -23.4 \u00b7 90.92 m \u00b7 cp.mm.04",
     "away": "rest"
    },
    "result": "pass",
-   "seconds": 0.94,
+   "seconds": 1.04,
    "newConsoleErrors": []
   },
   {
@@ -87,8 +87,8 @@
     "clicked": {
      "x": 16.865719999999992,
      "y": -23.442447999999864,
-     "sx": 618.4752395776984,
-     "sy": 512.4483847375417
+     "sx": 619.3910922730546,
+     "sy": 508.7449976940086
     },
     "sel": [
      "cp.mm.04"
@@ -104,17 +104,17 @@
      "calculated",
      "Section 4. Candidate = existing lawn minus known obstacles; not a planting bed.",
      "Elevation\t",
-     "90.94 m",
+     "90.92 m",
      "source",
-     "CGVD2013 \u00b7 HRDEM 2016, 1 m",
+     "CGVD2013 \u00b7 City of Vancouver LiDAR 2022, 0.5 m",
      "Slope\t",
-     "1.8 % (1.0\u00b0)",
+     "1.4 % (0.8\u00b0)",
      "calculated"
     ]
    },
    "result": "pass",
    "screenshot": "e2e/04-click-one-lawn.png",
-   "seconds": 1.11,
+   "seconds": 1.26,
    "newConsoleErrors": []
   },
   {
@@ -150,7 +150,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/05-shift-click-adds.png",
-   "seconds": 0.94,
+   "seconds": 0.79,
    "newConsoleErrors": []
   },
   {
@@ -215,7 +215,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/07-section-and-all-extents.png",
-   "seconds": 2.5,
+   "seconds": 1.93,
    "newConsoleErrors": []
   },
   {
@@ -229,8 +229,8 @@
      "id": "cp.mm.01",
      "x": -34.60485981286732,
      "y": 63.459174626968114,
-     "sx": 870.2161476721398,
-     "sy": 313.95796498215833,
+     "sx": 868.8610510123757,
+     "sy": 312.01746108253485,
      "distanceToEdgeM": 0.2
     },
     "selectionAfterEachClick": [
@@ -250,7 +250,7 @@
     ]
    },
    "result": "pass",
-   "seconds": 1.71,
+   "seconds": 1.74,
    "newConsoleErrors": []
   },
   {
@@ -262,8 +262,8 @@
    "observed": {
     "tree": {
      "id": "tree.11505",
-     "sx": 282.2687914639534,
-     "sy": 418.6165972540856,
+     "sx": 286.21755534688975,
+     "sy": 415.62648921974346,
      "taxon": "Pinus nigra"
     },
     "inspect": {
@@ -285,7 +285,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/09-click-a-tree.png",
-   "seconds": 0.45,
+   "seconds": 0.5,
    "newConsoleErrors": []
   },
   {
@@ -297,8 +297,8 @@
    "observed": {
     "azimuthBefore": 292,
     "azimuthAfter": 27.2,
-    "maxGroundErrorM": 1.086662984633478e-06,
-    "screenShiftPx": 540,
+    "maxGroundErrorM": 9.845972483344031e-07,
+    "screenShiftPx": 536,
     "selAfter": [
      "cp.mm.03a",
      "cp.mm.05"
@@ -306,7 +306,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/10-rotate-keeps-world-anchors.png",
-   "seconds": 1.33,
+   "seconds": 1.19,
    "newConsoleErrors": []
   },
   {
@@ -317,20 +317,20 @@
    "expected": "Zoom changes without rotation, panning moves the target, world anchors still resolve.",
    "observed": {
     "zoom": [
-     4.11,
-     5.8
+     4.07,
+     5.75
     ],
-    "targetMovedM": 31.1,
+    "targetMovedM": 31.4,
     "groundUnderCursorAfterZoom": {
-     "x": 1.4126369650332578,
-     "y": 8.462707371104472,
-     "z": 90.49614724885512,
-     "t": 3898.820541507621
+     "x": 2.6799240548618997,
+     "y": 8.021315970353527,
+     "z": 90.4847747462183,
+     "t": 3898.9039841956082
     }
    },
    "result": "pass",
    "screenshot": "e2e/11-zoom-and-pan.png",
-   "seconds": 0.93,
+   "seconds": 0.94,
    "newConsoleErrors": []
   },
   {
@@ -350,7 +350,7 @@
     }
    },
    "result": "pass",
-   "seconds": 0.73,
+   "seconds": 0.74,
    "newConsoleErrors": []
   },
   {
@@ -367,7 +367,7 @@
      false
     ],
     "sunAndQueryDataIdentical": true,
-    "probeBytes": 4701
+    "probeBytes": 5177
    },
    "result": "pass",
    "seconds": 1.31,
@@ -421,7 +421,7 @@
     }
    },
    "result": "pass",
-   "seconds": 1.88,
+   "seconds": 1.73,
    "newConsoleErrors": []
   },
   {
@@ -444,7 +444,7 @@
     }
    },
    "result": "pass",
-   "seconds": 1.16,
+   "seconds": 0.99,
    "newConsoleErrors": []
   },
   {
@@ -458,7 +458,7 @@
     "legend": "Sun exposure \u00b7 Dec 21 calculated\n0 h/day\n7 h/day\nPotential direct sun, clear sky. buildings + evergreen crowns + deciduous crowns between 05-01 and 10-15. Window 08:50\u201315:30 PST (6.667 h). 1 m lattice, 10 min steps. Grey = under a building."
    },
    "result": "pass",
-   "seconds": 0.54,
+   "seconds": 0.5,
    "newConsoleErrors": []
   },
   {
@@ -476,14 +476,14 @@
      "az": 0,
      "el": 89.97
     },
-    "maxGroundErrorM": 6.392468779525711e-10,
+    "maxGroundErrorM": 9.437692017045718e-10,
     "sel": [
      "cp.mm.02"
     ]
    },
    "result": "pass",
    "screenshot": "e2e/17-plan-is-true-top-view.png",
-   "seconds": 1.26,
+   "seconds": 1.19,
    "newConsoleErrors": []
   },
   {
@@ -533,11 +533,11 @@
       "building"
      ]
     },
-    "svgNodes": 271
+    "svgNodes": 270
    },
    "result": "pass",
    "screenshot": "e2e/18-section-follows-the-cut.png",
-   "seconds": 1.55,
+   "seconds": 1.51,
    "newConsoleErrors": []
   },
   {
@@ -549,8 +549,8 @@
    "observed": {
     "longCut": {
      "lengthM": 227.99999958585897,
-     "groundAtA": 89.62222479202184,
-     "groundAtAprime": 91.52210343612073,
+     "groundAtA": 89.62293225426421,
+     "groundAtAprime": 91.52875912216236,
      "datum": "CGVD2013",
      "subsurface": "unknown"
     },
@@ -558,7 +558,7 @@
      "ve": 5,
      "labelledDisplayOnly": true
     },
-    "readout": "109.7 m from A \u00b7 90.36 m \u00b7 candidate lawn \u00b7 cp.mm.03b"
+    "readout": "109.7 m from A \u00b7 90.34 m \u00b7 candidate lawn \u00b7 cp.mm.03b"
    },
    "result": "pass",
    "screenshot": "e2e/19-long-section-and-readout.png",
@@ -576,7 +576,7 @@
     "afterKey1": "axo"
    },
    "result": "pass",
-   "seconds": 1.25,
+   "seconds": 1.29,
    "newConsoleErrors": []
   },
   {
@@ -586,18 +586,18 @@
    "action": "With motion enabled, switch to Plan; later start a switch and grab the model during it.",
    "expected": "A short ease between views that lands exactly and then stops rendering; a drag interrupts it at once.",
    "observed": {
-    "elevationMidTransition": 84.7,
+    "elevationMidTransition": 84.9,
     "elevationAtEnd": 90.0,
     "framesAfterTransition": [
      36,
      36
     ],
     "interruptedByDrag": {
-     "el": 43.2
+     "el": 44.0
     }
    },
    "result": "pass",
-   "seconds": 4.17,
+   "seconds": 4.13,
    "newConsoleErrors": []
   },
   {
@@ -641,7 +641,7 @@
     }
    },
    "result": "pass",
-   "seconds": 2.68,
+   "seconds": 2.85,
    "newConsoleErrors": []
   },
   {
@@ -651,23 +651,23 @@
    "action": "Render 120 frames orbiting the full model, forcing the GPU to finish each one; build the proximity, slope and elevation lattices.",
    "expected": "Reported as measured on this machine (not a promise for other hardware).",
    "observed": {
-    "medianMs": 0.2999999523162842,
-    "p95Ms": 0.6000000238418579,
-    "maxMs": 0.8000000715255737,
+    "medianMs": 0.5,
+    "p95Ms": 2.299999952316284,
+    "maxMs": 9.600000023841858,
     "stats": {
      "frames": 123,
      "calls": 27,
-     "triangles": 386523,
+     "triangles": 385946,
      "lines": 16,
      "geometries": 23,
      "textures": 1,
-     "zoom": 4.107201531548907
+     "zoom": 4.070150554256327
     },
     "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 650, Unspecified Version)",
-    "analysisLatticesBuildSeconds": 2.75
+    "analysisLatticesBuildSeconds": 2.84
    },
    "result": "pass",
-   "seconds": 3.79,
+   "seconds": 4.07,
    "newConsoleErrors": []
   }
  ],

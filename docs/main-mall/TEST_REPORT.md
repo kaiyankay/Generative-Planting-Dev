@@ -4,19 +4,20 @@
 
 | 套件 | 命令 | 结果 | 记录 |
 |---|---|---|---|
-| 管线（Python unittest） | `.venv/bin/python -m unittest discover -s tools/main_mall/tests -v` | **20 / 20** | 终端输出 |
+| 管线（Python unittest） | `.venv/bin/python -m unittest discover -s tools/main_mall/tests -v` | **23 / 23** | 终端输出 |
 | 模型查询（浏览器） | `.venv/bin/python tools/main_mall/run_browser_tests.py` | **33 / 33**，0 控制台错误 | `qa/site_tests.json` |
 | 交互（真实鼠标 / 滚轮 / 键盘） | `.venv/bin/python tools/main_mall/e2e.py` | **23 / 23**，0 控制台错误 | `qa/e2e.json`、`qa/e2e/*.png` |
 | 截图 | `.venv/bin/python tools/main_mall/shots.py` | 24 张，0 控制台错误 | `qa/shots.json` |
 | 旧项目引擎（迁移后的快照） | 在临时副本上 `tools/v3_unit.py` | **71 / 71** | 见 §4 |
 | 旧项目场地组件（classic） | 在临时副本上 `tools/run_browser_tests.py` | **177 / 177** | 见 §4 |
 
-## 1. 管线测试（20 项）测了什么
+## 1. 管线测试（23 项）测了什么
 
 - **坐标**：经纬度 ↔ 局部坐标往返 < 1 mm；格网上 100 m 与椭球测地线相差 4 cm，等于比例因子；格网北的真方位 = 收敛角（−0.192°，在真北以西）；EPSG:3979 往返。
 - **太阳位置**：春分、夏至、冬至正午高度 = 90° − 纬度 ± 赤纬（±0.35°），正午方位 180°；上午在东、下午在西；≥ 5° 的时段长度（夏至约 14.8 h，冬至约 6.7 h）。
 - **遮阴步进（合成 fixture：平地、一堵墙、一块抬高的冠层）**：影长 = 墙高 / tan(高度角)（±1.5 格）；向阳一侧无影；方位约定为自格网北顺时针；低太阳时光线从冠下穿过、中距离被冠挡住、远处从冠上越过；三种假设的小时数有序（allCanopy ≤ seasonal ≤ buildingsOnly ≤ 窗口），落叶期 seasonal = buildingsOnly。
 - **已发布模型的完整性**：二进制文件大小与元数据一致；3 个 Section、7 个候选块且 id 唯一；候选块与铺装 / 建筑 / 水景的重叠小于“边界长 × 0.5 mm”（坐标取到 1 mm 的舍入量），且全部落在草坪内；所有 `evidence.status` 都在六个词的词表内；未知土壤是 `null` 不是 0；`futureLayers` 全为 `null`；每棵树的树高 / 冠幅 / 枝下高“无值 ⇔ unknown”，根区为 `null`；地形不是平面占位，且在每 7 棵树处与管线记录的地面高相差 < 2 cm（网格配准）；日照 12 个平面有序、不超过窗口、有效格 > 60 %；`site.json` 中不含私有资料的文件名。
+- **LiDAR 2022 接入（新增 3 项）**：`crown_top` 在合成栅格上只读半径内的最高值；地形写明测次，且与独立的 2016 年数据在铺装上的中位差 < 3 cm、候选草坪上 < 6 cm、候选草坪地面回波覆盖 ≥ 99 %；被替换的树高必须保留原记录、状态为 `calculated`、且确实低于原记录 2 m 以上。
 
 这些 fixture 只存在于测试代码中，不写入 `data/`，不代表 UBC 的任何条件。
 
@@ -76,9 +77,10 @@
 1. 地形以厘米整数存储时，Horn 坡度出现约 0.07 % 的量化误差 → 改为毫米存储。
 2. 恰好落在草坪与铺装公共边上的点同时被判为“候选”和“铺装” → 规定公共边属于障碍一侧。
 3. 候选块与铺装之间有 0.017 m² 的重叠 → 确认为坐标取到 1 mm 的舍入量，测试阈值改为“边界长 × 0.5 mm”并写明。
-4. 在建的 Sauder Expansion 被 2016 年 LiDAR 读成 13.5 m（那是原址旧建筑）→ 只对 2016 年前建成且与记录高度相符的建筑使用 LiDAR 屋面，其余用 UBC 记录。
+4. 在建的 Sauder Expansion 被 2016 年 LiDAR 读成 13.5 m（那是原址旧建筑）→ 只对 LiDAR 采集前建成且与记录高度相符的建筑使用 LiDAR 屋面，其余用 UBC 记录。换成 2022 年 LiDAR 后规则不变。
 5. 锥形树在 Plan 中没有轮廓 → 见 VISUAL_QA。
 6. 剖面模块里一个变量先用后定义，Section 视图打不开（只在该视图的截图中暴露）→ 已修。
+7. 接入 LiDAR 2022 时比对树高：记录与点云只有一半相差在 2 m 以内；最大的几棵红橡记录 30–32 m，而 2016、2022 两次 LiDAR 都是 19–24 m → 增加“记录被 LiDAR 证伪时改用 LiDAR”的规则（22 棵），原记录保留在 `evidence.replaces`。
 
 ## 7. 没有测试到的
 

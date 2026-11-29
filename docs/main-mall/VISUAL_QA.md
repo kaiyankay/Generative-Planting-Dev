@@ -36,10 +36,22 @@
 对照后**仍与参考有差距**的地方：
 - 参考 01 左上的树有枝干线描；这里的树干是一条线，冠面只有 2–3 条弧线（放大后才出现）。
 - 参考 02 的行道树整齐等大；真实的红橡冠幅 5–14 m 不等，北侧一排明显更大，画面因此不如草图规整。这是数据如此。
-- 建筑屋面分区的内部边界来自 1 m LiDAR 栅格，个别转角有约 1 m 的折线，不是测绘级轮廓。
+- 建筑屋面分区的内部边界来自 0.5 m LiDAR 栅格，个别转角仍有半米级的折线，不是测绘级轮廓。
 - 喷泉只有平面轮廓，没有池壁高度。
 
-## 3. 截图索引
+## 3. 地形换成 LiDAR 2022（0.5 m）前后
+
+同一相机、同一图层设置；`qa/lidar2016/` 里是换之前的画面（HRDEM 2016，1 m）。视觉规则没有改，变化全部来自数据。
+
+| 成对的图 | 看得到的变化 |
+|---|---|
+| `lidar2016/terrain-alone.png` ↔ `terrain-alone.png` | 喷泉下沉的水池、建筑前的坡道和台阶带成形；2016 年数据里建筑下方的几个鼓包（生产方插值）不见了 |
+| `lidar2016/env-slope.png` ↔ `env-slope.png` | 坡度图出现草坪边缘、喷泉池壁、台阶这些真实的线状陡变；墙脚的宽红带收窄 |
+| `lidar2016/section-long.png` ↔ `section-long.png` | 地面线细节更多，总升高仍约 1.9 m |
+| `lidar2016/env-sun-summer.png` ↔ `env-sun-summer.png` | Section 3 的草坪略亮（最大的红橡按 LiDAR 从 30 m 以上降到 19–24 m） |
+| `lidar2016/axo-default.png` ↔ `axo-default.png` | 屋面分区边界更直；David Lam 由 4 个高度区并为 3 个；大橡树变矮 |
+
+## 4. 截图索引
 
 | 文件 | 内容 | 备注 |
 |---|---|---|
@@ -48,7 +60,7 @@
 | `axo-rotated.png` | 旋转约 90° 后 | 树与建筑仍在原世界位置（另见 e2e 第 10 步） |
 | `axo-outline-trees.png` | 树冠仅轮廓 | |
 | `plan.png`、`plan-detail.png` | 平面，格网北朝上 | |
-| `section-cross.png` | 横剖 Section 4，1:1 | 被剖：Henry Angus 19.4 m、Chemistry 17.1 m |
+| `section-cross.png` | 横剖 Section 4，1:1 | 被剖：Henry Angus 19.0 m、Chemistry 16.4 m |
 | `section-long.png` | 沿 Mall 纵剖 228 m，1:1 | 地面上升约 1.9 m |
 | `section-long-ve5.png` | 同一剖切，竖向 5× | **仅显示**，图上注明 |
 | `terrain-alone.png` | 只显示地形：高程色阶 + 等高线 | 建筑下方的起伏是裸地模型的插值 |

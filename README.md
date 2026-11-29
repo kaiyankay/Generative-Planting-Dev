@@ -35,5 +35,5 @@ Not in this phase: cell classification, planting beds, plant database, LLM, plan
 ## Notes
 
 - `legacy/generative-planting/` is a read-only snapshot of the earlier prototype (Detroit / Oudolf model, Knowledge workspace), see [legacy/README.md](legacy/README.md). The old repository https://github.com/kaiyankay/Generative-Planting is untouched.
-- Private course slides, the user's reference screenshots and raw downloads stay local (`private-inputs/`, gitignored). Only assets whose licence allows it are committed: UBC geospatial open data (ODC PDDL 1.0), NRCan HRDEM and ECCC climate normals (Open Government Licence – Canada), three.js (MIT).
+- Private course slides, the user's reference screenshots and raw downloads stay local (`private-inputs/`, gitignored). Only assets whose licence allows it are committed: UBC geospatial open data (ODC PDDL 1.0), City of Vancouver LiDAR 2022 as derived rasters and heights, not the point cloud (Open Government Licence – Vancouver), NRCan HRDEM and ECCC climate normals (Open Government Licence – Canada), three.js (MIT).
 - Licence: the earlier work in `legacy/generative-planting/` is MIT (its `LICENSE` is included). No licence file has been added for the new Phase 01 code yet; that is the owner's decision.

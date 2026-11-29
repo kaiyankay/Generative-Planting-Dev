@@ -157,8 +157,8 @@ function renderLegend() {
       const E = model.doc.environment, d = model.sunDays.get(S.day);
       const title = L.id === 'sunExposure' ? `Sun exposure · ${SUN_DAYS.find((q) => q[0] === S.day)[1]}` : L.id === 'proximity' ? `Distance to ${PROX_TARGETS.find((q) => q[0] === S.target)[1].toLowerCase()}` : L.label;
       const note = L.id === 'sunExposure' ? `Potential direct sun, clear sky. ${model.sun.variants[S.variant].split(':')[0]}. Window ${d.windowLocalStandardTime.join('–')} PST (${d.windowHours} h). 1 m lattice, 10 min steps. Grey = under a building.`
-        : L.id === 'elevation' ? `${model.doc.terrain.verticalDatum}. HRDEM bare earth, LiDAR 2016, 1 m. Under buildings interpolated.`
-        : L.id === 'slope' ? 'Horn gradient on the 1 m grid. Scale capped at 12 %. Grey = under a building.'
+        : L.id === 'elevation' ? `${model.doc.terrain.verticalDatum}. Bare earth, ${model.doc.terrain.survey.label}. Under buildings interpolated.`
+        : L.id === 'slope' ? `Horn gradient over a ${3 * (model.doc.environment.slope.stepM ?? model.tg.cellM)} m window. Scale capped at 12 %. Grey = under a building.`
         : `Exact horizontal distance, shown on a 2 m lattice. Scale capped at ${b} m. A distance is not a clearance rule.`;
       box.append(h('div', {}, h('b', {}, title), ' ', h('span', { class: 'st ' + (L.id === 'elevation' ? 'source' : 'calculated') }, L.id === 'elevation' ? 'source' : 'calculated')), h('div', { class: 'bar', style: `background:linear-gradient(90deg,${stops})` }),
         h('div', { class: 'ends' }, h('span', {}, `${fmt(a, L.id === 'elevation' ? 1 : 0)} ${L.unit}`), h('span', {}, `${fmt(b, L.id === 'elevation' ? 1 : 0)}${L.id === 'slope' || L.id === 'proximity' ? '+' : ''} ${L.unit}`)), h('small', {}, note));
@@ -194,6 +194,7 @@ function toggleExtent(ids, add) {
 }
 
 // ---------------------------------------------------------------- inspector (only when something is selected)
+const HEIGHT_CHECK = { agrees: 'agrees with the field record', recordAboveLidar: 'nothing inside the crown reaches the field record', lidarAboveRecord: 'higher than the field record: growth, or a taller neighbour overhanging', noVegetationReturn: 'no vegetation return here at the survey date', noRecord: 'no field height on record' };
 const chip = (ev) => h('span', { class: 'st ' + (ev?.status || 'unknown') }, (ev?.status || 'unknown').replace('_', ' '));
 function row(label, value, ev, note) { return h('tr', {}, h('td', {}, label), h('td', {}, h('div', { class: 'v' }, h('span', { class: value === '—' ? 'null' : '' }, value), ev ? chip(ev) : null), note ? h('small', {}, note) : null)); }
 function renderInspector() {
@@ -205,15 +206,15 @@ function renderInspector() {
   if (I && I.id && I.id.startsWith('tree.')) {
     const o = model.byId.get(I.id);
     el.append(h('header', {}, h('div', {}, h('h3', {}, o.taxon || 'Tree, taxon not recorded'), h('div', { class: 'sub' }, `${o.commonName || 'Existing tree'} · ${o.id}`)), close));
-    t.append(row('Height', fmt(o.heightM.value) + ' m', o.heightM.evidence, o.heightM.evidence.method), row('Crown radius', fmt(o.crownRadiusM.value) + ' m', o.crownRadiusM.evidence, o.crownRadiusM.evidence.method),
+    t.append(row('Height', fmt(o.heightM.value) + ' m', o.heightM.evidence, o.heightM.evidence.replaces ? `field record ${fmt(o.heightM.evidence.replaces.value)} m not used: no LiDAR return inside the crown reaches it` : o.heightM.evidence.method), row('Crown radius', fmt(o.crownRadiusM.value) + ' m', o.crownRadiusM.evidence, o.crownRadiusM.evidence.method),
       row('Crown base', fmt(o.crownBaseM.value) + ' m', o.crownBaseM.evidence), row('Stem diameter', o.dbhCm == null ? '—' : fmt(o.dbhCm, 0) + ' cm', o.dbhCm == null ? { status: 'unknown' } : { status: 'measured' }),
-      row('Leaf habit', o.leafHabit.value || '—', o.leafHabit.evidence, 'used by the seasonal sun variant'), row('LiDAR 2016 top', fmt(o.lidarHeight2016M) + ' m', { status: 'calculated' }, 'check value only; may read a neighbour'),
+      row('Leaf habit', o.leafHabit.value || '—', o.leafHabit.evidence, 'used by the seasonal sun variant'), row(`${model.doc.terrain.survey.short} top`, o.lidarHeightM == null ? '—' : fmt(o.lidarHeightM) + ' m', { status: o.lidarHeightM == null ? 'unknown' : 'calculated' }, HEIGHT_CHECK[o.heightCheck?.result] || 'check value only; may read a neighbour'),
       row('Position', `${fmt(o.geometry.coordinates[0])}, ${fmt(o.geometry.coordinates[1])}`, o.evidence, o.evidence.uncertainty), row('Root zone', '—', o.rootZone.evidence, 'no root survey; no protection radius assumed'), row('Status', o.alive === false ? 'recorded dead' : 'retain (existing)', { status: 'source' }));
   } else if (I && I.id && I.id.startsWith('bld.')) {
     const o = model.byId.get(I.id);
     el.append(h('header', {}, h('div', {}, h('h3', {}, o.name), h('div', { class: 'sub' }, `Building · ${o.id}`)), close));
     t.append(row('Model height', fmt(o.heightM.value) + ' m', o.heightM.evidence, `${o.parts.length} roof zone(s): ${o.parts.map((p) => fmt(p.heightM, 0)).join(', ')} m`), row('UBC record', o.ubcHeightM == null ? '—' : fmt(o.ubcHeightM) + ' m', { status: 'source' }, 'grade to highest point of roof'),
-      row('LiDAR 2016', o.lidarHeight2016M ? `median ${fmt(o.lidarHeight2016M.p50)} · p90 ${fmt(o.lidarHeight2016M.p90)} m` : '—', { status: 'calculated' }), row('Base elevation', fmt(o.baseZ, 2) + ' m', { status: 'calculated' }, 'median ground along the footprint'),
+      row(model.doc.terrain.survey.short, o.lidarHeightM ? `median ${fmt(o.lidarHeightM.p50)} · p90 ${fmt(o.lidarHeightM.p90)} m` : '—', { status: 'calculated' }), row('Base elevation', fmt(o.baseZ, 2) + ' m', { status: 'calculated' }, 'median ground along the footprint'),
       row('Footprint', fmt(o.footprintAreaM2, 0) + ' m²', o.evidence), row('Role', 'shade and context', null, 'opaque in the sun analysis whether or not it is displayed'));
   } else if (I && I.point) {
     const q = I.q || (I.q = model.querySiteAt(I.point[0], I.point[1], { day: S.day, variant: S.variant })), ll = model.toLonLatApprox(q.x, q.y);
@@ -221,7 +222,7 @@ function renderInspector() {
     el.append(h('header', {}, h('div', {}, h('h3', {}, surf), h('div', { class: 'sub' }, `x ${fmt(q.x)} · y ${fmt(q.y)} m · ${ll[1].toFixed(5)}°, ${ll[0].toFixed(5)}°`)), close));
     const sec = q.sectionId ? 'Section ' + q.sectionId.slice(-1) + (q.inOfficialPerimeter ? '' : ' (lawn edge just outside the official event outline)') : 'outside Sections 3–5';
     t.append(row('Candidate', q.candidatePlantable ? `yes · ${q.candidateId}` : 'no', { status: 'calculated' }, `${sec}. Candidate = existing lawn minus known obstacles; not a planting bed.`));
-    t.append(row('Elevation', q.elevation.value == null ? '—' : fmt(q.elevation.value, 2) + ' m', q.elevation.evidence, model.doc.terrain.verticalDatum + ' · HRDEM 2016, 1 m'));
+    t.append(row('Elevation', q.elevation.value == null ? '—' : fmt(q.elevation.value, 2) + ' m', q.elevation.evidence, model.doc.terrain.verticalDatum + ' · ' + model.doc.terrain.survey.label));
     t.append(row('Slope', q.slope.value == null ? '—' : `${fmt(q.slope.value)} % (${fmt(q.slope.degrees)}°)`, q.slope.evidence, q.aspect.value == null ? 'aspect: flat or not available' : `falls towards ${wind(q.aspect.value)} (${fmt(q.aspect.value, 0)}°)`));
     const se = q.sunExposure;
     t.append(row('Sun exposure', se.value == null ? '—' : `${fmt(se.value)} h of ${fmt(se.windowHours)} h`, se.evidence, se.value == null ? se.evidence.uncertainty : `${SUN_DAYS.find((d) => d[0] === se.day)[1]}, ${se.variant}. Range ${fmt(se.bounds.allCanopy)}–${fmt(se.bounds.buildingsOnly)} h (all crowns opaque – buildings only). Clear sky.`));

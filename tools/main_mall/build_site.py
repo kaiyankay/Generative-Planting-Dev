@@ -5,13 +5,18 @@
 
 Outputs (all derived, deterministic for the same inputs):
     data/main-mall/site.json      canonical model: georef, sources, sections, layers, terrain meta, environment
-    data/main-mall/terrain.bin    Int16 LE, mm above terrain.grid.zOffsetM, row 0 = south, 1 m cells (cell centres)
+    data/main-mall/terrain.bin    Int16 LE, mm above terrain.grid.zOffsetM, row 0 = south, cell centres; cell size in terrain.grid.cellM
     data/main-mall/sun.bin        Uint8 planes of potential direct-sun hours x 10 (255 = no data), see sun.py
     data/main-mall/build_report.json   numbers used by the docs and the tests (areas, residuals, coverage)
 
 Nothing here is hand-drawn: every geometry comes from UBC open data, the official site-map PDF (section
-perimeters only, digitised from its vector paths) or the NRCan HRDEM rasters. Assumptions are written
-into the model next to the values they produce.
+perimeters only, digitised from its vector paths) or LiDAR. Assumptions are written into the model next
+to the values they produce.
+
+Elevation: if tools/main_mall/lidar2022.py has been run (City of Vancouver LiDAR 2022, 0.5 m, downloaded by
+hand), terrain, roof heights and missing tree heights come from it and the NRCan HRDEM 2016 rasters are
+kept as the check and as the fill for the 10 m strip east of the tiles. Without it the build falls back
+to HRDEM 2016 at 1 m and says so in the model.
 """
 import hashlib, json, math, os, sys, time
 import numpy as np
@@ -43,6 +48,9 @@ CONTOUR_INTERVAL = 0.25
 CONTOUR_SMOOTH_SIGMA_M = 2.0
 ROOF_MIN_ZONE_M2 = 120.0
 ROOF_LEVEL_STEP_M = 3.5
+ROOF_MEDIAN_WINDOW_M = {1.0: 5.0, 0.5: 3.5}  # median filter on the roof heights before levels are cut, by raster cell
+SLOPE_STEP_M = 1.0                           # Horn gradient step: slope is read over a 3 x 3 m window whatever the terrain cell
+LIDAR22 = os.path.join(ROOT, "private-inputs", "main-mall", "derived", "lidar2022")
 LEAF_ON = ("05-01", "10-15")                 # assumption used by the seasonal sun variant (deciduous crowns in leaf)
 
 EVERGREEN_GENERA = {"thuja", "pinus", "chamaecyparis", "chamecypairs", "tsuga", "taxus", "ilex", "picea", "abies", "pseudotsuga",
@@ -174,6 +182,20 @@ def warp(kind, transform, shape_, resampling=Resampling.bilinear):
     return dst
 
 
+def load_lidar2022(half):
+    """rasters written by lidar2022.py (row 0 = north, heights already in CGVD2013), or None if absent."""
+    mp = os.path.join(LIDAR22, "meta.json")
+    if not os.path.exists(mp):
+        return None
+    meta = json.load(open(mp))
+    assert meta["halfM"] == half, "lidar2022.py was run for a different analysis square"
+    out = {"meta": meta, "cellM": float(meta["cellM"])}
+    for k in ("dtm", "dsm", "bld", "veg", "ground_n"):
+        with rasterio.open(os.path.join(LIDAR22, k + ".tif")) as ds:
+            out[k] = ds.read(1)
+    return out
+
+
 def north_up_transform(x0, y1, cell=1.0):
     """affine for a north-up local grid whose top-left corner is local (x0, y1)."""
     return Affine(cell, 0, frame.E0 + x0, 0, -cell, frame.N0 + y1)
@@ -262,9 +284,9 @@ def georef_pdf(reds, lawns_uv):
 
 # ---------------------------------------------------------------- buildings: roof zones from LiDAR
 def roof_parts(fp_uv, nd_uv, uvgrid, ubc_h):
-    """Split a footprint into flat roof zones with the 2016 LiDAR nDSM, in the mall-aligned lattice so
-    zone boundaries follow the building grain. Returns [(polygon_uv, height_m)] or None if LiDAR shows
-    no building there (built or changed after 2016)."""
+    """Split a footprint into flat roof zones with the LiDAR height above ground, in the mall-aligned
+    lattice so zone boundaries follow the building grain. Returns [(polygon_uv, height_m)] or None if
+    LiDAR shows no building there (built or changed after the survey)."""
     u0, v0, cell = uvgrid
     b = fp_uv.bounds
     c0 = max(0, int(math.floor((b[0] - u0) / cell)) - 1); c1 = min(nd_uv.shape[1], int(math.ceil((b[2] - u0) / cell)) + 1)
@@ -274,12 +296,12 @@ def roof_parts(fp_uv, nd_uv, uvgrid, ubc_h):
     sub = nd_uv[r0:r1, c0:c1]
     tr = Affine(cell, 0, u0 + c0 * cell, 0, cell, v0 + r0 * cell)       # row index grows with v
     mask = rasterize([(fp_uv, 1)], out_shape=sub.shape, transform=tr, fill=0, dtype="uint8").astype(bool)
-    if mask.sum() < 30:
+    if mask.sum() * cell * cell < 30:
         return None
     vals = sub[mask]
     if np.nanpercentile(vals, 50) < 3.0:
         return None
-    sm = ndimage.median_filter(np.where(np.isnan(sub), 0, sub), size=5)
+    sm = ndimage.median_filter(np.where(np.isnan(sub), 0, sub), size=int(round(ROOF_MEDIAN_WINDOW_M[cell] / cell)) | 1)
     # 1-D levels: sort heights, start a new level when the gap to the running level mean exceeds the step
     hs = np.sort(sm[mask]); levels = []; cur = [hs[0]]
     for h in hs[1:]:
@@ -325,7 +347,7 @@ def roof_parts(fp_uv, nd_uv, uvgrid, ubc_h):
     # clip zones to the true footprint; grow zones slightly first so the footprint edge, not the pixel edge, bounds them
     out = []; used = None
     for zone, h in sorted(parts, key=lambda t: -t[1]):
-        z = zone.buffer(0.75, join_style=2).simplify(1.1).intersection(fp_uv)
+        z = zone.buffer(0.75 * cell, join_style=2).simplify(1.1 * cell).intersection(fp_uv)
         if used is not None:
             z = z.difference(used)
         z = clean(z, 4.0)
@@ -368,6 +390,18 @@ def leaf_habit(taxa, tree_type):
     return None, None
 
 
+def crown_top(nd, grid, x, y, radius):
+    """highest finite value of the height-above-ground raster within `radius` of (x, y), or None."""
+    c = grid.cell; ci = (x - grid.x0) / c; ri = (grid.y1 - y) / c; w = int(math.ceil(radius / c)) + 1
+    j0, j1 = max(0, int(ri) - w), min(grid.ny, int(ri) + w + 1); i0, i1 = max(0, int(ci) - w), min(grid.nx, int(ci) + w + 1)
+    if j0 >= j1 or i0 >= i1:
+        return None
+    sub_ = nd[j0:j1, i0:i1]
+    d2 = ((np.arange(i0, i1) + 0.5 - ci) * c)[None, :] ** 2 + ((np.arange(j0, j1) + 0.5 - ri) * c)[:, None] ** 2
+    v = sub_[(d2 <= radius * radius) & np.isfinite(sub_)]
+    return float(v.max()) if v.size else None
+
+
 def num(v):
     try:
         f = float(v)
@@ -400,24 +434,52 @@ def main():
     report["axis"] = {"origin": [r3(axis.ox), r3(axis.oy)], "bearingGridDeg": round(axis.bearing, 3), "centralLawnObjectIds": sorted(p["OBJECTID"] for g, p in central)}
 
     # ---------------- rasters
-    G = Grid(-A, -A, A, A, 1.0)                      # analysis grid, north-up, 1 m
-    dtm = warp("dtm", G.tr, (G.ny, G.nx)); dsm = warp("dsm", G.tr, (G.ny, G.nx)); nd = dsm - dtm
-    assert not np.isnan(dtm).any(), "DTM has gaps in the analysis square"
-    # mall-aligned lattice for roof zones (cell centres at u0+0.5.. ; rows grow with v)
-    UVC = 1.0; uvu0, uvv0 = -200.0, -220.0; nu, nv = 520, 460
+    G = Grid(-A, -A, A, A, 1.0)                      # analysis grid, north-up, 1 m (shade obstacles)
+    dtm16 = warp("dtm", G.tr, (G.ny, G.nx)); dsm16 = warp("dsm", G.tr, (G.ny, G.nx))
+    assert not np.isnan(dtm16).any(), "HRDEM DTM has gaps in the analysis square"
+    L22 = load_lidar2022(A)
+    if L22 is not None:
+        # H = elevation grid at the LiDAR cell; the strip east of the tiles (NaN) is filled from HRDEM 2016
+        H = Grid(-A, -A, A, A, L22["cellM"]); kq = int(round(1.0 / H.cell)); assert abs(kq * H.cell - 1.0) < 1e-9
+        up = lambda a: np.repeat(np.repeat(a, kq, 0), kq, 1)
+        outside22 = np.isnan(L22["dtm"])
+        dtm_h = np.where(outside22, up(dtm16), L22["dtm"]).astype(np.float32)
+        dsm_h = np.where(outside22 | np.isnan(L22["dsm"]), up(dsm16), L22["dsm"]).astype(np.float32)
+        roof_nd = np.where(np.isnan(L22["bld"]), dsm_h, L22["bld"]) - dtm_h      # building-class returns where there are any: no overhanging crowns
+        veg_nd = np.where(outside22, up(dsm16 - dtm16), L22["veg"] - dtm_h)      # NaN where no vegetation return
+        ground_n = L22["ground_n"]
+        m22 = L22["meta"]
+        ELEV = {"id": "cov-lidar-2022", "date": m22["acquisitionUtc"][0][:10], "before": m22["acquisitionUtc"][0][:10].replace("-", ""), "cellM": H.cell,
+                "label": f"City of Vancouver LiDAR {m22['acquisitionUtc'][0][:4]}, {H.cell:g} m", "short": "LiDAR 2022",
+                "terrainMethod": f"mean of ground-class returns per {H.cell:g} m cell of the classified point cloud ({m22['densityPerM2']} pts/m2 in the analysis square); cells without a ground return are TIN-interpolated; "
+                                 f"heights moved from CGVD28GVRD to CGVD2013 by {m22['datumShiftM']:+.3f} m ({m22['datumShiftMethod']}); stored to 1 mm",
+                "terrainUncertainty": "publisher states 0.081 m vertical at 95 %; the datum shift is good to a few cm; under buildings and dense canopy the ground is interpolated; acquisition 2022-09-09, later regrading not included",
+                "roofMethod": f"building-class returns minus bare earth, {H.cell:g} m cells", "treeMethod": f"highest vegetation-class return within 1.5 m of the recorded point, minus bare earth ({H.cell:g} m cells)"}
+    else:
+        H = G; kq = 1; outside22 = None; ground_n = None
+        dtm_h = dtm16; dsm_h = dsm16; roof_nd = dsm16 - dtm16; veg_nd = roof_nd
+        ELEV = {"id": "hrdem-2016", "date": "2016-09-12", "before": "20160101", "cellM": 1.0, "label": "HRDEM, LiDAR 2016, 1 m", "short": "LiDAR 2016",
+                "terrainMethod": "HRDEM DTM (bare earth), native 1 m in EPSG:3979, bilinear resampling to the local 1 m grid; stored to 1 mm so that storage adds no slope error",
+                "terrainUncertainty": "resampling adds no accuracy; ground under buildings and dense canopy is interpolated by the producer; acquisition 2016, later regrading not included",
+                "roofMethod": "DSM - DTM, 1 m cells", "treeMethod": "max LiDAR nDSM in the 3 x 3 m around the recorded point"}
+    block = lambda a, fn: fn(a.reshape(G.ny, kq, G.nx, kq), axis=(1, 3))
+    dtm = block(dtm_h, np.mean).astype(np.float32)   # 1 m ground for the shade analysis
+    report["elevationSource"] = {k: ELEV[k] for k in ("id", "date", "cellM", "label")}
+    # mall-aligned lattice for roof zones (cell centres at u0 + (i + 0.5) * cell; rows grow with v)
+    UVC = H.cell; uvu0, uvv0 = -200.0, -220.0; nu, nv = int(520 / UVC), int(460 / UVC)
     uu, vv = np.meshgrid(uvu0 + (np.arange(nu) + 0.5) * UVC, uvv0 + (np.arange(nv) + 0.5) * UVC)
     xx, yy = axis.xy(uu, vv)
     inside = (np.abs(xx) < A - 2) & (np.abs(yy) < A - 2)
-    nd_uv = np.where(inside, G.sample(nd, np.clip(xx, -A + 2, A - 2), np.clip(yy, -A + 2, A - 2)), np.nan)
+    nd_uv = np.where(inside, H.sample(roof_nd, np.clip(xx, -A + 2, A - 2), np.clip(yy, -A + 2, A - 2)), np.nan)
 
-    # registration check: roof mask from LiDAR vs footprints, integer shifts
-    complete = [g for g, p in bld_all if p["CONSTR_STATUS"] == "Complete" and (p.get("OCCU_DATE") or "0") < "20160101"]
-    fpm = G.raster([(g, 1) for g in complete], dtype="uint8").astype(bool); roof = nd > 4
-    scores = {(dx, dy): int((np.roll(np.roll(fpm, dy, 0), dx, 1) & roof).sum()) for dx in range(-3, 4) for dy in range(-3, 4)}
+    # registration check: roof mask from LiDAR vs footprints, integer metre shifts
+    complete = [g for g, p in bld_all if p["CONSTR_STATUS"] == "Complete" and (p.get("OCCU_DATE") or "0") < ELEV["before"]]
+    fpm = H.raster([(g, 1) for g in complete], dtype="uint8").astype(bool); roof = roof_nd > 4
+    scores = {(dx, dy): int((np.roll(np.roll(fpm, dy * kq, 0), dx * kq, 1) & roof).sum() * H.cell * H.cell) for dx in range(-3, 4) for dy in range(-3, 4)}
     best = max(scores, key=scores.get)
-    report["registration"] = {"method": "overlap of pre-2016 building footprints (UBC) with LiDAR nDSM > 4 m, integer metre shifts -3..3",
+    report["registration"] = {"method": f"overlap of building footprints completed before the survey (UBC) with {ELEV['short']} height above ground > 4 m, integer metre shifts -3..3",
                               "bestShiftEastNorthM": [best[0], -best[1]], "overlapAtBestM2": scores[best], "overlapAtZeroM2": scores[(0, 0)],
-                              "footprintAreaM2": int(fpm.sum())}
+                              "footprintAreaM2": int(fpm.sum() * H.cell * H.cell)}
 
     # ---------------- sections (official perimeters)
     reds, icons, labels = read_pdf_sections()
@@ -473,15 +535,15 @@ def main():
         in_ctx = g.intersects(ctx)
         ring_pts = np.array([c for q in polys(g) for c in q.exterior.coords])
         okm = (np.abs(ring_pts[:, 0]) < A - 2) & (np.abs(ring_pts[:, 1]) < A - 2)
-        base = float(np.median(G.sample(dtm, ring_pts[okm, 0], ring_pts[okm, 1]))) if okm.sum() >= 3 else None
+        base = float(np.median(H.sample(dtm_h, ring_pts[okm, 0], ring_pts[okm, 1]))) if okm.sum() >= 3 else None
         ubc_h = num(p.get("BLDG_HEIGHT"))
-        m = G.raster([(g, 1)], dtype="uint8").astype(bool)
-        lid = nd[m]
-        lidar = {"p50": r3(np.nanpercentile(lid, 50)), "p90": r3(np.nanpercentile(lid, 90)), "max": r3(np.nanmax(lid))} if lid.size >= 20 else None
+        m = H.raster([(g, 1)], dtype="uint8").astype(bool)
+        lid = roof_nd[m]
+        lidar = {"p50": r3(np.nanpercentile(lid, 50)), "p90": r3(np.nanpercentile(lid, 90)), "max": r3(np.nanmax(lid))} if lid.size * H.cell * H.cell >= 20 else None
         parts = None
-        # LiDAR roof zones only where the 2016 survey saw this building: complete, occupied before 2016,
+        # LiDAR roof zones only where the survey saw this building: complete, occupied before the survey,
         # and the LiDAR maximum agrees with the recorded height (0.6-1.3 x)
-        lidar_ok = (p.get("CONSTR_STATUS") == "Complete" and (p.get("OCCU_DATE") or "0") < "20160101" and lidar is not None
+        lidar_ok = (p.get("CONSTR_STATUS") == "Complete" and (p.get("OCCU_DATE") or "0") < ELEV["before"] and lidar is not None
                     and (ubc_h is None or 0.6 * ubc_h <= lidar["max"] <= 1.3 * ubc_h + 2))
         if lidar_ok and (in_ctx or g.distance(ctx) < 150):
             pr = roof_parts(axis.geom_uv(g), nd_uv, (uvu0, uvv0, UVC), ubc_h)
@@ -491,7 +553,7 @@ def main():
                     zz = clean(axis.geom_xy(z))
                     if zz is not None:
                         parts.append({"geometry": gj(zz), "heightM": round(h, 2), "areaM2": r3(zz.area),
-                                      "evidence": {"status": "calculated", "sourceId": "hrdem-2016", "date": "2016-09-12", "method": "60th percentile of LiDAR nDSM (DSM-DTM) in a roof zone; zones = height levels >= 3.5 m apart, >= 120 m2, in a 1 m mall-aligned lattice", "resolutionM": 1.0, "uncertainty": "about 0.5 m vertical; zone edges about 1 m; roof plant and parapets averaged"}})
+                                      "evidence": {"status": "calculated", "sourceId": ELEV["id"], "date": ELEV["date"], "method": f"60th percentile of LiDAR height above ground ({ELEV['roofMethod']}) in a roof zone; zones = height levels >= 3.5 m apart, >= 120 m2, in a {H.cell:g} m mall-aligned lattice", "resolutionM": H.cell, "uncertainty": f"about 0.5 m vertical; zone edges about {max(0.5, H.cell):g} m; roof plant and parapets averaged"}})
         if parts:
             h_use = max(q["heightM"] for q in parts); h_ev = "calculated"
         elif ubc_h is not None:
@@ -503,12 +565,12 @@ def main():
         if not parts and h_use is not None:
             parts = [{"geometry": gj(g), "heightM": round(h_use, 2), "areaM2": r3(g.area),
                       "evidence": ({"status": "source", "sourceId": "ubc-buildings", "method": "BLDG_HEIGHT: grade to highest point of roof, applied to the whole footprint", "uncertainty": "overstates lower wings"} if h_ev == "source"
-                                   else {"status": "calculated", "sourceId": "hrdem-2016", "method": "90th percentile of LiDAR nDSM in the footprint", "resolutionM": 1.0})}]
+                                   else {"status": "calculated", "sourceId": ELEV["id"], "date": ELEV["date"], "method": "90th percentile of LiDAR height above ground in the footprint", "resolutionM": H.cell})}]
         rec = {"id": f"bld.{p['BLDG_UID']}", "name": p["NAME"], "shortName": p.get("SHORTNAME") or p.get("LABEL_NAME"), "code": p.get("BLDG_CODE"),
                "geometry": gj(g), "footprintAreaM2": r3(g.area), "baseZ": r3(base),
-               "heightM": {"value": r3(h_use), "unit": "m", "evidence": {"status": h_ev, "sourceId": "hrdem-2016" if h_ev == "calculated" else "ubc-buildings" if h_ev == "source" else None,
-                                                                             "method": "tallest roof zone (LiDAR 2016)" if h_ev == "calculated" and parts and len(parts) >= 1 else "BLDG_HEIGHT" if h_ev == "source" else None}},
-               "ubcHeightM": r3(ubc_h), "lidarHeight2016M": lidar, "maxFloors": p.get("MAX_FLOORS"), "constructionStatus": p.get("CONSTR_STATUS"), "occupancyDate": p.get("OCCU_DATE"),
+               "heightM": {"value": r3(h_use), "unit": "m", "evidence": {"status": h_ev, "sourceId": ELEV["id"] if h_ev == "calculated" else "ubc-buildings" if h_ev == "source" else None,
+                                                                             "method": f"tallest roof zone ({ELEV['short']})" if h_ev == "calculated" and parts and len(parts) >= 1 else "BLDG_HEIGHT" if h_ev == "source" else None}},
+               "ubcHeightM": r3(ubc_h), "lidarHeightM": lidar, "lidarSurvey": ELEV["id"], "maxFloors": p.get("MAX_FLOORS"), "constructionStatus": p.get("CONSTR_STATUS"), "occupancyDate": p.get("OCCU_DATE"),
                "inContext": bool(in_ctx), "distanceToContextM": r3(g.distance(ctx)), "parts": parts or [],
                "evidence": {"status": "source", "sourceId": "ubc-buildings", "method": "footprint from the UBC geodatabase", "uncertainty": "GEOM_SOURCE not stated"}}
         if in_ctx:
@@ -601,12 +663,13 @@ def main():
         h = num(p.get("THEIGHT")); cw1 = num(p.get("CROWNWIDTH1")); cw2 = num(p.get("CROWNWIDTH2")); cb = num(p.get("HEIGHT_LIVEBASE")); dbh = num(p.get("DBH"))
         if h is not None and not (0.5 <= h <= 70):
             h = None
-        ci = int(g.x + A); ri = int(A - g.y)
-        lid = float(np.nanmax(nd[ri - 1:ri + 2, ci - 1:ci + 2]))
+        ci = int((g.x + A) / H.cell); ri = int((A - g.y) / H.cell); w = int(round(1.5 / H.cell))
+        win = veg_nd[max(0, ri - w):ri + w + 1, max(0, ci - w):ci + w + 1]
+        lid = float(np.nanmax(win)) if np.isfinite(win).any() else None
         hev = {"status": "measured", "sourceId": "ubc-trees", "date": (p.get("DATE_MEASURE") or "")[:8] or None, "method": "THEIGHT, field measurement by UFOR students; some heights derived from 2018 LiDAR (source README)", "uncertainty": "varied (source README)"}
         if h is None:
-            if lid >= 2.0:
-                h = round(lid, 1); hev = {"status": "estimated", "sourceId": "hrdem-2016", "date": "2016-09-12", "method": "max LiDAR nDSM in the 3 x 3 m around the recorded point", "resolutionM": 1.0, "uncertainty": "may read a neighbouring crown; tree may have grown or been planted since 2016"}
+            if lid is not None and lid >= 2.0:
+                h = round(lid, 1); hev = {"status": "estimated", "sourceId": ELEV["id"], "date": ELEV["date"], "method": ELEV["treeMethod"], "resolutionM": H.cell, "uncertainty": f"may read a neighbouring crown; tree may have grown or been planted since {ELEV['date'][:4]}"}
             else:
                 hev = {"status": "unknown"}
         cr = None; crev = {"status": "unknown"}
@@ -615,6 +678,24 @@ def main():
             cr = round(sum(ws) / len(ws) / 2, 2); crev = {"status": "measured", "sourceId": "ubc-trees", "method": "mean of CROWNWIDTH1 and CROWNWIDTH2, halved"}
         elif h is not None:
             cr = round(min(6.0, max(1.2, 0.25 * h)), 2); crev = {"status": "estimated", "method": "display proxy: 0.25 x height, limited to 1.2-6 m; not measured", "uncertainty": "not a basis for precise shade"}
+        # field record against LiDAR. A record that no vegetation return inside the whole recorded crown reaches is
+        # replaced by that highest return (an upper bound for this tree at the survey date). The other way round is
+        # ambiguous (growth, or a taller neighbour overhanging a small tree), so the record stays and is only flagged.
+        check = {"survey": ELEV["id"], "topNearTrunkM": r3(lid), "topInCrownM": None, "result": "noRecord"}
+        if hev["status"] == "measured":
+            lc = crown_top(veg_nd, H, g.x, g.y, cr if ws else 3.0); check["topInCrownM"] = r3(lc); tol = max(2.0, 0.1 * h)
+            if lc is None or lc < 2.0:
+                check["result"] = "noVegetationReturn"
+            elif h - lc > tol:
+                check["result"] = "recordAboveLidar"
+                hev = {"status": "calculated", "sourceId": ELEV["id"], "date": ELEV["date"], "method": "highest vegetation return inside the recorded crown radius, minus bare earth; used because nothing inside the crown reaches the field record",
+                       "resolutionM": H.cell, "uncertainty": "upper bound at the survey date: a taller neighbour inside the radius would raise it, nothing can lower it",
+                       "replaces": {"value": r3(h), "unit": "m", "sourceId": "ubc-trees", "field": "THEIGHT", "date": (p.get("DATE_MEASURE") or "")[:8] or None}}
+                h = round(lc, 1)
+            elif lid is not None and lid - h > tol:
+                check["result"] = "lidarAboveRecord"
+            else:
+                check["result"] = "agrees"
         if cb is not None and (h is None or cb >= h or cb < 0):
             cb = None
         cbev = {"status": "measured", "sourceId": "ubc-trees", "method": "HEIGHT_LIVEBASE"} if cb is not None else ({"status": "estimated", "method": "display proxy: 0.35 x height"} if h is not None else {"status": "unknown"})
@@ -623,12 +704,12 @@ def main():
         habit, hsrc = leaf_habit(p.get("TAXA"), p.get("TREE_TYPE"))
         genus = genus_of(p.get("TAXA"))
         form = "conifer" if genus in CONIFER_GENERA else ("unknown" if not genus else "broadleaf")
-        trees.append((g, {"id": f"tree.{p['TREEID']}", "geometry": gj(g), "groundZ": r3(G.sample(dtm, g.x, g.y)),
+        trees.append((g, {"id": f"tree.{p['TREEID']}", "geometry": gj(g), "groundZ": r3(H.sample(dtm_h, g.x, g.y)),
                           "taxon": (p.get("TAXA") or None), "commonName": (p.get("COMMON_NAME") or None), "genus": genus or None,
                           "heightM": {"value": r3(h), "unit": "m", "evidence": hev},
                           "crownRadiusM": {"value": r3(cr), "unit": "m", "evidence": crev},
                           "crownBaseM": {"value": r3(cb), "unit": "m", "evidence": cbev},
-                          "dbhCm": r3(dbh), "lidarHeight2016M": r3(lid),
+                          "dbhCm": r3(dbh), "lidarHeightM": r3(lid), "lidarSurvey": ELEV["id"], "heightCheck": check,
                           "leafHabit": {"value": habit, "evidence": {"status": "estimated" if habit else "unknown", "method": f"lookup by {hsrc}" if hsrc else None}},
                           "form": form, "present": bool(not removed), "alive": (False if dead else True if p.get("LIVE_TREE") == "Live" else None),
                           "sourceStatus": status or None, "retain": bool(not removed), "inContext": bool(in_ctx),
@@ -639,19 +720,20 @@ def main():
     cb_ = ctx.bounds
     tx0, ty0 = math.floor(cb_[0] - TERRAIN_MARGIN), math.floor(cb_[1] - TERRAIN_MARGIN)
     tx1, ty1 = math.ceil(cb_[2] + TERRAIN_MARGIN), math.ceil(cb_[3] + TERRAIN_MARGIN)
-    c0, c1 = int(tx0 + A), int(tx1 + A); r0, r1 = int(A - ty1), int(A - ty0)
-    tsub = dtm[r0:r1, c0:c1]                       # row 0 = north
+    tc = H.cell
+    c0, c1 = int(round((tx0 + A) / tc)), int(round((tx1 + A) / tc)); r0, r1 = int(round((A - ty1) / tc)), int(round((A - ty0) / tc))
+    tsub = dtm_h[r0:r1, c0:c1]                     # row 0 = north
     tflip = tsub[::-1, :]                          # row 0 = south for the shipped file
     zoff = math.floor(float(tsub.min()))
     assert float(tsub.max()) - zoff < 32.0, "terrain range does not fit int16 millimetres"
     ti = np.round((tflip - zoff) * 1000).astype("<i2")
     ti.tofile(os.path.join(OUT, "terrain.bin"))
-    ctx_mask = Grid(tx0, ty0, tx1, ty1).raster([(ctx, 1)], dtype="uint8").astype(bool)
+    ctx_mask = Grid(tx0, ty0, tx1, ty1, tc).raster([(ctx, 1)], dtype="uint8").astype(bool)
     zin = tsub[ctx_mask]
     # contours from a smoothed copy (legibility only)
     from contourpy import contour_generator
-    sm = ndimage.gaussian_filter(dtm, CONTOUR_SMOOTH_SIGMA_M)[r0:r1, c0:c1][::-1, :]
-    xs = tx0 + 0.5 + np.arange(sm.shape[1]); ys = ty0 + 0.5 + np.arange(sm.shape[0])
+    sm = ndimage.gaussian_filter(dtm_h, CONTOUR_SMOOTH_SIGMA_M / tc)[r0:r1, c0:c1][::-1, :]
+    xs = tx0 + (0.5 + np.arange(sm.shape[1])) * tc; ys = ty0 + (0.5 + np.arange(sm.shape[0])) * tc
     cg = contour_generator(x=xs, y=ys, z=sm)
     lv0 = math.ceil(float(zin.min()) / CONTOUR_INTERVAL) * CONTOUR_INTERVAL
     contours = []
@@ -665,19 +747,55 @@ def main():
                 if part.geom_type == "LineString" and part.length >= 4:
                     part = part.simplify(0.15)
                     contours.append({"z": round(float(z), 2), "index": bool(abs(z - round(z)) < 1e-6), "coordinates": [[round(x, 2), round(y, 2)] for x, y in part.coords]})
-    terrain = {"grid": {"file": "terrain.bin", "dtype": "int16-le", "unit": "mm above zOffsetM", "zScale": 0.001, "zOffsetM": zoff, "x0": tx0, "y0": ty0, "cellM": 1.0, "nx": int(tsub.shape[1]), "ny": int(tsub.shape[0]),
+    terrain = {"grid": {"file": "terrain.bin", "dtype": "int16-le", "unit": "mm above zOffsetM", "zScale": 0.001, "zOffsetM": zoff, "x0": tx0, "y0": ty0, "cellM": tc, "nx": int(tsub.shape[1]), "ny": int(tsub.shape[0]),
                         "registration": "cell centres at x0 + (i + 0.5) * cellM, y0 + (j + 0.5) * cellM; row j = 0 is the southern row", "interpolation": "bilinear between cell centres"},
                "verticalDatum": frame.VERTICAL_DATUM, "verticalExaggeration": 1.0,
                "statsInContext": {"minM": r3(zin.min()), "maxM": r3(zin.max()), "meanM": r3(zin.mean())},
-               "evidence": {"status": "source", "sourceId": "hrdem-2016", "date": "2016-09-12", "method": "HRDEM DTM (bare earth), native 1 m in EPSG:3979, bilinear resampling to the local 1 m grid; stored to 1 mm so that storage adds no slope error",
-                            "resolutionM": 1.0, "uncertainty": "resampling adds no accuracy; ground under buildings and dense canopy is interpolated by the producer; acquisition 2016, later regrading not included"},
+               "survey": {"sourceId": ELEV["id"], "date": ELEV["date"], "label": ELEV["label"], "short": ELEV["short"]},
+               "evidence": {"status": "source", "sourceId": ELEV["id"], "date": ELEV["date"], "method": ELEV["terrainMethod"],
+                            "resolutionM": tc, "uncertainty": ELEV["terrainUncertainty"]},
                "contours": {"intervalM": CONTOUR_INTERVAL, "indexEveryM": 1.0, "smoothingSigmaM": CONTOUR_SMOOTH_SIGMA_M,
                             "note": "drawn from a Gaussian-smoothed copy of the grid for legibility, clipped at buildings; queries use the unsmoothed grid", "lines": contours}}
+
+    # ---------------- elevation checks: this survey against HRDEM 2016, and where the ground is really measured
+    def dstat(v):
+        v = v[np.isfinite(v)]
+        return None if v.size == 0 else {"cells": int(v.size), "medianM": r3(np.median(v)), "meanM": r3(v.mean()), "p05M": r3(np.percentile(v, 5)), "p95M": r3(np.percentile(v, 95))}
+    if L22 is not None:
+        d1 = dtm - dtm16                                           # 1 m, new minus 2016
+        cov22 = block((~outside22).astype(np.float32), np.min) > 0
+        m_h = G.raster([(g, 1) for g, r in hard], dtype="uint8").astype(bool) & cov22
+        m_c = G.raster([(g, 1) for g, r in cands], dtype="uint8").astype(bool) & cov22
+        hm = H.raster([(g, 1) for g, r in cands], dtype="uint8").astype(bool); sm_ = H.raster([(g, 1) for g, r in soft], dtype="uint8").astype(bool)
+        hh = H.raster([(g, 1) for g, r in hard], dtype="uint8").astype(bool); cx = H.raster([(ctx, 1)], dtype="uint8").astype(bool)
+        gd = ndimage.distance_transform_edt(ground_n == 0) * H.cell
+        report["elevationCheck"] = {
+            "comparison": "LiDAR 2022 (after the datum shift) minus HRDEM 2016, both as 1 m means, inside the context",
+            "hardscape": dstat(d1[m_h]), "candidateLawns": dstat(d1[m_c]),
+            "datumShiftM": m22["datumShiftM"], "datumShiftMethod": m22["datumShiftMethod"],
+            "note": "a median near zero on paving says the datum shift is right to about a centimetre; lawns may really have changed",
+            "groundReturns": {"note": "share of 0.5 m cells that hold at least one ground-class return (the rest is interpolated)",
+                              "candidateLawnsPct": round(100 * float((ground_n[hm] > 0).mean()), 1), "softscapePct": round(100 * float((ground_n[sm_] > 0).mean()), 1),
+                              "hardscapePct": round(100 * float((ground_n[hh] > 0).mean()), 1), "contextPct": round(100 * float((ground_n[cx] > 0).mean()), 1),
+                              "softscapeGapDistanceP95M": r3(np.percentile(gd[sm_ & (ground_n == 0)], 95)) if (sm_ & (ground_n == 0)).any() else 0.0},
+            "outsideTilesFilledFromHrdem2016": {"cells1m": int((~cov22).sum()), "where": "local x >= 440 m (E >= 482000), 440 m east of the site origin"},
+            "lidar2022": {k: m22[k] for k in ("acquisitionUtc", "pointsInSquare", "densityPerM2", "classCounts", "groundCellsWithReturns", "tiles")}}
+        terrain["evidence"]["check"] = {"against": "hrdem-2016", "medianDifferenceOnPavingM": report["elevationCheck"]["hardscape"]["medianM"],
+                                        "medianDifferenceOnCandidateLawnsM": report["elevationCheck"]["candidateLawns"]["medianM"],
+                                        "groundReturnCoverageOfCandidateLawnsPct": report["elevationCheck"]["groundReturns"]["candidateLawnsPct"]}
+    # tree heights: field record against this survey (in-context trees that have both)
+    both = [(t["heightM"]["evidence"].get("replaces", {}).get("value", t["heightM"]["value"]), t["lidarHeightM"]) for g, t in trees
+            if t["inContext"] and t["present"] and t["heightCheck"]["result"] != "noRecord" and t["lidarHeightM"] is not None]
+    if both:
+        dd = np.array([b - a for a, b in both])
+        report["treeHeightCheck"] = {"comparison": f"{ELEV['short']} top near the trunk minus the recorded THEIGHT", "trees": len(both), "medianM": r3(np.median(dd)), "p10M": r3(np.percentile(dd, 10)), "p90M": r3(np.percentile(dd, 90)),
+                                     "within2mPct": round(100 * float((np.abs(dd) <= 2).mean()), 1)}
 
     # ---------------- sun exposure
     sun_meta = sunlib.build(axis=axis, grid=G, dtm=dtm, buildings=[(g, b) for g, b in zip(bld_geoms, buildings)], trees=trees, ctx_uv=CONTEXT_UV,
                             out_path=os.path.join(OUT, "sun.bin"), leaf_on=LEAF_ON, rasterize_fn=G.raster)
     report["sun"] = sun_meta.pop("_report")
+    sun_meta["evidence"]["inputIds"] = ["ubc-buildings", ELEV["id"], "ubc-trees"]
 
     # ---------------- coverage statistics
     cover = unary_union([hard_u, soft_u, bld_ctx_u])
@@ -686,6 +804,9 @@ def main():
                          "hardSoftOverlapM2": r3(hard_u.intersection(soft_u).area), "unclassifiedM2": r3(ctx.difference(cover).area),
                          "trees": {"inContext": sum(1 for g, t in trees if t["inContext"]), "present": sum(1 for g, t in trees if t["inContext"] and t["present"]),
                                    "heightMeasured": sum(1 for g, t in trees if t["inContext"] and t["heightM"]["evidence"]["status"] == "measured"),
+                                   "heightCalculated": sum(1 for g, t in trees if t["inContext"] and t["heightM"]["evidence"]["status"] == "calculated"),
+                                   "heightCheck": {k: sum(1 for g, t in trees if t["inContext"] and t["heightCheck"]["result"] == k) for k in ("agrees", "recordAboveLidar", "lidarAboveRecord", "noVegetationReturn", "noRecord")},
+                                   "heightCheckAllShadeTrees": {k: sum(1 for g, t in trees if t["heightCheck"]["result"] == k) for k in ("agrees", "recordAboveLidar", "lidarAboveRecord", "noVegetationReturn", "noRecord")},
                                    "heightEstimated": sum(1 for g, t in trees if t["inContext"] and t["heightM"]["evidence"]["status"] == "estimated"),
                                    "heightUnknown": sum(1 for g, t in trees if t["inContext"] and t["heightM"]["evidence"]["status"] == "unknown"),
                                    "crownMeasured": sum(1 for g, t in trees if t["inContext"] and t["crownRadiusM"]["evidence"]["status"] == "measured"),
@@ -708,8 +829,8 @@ def main():
         {"id": "ubc-bollards", "title": "UBC Vancouver bollards (ubcv_bollards)", "url": "https://github.com/UBCGeodata/ubc-geospatial-opendata/tree/master/ubcv/transportation", "version": ubc_commit["commit"], "accessed": ACCESSED, "license": "ODC PDDL 1.0", "crs": "EPSG:4326"},
         {"id": "ubc-roads", "title": "UBC Vancouver roads, simplified centre lines (ubcv_roads_simple)", "url": "https://github.com/UBCGeodata/ubc-geospatial-opendata/tree/master/ubcv/transportation", "version": ubc_commit["commit"], "accessed": ACCESSED, "license": "ODC PDDL 1.0", "crs": "EPSG:4326", "notes": "used only to place the mall axis origin"},
         {"id": "ubc-sitemap-annotated", "title": "Main Mall Annotated Site Map, Sections 3-5 (page 2)", "publisher": "UBC Campus + Community Planning, Film and Events", "url": "https://planning.ubc.ca/sites/default/files/2024-08/File_AnnotatedSiteMap_MAIN.pdf#page=2", "version": "2024-08", "accessed": ACCESSED, "license": "(c) UBC; read as reference, the PDF is not redistributed", "notes": "section perimeters, hydrant and outlet symbols digitised from the vector content; event-area map, not a planting plan"},
-        {"id": "hrdem-2016", "title": "HRDEM mosaic by LiDAR project: BC-Lower_Mainland_2016, 1 m DTM and DSM", "publisher": "Natural Resources Canada, CanElevation", "url": "https://datacube.services.geo.ca/stac/api/collections/hrdem-lidar/items/BC-Lower_Mainland_2016-1m", "accessed": ACCESSED, "license": "Open Government Licence - Canada 2.0", "crs": "EPSG:3979, heights CGVD2013", "epoch": "LiDAR acquisition tagged 2016-09-12", "resolutionM": 1.0, "notes": "DTM = bare earth; DSM = first return; nDSM = DSM - DTM used for roof zones and missing tree heights"},
-        {"id": "cov-lidar-2022", "title": "City of Vancouver LiDAR 2022 (tiles 481000_5457000, 481000_5456000)", "publisher": "City of Vancouver", "url": "https://opendata.vancouver.ca/explore/dataset/lidar-2022/", "accessed": ACCESSED, "license": "Open Government Licence - Vancouver", "crs": "NAD83(CSRS) UTM 10N, CGVD28GVRD", "status": "NOT USED: the download host answered automated requests with HTTP 403; tile index and metadata were read. A person can download the two zips for a later rebuild.", "epoch": "2022-09-07/09", "notes": "49 pts/m2, vertical accuracy 0.081 m (95 %) per the portal"},
+        {"id": "hrdem-2016", "title": "HRDEM mosaic by LiDAR project: BC-Lower_Mainland_2016, 1 m DTM and DSM", "publisher": "Natural Resources Canada, CanElevation", "url": "https://datacube.services.geo.ca/stac/api/collections/hrdem-lidar/items/BC-Lower_Mainland_2016-1m", "accessed": ACCESSED, "license": "Open Government Licence - Canada 2.0", "crs": "EPSG:3979, heights CGVD2013", "epoch": "LiDAR acquisition tagged 2016-09-12", "resolutionM": 1.0, "notes": ("DTM = bare earth; DSM = first return. In this build: the independent check of the 2022 terrain, and the fill for the strip east of the 2022 tiles" if L22 is not None else "DTM = bare earth; DSM = first return; nDSM = DSM - DTM used for roof zones and missing tree heights")},
+        {"id": "cov-lidar-2022", "title": "City of Vancouver LiDAR 2022 (tiles 481000_5457000, 481000_5456000)", "publisher": "City of Vancouver", "url": "https://opendata.vancouver.ca/explore/dataset/lidar-2022/", "accessed": ACCESSED, "license": "Open Government Licence - Vancouver", "crs": "NAD83(CSRS) UTM 10N, CGVD28GVRD", "status": ("USED for terrain, roof heights and missing tree heights: the two zips were downloaded by a person (the host answers scripted requests with HTTP 403) and rasterised by tools/main_mall/lidar2022.py" if L22 is not None else "NOT USED in this build: the download host answered automated requests with HTTP 403 and the rasters from tools/main_mall/lidar2022.py are absent"), "epoch": (m22["acquisitionUtc"][0] + " to " + m22["acquisitionUtc"][1] + " (GPS time of the points used)") if L22 is not None else "2022-09-07/09", "resolutionM": 0.5 if L22 is not None else None, "notes": "classified point cloud, LAS 1.4; 49 pts/m2 and vertical accuracy 0.081 m (95 %) per the portal" + (f"; {m22['densityPerM2']} pts/m2 counted in the analysis square; heights shifted {m22['datumShiftM']:+.3f} m to CGVD2013" if L22 is not None else "")},
     ]
 
     clim_path = os.path.join(OUT, "climate.json")
@@ -717,8 +838,8 @@ def main():
         sources.append(json.load(open(clim_path))["source"])
     env = {
         "elevation": {"unit": "m", "datum": frame.VERTICAL_DATUM, "derivedFrom": "terrain.grid", "evidence": terrain["evidence"], "coverage": "whole terrain grid", "note": "same grid as the terrain mesh; there is no second elevation dataset"},
-        "slope": {"unit": "%", "alsoReported": "degrees; aspect in degrees clockwise from grid north (downslope direction)", "method": "Horn 3 x 3 finite differences on the 1 m grid, computed at query time", "aspectNullBelowPercent": 0.5,
-                  "evidence": {"status": "calculated", "inputIds": ["hrdem-2016"], "resolutionM": 1.0, "uncertainty": "1 m LiDAR grid: micro-relief and noise of a few cm show as slope changes of about 1-2 %; under buildings the ground is interpolated and slope is not reported"}},
+        "slope": {"unit": "%", "alsoReported": "degrees; aspect in degrees clockwise from grid north (downslope direction)", "method": f"Horn 3 x 3 finite differences with a {SLOPE_STEP_M:g} m step on the bilinear terrain surface, computed at query time", "stepM": SLOPE_STEP_M, "aspectNullBelowPercent": 0.5,
+                  "evidence": {"status": "calculated", "inputIds": [ELEV["id"]], "resolutionM": 2 * SLOPE_STEP_M, "uncertainty": f"read over a {3 * SLOPE_STEP_M:g} m window of the {tc:g} m terrain: micro-relief and noise of a few cm show as slope changes of about 1-2 %; under buildings the ground is interpolated and slope is not reported"}},
         "sunExposure": sun_meta,
         "soilMoisture": {"unit": "class (dry / moist / wet) or volumetric %", "value": None, "observations": [], "evidence": {"status": "unknown", "method": None, "uncertainty": "no observation, irrigation or drainage record for these lawns has been collected"},
                          "note": "terrain is never used to state moisture; a flow-accumulation proxy would be a separate, clearly named layer"},
@@ -733,12 +854,12 @@ def main():
     }
 
     model = {
-        "schema": "generative-planting/site-model", "schemaVersion": "0.1.0",
+        "schema": "generative-planting/site-model", "schemaVersion": "0.2.0",
         "site": {"id": "ubc-main-mall-s3-5", "name": "UBC Main Mall, Sections 3-5", "extentDescription": "Agricultural Road to University Boulevard / Martha Piper Plaza North", "phase": "01 environmental site model", "built": report["built"]},
         "georef": {"frameId": frame.FRAME_ID, "projectedCrs": f"EPSG:{frame.EPSG_PROJECTED}", "originEN": [frame.E0, frame.N0], "originLonLat": [round(frame.ORIGIN_LON, 8), round(frame.ORIGIN_LAT, 8)],
                    "axes": "x = grid east, y = grid north, z = up; metres", "verticalDatum": frame.VERTICAL_DATUM,
                    "meridianConvergenceDeg": round(frame.CONVERGENCE_DEG, 5), "trueNorthGridAzimuthDeg": round(-frame.CONVERGENCE_DEG, 5), "pointScaleFactor": round(frame.SCALE_FACTOR, 7),
-                   "sourceCrs": {"ubc": "EPSG:4326 as published (no datum shift applied to NAD83)", "hrdem": "EPSG:3979 + CGVD2013"},
+                   "sourceCrs": {"ubc": "EPSG:4326 as published (no datum shift applied to NAD83)", "hrdem": "EPSG:3979 + CGVD2013", "covLidar2022": "EPSG:26910 + CGVD28GVRD, shifted to CGVD2013"},
                    "registration": report["registration"],
                    "mallAxis": {"origin": [r3(axis.ox), r3(axis.oy)], "dir": [round(axis.dx, 8), round(axis.dy, 8)], "bearingGridDeg": round(axis.bearing, 3),
                                 "definition": "u along Main Mall from the Agricultural Road centre line towards University Boulevard, v to the left of u (towards the Chemistry Building); u = 0 at the Agricultural Road crossing"},
@@ -773,7 +894,7 @@ def main():
     report["counts"] = {k: len(v) for k, v in model["layers"].items()}
     with open(os.path.join(OUT, "build_report.json"), "w") as f:
         json.dump(report, f, indent=1)
-    print(json.dumps({k: report[k] for k in ("axis", "registration", "sectionGeoref", "candidate", "context", "terrain", "sections", "versions", "files", "counts")}, indent=1))
+    print(json.dumps({k: report[k] for k in ("axis", "elevationSource", "registration", "elevationCheck", "treeHeightCheck", "sectionGeoref", "candidate", "context", "terrain", "sections", "versions", "files", "counts") if k in report}, indent=1))
 
 
 if __name__ == "__main__":

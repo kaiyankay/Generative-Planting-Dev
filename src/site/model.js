@@ -100,9 +100,9 @@ export class SiteModel {
     const ix = Math.min(g.nx - 2, Math.floor(fx)), iy = Math.min(g.ny - 2, Math.floor(fy)), tx = fx - ix, ty = fy - iy, z = this.tz, o = iy * g.nx + ix;
     return g.zOffsetM + ((z[o] * (1 - tx) + z[o + 1] * tx) * (1 - ty) + (z[o + g.nx] * (1 - tx) + z[o + g.nx + 1] * tx) * ty) * (g.zScale ?? 0.01);
   }
-  // Horn 3 x 3 gradient at the point. Returns { pct, deg, aspectDeg|null, dzdx, dzdy } or null.
+  // Horn 3 x 3 gradient at the point, step = environment.slope.stepM (or the terrain cell). Returns { pct, deg, aspectDeg|null, dzdx, dzdy } or null.
   slopeAt(x, y) {
-    const c = this.tg.cellM, s = (dx, dy) => this.sampleZ(x + dx * c, y + dy * c);
+    const c = this.doc.environment?.slope?.stepM ?? this.tg.cellM, s = (dx, dy) => this.sampleZ(x + dx * c, y + dy * c);
     const a = s(-1, 1), b = s(0, 1), cc = s(1, 1), d = s(-1, 0), f = s(1, 0), g = s(-1, -1), h = s(0, -1), i = s(1, -1);
     if ([a, b, cc, d, f, g, h, i].some((v) => v === null)) return null;
     const dzdx = ((cc + 2 * f + i) - (a + 2 * d + g)) / (8 * c), dzdy = ((a + 2 * b + cc) - (g + 2 * h + i)) / (8 * c);
