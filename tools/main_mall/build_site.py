@@ -38,6 +38,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 RAW = os.path.join(ROOT, "private-inputs", "main-mall", "raw")
 UBC = os.path.join(RAW, "ubc-geodata", "ubcv")
 OUT = os.path.join(ROOT, "data", "main-mall")
+# Data versions of the site model. 1.0 is the Phase 01 record (phase-01-stable-r2) and stays as it is.
+# 1.1 corrects the plantable framework only (FRAMEWORK_RULE 2, see plantable_framework); it is written beside 1.0 and
+# shares the terrain and sun binaries with it when they are byte-identical.
+DATA_VERSIONS = {"1.0": {"frameworkRule": 1, "out": OUT, "semver": "1.0.0"},
+                 "1.1": {"frameworkRule": 2, "out": os.path.join(OUT, "v1.1"), "semver": "1.1.0", "supersedes": "1.0", "shareBinariesWith": OUT}}
+DATA_VERSION = "1.0"
 ACCESSED = "2026-11-28"
 
 # ---------------------------------------------------------------- configuration (documented choices)
@@ -410,8 +416,103 @@ def num(v):
         return None
 
 
+# ---------------------------------------------------------------- plantable framework
+def seam_zones(sec_uv, names):
+    """One zone per section in the mall frame. Consecutive sections are separated on the centre line of the gap the
+    official drawing leaves between their facing end edges (the line through the midpoints of the two pairs of
+    facing corners), extended across the mall. The zones tile the plane: no lawn can fall between two of them."""
+    def ends(poly):
+        c = list(poly.exterior.coords)[:-1]
+        assert len(c) == 4, "a section outline is expected to be a quadrilateral"
+        top = sorted([q for q in c if q[1] > 0]); bot = sorted([q for q in c if q[1] <= 0])
+        assert len(top) == 2 and len(bot) == 2
+        return {"w": (bot[0], top[0]), "e": (bot[1], top[1])}
+    E = {n: ends(sec_uv[n]) for n in names}
+    seams = []
+    for a, b in zip(names, names[1:]):
+        p = [((E[a]["e"][k][0] + E[b]["w"][k][0]) / 2, (E[a]["e"][k][1] + E[b]["w"][k][1]) / 2) for k in (0, 1)]      # bottom, top
+        d = (p[1][0] - p[0][0], p[1][1] - p[0][1]); n = math.hypot(*d); d = (d[0] / n, d[1] / n)
+        seams.append({"between": [a, b], "bottom": p[0], "top": p[1], "dir": d,
+                      "gapM": [round(math.hypot(E[b]["w"][k][0] - E[a]["e"][k][0], E[b]["w"][k][1] - E[a]["e"][k][1]), 3) for k in (0, 1)]})
+    R = 2000.0
+    zones = {}
+    for i, n in enumerate(names):
+        z = box(-R, -R, R, R)
+        for j, sm in enumerate(seams):
+            (bx_, by_), (dx, dy) = sm["bottom"], sm["dir"]
+            a = (bx_ - dx * 3 * R, by_ - dy * 3 * R); b = (bx_ + dx * 3 * R, by_ + dy * 3 * R)
+            # d points towards +v (bottom -> top); +u lies to its right: the half plane of the later sections
+            later = Polygon([a, b, (b[0] + dy * 3 * R, b[1] - dx * 3 * R), (a[0] + dy * 3 * R, a[1] - dx * 3 * R)])
+            z = z.intersection(later) if j < i else z.difference(later)
+        zones[n] = z
+        assert z.contains(sec_uv[n].centroid), "a seam zone does not hold its own section"
+    return zones, seams
+
+
+def plantable_framework(rule, central_sorted, axis, sec_uv, sec_names, obstacles):
+    """Lawn parcels and candidate plantable pieces.
+
+    Rule 1 (data version 1.0, kept so that the Phase 01 record can be rebuilt): each central lawn is cut with the
+    official section outline stretched x 3 across the mall. Stretching turns the diagonal end edges of Sections 4
+    and 5 towards the perpendicular and the outlines leave a 1 m gap at the cairn, so 43.8 m2 of lawn fell outside
+    every piece and was dropped (two triangles at the diagonal path, two strips at the cairn).
+
+    Rule 2 (data version 1.1): the lawn polygon decides the shape. A piece is the whole GIS lawn panel minus hard
+    landscape, buildings and water features; the official outlines never cut lawn away, they only say which section
+    a piece belongs to (seam_zones). It is built as the rule 1 piece plus the lawn rule 1 left out, so every vertex
+    of a 1.0 piece is still on the 1.1 piece and a design drawn on 1.0 lies inside 1.1 exactly. Lawn left out is
+    joined to the piece of the same panel in the same zone; a part under 1 m2 with no such piece joins the largest
+    piece of its panel. The pieces of a panel must add up to the panel: this is asserted, so nothing can be dropped
+    silently again."""
+    lawn_parcels = []; cands = []; info = {"rule": rule}
+    wide = {}
+    for n in sec_names:
+        sb = sec_uv[n].bounds
+        wide[n] = affinity.scale(sec_uv[n], xfact=1, yfact=3, origin=((sb[0] + sb[2]) / 2, 0))     # keep the along-mall limits, widen across so the lawn edge decides
+    if rule == 2:
+        zones, seams = seam_zones(sec_uv, sec_names)
+        info["seams"] = [{"between": [f"section.{n}" for n in sm["between"]], "centreLineUV": [[r3(sm["bottom"][0]), r3(sm["bottom"][1])], [r3(sm["top"][0]), r3(sm["top"][1])]], "officialGapM": sm["gapM"]} for sm in seams]
+        info["joined"] = []
+    for i, (g, p) in enumerate(central_sorted, start=1):
+        g = clean(g); lid = f"lawn.mm.{i:02d}"
+        guv = axis.geom_uv(g)
+        net = clean(g.difference(obstacles))
+        shares = {}; left = guv
+        for n in sec_names:
+            piece = clean(axis.geom_xy(guv.intersection(wide[n])).difference(obstacles), 1.0)
+            if piece is not None:
+                shares[n] = piece; left = left.difference(wide[n])
+        if rule == 2:
+            base = dict(shares)
+            for n in sec_names:                                # `left` = lawn that is in no rule 1 piece
+                part = clean(axis.geom_xy(left.intersection(zones[n])).difference(obstacles), 0.0005)
+                if part is None:
+                    continue
+                to = n if (n in shares or part.area >= 1.0 or not shares) else max(shares, key=lambda k: shares[k].area)
+                shares[to] = clean(unary_union([shares[to], part]), 0.0005) if to in shares else part
+                info["joined"].append({"lawnId": lid, "sectionId": f"section.{to}", "areaM2": r3(part.area), "parts": len(polys(part))})
+            shares = {n: shares[n] for n in sec_names if n in shares}
+            assert net is not None and abs(sum(q.area for q in shares.values()) - net.area) < 0.02, f"{lid}: the pieces do not add up to the lawn ({sum(q.area for q in shares.values())} / {net.area})"
+            for n, q in base.items():
+                assert q.difference(shares[n]).area < 1e-9, f"{lid}: the 1.0 piece of section {n} is not inside the 1.1 piece"
+            for q in shares.values():
+                assert q.is_valid and all(len(h.coords) > 4 or Polygon(h).area > 0.05 for pp in polys(q) for h in pp.interiors), f"{lid}: a sliver hole was left where the parts were joined"
+        lawn_parcels.append({"id": lid, "softscapeId": f"ss.{p['OBJECTID']}", "sectionIds": [f"section.{n}" for n in shares], "areaM2": r3(g.area), "netAreaM2": r3(net.area if net is not None else 0),
+                             "uRangeM": [r3(guv.bounds[0]), r3(guv.bounds[2])]})
+        for n, piece in shares.items():
+            suffix = "" if len(shares) == 1 else "abcdef"[list(shares).index(n)]
+            cands.append((piece, {"id": f"cp.mm.{i:02d}{suffix}", "lawnId": lid, "softscapeId": f"ss.{p['OBJECTID']}", "sectionId": f"section.{n}", "geometry": gj(piece), "areaM2": r3(piece.area),
+                                  "evidence": {"status": "calculated", "inputIds": ["ubc-landscape", "ubc-buildings", "ubc-waterfeatures", "ubc-sitemap-annotated"],
+                                               "method": ("GIS lawn polygon minus hard landscape, buildings and water features, cut at the official section limits" if rule == 1 else
+                                                          "whole GIS lawn panel minus hard landscape, buildings and water features, up to its real paving edge; the official section outlines do not cut lawn away, they only assign the section; a panel crossed by a seam is divided on the centre line of the gap between the two outlines"),
+                                               "uncertainty": "candidate mask only: tree root zones, irrigation and buried services are not surveyed; not a construction permission"}}))
+    return lawn_parcels, cands, info
+
+
 # ---------------------------------------------------------------- main
 def main():
+    global OUT
+    DV = DATA_VERSIONS[DATA_VERSION]; BASE_OUT = OUT; OUT = DV["out"]
     os.makedirs(OUT, exist_ok=True)
     report = {"built": now()}
     A = ANALYSIS_HALF
@@ -622,34 +723,17 @@ def main():
                       "evidence": {"status": "source", "sourceId": "ubc-sitemap-annotated", "date": "2024-08", "method": "centre of the map symbol, georeferenced with the section perimeters", "uncertainty": f"position +/- {pt_unc} m"}})
 
     # ---------------- lawn parcels and candidate plantable
-    lawn_parcels = []; cands = []
     central_sorted = sorted(central, key=lambda t: axis.geom_uv(t[0]).centroid.x)
     obstacles = unary_union([hard_u, bld_ctx_u] + water_geoms)
-    for i, (g, p) in enumerate(central_sorted, start=1):
-        g = clean(g); lid = f"lawn.mm.{i:02d}"
-        guv = axis.geom_uv(g)
-        net = clean(g.difference(obstacles))
-        shares = {}
-        for n in sec_names:
-            sx = sec_uv[n]
-            sb = sx.bounds
-            wide = affinity.scale(sx, xfact=1, yfact=3, origin=((sb[0] + sb[2]) / 2, 0))     # keep the along-mall limits, widen across so the lawn edge decides
-            piece = clean(axis.geom_xy(guv.intersection(wide)).difference(obstacles), 1.0)
-            if piece is not None:
-                shares[n] = piece
-        lawn_parcels.append({"id": lid, "softscapeId": f"ss.{p['OBJECTID']}", "sectionIds": [f"section.{n}" for n in shares], "areaM2": r3(g.area), "netAreaM2": r3(net.area if net is not None else 0),
-                             "uRangeM": [r3(guv.bounds[0]), r3(guv.bounds[2])]})
-        for n, piece in shares.items():
-            suffix = "" if len(shares) == 1 else "abcdef"[list(shares).index(n)]
-            cands.append((piece, {"id": f"cp.mm.{i:02d}{suffix}", "lawnId": lid, "softscapeId": f"ss.{p['OBJECTID']}", "sectionId": f"section.{n}", "geometry": gj(piece), "areaM2": r3(piece.area),
-                                  "evidence": {"status": "calculated", "inputIds": ["ubc-landscape", "ubc-buildings", "ubc-waterfeatures", "ubc-sitemap-annotated"],
-                                               "method": "GIS lawn polygon minus hard landscape, buildings and water features, cut at the official section limits",
-                                               "uncertainty": "candidate mask only: tree root zones, irrigation and buried services are not surveyed; not a construction permission"}}))
+    lawn_parcels, cands, fw_info = plantable_framework(DV["frameworkRule"], central_sorted, axis, sec_uv, sec_names, obstacles)
     cand_u = unary_union([g for g, r in cands])
     report["candidate"] = {"pieces": len(cands), "totalAreaM2": r3(cand_u.area), "overlapWithHardscapeM2": r3(cand_u.intersection(hard_u).area),
                            "centralLawnGrossM2": r3(sum(l["areaM2"] for l in lawn_parcels)),
                            "lawnOutsideSectionLimitsM2": r3(sum(l["netAreaM2"] for l in lawn_parcels) - cand_u.area),
                            "bySection": {n: r3(sum(r["areaM2"] for g, r in cands if r["sectionId"] == f"section.{n}")) for n in sec_names}}
+    if DV["frameworkRule"] != 1:
+        report["candidate"]["frameworkRule"] = DV["frameworkRule"]; report["candidate"]["seams"] = fw_info["seams"]
+        report["candidate"]["overlapBetweenPiecesM2"] = r3(sum(g.area for g, r in cands) - cand_u.area)
 
     # ---------------- trees
     trees = []
@@ -833,7 +917,7 @@ def main():
         {"id": "cov-lidar-2022", "title": "City of Vancouver LiDAR 2022 (tiles 481000_5457000, 481000_5456000)", "publisher": "City of Vancouver", "url": "https://opendata.vancouver.ca/explore/dataset/lidar-2022/", "accessed": ACCESSED, "license": "Open Government Licence - Vancouver", "crs": "NAD83(CSRS) UTM 10N, CGVD28GVRD", "status": ("USED for terrain, roof heights and missing tree heights: the two zips were downloaded by a person (the host answers scripted requests with HTTP 403) and rasterised by tools/main_mall/lidar2022.py" if L22 is not None else "NOT USED in this build: the download host answered automated requests with HTTP 403 and the rasters from tools/main_mall/lidar2022.py are absent"), "epoch": (m22["acquisitionUtc"][0] + " to " + m22["acquisitionUtc"][1] + " (GPS time of the points used)") if L22 is not None else "2022-09-07/09", "resolutionM": 0.5 if L22 is not None else None, "notes": "classified point cloud, LAS 1.4; 49 pts/m2 and vertical accuracy 0.081 m (95 %) per the portal" + (f"; {m22['densityPerM2']} pts/m2 counted in the analysis square; heights shifted {m22['datumShiftM']:+.3f} m to CGVD2013" if L22 is not None else "")},
     ]
 
-    clim_path = os.path.join(OUT, "climate.json")
+    clim_path = os.path.join(BASE_OUT, "climate.json")
     if os.path.exists(clim_path):
         sources.append(json.load(open(clim_path))["source"])
     env = {
@@ -866,7 +950,7 @@ def main():
                    "contextExtent": {"uv": list(CONTEXT_UV), "geometry": gj(clean(ctx)), "areaM2": r3(ctx.area)},
                    "analysisExtent": {"description": "buildings and trees inside this square are used for shade", "bboxLocal": [-A, -A, A, A]}},
         "sources": sources,
-        "climate": json.load(open(os.path.join(OUT, "climate.json"))) if os.path.exists(os.path.join(OUT, "climate.json")) else {"status": "unknown", "note": "run tools/main_mall/fetch_climate.py"},
+        "climate": json.load(open(clim_path)) if os.path.exists(clim_path) else {"status": "unknown", "note": "run tools/main_mall/fetch_climate.py"},
         "sections": sections,
         "layers": {"buildings": [b for b in buildings if b["inContext"]], "hardscape": [r for g, r in hard], "softscape": [r for g, r in soft], "existingTrees": [t for g, t in trees if t["inContext"]],
                    "fixedElements": fixed, "lawnParcels": lawn_parcels, "candidatePlantable": [r for g, r in cands]},
@@ -882,15 +966,35 @@ def main():
         "buildings": [{"id": b["id"], "name": b["name"], "heightM": b["heightM"]["value"], "heightStatus": b["heightM"]["evidence"]["status"], "baseZ": b["baseZ"],
                        "distanceToContextM": b["distanceToContextM"], "constructionStatus": b["constructionStatus"]} for b in buildings if not b["inContext"] and b["parts"]],
         "treeCount": sum(1 for g, t in trees if not t["inContext"] and t["present"] and t["heightM"]["value"] is not None)}
+    if DATA_VERSION != "1.0":
+        # binaries that are byte-identical to the superseded version are not stored twice: the model points at them
+        share = DV.get("shareBinariesWith"); shared = []
+        for holder, key in ((model["terrain"]["grid"], "file"), (model["environment"]["sunExposure"]["storage"], "file")):
+            mine = os.path.join(OUT, holder[key]); theirs = os.path.join(share, holder[key]) if share else None
+            if theirs and os.path.exists(theirs) and hashlib.sha256(open(mine, "rb").read()).digest() == hashlib.sha256(open(theirs, "rb").read()).digest():
+                os.remove(mine); holder[key] = os.path.relpath(theirs, OUT).replace(os.sep, "/"); shared.append(holder[key])
+        prev = json.load(open(os.path.join(DATA_VERSIONS[DV["supersedes"]]["out"], "site.json")))
+        model["site"]["dataVersion"] = DV["semver"]
+        model["site"]["plantableFramework"] = {
+            "rule": DV["frameworkRule"],
+            "statement": "the plantable framework is every central lawn panel of Sections 3-5, whole, minus hard landscape, buildings and water features; real paving edges are the limits",
+            "seams": fw_info["seams"],
+            "notIncluded": "the lawn strips under the tree rows on both sides of the promenade lie outside the official 13 m wide section outlines and are not part of the framework"}
+        model["site"]["supersedes"] = [{
+            "dataVersion": DATA_VERSIONS[DV["supersedes"]]["semver"], "geometryVersion": prev["site"]["geometryVersion"], "file": os.path.relpath(os.path.join(DATA_VERSIONS[DV["supersedes"]]["out"], "site.json"), OUT).replace(os.sep, "/"),
+            "changedLayers": ["candidatePlantable"], "unchanged": "sections, buildings, hardscape, softscape, trees, fixed elements, lawn parcels, terrain, sun analysis, climate, frame, cell lattice",
+            "change": "43.8 m2 of existing lawn that version 1.0 dropped at the section seams is part of the framework: cp.mm.05 and cp.mm.06 reach the diagonal path, cp.mm.03a and cp.mm.03b meet at the cairn. Ids, lawn ids and section ids are the same; every 1.0 piece lies inside the 1.1 piece of the same id.",
+            "designCompatibility": "a design drawn on the superseded version stays valid: bed geometry, condition records and class rules are in the same frame and inside the same framework ids; cells and overlays are recomputed"}]
+        report["dataVersion"] = DV["semver"]; report["sharedBinaries"] = shared
     geom_hash = hashlib.sha256(json.dumps([model["sections"], model["layers"], model["georef"]["mallAxis"]], sort_keys=True).encode()).hexdigest()[:16]
-    terr_hash = hashlib.sha256(open(os.path.join(OUT, "terrain.bin"), "rb").read()).hexdigest()[:16]
+    terr_hash = hashlib.sha256(open(os.path.join(OUT, model["terrain"]["grid"]["file"]), "rb").read()).hexdigest()[:16]
     model["site"]["geometryVersion"] = geom_hash; model["site"]["terrainVersion"] = terr_hash
-    model["environment"]["sunExposure"]["analysisVersion"] = hashlib.sha256(open(os.path.join(OUT, "sun.bin"), "rb").read()).hexdigest()[:16]
+    model["environment"]["sunExposure"]["analysisVersion"] = hashlib.sha256(open(os.path.join(OUT, model["environment"]["sunExposure"]["storage"]["file"]), "rb").read()).hexdigest()[:16]
     model["environment"]["sunExposure"]["geometryVersion"] = geom_hash
     with open(os.path.join(OUT, "site.json"), "w") as f:
         json.dump(model, f, separators=(",", ":"), ensure_ascii=False)
     report["versions"] = {"geometry": geom_hash, "terrain": terr_hash, "sun": model["environment"]["sunExposure"]["analysisVersion"]}
-    report["files"] = {n: os.path.getsize(os.path.join(OUT, n)) for n in ("site.json", "terrain.bin", "sun.bin")}
+    report["files"] = {n: os.path.getsize(os.path.join(OUT, n)) for n in ("site.json", "terrain.bin", "sun.bin") if os.path.exists(os.path.join(OUT, n))}
     report["counts"] = {k: len(v) for k, v in model["layers"].items()}
     with open(os.path.join(OUT, "build_report.json"), "w") as f:
         json.dump(report, f, indent=1)
@@ -898,4 +1002,12 @@ def main():
 
 
 if __name__ == "__main__":
+    import argparse
+    ap = argparse.ArgumentParser(description="Build one data version of the site model. 1.0 rebuilds the Phase 01 record in place (identical except for the build time); 1.1 writes data/main-mall/v1.1/.")
+    ap.add_argument("--data-version", choices=sorted(DATA_VERSIONS), default="1.1")
+    ap.add_argument("--out", help="write here instead of the folder of the data version (used to check that a rebuild reproduces the stored files)")
+    a = ap.parse_args()
+    DATA_VERSION = a.data_version
+    if a.out:
+        DATA_VERSIONS[DATA_VERSION] = dict(DATA_VERSIONS[DATA_VERSION], out=os.path.abspath(a.out))
     main()
