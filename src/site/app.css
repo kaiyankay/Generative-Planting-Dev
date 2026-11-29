@@ -29,7 +29,7 @@ aside { position: absolute; right: 18px; background: rgba(255,255,255,.97); bord
 #layers { top: 56px; width: 292px; max-height: calc(100% - 76px); z-index: 4; }
 #inspector { top: 56px; width: 318px; max-height: calc(100% - 132px); z-index: 3; }
 #app[data-layers="1"] #inspector { right: 322px; }
-#app[data-layers="1"] #legend { right: 322px; }
+#app[data-layers="1"] #legend { right: 322px; bottom: 62px; }
 #app[data-view="section"] #inspector { max-height: calc(46% - 70px); }
 h2 { margin: 0 0 8px; font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
 h2 + .grid { margin-bottom: 14px; }

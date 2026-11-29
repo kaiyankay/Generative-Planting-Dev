@@ -1,0 +1,89 @@
+# 测试报告 · Phase 01
+
+2026-11-28 · 机器：Intel Mac（x86_64，macOS 13），Chrome headless，ANGLE Metal（Intel Iris Plus 650）。本机没有 Node，JavaScript 测试全部在真实浏览器里跑。
+
+| 套件 | 命令 | 结果 | 记录 |
+|---|---|---|---|
+| 管线（Python unittest） | `.venv/bin/python -m unittest discover -s tools/main_mall/tests -v` | **20 / 20** | 终端输出 |
+| 模型查询（浏览器） | `.venv/bin/python tools/main_mall/run_browser_tests.py` | **33 / 33**，0 控制台错误 | `qa/site_tests.json` |
+| 交互（真实鼠标 / 滚轮 / 键盘） | `.venv/bin/python tools/main_mall/e2e.py` | **23 / 23**，0 控制台错误 | `qa/e2e.json`、`qa/e2e/*.png` |
+| 截图 | `.venv/bin/python tools/main_mall/shots.py` | 24 张，0 控制台错误 | `qa/shots.json` |
+| 旧项目引擎（迁移后的快照） | 在临时副本上 `tools/v3_unit.py` | **71 / 71** | 见 §4 |
+| 旧项目场地组件（classic） | 在临时副本上 `tools/run_browser_tests.py` | **177 / 177** | 见 §4 |
+
+## 1. 管线测试（20 项）测了什么
+
+- **坐标**：经纬度 ↔ 局部坐标往返 < 1 mm；格网上 100 m 与椭球测地线相差 4 cm，等于比例因子；格网北的真方位 = 收敛角（−0.192°，在真北以西）；EPSG:3979 往返。
+- **太阳位置**：春分、夏至、冬至正午高度 = 90° − 纬度 ± 赤纬（±0.35°），正午方位 180°；上午在东、下午在西；≥ 5° 的时段长度（夏至约 14.8 h，冬至约 6.7 h）。
+- **遮阴步进（合成 fixture：平地、一堵墙、一块抬高的冠层）**：影长 = 墙高 / tan(高度角)（±1.5 格）；向阳一侧无影；方位约定为自格网北顺时针；低太阳时光线从冠下穿过、中距离被冠挡住、远处从冠上越过；三种假设的小时数有序（allCanopy ≤ seasonal ≤ buildingsOnly ≤ 窗口），落叶期 seasonal = buildingsOnly。
+- **已发布模型的完整性**：二进制文件大小与元数据一致；3 个 Section、7 个候选块且 id 唯一；候选块与铺装 / 建筑 / 水景的重叠小于“边界长 × 0.5 mm”（坐标取到 1 mm 的舍入量），且全部落在草坪内；所有 `evidence.status` 都在六个词的词表内；未知土壤是 `null` 不是 0；`futureLayers` 全为 `null`；每棵树的树高 / 冠幅 / 枝下高“无值 ⇔ unknown”，根区为 `null`；地形不是平面占位，且在每 7 棵树处与管线记录的地面高相差 < 2 cm（网格配准）；日照 12 个平面有序、不超过窗口、有效格 > 60 %；`site.json` 中不含私有资料的文件名。
+
+这些 fixture 只存在于测试代码中，不写入 `data/`，不代表 UBC 的任何条件。
+
+## 2. 模型查询测试（33 项）
+
+**合成 fixture（22 项）**：一个倾斜平面（z = 100 + 0.05x + 0.02y）上的一块草坪、一条路、一栋楼、一棵树。
+高程在格心之间精确到 0.6 mm；网格外返回 `null` 而不是 0；坡度 5.385 %、坡向 248.2° 与解析值一致；平面时坡度 0、坡向 `null`；到路缘 / 建筑 / 树干 / 冠缘的距离与手算一致，目标内部为 0；已移除的树不算目标；没有某类目标时返回 `null`；地表与候选标志；建筑下方坡度与日照为 `null`、高程标 `estimated`；日照值、窗口与上下限取自存储平面；土壤为 `null`；轴线坐标往返；按块 / 草坪 / Section / all 取范围，未知 id 报错；区域汇总按面积加权且与平面解析值一致（到路的平均距离与逐点公式相差 < 2 mm）；override 带自己的证据、不覆盖来源、可叠加、可移除，格式错误的 5 种写法全部被拒绝；剖面依次遇到路、草坪、建筑并投影到树；数值栅格的无数据为 NaN / 导出为 `null`。
+
+**真实数据（11 项）**：模型身份与坐标系；草坪内、步道上、树旁与墙外四个真实坐标的查询与地图一致（记录见 LAYER_SPEC §8）；在 240 × 164 的 1 m 栅格（39 360 点）上，**没有任何一点同时是候选草坪又是铺装 / 建筑 / 水景**；每个候选块确实是所属 Section 的草坪、面积与几何一致；Section 3 与 Section 5 两个区域的汇总各算两次逐字节相同，且互不相同（Mall 向 University Blvd 抬高）；选择范围不改变场地；7 块 × 4 日的日照上下限有序；143 棵树处的高程查询与管线一致（< 1.1 cm）；纵剖 228 m、上升 1.9 m、穿过 6 块以上候选草坪、步道和喷泉；横剖遇到 1 块候选草坪、被剖建筑和 3 棵以上的树；未知层在状态表里仍是 unknown；不存在任何种植设计数据。
+
+## 3. 交互测试（23 步，真实输入事件）
+
+| # | 步骤 | 验证 |
+|---|---|---|
+| 1 | default-axo | 默认轴测、全场四角在画面内、无面板、无分析层 |
+| 2 | idle-does-not-render | 空闲 1.6 s 与仅移动指针都不产生新帧 |
+| 3 | corner-readout | 指针下的坐标 / 高程 / 块 id 进角落读数，离开为 `rest` |
+| 4 | click-one-lawn | 真实点击草坪 → 该块成为范围，Inspector 出现，土壤为 unknown |
+| 5 | shift-click-adds | Shift 点击另一 Section 的块 → 2 块 |
+| 6 | selection-survives-views | Plan / Section / Axo 切换后选择 id 不变 |
+| 7 | section-and-all-extents | S3 = 3 块 647.5 m²；All = 7 块 1827.1 m²；铺装要素数量不变 |
+| 8 | edge-hit-is-stable | 边缘内 0.2 m 连点三次 id 相同，指针静止不重绘 |
+| 9 | click-a-tree | 点树冠 → 该树记录，各值带证据，根区 unknown |
+| 10 | rotate-keeps-world-anchors | 左键拖动旋转 95°；一棵树的树脚和三个地面点回算误差 < 5 cm（实测约 1 µm）；选择不变 |
+| 11 | zoom-and-pan | 滚轮缩放不改变方位；右键平移；锚点仍对应 |
+| 12 | fit-selection-and-reset | Fit 把选区放进画面且保持视角；Reset 回到默认相机与图层 |
+| 13 | hiding-buildings-does-not-change-sun | 关掉建筑与树的显示前后，日照平面与整条点查询逐字节相同 |
+| 14 | layers-on-opacity-multi | 打开日照、点透明度滑杆、再开坡度与土壤 pH：三个独立图例，pH 为斜线且值仍为 `null` |
+| 15 | show-alone-and-back | `show alone` 只剩该层；`Existing site` 一键返回 |
+| 16 | sun-day-is-explicit | 选 12-21 后图例写明日期、树冠假设、时间窗口、分辨率 |
+| 17 | plan-is-true-top-view | Plan 为正上方正投影、北朝上；左键拖动只平移不倾斜；与 Axo 相同的世界坐标和 id |
+| 18 | section-follows-the-cut | 用鼠标拖动 A′ 120 px → 剖面按新线重画（长度与方位都变），竖向 1:1 |
+| 19 | long-section-and-readout | 纵剖 228 m，地面升高；5× 夸张标注“display only”；读数给出距离、高程、地表 |
+| 20 | fast-switching-does-not-queue | 连点五次视图标签后停在最后一个；键盘 1 生效 |
+| 21 | view-change-eases-then-stops | 开启动画时切换有短缓动、准确到位后停止渲染；拖动可立即打断 |
+| 22 | whole-site-fits-at-three-sizes | 1440×900、1024×640、390×780：Axo 与 Plan 四角都在画布内，控件不重叠，无横向滚动 |
+| 23 | frame-time-while-orbiting | 见 §5 |
+
+## 4. 旧项目（Detroit / Knowledge）
+
+`legacy/generative-planting/` 是旧仓库 commit `9b63bd6` 的 `git archive` 快照，本阶段没有改动其中任何文件。为了不让测试工具往快照里写结果，测试在它的一个临时副本上运行：
+
+- 引擎套件 `flow-tests.html`（`tools/v3_unit.py`）：**71 通过，0 失败**（与旧仓库记录的 71 / 71 一致）。
+- 场地组件套件 `tests.html`（`tools/run_browser_tests.py`，SwiftShader 软件渲染）：**177 通过，0 失败**，用时 716 s（与旧仓库记录的 177 / 177 一致）。
+- Knowledge 的浏览器套件与真实鼠标旅程（`v3_e2e.py`，27 步）本阶段**没有重跑**；它们依赖的文件与旧仓库逐字节相同。
+
+## 5. 性能观察（本机实测，不是对其他硬件的承诺）
+
+- 全场 38.7 万三角形、27 次绘制调用、16 组线。环绕 120 帧并在每帧后 `gl.finish()`：中位 0.5 ms，95 分位 1.8 ms，最大 2.5 ms。headless 下 `finish` 可能低估真实合成耗时。在 Claude 桌面应用的内置浏览器面板（1024 × 768，DPR 2）里做了一次真实拖动旋转：期间 rAF 间隔中位 16.7 ms、95 分位 19.1 ms（样本很少，只说明没有掉到 60 fps 以下）。
+- 按需渲染：静止时帧数不增长。
+- 首次打开“Proximity”图层要现算 2 m 栅格（约 1–2 s，三个栅格合计 2.2 s），之后有缓存。这是目前最明显的一次停顿。
+- 首屏：`site.json` 361 KB + 两个二进制 650 KB + three.js 2.1 MB（未压缩）。地面贴图 4080 × 2788，叠加层为其一半。
+- 构建：`build_site.py` 约 2 分 15 秒，其中日照约 1 分 40 秒。
+
+## 6. 开发过程中由测试发现并已修正的问题
+
+1. 地形以厘米整数存储时，Horn 坡度出现约 0.07 % 的量化误差 → 改为毫米存储。
+2. 恰好落在草坪与铺装公共边上的点同时被判为“候选”和“铺装” → 规定公共边属于障碍一侧。
+3. 候选块与铺装之间有 0.017 m² 的重叠 → 确认为坐标取到 1 mm 的舍入量，测试阈值改为“边界长 × 0.5 mm”并写明。
+4. 在建的 Sauder Expansion 被 2016 年 LiDAR 读成 13.5 m（那是原址旧建筑）→ 只对 2016 年前建成且与记录高度相符的建筑使用 LiDAR 屋面，其余用 UBC 记录。
+5. 锥形树在 Plan 中没有轮廓 → 见 VISUAL_QA。
+6. 剖面模块里一个变量先用后定义，Section 视图打不开（只在该视图的截图中暴露）→ 已修。
+
+## 7. 没有测试到的
+
+- 触摸屏手势（只在 390 px 宽度下检查了布局，没有真实触摸事件）。
+- Safari、Firefox（只跑了 Chrome）。
+- 屏幕阅读器；键盘可达性只覆盖了视图切换、Esc、F、R、L 和剖切手柄的方向键。
+- 打印 / 矢量导出（线宽表里有打印值，但没有导出功能）。
+- 日照结果没有与实地观测或其他软件对比，只验证了几何算法本身。
