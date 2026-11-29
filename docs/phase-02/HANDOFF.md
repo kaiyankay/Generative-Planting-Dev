@@ -4,6 +4,12 @@
 
 执行的任务书：[PHASE_02_AGENT_BRIEF.md](PHASE_02_AGENT_BRIEF.md) v1.0。
 
+## 0. 修订 · 站点数据 1.1（2026-11-29）
+
+评审时发现斜向步道两侧的两块三角形草坪没有进入 Plantable Framework。逐层核对后确认是 Phase 01 候选几何的裁切错误（共四处，43.8 m²），已建立**站点数据 1.1** 修正；数据 1.0 原样保留，网页默认读 1.1，`?data=1.0` 仍可打开旧版本。成因、真实几何对比图、新旧对照和全部重新验证的结果见 **[PLANTABLE_AUDIT.md](PLANTABLE_AUDIT.md)**。
+
+本文件下面的数字已按数据 1.1 更新：Plantable Framework 7 块、1870.9 m²、2054 个 cell。在 1.0 上画的设计文件和浏览器里保存的设计可以直接在 1.1 上打开。
+
 ## 1. 交付了什么
 
 还是那一个网站、那一张画布。Phase 01 的模型、数据、线稿和界面原样保留，上面多了一条四步的工作流：**Site / Conditions / Beds / Overlay**。
@@ -29,8 +35,12 @@ python3 -I tools/serve.py --port 8801          # 只用标准库；打开 http:/
 测试（需要 Python 虚拟环境与本机 Chrome，见 `docs/main-mall/SOURCE_MANIFEST.md §3`）：
 
 ```
-.venv/bin/python tools/phase02/run_design_tests.py     # 36 项数据与几何测试
-.venv/bin/python tools/phase02/e2e.py                  # 26 步真实鼠标 / 键盘旅程，同时出截图
+.venv/bin/python tools/phase02/run_design_tests.py     # 42 项数据与几何测试（GP_SITE_DATA=1.0 时在旧数据上跑原 36 项）
+.venv/bin/python tools/phase02/e2e.py                  # 30 步真实鼠标 / 键盘旅程，同时出截图
+.venv/bin/python -m unittest discover -s tools/phase02/tests    # 站点数据 1.1 对 1.0 的 13 项检查（Shapely）
+.venv/bin/python tools/phase02/audit_plantable.py      # Plantable Framework 逐层审计与对比图
+.venv/bin/python tools/phase02/shots_framework.py      # 两个数据版本在接缝处的网站截图
+.venv/bin/python tools/main_mall/build_site.py --data-version 1.1    # 重建站点数据 1.1（约 4 分钟；--data-version 1.0 重建 Phase 01 的记录）
 .venv/bin/python tools/phase02/make_demo.py            # 重新生成演示设计
 .venv/bin/python tools/phase02/verify_context.py docs/phase-02/demo/main-mall-demo-context.json    # 用 GEOS 独立复核
 .venv/bin/python tools/phase02/shots.py                # 两种窗口尺寸的截图
@@ -111,9 +121,11 @@ ws.tools.run('edgeBand', { frameworkId: 'cp.mm.04', widthM: 2, sides: 'both' });
 | `src/site/style.js` | 新增 `THEMES.design`（画 bed 时的淡底） |
 | `index.html` | 多引一个样式表 `src/design/design.css` |
 | `tools/lib/cdp.py` | 键盘修饰键、文件选择、下载目录、连续笔画（测试用） |
-| `tools/main_mall/e2e.py`、`run_browser_tests.py` | 多一个环境变量 `GP_QA_OUT`，让回归重跑写到别处；**断言一条没动** |
+| `tools/main_mall/e2e.py`、`run_browser_tests.py` | 环境变量 `GP_QA_OUT`（回归重跑写到别处）、`GP_SITE_DATA`（旅程在哪个数据版本上跑）、`GP_SITE_TESTS_PAGE`（站点测试用哪个页面）；**断言一条没动** |
+| `tools/main_mall/build_site.py` | 候选几何的生成移进 `plantable_framework(rule, …)`：规则 1 是原来的算法（数据 1.0），规则 2 是修正后的（数据 1.1）；加了 `--data-version`、`--out`。用规则 1 重建的结果与仓库里的 1.0 文件除构建时间外完全相同 |
+| `src/site/app.js`（站点数据 1.1 时追加） | 默认读 `data/main-mall/v1.1/`；`?data=1.0` 读 Phase 01 的记录 |
 
-没有改动（与 `phase-01-stable-r2` 逐字节相同）：`data/main-mall/` 全部、`src/site/model.js`、`analysis.js`、`sectionview.js`、`trees.js`、`src/lib/geom.js`、`tests/site-tests.js`、`legacy/`、`docs/main-mall/`。
+没有改动（与 `phase-01-stable-r2` 逐字节相同）：`data/main-mall/` 里 Phase 01 的全部文件（数据 1.0；新版本放在子目录 `v1.1/`，与它并存）、`src/site/model.js`、`analysis.js`、`sectionview.js`、`trees.js`、`src/lib/geom.js`、`tests/site-tests.js`、`legacy/`、`docs/main-mall/`。
 
 Site 步骤里看得见的差别只有两处：左上的工作流条，以及它下面的 “Sources” 链接下移了 32 px。另有一处版式修正对 Phase 01 也生效：Inspector 的高度现在止于图例上方，不再盖住图例。
 
@@ -134,7 +146,7 @@ Site 步骤里看得见的差别只有两处：左上的工作流条，以及它
 13. **存储在浏览器里**，按网址分开；撤销历史不保存；规则的修改不进撤销栈。
 14. **设计文件约 3 MB**（每个 cell 都带多边形）。
 15. **类号依赖出现顺序**：同一规则 × 情景下后出现的组合取后面的号。登记表随设计保存，所以同一份设计里号是稳定的；两份独立做出的设计，同一个组合可能是不同的号（`classKey` 才是规范标识）。
-16. **站点模型自身的精度**：候选草坪与铺装的公共边在 `site.json` 里写到毫米，两者自己就有 0.017 m² 的重叠；bed 在铺装上的面积以此为下限来检查。
+16. **站点模型自身的精度**：候选草坪与铺装的公共边在 `site.json` 里写到毫米，两者自己就有约 0.02–0.04 m² 的重叠；bed 在铺装上的面积以此为下限来检查。
 17. **性能**（本机实测）：建网格约 0.15 s，首次分类约 0.45 s（每个 cell 一次完整的站点查询），换日期重分类约 0.07 s，532 m² 的 bed 做 overlay 约 25 ms，导出约 45 ms。超过几千平方米的场地没有测过。
 
 ## 7. 需要你决定的事
@@ -147,6 +159,10 @@ Site 步骤里看得见的差别只有两处：左上的工作流条，以及它
 6. **任务书入库**：`PHASE_02_AGENT_BRIEF.md` 按 Phase 01 的做法放进了 `docs/phase-02/`（公开仓库）；图解的 SVG 没有放。不合适的话可以移除。
 7. **稳定标签**：审查通过后建议打 `phase-02-stable`。本轮没有打标签，没有合并到 `main`。
 8. **Phase 03 的语言模型**走哪一种服务端（密钥不能进静态页面），以及是否需要我先把 `tools.run` 包成一个本地 HTTP 端点。
+
+9. **两侧树下草坪带**（13 块，1376.5 m²，在官方 Sections 3–5 范围之外）是否纳入 Plantable Framework。目前没有纳入；见 [PLANTABLE_AUDIT.md §4、§8](PLANTABLE_AUDIT.md)。
+10. **`lawn.mm.03` 在纪念碑处的分界线**取了官方两条端线之间的中线（u = 62.76 m）；是否合适。
+11. **是否为站点数据 1.1 建立新的稳定标签。** Phase 01 的两个标签指向的仍是数据 1.0，没有动。
 
 ## 8. 文件地图（新增）
 
@@ -167,4 +183,10 @@ docs/phase-02/               本目录：任务书、METHOD_AND_SOURCES、DATA_C
 docs/phase-02/demo/          main-mall-demo-context.json、sample-beds.geojson
 docs/phase-02/templates/     conditions-template.csv、conditions-template.geojson
 docs/phase-02/qa/            测试结果 JSON、e2e 截图、两种尺寸的截图、第一轮截图、Phase 01 回归记录
+data/main-mall/v1.1/         站点数据 1.1：site.json、build_report.json（地形与日照文件沿用 1.0 的）
+docs/phase-02/PLANTABLE_AUDIT.md   Plantable Framework 审计报告
+docs/phase-02/audit/         审计数字、真实几何对比图、两个数据版本的网站截图
+tools/phase02/audit_plantable.py、shots_framework.py、tests/test_data_v11.py
+tests/site-tests-data-1.1.html     Phase 01 的测试文件原样运行在数据 1.1 上
+tests/fixtures/design-context-site-data-1.0.json   在数据 1.0 上导出的设计文件（兼容性测试用）
 ```

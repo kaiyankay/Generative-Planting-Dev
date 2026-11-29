@@ -28,13 +28,15 @@ def main():
     os.makedirs(SHOTS, exist_ok=True)
     srv = serve.make(8822); threading.Thread(target=srv.serve_forever, daemon=True).start()
     base = "http://127.0.0.1:8822/index.html"
+    # GP_SITE_DATA=1.0 runs the journey on the Phase 01 data version (the page opens site data 1.1 by default since Phase 02); the steps and their assertions are the same
+    DATA_Q = ("&data=" + os.environ["GP_SITE_DATA"]) if os.environ.get("GP_SITE_DATA") else ""
     log = {"runner": "headless Chrome over CDP, ANGLE Metal; real mouse / wheel / keyboard events", "started": time.strftime("%Y-%m-%d %H:%M:%S"), "viewport": [1440, 900], "steps": []}
     with Chrome(1440, 900, 1) as c:
         J = lambda e: json.loads(c.eval(f"JSON.stringify({e})"))       # noqa: E731
         state = lambda: J("GP.view.state()")                            # noqa: E731
 
         def load(q="", size=(1440, 900)):
-            c.resize(size[0], size[1], 1); c.goto(base + "?" + q + ("&" if q else "") + "motion=0"); c.wait_for(READY, timeout=90)
+            c.resize(size[0], size[1], 1); c.goto(base + "?" + q + ("&" if q else "") + "motion=0" + DATA_Q); c.wait_for(READY, timeout=90)
             c.eval("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))"); time.sleep(0.3)
 
         def rect(sel):
@@ -291,7 +293,7 @@ def main():
 
         # ------------------------------------------------------------ motion, reach, performance
         def s_motion():
-            c.goto(base); c.wait_for(READY, timeout=90); time.sleep(0.4); tap("#views [data-v=plan]"); time.sleep(0.12); mid = J("GP.view.camera().el"); time.sleep(0.9); end = J("GP.view.camera().el")
+            c.goto(base + DATA_Q.replace("&", "?", 1)); c.wait_for(READY, timeout=90); time.sleep(0.4); tap("#views [data-v=plan]"); time.sleep(0.12); mid = J("GP.view.camera().el"); time.sleep(0.9); end = J("GP.view.camera().el")
             f1 = J("GP.view.stats().frames"); time.sleep(1.0); f2 = J("GP.view.stats().frames")
             tap("#views [data-v=axo]"); time.sleep(0.1); c.drag(700, 500, 760, 500, steps=4); time.sleep(0.7); cam = J("GP.view.camera()")
             return {"ok": 38 < mid < 90 and abs(end - 90) < 0.1 and f1 == f2 and cam["el"] < 89, "elevationMidTransition": round(mid, 1), "elevationAtEnd": round(end, 1), "framesAfterTransition": [f1, f2], "interruptedByDrag": {"el": round(cam["el"], 1)}}

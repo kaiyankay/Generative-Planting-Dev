@@ -28,6 +28,9 @@ def main():
     dl = tempfile.mkdtemp(); EXPORTED = os.path.join(ROOT, "tools", ".cache", "phase02-e2e-context.json"); os.makedirs(os.path.dirname(EXPORTED), exist_ok=True)
     srv = serve.make(PORT); threading.Thread(target=srv.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{PORT}/index.html"
+    # what the page must show for the default site data (1.1), from the build of that data (shapely) and the audit (GEOS): not from the app
+    D11 = os.path.join(ROOT, "data", "main-mall", "v1.1"); REP = json.load(open(os.path.join(D11, "build_report.json")))["candidate"]; GEOM = json.load(open(os.path.join(D11, "site.json")))["site"]["geometryVersion"]
+    S4_M2 = REP["bySection"]["4"]; ALL_M2 = REP["totalAreaM2"]; CELLS = json.load(open(os.path.join(ROOT, "docs", "phase-02", "audit", "plantable_audit.json")))["cellsByGeos"]["1.1"]["cells"]
     log = {"runner": "headless Chrome over CDP, ANGLE Metal; real mouse / wheel / keyboard events; one browser profile", "started": time.strftime("%Y-%m-%d %H:%M:%S"), "viewport": [1440, 900], "steps": []}
     with Chrome(1440, 900, 1) as c:
         c.allow_downloads(dl)
@@ -92,9 +95,9 @@ def main():
             cov = J("[...document.querySelectorAll('[data-coverage] li')].map((l) => l.querySelector('b').textContent)")
             lg = J("GP.design.getClassLegend(GP.view.state().sel)")
             return {"ok": a == ["cp.mm.03b", "cp.mm.04", "cp.mm.05"] and st["view"] == "plan" and st["step"] == "conditions" and cov == ["unknown"] * 5 and lg["partial"] and [k["label"] for k in lg["classes"]] == ["Sun < 6 h", "Sun ≥ 6 h"]
-                    and exists("[data-legend='classes'][data-partial='true']") and "01" in u["labels"] and "02" in u["labels"] and abs(lg["scope"]["areaM2"] - 882.654) < 0.01,
+                    and exists("[data-legend='classes'][data-partial='true']") and "01" in u["labels"] and "02" in u["labels"] and abs(lg["scope"]["areaM2"] - S4_M2) < 0.01,
                     "selection": a, "view": st["view"], "soilKnown": cov, "classes": [[k["classId"], k["label"], k["areaM2"], k["share"]] for k in lg["classes"]], "scopeAreaM2": lg["scope"]["areaM2"], "partial": lg["partial"], "labelsOnPlan": u["labels"]}
-        step("A", "conditions-unknown", "Click S4 in the Plantable area bar, then 'Conditions' in the workflow strip.", "The plan opens on Section 4. Soil moisture, pH, texture, drainage and depth all read 'unknown'; the cells are sorted by the one known condition (sun on 21 June, < 6 h / >= 6 h) and the legend says the classification is partial. Class areas add up to the 882.7 m² of Section 4.", s_pick_s4, shot=True)
+        step("A", "conditions-unknown", "Click S4 in the Plantable area bar, then 'Conditions' in the workflow strip.", "The plan opens on Section 4. Soil moisture, pH, texture, drainage and depth all read 'unknown'; the cells are sorted by the one known condition (sun on 21 June, < 6 h / >= 6 h) and the legend says the classification is partial. Class areas add up to the area of Section 4 in the site data (904.7 m² in data 1.1). Section 4.", s_pick_s4, shot=True)
 
         def s_zoom_cell():
             x, y = P(104.5, 0.5); z0 = cam()["zoom"]
@@ -313,10 +316,10 @@ def main():
             time.sleep(0.3); raw = open(f).read(); ctx = json.loads(raw); api = J("(() => { const c = GP.design.getDesignContext(); return [c.cells.length, c.beds.length, Object.keys(c.overlay.byBed).length, c.schema, c.schemaVersion]; })()")
             shutil.copy(f, EXPORTED)
             frs = sum(len(o["fragments"]) for o in ctx["overlay"]["byBed"].values()); closed = all(o["closure"]["closed"] for o in ctx["overlay"]["byBed"].values())
-            return {"ok": ctx["schema"] == "generative-planting/design-context" and len(ctx["cells"]) == 2010 and len(ctx["beds"]) == api[1] and closed and "NaN" not in raw and ctx["scenario"]["assumption"] is True and ctx["site"]["modelVersions"]["geometry"] == "3f2da5c947636b55"
+            return {"ok": ctx["schema"] == "generative-planting/design-context" and len(ctx["cells"]) == CELLS and len(ctx["beds"]) == api[1] and closed and "NaN" not in raw and ctx["scenario"]["assumption"] is True and ctx["site"]["modelVersions"]["geometry"] == GEOM and ctx["site"]["dataVersion"] == "1.1.0"
                     and all(k in ctx for k in ("frame", "units", "grid", "sun", "rule", "classLegend", "framework", "constraints", "coverage", "evidenceCatalog")) and "saved" not in raw.lower()[:0],
                     "file": os.path.basename(f), "bytes": len(raw), "cells": len(ctx["cells"]), "beds": len(ctx["beds"]), "fragments": frs, "allOverlaysClose": closed, "scenario": [ctx["scenario"]["id"], ctx["scenario"]["assumption"]], "rule": ctx["rule"]["version"], "keys": list(ctx.keys())}
-        step("C", "export-context", "Click 'Export JSON' in the Overlay panel.", "The browser downloads one JSON document: frame, units, grid, scenario (marked as assumed), rule, class legend, 2010 cells, the beds, and for each bed its fragments, class areas and closure. The file is checked here and again, independently, by tools/phase02/verify_context.py.", s_export)
+        step("C", "export-context", "Click 'Export JSON' in the Overlay panel.", "The browser downloads one JSON document: frame, units, grid, scenario (marked as assumed), rule, class legend, the 2054 cells of site data 1.1, the beds, and for each bed its fragments, class areas and closure. The file is checked here and again, independently, by tools/phase02/verify_context.py.", s_export)
 
         def s_import():
             f = EXPORTED; a = J("({ beds: GP.design.getBeds().map((b) => [b.bedId, b.name, b.areaM2, b.revision]), ov: GP.design.getOverlaySummary().byClass })")
@@ -333,6 +336,45 @@ def main():
             return {"ok": boxes == [["classes", False], ["grid", True], ["beds", True], ["overlay", True]] and v1["classes"] and st["step"] == "site" and v2 == {"classes": False, "grid": False, "beds": True, "overlay": False} and n >= 5 and same and st2["step"] == "site" and st2["sel"] == [] and len(beds()) == n,
                     "designLayersInOverlay": boxes, "afterTickingClasses": v1, "siteStep": v2, "subtitle": sub, "bedsKept": n, "siteDocumentUnchanged": same, "afterReset": {"view": st2["view"], "step": st2["step"], "beds": len(beds())}}
         step("C", "layers-and-back-to-site", "Open Layers and tick 'Classes'; go back to 'Site'; press R.", "Cell grid, Classes, Beds and Overlay are display layers of their own. Back in Site the drawing is the existing site with the beds as quiet outlines; Reset (as in Phase 01: default layers and camera, no selection) keeps the design. The site document is still byte-identical.", s_layers_and_site, shot=True)
+
+        # ================================================================ site data 1.1: the lawn at the section seams
+        FIX10 = os.path.join(ROOT, "tests", "fixtures", "design-context-site-data-1.0.json")
+
+        def s_seam_beds():
+            load("step=beds&view=plan&store=0"); x, y = P(137.5, 0)
+            for _ in range(6): c.wheel(x, y, -260); time.sleep(0.05)
+            settle(0.5); foot = text("[data-site-data]"); tap('[data-tool="polygon"]')
+            for u, v in [(136.9, 6.3), (140.4, 6.3), (136.9, 2.4)]: x, y = P(u, v); c.click(x, y); time.sleep(0.08)
+            c.key("Enter", "Enter", 13); settle(0.4); bar = exists("#propbar:not([hidden])"); b1 = beds()
+            tap('[data-tool="whole"]'); x, y = P(136.0, -5.5); c.click(x, y); settle(0.4); b2 = beds(); piece = J("GP.site.byId.get('cp.mm.06').areaM2")
+            q = J("[[138.5, 5.5], [136.0, -5.5], [137.5, 0]].map(([u, v]) => { const q = GP.design.queryAt(...GP.site.xy(u, v)); return [q.plantable, q.bed, q.site.surface, q.site.candidateId]; })")
+            tri = J("(() => { const b = GP.design.getBeds()[0], G = GP.design.workspace.tools, old = GP.design.workspace.model; const r = b.geometry.coordinates[0][0].slice(0, -1).map((p) => GP.site.uv(p[0], p[1]).map((v) => Math.round(v * 100) / 100)); return r; })()")
+            lawn06 = sum(k["areaM2"] for k in json.load(open(os.path.join(D11, "site.json")))["layers"]["candidatePlantable"] if k["id"] == "cp.mm.06")
+            # the corners snap to the lawn edge and its corner (snapping is on): the bed is the clicked triangle pulled onto the edge, 6.8 to 9.5 m2
+            return {"ok": foot == "Site data 1.1" and not bar and len(b1) == 1 and b1[0]["pieces"] == ["cp.mm.05"] and b1[0]["corners"] == 3 and 6.8 < b1[0]["area"] < 9.5 and all(u > 136.4 for u, v in tri) and len(b2) == 2 and b2[1]["pieces"] == ["cp.mm.06"] and abs(b2[1]["area"] - piece) < 0.01 and abs(piece - lawn06) < 0.001 and abs(lawn06 - 315.12) < 0.01
+                    and q[0][0] and q[0][1]["bedId"] == b1[0]["id"] and q[1][0] and q[1][1]["bedId"] == b2[1]["id"] and q[2] == [False, None, "hardscape", None],
+                    "footer": foot, "cutOffBarShown": bar, "triangleBed": b1[0] if b1 else None, "triangleCornersUV": tri, "wholeLawn06": b2[1] if len(b2) > 1 else None, "piece06M2": piece, "pointsInFormerGap05_06_andOnThePath": q}
+        step("D", "seam-triangle-beds", "Fresh design on the default site data. Zoom on the diagonal path between Sections 4 and 5; Polygon: three corners inside the triangle of lawn that site data 1.0 left out, Enter; Whole lawn: click the triangle on the other side of the path.", "The triangle is drawn without any 'cut off' question, because it is plantable now. One click takes lawn 06 whole, 315.1 m², up to the edge of the path. A point on the path is paving and belongs to no bed.", s_seam_beds, shot=True)
+
+        def s_seam_overlay():
+            tap('[data-step="overlay"]'); settle(0.6); o = J("GP.design.getBeds().map((b) => { const o = GP.design.getBedOverlay(b.bedId, { fragments: false }); return { bed: b.bedId, areaM2: o.areaM2, closed: o.closure.closed, differenceM2: o.closure.differenceM2, classes: o.byClass.map((c) => [c.classId, c.areaM2]), fragments: o.fragmentCount }; })")
+            cells = J("(() => { const c = GP.design.getCells('all', { compact: true }); return [c.length, c.reduce((a, k) => a + k.areaM2, 0), GP.site.getDesignExtent('all').areaM2]; })()"); labs = ui()["labels"]
+            return {"ok": len(o) == 2 and all(k["closed"] and abs(sum(a for _, a in k["classes"]) - k["areaM2"]) < 0.002 for k in o) and cells[0] == CELLS and abs(cells[1] - cells[2]) < 0.002 and abs(cells[2] - ALL_M2) < 0.01 and len(labs) >= 2,
+                    "overlays": o, "cells": cells[0], "cellAreaM2": round(cells[1], 3), "plantableM2": cells[2], "classLabelsOnScreen": labs}
+        step("D", "seam-overlay", "Click 'Overlay'.", "Both beds are divided by class and close on their area. The site has 2054 cells whose areas add up to the plantable area, 1870.9 m².", s_seam_overlay, shot=True)
+
+        def s_old_file():
+            n0 = beds(); c.eval("document.querySelector('[data-import-context]').scrollIntoView({ block: 'nearest' })"); c.set_files('[data-import-context]', [FIX10]); settle(0.9); msg = text("[data-msg]"); b = beds(); old = json.load(open(FIX10))
+            o = J("GP.design.getBeds().map((b) => { const o = GP.design.getBedOverlay(b.bedId, { fragments: false }); return [b.bedId, o.areaM2, o.closure.closed]; })"); same = J("JSON.stringify(GP.design.getBeds().map((b) => b.geometry))") == json.dumps([k["geometry"] for k in old["beds"]], separators=(",", ":"))
+            c.key("f", "KeyF", 70); settle(0.6); c.eval("GP.view.scene().renderNow()"); c.screenshot(os.path.join(SHOTS, "29a-old-design-on-1.1.png")); c.key("z", "KeyZ", 90, modifiers=4); settle(0.4); back = beds()
+            return {"ok": "site data 1.0.0" in (msg or "") and "Design loaded: 3 beds" in (msg or "") and [k["id"] for k in b] == [k["bedId"] for k in old["beds"]] and all(abs(k["area"] - f["areaM2"]) < 1e-6 for k, f in zip(b, old["beds"])) and same and all(k[2] for k in o) and [k["id"] for k in back] == [k["id"] for k in n0],
+                    "message": msg, "beds": [[k["id"], k["area"]] for k in b], "fileBeds": [[k["bedId"], k["areaM2"]] for k in old["beds"]], "outlinesIdenticalToFile": same, "overlays": o, "afterUndo": [k["id"] for k in back]}
+        step("D", "design-from-site-data-1.0", "Import a design file that was exported on site data 1.0 (tests/fixtures/design-context-site-data-1.0.json); then press Cmd-Z.", "The file opens. The message says it was drawn on site data 1.0.0 and what was recomputed. The three beds have the outlines and areas of the file, and each overlay closes. Undo returns to the design before.", s_old_file, shot=True)
+
+        def s_data_10():
+            load("data=1.0&step=conditions&view=plan&store=0"); foot = text("[data-site-data]"); r = J("[GP.site.getDesignExtent('all').areaM2, GP.design.getCells('all', { compact: true }).length, GP.design.queryAt(...GP.site.xy(138.5, 5.5)).plantable, GP.site.doc.site.geometryVersion, location.search.includes('data=1.0')]")
+            return {"ok": foot == "Site data 1.0" and abs(r[0] - 1827.1) < 0.01 and r[1] == 2010 and r[2] is False and r[3] == "3f2da5c947636b55" and r[4], "footer": foot, "plantableM2": r[0], "cells": r[1], "formerGapPlantable": r[2], "geometryVersion": r[3]}
+        step("D", "site-data-1.0-still-opens", "Open the page with ?data=1.0.", "The Phase 01 record is still there, unchanged: 1827.1 m², 2010 cells, the triangle not plantable. The footer names the data version.", s_data_10, shot=True)
 
         # ================================================================ small window
         def s_small():

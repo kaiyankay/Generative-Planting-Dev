@@ -1482,8 +1482,9 @@
    }
   }
  },
- "wallSeconds": 10.2,
+ "wallSeconds": 11.8,
  "consoleErrors": [],
  "runner": "headless Chrome over CDP",
- "ran": "2026-11-29 00:47:41"
+ "ran": "2026-11-29 12:50:59",
+ "page": "site-tests.html"
 }

@@ -31,6 +31,9 @@ class DesignUI {
     this.ws.setSun(this.S.day, this.S.variant);
     this.ws.on((type, d) => this._changed(type, d));
     this.api = this._api();
+    const dv = this.model.doc.site.dataVersion || '1.0.0', foot = document.querySelector('#foot');
+    if (foot) foot.append(' · ', this.h('a', { href: 'docs/phase-02/PLANTABLE_AUDIT.md', title: 'Site data version. 1.1 holds every central lawn panel whole, up to its paving edge; 1.0 is the Phase 01 record (?data=1.0).', 'data-site-data': dv }, 'Site data ' + dv.split('.').slice(0, 2).join('.')));
+    if (this.loadInfo && this.loadInfo.migratedFrom) this.say(`Your saved design was drawn on site data ${this.loadInfo.migratedFrom}. The plantable area now also holds the lawn beside the diagonal path and at the cairn; your beds are unchanged and the overlay was recomputed.`);
   }
 
   // ---------------------------------------------------------------- what is shown

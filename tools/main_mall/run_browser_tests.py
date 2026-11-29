@@ -10,9 +10,10 @@ from cdp import Chrome  # noqa: E402
 
 
 def main():
+    PAGE = os.environ.get("GP_SITE_TESTS_PAGE", "site-tests.html")      # site-tests-data-1.1.html runs the same test file on site data 1.1
     srv = serve.make(8821); threading.Thread(target=srv.serve_forever, daemon=True).start()
     with Chrome(1200, 900, 1) as c:
-        t = time.time(); c.goto("http://127.0.0.1:8821/tests/site-tests.html")
+        t = time.time(); c.goto("http://127.0.0.1:8821/tests/" + PAGE)
         try:
             c.wait_for("document.querySelector('#summary') && document.querySelector('#summary').dataset.done === '1'", timeout=180)
         except TimeoutError:
@@ -24,7 +25,7 @@ def main():
     print(f"\n{res['ok']}/{res['total']} passed in {res['wallSeconds']} s; console errors: {res['consoleErrors']}")
     out = os.environ.get("GP_QA_OUT") or os.path.join(ROOT, "docs", "main-mall", "qa"); os.makedirs(out, exist_ok=True)      # GP_QA_OUT: write a later rerun elsewhere and keep the Phase 01 record
     res["runner"] = "headless Chrome over CDP"; res["ran"] = time.strftime("%Y-%m-%d %H:%M:%S")
-    json.dump(res, open(os.path.join(out, "site_tests.json"), "w"), indent=1)
+    res["page"] = PAGE; json.dump(res, open(os.path.join(out, "site_tests.json" if PAGE == "site-tests.html" else PAGE.replace(".html", ".json").replace("-", "_")), "w"), indent=1)
     sys.exit(0 if res["ok"] == res["total"] and not res["consoleErrors"] else 1)
 
 

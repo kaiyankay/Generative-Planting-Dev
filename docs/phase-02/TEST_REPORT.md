@@ -2,17 +2,23 @@
 
 2026-11-29 · 分支 `feature/phase-02-spatial-overlay` · 本机 macOS，Chrome 无头模式（CDP，ANGLE Metal）
 
+**2026-11-29 修订**：评审发现 Plantable Framework 在分段接缝处漏掉了 43.8 m² 草坪，已建立站点数据 1.1 修正（[PLANTABLE_AUDIT.md](PLANTABLE_AUDIT.md)）。下表是在数据 1.1 上重跑的结果；数据 1.0 上的回归单独列出。
+
 | 套件 | 命令 | 结果 | 记录 |
 |---|---|---|---|
-| 数据与几何（浏览器内运行，无界面） | `.venv/bin/python tools/phase02/run_design_tests.py` | **36 / 36**（A 17 · B 11 · C 8），0 控制台错误，5.3 s | `qa/design_tests.json` |
-| 交互旅程（真实鼠标 / 滚轮 / 键盘） | `.venv/bin/python tools/phase02/e2e.py` | **26 / 26**，0 控制台错误，73 s | `qa/e2e.json`、`qa/e2e/*.png` |
-| 导出文件的独立复核（Shapely 2.2.0 / GEOS 3.14.1） | `.venv/bin/python tools/phase02/verify_context.py …` | 演示设计 **33 / 33**；旅程导出的设计 **48 / 48** | `qa/verify_context.json` |
+| 数据与几何（浏览器内运行，无界面），数据 1.1 | `.venv/bin/python tools/phase02/run_design_tests.py` | **42 / 42**（A 17 · B 11 · C 8 · D 6），0 控制台错误，13.7 s | `qa/design_tests.json` |
+| 同上，数据 1.0 | `GP_SITE_DATA=1.0 … run_design_tests.py` | **36 / 36**（gate D 只针对 1.1） | `qa/design_tests_data_1.0.json` |
+| 站点数据 1.1 对 1.0（Shapely） | `.venv/bin/python -m unittest discover -s tools/phase02/tests` | **13 / 13** | 终端输出 |
+| 交互旅程（真实鼠标 / 滚轮 / 键盘），数据 1.1 | `.venv/bin/python tools/phase02/e2e.py` | **30 / 30**，0 控制台错误，90 s | `qa/e2e.json`、`qa/e2e/*.png` |
+| 导出文件的独立复核（Shapely 2.2.0 / GEOS 3.14.1） | `.venv/bin/python tools/phase02/verify_context.py …` | 演示设计 **33 / 33**；旅程导出的设计 **48 / 48**；1.0 上导出的旧演示设计对照 1.0 数据 33 / 33 | `qa/verify_context.json` |
 | 截图 | `.venv/bin/python tools/phase02/shots.py` | 34 张（1440 × 900 与 1024 × 520 各 17 张），0 控制台错误 | `qa/shots/`、`qa/shots.json` |
-| **Phase 01 回归**：管线 | `.venv/bin/python -m unittest discover -s tools/main_mall/tests` | **23 / 23** | 终端输出 |
-| **Phase 01 回归**：模型查询与分析图画法 | `GP_QA_OUT=… tools/main_mall/run_browser_tests.py` | **45 / 45**；`queryRecord` 与稳定版的记录逐字段相同 | `qa/phase01-regression/site_tests.json` |
-| **Phase 01 回归**：交互 | `GP_QA_OUT=… tools/main_mall/e2e.py` | **28 / 28**，步骤名与稳定版相同 | `qa/phase01-regression/e2e.json` |
+| **Phase 01 回归**：管线（数据 1.0） | `.venv/bin/python -m unittest discover -s tools/main_mall/tests` | **23 / 23** | 终端输出 |
+| **Phase 01 回归**：模型查询与分析图画法（数据 1.0） | `GP_QA_OUT=… tools/main_mall/run_browser_tests.py` | **45 / 45**；`queryRecord` 与稳定版的记录逐字段相同 | `qa/phase01-regression/site_tests.json` |
+| 同一份测试文件改读数据 1.1 | `GP_SITE_TESTS_PAGE=site-tests-data-1.1.html …` | 44 / 45：不同的一条是断言里写着的 Section 3 面积（647.5 → 651.0 m²） | `qa/phase01-regression/site_tests_data_1.1.json` |
+| **Phase 01 回归**：交互（数据 1.0） | `GP_SITE_DATA=1.0 GP_QA_OUT=… tools/main_mall/e2e.py` | **28 / 28**，步骤名与稳定版相同 | `qa/phase01-regression/e2e.json` |
+| 同一旅程在数据 1.1 上 | `GP_QA_OUT=… tools/main_mall/e2e.py` | 26 / 28：两步的断言里写着旧面积（647.5、882.7、1827.1 m²） | `qa/phase01-regression/e2e_data_1.1.json` |
 
-Phase 01 的测试文件 `tests/site-tests.js` 与 `phase-01-stable-r2` 逐字节相同；`tools/main_mall/e2e.py` 与 `run_browser_tests.py` 各只多了一行输出目录的环境变量（`git diff phase-01-stable-r2 -- tools/main_mall/e2e.py` 是 1 行增、1 行删）。**没有删除或放宽任何断言。** 回归重跑写在 `qa/phase01-regression/`，Phase 01 自己的记录（`docs/main-mall/qa/`）没有被覆盖。
+Phase 01 的测试文件 `tests/site-tests.js` 与 `phase-01-stable-r2` 逐字节相同；`tools/main_mall/e2e.py` 与 `run_browser_tests.py` 只多了选择输出目录、数据版本和测试页面的环境变量。**没有删除或放宽任何断言。** Phase 01 的断言记录的是数据 1.0 的事实，所以它们继续在数据 1.0 上运行并全部通过；同样的测试放到数据 1.1 上，不通过的三处都是写在断言里的旧面积，1.1 的对应数字由 gate D 和 `tools/phase02/tests` 检查。回归重跑写在 `qa/phase01-regression/`，Phase 01 自己的记录（`docs/main-mall/qa/`）没有被覆盖。
 
 三个内部 gate 的顺序：先写完数据模块并让 36 项数据测试通过（提交 `a7b7a3c`），再做界面并让 26 步旅程通过（提交 `3d63e11`），最后做演示设计、独立复核、截图与文档。
 
@@ -35,13 +41,13 @@ Phase 01 的测试文件 `tests/site-tests.js` 与 `phase-01-stable-r2` 逐字�
 | 缩 0.5 m 的 4 × 2 矩形 | 3 × 1 = 3 | 3 |
 | 长 10 m、半径 1 m 的笔画 | 2rL + πr² = 23.14 | 相差 < 1.2 %（圆头是内接 24 边形） |
 
-## 2. 数据与几何测试（36 项）
+## 2. 数据与几何测试（42 项）
 
 **内核（3 项，归 B）**：并 / 交 / 差的面积；洞是一个多边形两条环；被切穿的是两个部分；只共边或只共角的多边形交集没有面积，共边的并成一块、共角的仍是两块；校验能分别报出未闭合、角点太少、自交（并给出交点）、无面积、洞在外面、坐标非数；笔画与偏移对解析面积；手绘的半径 5 m 的圆简化成可编辑的顶点数、面积在 3 % 以内；直线切分；L 形的标注点在形状内。
 
 **A · cell 与条件输入（17 项）**
 - 网格：与日照分析同一栅格；id 稳定；边缘格保留裁切后的多边形与面积；路上没有格。
-- 与 Phase 01 一致：每个 cell 的高程、坡度、坡向、日照、六种距离、冠下标记，等于在它的取样点上调用 `querySiteAt` 的结果（真实数据 2010 格逐格比对）；格心取样的 1870 格与 `field()` 的同一格一致（日照 ≤ 0.05 h 的存储量化，坡度 ≤ 0.006 %，高程 ≤ 0.6 mm）。
+- 与 Phase 01 一致：每个 cell 的高程、坡度、坡向、日照、六种距离、冠下标记，等于在它的取样点上调用 `querySiteAt` 的结果（真实数据 2054 格逐格比对）；格心取样的 1870 格与 `field()` 的同一格一致（日照 ≤ 0.05 h 的存储量化，坡度 ≤ 0.006 %，高程 ≤ 0.6 mm）。
 - 未知：observed 情景下全部土壤项为 `null`、证据 `unknown`；导出的 JSON 里没有 NaN，也没有用 0 充数。pH 0 和土深 0 是合法取值，不会被当成缺值。
 - 界限：等于界限归上组（5.999 → 下，6 → 上）；`null` / `NaN` / 空 → unknown；真实数据里恰好 6.0 h 的格都在 “≥ 6 h”。
 - 规则、日期、树冠假设一改，类与面积立刻跟着变，规则版本号也变；改回去，版本号和类号都回来。
@@ -51,14 +57,22 @@ Phase 01 的测试文件 `tests/site-tests.js` 与 `phase-01-stable-r2` 逐字�
 - CSV：合法文件得到面记录与点样；点样不改变任何 cell，直到明确用于所在 cell（或整块草坪）。被拒的情况：单位写错的列、未知列、没有坐标系的 x / y、场地外的点、不支持的坐标系、未知范围、没有数据行、同时给了范围和坐标、字段数不对、未知的证据类型、没有条件列。
 - GeoJSON：带坐标系的多边形 / 多部分多边形可读；没有 `crs` 时要求用户指明；未知属性、线要素、把 UTM 数字当局部米（远在场地外）、自交、非 JSON、没有条件属性，各自被拒。
 - 经纬度 → UTM 10N：6 个点对 PROJ（pyproj）相差 < 1 mm。
-- 存储：保存后在另一个实例里载入，图例、bed、记录完全相同；几何版本不同的存档不载入；Reset 清存档并可撤销。
-- 真实数据：2010 格、每块草坪逐块闭合；一块草坪、一个 Section、全部草坪三种范围下类面积都闭合到范围面积，类号相同。
+- 存储：保存后在另一个实例里载入，图例、bed、记录完全相同；几何版本未知的存档不载入（被当前数据声明取代的版本除外，见 gate D）；Reset 清存档并可撤销。
+- 真实数据：2054 格（数据 1.1；数据 1.0 是 2010 格）、每块草坪逐块闭合；一块草坪、一个 Section、全部草坪三种范围下类面积都闭合到范围面积，类号相同。
 
 **B · bed 工具（8 项，加内核 3 项）**：建床记录 id、名称、修订号、来源、历史；预览不写；proposal 只能提交一次；自交被拒，手绘自交可以 even-odd 处理并给出警告；画在路上、角点不足被拒。跨路是一块 bed 两个部分，路上面积为 0，保留画出来的原始轮廓。整块、部分、同一草坪多块、洞、0.09 m² 的小 bed、空设计都成立；小于 100 cm² 报告为没有面积。重叠默认拒绝且不留撤销步；三种解决方式各得到手算面积；共边不算重叠；把 bed 加大到邻居里同样是冲突。编辑、加、减、擦、偏移、切分、裁切、合并、简化都改变真实几何；改名、删除可撤销。撤销 / 重做走完整个历史，逐步回到完全相同的 bed；新操作清空重做。种植带示例面积与手算一致。工具合同：14 个工具，返回的是纯 JSON 的 proposal，不写；未知工具、未知参数、缺参数被拒；场地外的坐标得到错误而不是 bed。
 
 **C · overlay（8 项）**：部分格按真实面积（3.5 m² 一例）；一块 bed 跨两类仍是一块；洞、多部分、斜边都闭合，路上没有片段，片段全在候选草坪内；未知条件留在统计里（`unknownAreaM2`）；改条件只换类、不动 bed、不重算相交几何；改一块 bed 只重算这一块；任意点查询给出 cell、类、bed、片段号；设计文件导出 → 导入 → 再导出，除时间戳和修订计数外完全相同；schema 名、版本、站点、几何版本、重叠的 bed、越界的 bed、非法规则、非法记录八种坏文件整份拒绝且什么都没写。真实数据上三块 bed（其中一块跨路、两块草坪）闭合，合并后的类区域正好盖住 bed 一次；加一块湿地后 overlay 出现 Wet 类而所有 bed 的几何不变；缩小 bed 后 overlay 随之更新；全过程结束时 `site.doc` 逐字节不变。
 
-## 3. 交互旅程（26 步，真实输入）
+**D · 站点数据 1.1 对 1.0（6 项，2026-11-29 新增）**
+- 数据 1.0 漏掉的草坪（斜向步道两侧的三角形、纪念碑两侧的窄条，共 8 个检查点）在 1.1 里可种植、有 cell、有环境类；在 1.0 里是草坪但不可种植。铺装上的 5 个点在两个版本里都不可种植。
+- 块的 id、lawn id、section id 相同；1.0 的每一块在 1.1 同名块之内；增加的面积逐块等于审计得到的数字；Framework = 中央草坪 − 铺装（相差 < 0.05 m²，毫米取整）；块与块不重叠；sections、铺装、softscape、地形版本、日照版本与 1.0 相同。
+- cell：1.0 的 2010 个 cell 在 1.1 里全部保留、id 相同、面积不减；38 个变大、44 个新增，全部在两条接缝处，增加的面积合计 = 43.758 m²；其余 1972 个的采样点与环境类逐个相同；类的编号与名称不变。
+- bed 与 overlay：整块采用 `cp.mm.05` 的 bed 包含原来的缺口；画在原缺口里的三角形 6.825 m² 整块可用（在 1.0 上是 0）；横跨斜向步道的矩形 35 m² 留下两部分 22.68 m²，步道上的 12.32 m² 被切掉；overlay 全部闭合，bed 不压铺装。
+- 在 1.0 上导出的设计文件在 1.1 上导入：bed 的 id、名称、轮廓、面积与文件相同，条件记录相同，overlay 闭合，各类面积与文件一致；可撤销。几何版本未知的文件、网格不同的文件仍被整份拒绝；在 1.1 的新增草坪里画了 bed 的设计拿到 1.0 上被拒绝并说明原因。
+- 浏览器存储：在 1.0 上保存的设计在 1.1 上恢复并注明来源版本；几何版本未知的存档仍然不载入。
+
+## 3. 交互旅程（30 步，真实输入）
 
 同一个浏览器配置从头用到尾。绘图用的是屏幕坐标上的真实指针事件；下拉框通过 DOM 设值（在记录里注明）。
 
@@ -86,19 +100,23 @@ Phase 01 的测试文件 `tests/site-tests.js` 与 `phase-01-stable-r2` 逐字�
 | 20 | overlay-follows-changes | 在 Bed A 下加一块 dry：overlay 出现 Dry 类，bed 几何与修订号不变；把 Bed A 内收 0.5 m：修订 +1，overlay 在新面积上闭合 |
 | 21 | axo-same-geometry | 切到 Axo、缩放、旋转：bed 上的一点投到屏幕再投回地面，相差 < 5 cm；bed 没有任何变化 |
 | 22 | reload-restores | 刷新：bed、记录、情景、规则、类号完全相同；服务器上的 `site.json` 仍然没有覆盖项、`plantingBeds` 仍是 `null` |
-| 23 | export-context | Export JSON：浏览器下载到一份 3.38 MB 的文件，2010 个 cell、6 块 bed、659 个片段，全部闭合 |
+| 23 | export-context | Export JSON：浏览器下载到一份 3.46 MB 的文件，2054 个 cell、6 块 bed、681 个片段，全部闭合 |
 | 24 | reset-and-import | Reset design 回到现状并清存档；改了几何版本的文件整份被拒并说明；原文件导入后 bed 与 overlay 完全相同 |
 | 25 | layers-and-back-to-site | Layers 里的四个 Design 图层可单独开关；回到 Site 是现状图加 bed 的淡色图形；R 不删除设计；`site.doc` 仍逐字节不变 |
-| 26 | small-window | 1024 × 520：工作流条、面板、工具、底部范围条都在窗口内，互不遮挡，也不盖住所选草坪；能画一块 bed；Overlay 面板与图例并排，Export 滚动可达 |
+| 26 | seam-triangle-beds | 新设计，放大到 Section 4 / 5 之间的斜向步道：在数据 1.0 漏掉的三角形里点三个角画 bed，没有出现“出界”提示，得到 8.70 m² 的 bed（顶点吸附到草坪边）；Whole lawn 点步道另一侧的三角形，得到整块 `cp.mm.06`，315.124 m²；步道上的点是铺装，不属于任何 bed |
+| 27 | seam-overlay | Overlay：两块 bed 都按类分区并闭合；全场 2054 个 cell，面积合计 = 可种植面积 1870.86 m² |
+| 28 | design-from-site-data-1.0 | 导入在数据 1.0 上导出的设计文件：打开成功，提示“drawn on site data 1.0.0”及重算了什么；三块 bed 的轮廓与文件逐坐标相同、面积相同、overlay 闭合；Cmd-Z 回到导入前 |
+| 29 | site-data-1.0-still-opens | `?data=1.0`：1827.1 m²、2010 个 cell、三角形不可种植；页脚写明数据版本 |
+| 30 | small-window | 1024 × 520：工作流条、面板、工具、底部范围条都在窗口内，互不遮挡，也不盖住所选草坪；能画一块 bed；Overlay 面板与图例并排，Export 滚动可达 |
 
 ## 4. 独立复核（不用写文件的那套代码）
 
 `tools/phase02/verify_context.py` 只读导出的 JSON 和 `site.json`，用 Shapely / GEOS 重算：
 
 - cell：每个多边形都在按网格参数算出来的那一个 1 m 方格内、在候选草坪内；每块草坪的 cell 合计与草坪面积相差 ≤ 1.3 × 10⁻⁵ m²；土壤值总带证据，证据指向文件里存在的记录。
-- bed：几何有效；标称面积 = 多边形面积；在候选草坪内（越界 ≤ 7 × 10⁻⁷ m²）；铺装上的面积不超过站点模型自身公共边的 0.017 m²；任意两块不重叠。
+- bed：几何有效；标称面积 = 多边形面积；在候选草坪内（越界 ≤ 7 × 10⁻⁷ m²）；铺装上的面积不超过站点模型自身公共边的重叠（约 0.02 m²）；任意两块不重叠。
 - 片段：GEOS 重算 bed ∩ cell，得到**同样的格、同样的面积**（最大差 < 2 × 10⁻⁶ m²）；片段多边形的面积等于标称值；合计等于 bed 面积；按类合计等于类面积；合并后的类区域盖住 bed 一次。
-- 汇总：bed 合计 + 未设计面积 = 候选草坪 1827.1 m²；图例里各类合计 = 范围面积。
+- 汇总：bed 合计 + 未设计面积 = 候选草坪面积（数据 1.1：1870.86 m²；数据 1.0：1827.1 m²，按文件里写的数据版本取对应的站点模型）；图例里各类合计 = 范围面积。
 
 ## 5. 开发过程中由测试发现并已修正的问题
 
@@ -119,4 +137,4 @@ Phase 01 的测试文件 `tests/site-tests.js` 与 `phase-01-stable-r2` 逐字�
 - 多人同时编辑、两个标签页同时写同一份存档。
 - 人工读入 PDF / 照片类报告（没有实现）。
 - 语言模型调用工具（没有接入；工具入口本身有测试）。
-- GitHub Pages 上的预览不重跑 26 步旅程。部署后用 `tools/phase02/check_live.py` 核对：`preview.json` 的提交号、20 个关键文件能取到、两张测试页在线上的结果、应用能载入演示设计且 overlay 闭合。这一次核对的结果写在最终报告里，不在仓库里（它发生在提交之后）。
+- GitHub Pages 上的预览不重跑 30 步旅程。部署后用 `tools/phase02/check_live.py` 核对：`preview.json` 的提交号、20 个关键文件能取到、两张测试页在线上的结果、应用能载入演示设计且 overlay 闭合。这一次核对的结果写在最终报告里，不在仓库里（它发生在提交之后）。

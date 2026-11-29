@@ -1,6 +1,6 @@
 {
  "runner": "headless Chrome over CDP, ANGLE Metal; real mouse / wheel / keyboard events",
- "started": "2026-11-29 00:47:41",
+ "started": "2026-11-29 12:51:26",
  "viewport": [
   1440,
   900
@@ -45,7 +45,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/01-default-axo.png",
-   "seconds": 0.13,
+   "seconds": 0.31,
    "newConsoleErrors": []
   },
   {
@@ -60,7 +60,7 @@
     "framesAfterHoverOnly": 3
    },
    "result": "pass",
-   "seconds": 2.05,
+   "seconds": 2.04,
    "newConsoleErrors": []
   },
   {
@@ -74,7 +74,7 @@
     "away": "rest"
    },
    "result": "pass",
-   "seconds": 0.88,
+   "seconds": 1.5,
    "newConsoleErrors": []
   },
   {
@@ -114,7 +114,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/04-click-one-lawn.png",
-   "seconds": 1.07,
+   "seconds": 1.22,
    "newConsoleErrors": []
   },
   {
@@ -150,7 +150,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/05-shift-click-adds.png",
-   "seconds": 0.75,
+   "seconds": 0.8,
    "newConsoleErrors": []
   },
   {
@@ -185,7 +185,7 @@
     }
    },
    "result": "pass",
-   "seconds": 1.37,
+   "seconds": 1.34,
    "newConsoleErrors": []
   },
   {
@@ -215,7 +215,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/07-section-and-all-extents.png",
-   "seconds": 1.91,
+   "seconds": 3.16,
    "newConsoleErrors": []
   },
   {
@@ -250,7 +250,7 @@
     ]
    },
    "result": "pass",
-   "seconds": 1.72,
+   "seconds": 1.71,
    "newConsoleErrors": []
   },
   {
@@ -285,7 +285,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/09-click-a-tree.png",
-   "seconds": 0.51,
+   "seconds": 0.43,
    "newConsoleErrors": []
   },
   {
@@ -306,7 +306,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/10-rotate-keeps-world-anchors.png",
-   "seconds": 1.21,
+   "seconds": 1.17,
    "newConsoleErrors": []
   },
   {
@@ -330,7 +330,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/11-zoom-and-pan.png",
-   "seconds": 0.95,
+   "seconds": 1.01,
    "newConsoleErrors": []
   },
   {
@@ -350,7 +350,7 @@
     }
    },
    "result": "pass",
-   "seconds": 0.75,
+   "seconds": 0.77,
    "newConsoleErrors": []
   },
   {
@@ -370,7 +370,7 @@
     "probeBytes": 5177
    },
    "result": "pass",
-   "seconds": 1.33,
+   "seconds": 1.36,
    "newConsoleErrors": []
   },
   {
@@ -427,7 +427,7 @@
     }
    },
    "result": "pass",
-   "seconds": 1.97,
+   "seconds": 2.83,
    "newConsoleErrors": []
   },
   {
@@ -458,7 +458,7 @@
     }
    },
    "result": "pass",
-   "seconds": 0.91,
+   "seconds": 1.05,
    "newConsoleErrors": []
   },
   {
@@ -472,7 +472,7 @@
     "legend": "Sun exposure \u00b7 Dec 21 calculated\n0 h \u00b7 no direct sun\nup to 2 h\n2 \u2013 4 h\n4 \u2013 6 h\n6 \u2013 8 h\n8 \u2013 10 h\n10 h and more\nno value \u00b7 under a building\nHours of potential direct sun summed over the day, clear sky. Not a shadow at one moment. buildings + evergreen crowns + deciduous crowns between 05-01 and 10-15. Window 08:50\u201315:30 PST (6.667 h). 1 m lattice, 10 min steps. Same classes on every date."
    },
    "result": "pass",
-   "seconds": 0.7,
+   "seconds": 0.9,
    "newConsoleErrors": []
   },
   {
@@ -508,7 +508,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/17-plan-is-true-top-view.png",
-   "seconds": 1.14,
+   "seconds": 1.22,
    "newConsoleErrors": []
   },
   {
@@ -524,7 +524,7 @@
     "northUp": {
      "az": 0,
      "needleDeg": 0,
-     "url": "?view=plan&sel=cp.mm.02&at=-23.98%2C49.25&north=up&motion=0",
+     "url": "?view=plan&sel=cp.mm.02&at=-23.98%2C49.25&north=up&motion=0&data=1.0",
      "clickSelects": [
       "cp.mm.05"
      ]
@@ -532,14 +532,14 @@
     "mallAligned": {
      "az": 61.87,
      "needleDeg": -61.870999999999924,
-     "url": "?view=plan&sel=cp.mm.05&at=26.55%2C-30.81&motion=0"
+     "url": "?view=plan&sel=cp.mm.05&at=26.55%2C-30.81&motion=0&data=1.0"
     },
     "queryAndSunIdentical": true,
     "maxGroundErrorM": 9.437514386510791e-10
    },
    "result": "pass",
    "screenshot": "e2e/18-plan-orientation-is-camera-only.png",
-   "seconds": 1.32,
+   "seconds": 1.47,
    "newConsoleErrors": []
   },
   {
@@ -561,7 +561,7 @@
       "inPiece01": 217,
       "onPath": 217
      },
-     "url": "?view=plan&env=slope%3A0.85&scope=site&layers=1&motion=0",
+     "url": "?view=plan&env=slope%3A0.85&scope=site&layers=1&motion=0&data=1.0",
      "warn": false
     },
     "plantable": {
@@ -576,7 +576,7 @@
       "inPiece01": 217,
       "onPath": 0
      },
-     "url": "?view=plan&env=slope%3A0.85&layers=1&motion=0",
+     "url": "?view=plan&env=slope%3A0.85&layers=1&motion=0&data=1.0",
      "warn": false
     },
     "selected": {
@@ -591,7 +591,7 @@
       "inPiece01": 217,
       "onPath": 0
      },
-     "url": "?view=plan&env=slope%3A0.85&scope=selected&layers=1&motion=0",
+     "url": "?view=plan&env=slope%3A0.85&scope=selected&layers=1&motion=0&data=1.0",
      "warn": true
     },
     "selectedS4": {
@@ -617,7 +617,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/19-analysis-scope-is-a-display-mask.png",
-   "seconds": 3.86,
+   "seconds": 6.4,
    "newConsoleErrors": []
   },
   {
@@ -717,7 +717,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/20-classes-on-the-drawing-match-the-legend.png",
-   "seconds": 0.66,
+   "seconds": 1.57,
    "newConsoleErrors": []
   },
   {
@@ -757,7 +757,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/21-elevation-contours-and-spot-levels.png",
-   "seconds": 1.38,
+   "seconds": 2.87,
    "newConsoleErrors": []
   },
   {
@@ -793,11 +793,11 @@
      "area": 1827.099,
      "pieces": 1059
     },
-    "url": "?focus=site&layers=1&motion=0"
+    "url": "?focus=site&layers=1&motion=0&data=1.0"
    },
    "result": "pass",
    "screenshot": "e2e/22-planting-focus-and-existing-site.png",
-   "seconds": 1.85,
+   "seconds": 2.18,
    "newConsoleErrors": []
   },
   {
@@ -851,7 +851,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/23-section-follows-the-cut.png",
-   "seconds": 1.89,
+   "seconds": 2.49,
    "newConsoleErrors": []
   },
   {
@@ -876,7 +876,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/24-long-section-and-readout.png",
-   "seconds": 1.44,
+   "seconds": 1.65,
    "newConsoleErrors": []
   },
   {
@@ -890,7 +890,7 @@
     "afterKey1": "axo"
    },
    "result": "pass",
-   "seconds": 1.77,
+   "seconds": 3.34,
    "newConsoleErrors": []
   },
   {
@@ -900,18 +900,18 @@
    "action": "With motion enabled, switch to Plan; later start a switch and grab the model during it.",
    "expected": "A short ease between views that lands exactly and then stops rendering; a drag interrupts it at once.",
    "observed": {
-    "elevationMidTransition": 85.0,
+    "elevationMidTransition": 85.7,
     "elevationAtEnd": 90.0,
     "framesAfterTransition": [
      36,
      36
     ],
     "interruptedByDrag": {
-     "el": 43.4
+     "el": 44.1
     }
    },
    "result": "pass",
-   "seconds": 4.3,
+   "seconds": 4.63,
    "newConsoleErrors": []
   },
   {
@@ -955,7 +955,7 @@
     }
    },
    "result": "pass",
-   "seconds": 3.12,
+   "seconds": 3.6,
    "newConsoleErrors": []
   },
   {
@@ -965,9 +965,9 @@
    "action": "Render 120 frames orbiting the full model, forcing the GPU to finish each one; build the proximity, slope and elevation lattices.",
    "expected": "Reported as measured on this machine (not a promise for other hardware).",
    "observed": {
-    "medianMs": 0.6000000238418579,
-    "p95Ms": 2.600000023841858,
-    "maxMs": 5.100000023841858,
+    "medianMs": 0.40000009536743164,
+    "p95Ms": 1.100000023841858,
+    "maxMs": 14.399999976158142,
     "stats": {
      "frames": 123,
      "calls": 27,
@@ -978,10 +978,10 @@
      "zoom": 4.070150554256327
     },
     "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 650, Unspecified Version)",
-    "analysisLatticesBuildSeconds": 2.55
+    "analysisLatticesBuildSeconds": 3.29
    },
    "result": "pass",
-   "seconds": 3.84,
+   "seconds": 4.6,
    "newConsoleErrors": []
   }
  ],
