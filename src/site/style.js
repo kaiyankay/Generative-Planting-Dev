@@ -70,11 +70,28 @@ export const BASE_LAYERS = [
   { id: 'softscape', label: 'Softscape' },
   { id: 'existingTrees', label: 'Existing trees' },
   { id: 'fixedElements', label: 'Fixed elements' },
-  { id: 'candidatePlantable', label: 'Candidate plantable' },
+  { id: 'candidatePlantable', label: 'Plantable area' },
   { id: 'contours', label: 'Terrain contours' },
   { id: 'sections', label: 'Section limits' },
   { id: 'labels', label: 'Names' },
 ];
 export const SUN_DAYS = [['spring-equinox', 'Mar 20'], ['summer-solstice', 'Jun 21'], ['autumn-equinox', 'Sep 22'], ['winter-solstice', 'Dec 21']];
 export const SUN_VARIANTS = [['seasonal', 'Seasonal canopy'], ['buildingsOnly', 'Buildings only'], ['allCanopy', 'All crowns opaque']];
-export const PROX_TARGETS = [['path', 'Paths'], ['building', 'Buildings'], ['treeCrown', 'Tree crowns'], ['treeTrunk', 'Tree trunks'], ['fixed', 'Fixed elements']];
+export const PROX_TARGETS = [['path', 'Paths'], ['building', 'Buildings'], ['treeCrown', 'Tree crowns'], ['treeTrunk', 'Tree trunks'], ['fixed', 'Fixed elements'], ['water', 'Water features']];
+
+// Display emphasis (line weights, line colours, ground fills). Three states of the same drawing:
+//   site      the existing-site drawing as approved (LINE and FILL above, unchanged)
+//   planting  the plantable area leads: its fill and edge are stronger, massing and existing trees step back
+//   analysis  an environmental layer is on: the site stays as pale reference linework under and around the data
+export const THEMES = {
+  site: {},
+  planting: {
+    lines: { bldMain: [0.9, '#9EA39B'], bldVert: [0.6, '#BCC0B8'], bldBase: [0.6, '#BCC0B8'], trunk: [1.0, '#A8B3A0'], vein: [0.45, '#C3CCBC'], soft: [0.65, '#A6ABA2'], candidate: [1.4, '#5B7150'], fixed: [0.9, '#8F9A9B'] },
+    fills: { candidate: '#D1E0BE', lawn: '#F2F5EC', bed: '#EAEFE3' }, treeOutline: '#A4AF9C', crownOpacity: 0.6,
+  },
+  analysis: {
+    lines: { bldMain: [0.9, '#9FA49C'], bldVert: [0.55, '#C4C7C0'], bldBase: [0.55, '#C4C7C0'], trunk: [0.9, '#B5BDAE'], vein: [0.4, '#D2D8CC'], soft: [0.6, '#A4A9A0'], hard: [0.5, '#B3B7AF'], candidate: [1.3, '#53674A'], fixed: [0.8, '#A4ACAD'], contour: [0.4, '#D0D3CA'], contourIndex: [0.55, '#C3C7BC'] },
+    fills: { candidate: '#FFFFFF', lawn: '#F7F8F4', bed: '#F3F5EF', pedestrian: '#FFFFFF', driveway: '#FAFAF8', concrete: '#FBFBF9', water: '#EEF3F4' }, treeOutline: '#B2BBAA', crownOpacity: 0,
+  },
+};
+export const SCOPES = [['site', 'Entire site'], ['plantable', 'Plantable areas'], ['selected', 'Selected area']];

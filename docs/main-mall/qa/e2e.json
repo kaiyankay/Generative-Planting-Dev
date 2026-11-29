@@ -1,6 +1,6 @@
 {
  "runner": "headless Chrome over CDP, ANGLE Metal; real mouse / wheel / keyboard events",
- "started": "2026-11-28 21:36:50",
+ "started": "2026-11-28 23:04:11",
  "viewport": [
   1440,
   900
@@ -60,7 +60,7 @@
     "framesAfterHoverOnly": 3
    },
    "result": "pass",
-   "seconds": 2.04,
+   "seconds": 2.06,
    "newConsoleErrors": []
   },
   {
@@ -74,7 +74,7 @@
     "away": "rest"
    },
    "result": "pass",
-   "seconds": 1.04,
+   "seconds": 0.96,
    "newConsoleErrors": []
   },
   {
@@ -114,7 +114,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/04-click-one-lawn.png",
-   "seconds": 1.26,
+   "seconds": 1.35,
    "newConsoleErrors": []
   },
   {
@@ -150,7 +150,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/05-shift-click-adds.png",
-   "seconds": 0.79,
+   "seconds": 0.82,
    "newConsoleErrors": []
   },
   {
@@ -185,7 +185,7 @@
     }
    },
    "result": "pass",
-   "seconds": 1.35,
+   "seconds": 1.37,
    "newConsoleErrors": []
   },
   {
@@ -215,7 +215,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/07-section-and-all-extents.png",
-   "seconds": 1.93,
+   "seconds": 2.04,
    "newConsoleErrors": []
   },
   {
@@ -250,7 +250,7 @@
     ]
    },
    "result": "pass",
-   "seconds": 1.74,
+   "seconds": 1.75,
    "newConsoleErrors": []
   },
   {
@@ -285,7 +285,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/09-click-a-tree.png",
-   "seconds": 0.5,
+   "seconds": 0.51,
    "newConsoleErrors": []
   },
   {
@@ -306,7 +306,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/10-rotate-keeps-world-anchors.png",
-   "seconds": 1.19,
+   "seconds": 1.21,
    "newConsoleErrors": []
   },
   {
@@ -330,7 +330,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/11-zoom-and-pan.png",
-   "seconds": 0.94,
+   "seconds": 0.93,
    "newConsoleErrors": []
   },
   {
@@ -370,7 +370,7 @@
     "probeBytes": 5177
    },
    "result": "pass",
-   "seconds": 1.31,
+   "seconds": 1.33,
    "newConsoleErrors": []
   },
   {
@@ -378,7 +378,7 @@
    "gate": "C",
    "name": "layers-on-opacity-multi",
    "action": "Tick Sun exposure, click its opacity slider at one quarter, then tick Slope and Soil pH.",
-   "expected": "Each layer has its own legend with unit and status; opacity changes; three layers are shown together; Soil pH is a hatch marked unknown and its value stays null.",
+   "expected": "Each layer has its own legend with unit and status; opacity changes; three layers are shown together without mixing colours: the last field layer is filled, the other is drawn as class-limit lines; Soil pH is a hatch marked unknown and its value stays null.",
    "observed": {
     "afterFirst": {
      "env": {
@@ -387,6 +387,7 @@
       }
      },
      "legends": [
+      "scope",
       "sunExposure"
      ]
     },
@@ -404,12 +405,17 @@
       }
      },
      "legends": [
+      "scope",
       "slope",
       "sunExposure",
       "soilPH"
-     ]
+     ],
+     "roles": {
+      "slope": "fill",
+      "sunExposure": "lines"
+     }
     },
-    "soilLegend": "Soil pH unknown\nNo measurement or observation for this site. Hatch = soft landscape with no value; nothing is interpolated. Coverage 0 %.",
+    "soilLegend": "Soil pH unknown\nUnknown \u00b7 no value is drawn\nNo measurement or observation for this site. Nothing is interpolated or assumed. Coverage 0 %.",
     "soilPHValueStill": {
      "value": null,
      "unit": "pH",
@@ -421,30 +427,38 @@
     }
    },
    "result": "pass",
-   "seconds": 1.73,
+   "seconds": 2.06,
    "newConsoleErrors": []
   },
   {
    "n": 15,
    "gate": "C",
    "name": "show-alone-and-back",
-   "action": "Click 'show alone' on Sun exposure, then 'Existing site'.",
-   "expected": "Only that layer over a blank ground; one click returns to the existing site with no analysis layer.",
+   "action": "Click 'show alone' on Sun exposure, then 'reset'.",
+   "expected": "Only that layer: no site linework, no massing, no trees (the user's layer choices are kept for later); one click returns to the existing site with no analysis layer.",
    "observed": {
     "solo": {
      "solo": "sunExposure",
      "env": [
       "sunExposure"
      ],
-     "baseFills": false
+     "baseFills": false,
+     "siteLayersVisible": [
+      false,
+      false,
+      false,
+      false,
+      false
+     ],
+     "baseChoiceKept": true
     },
-    "afterExistingSite": {
+    "afterReset": {
      "env": {},
      "solo": null
     }
    },
    "result": "pass",
-   "seconds": 0.99,
+   "seconds": 0.89,
    "newConsoleErrors": []
   },
   {
@@ -455,10 +469,10 @@
    "expected": "The legend names the date, the canopy assumption, the counted time window and the resolution.",
    "observed": {
     "day": "winter-solstice",
-    "legend": "Sun exposure \u00b7 Dec 21 calculated\n0 h/day\n7 h/day\nPotential direct sun, clear sky. buildings + evergreen crowns + deciduous crowns between 05-01 and 10-15. Window 08:50\u201315:30 PST (6.667 h). 1 m lattice, 10 min steps. Grey = under a building."
+    "legend": "Sun exposure \u00b7 Dec 21 calculated\n0 h \u00b7 no direct sun\nup to 2 h\n2 \u2013 4 h\n4 \u2013 6 h\n6 \u2013 8 h\n8 \u2013 10 h\n10 h and more\nno value \u00b7 under a building\nHours of potential direct sun summed over the day, clear sky. Not a shadow at one moment. buildings + evergreen crowns + deciduous crowns between 05-01 and 10-15. Window 08:50\u201315:30 PST (6.667 h). 1 m lattice, 10 min steps. Same classes on every date."
    },
    "result": "pass",
-   "seconds": 0.5,
+   "seconds": 0.62,
    "newConsoleErrors": []
   },
   {
@@ -466,28 +480,328 @@
    "gate": "B/C",
    "name": "plan-is-true-top-view",
    "action": "Switch to Plan, drag with the left button, click lawn piece cp.mm.02.",
-   "expected": "Straight-down orthographic view, grid north up; dragging pans and never tilts; the same world coordinates and ids as in Axo.",
+   "expected": "Straight-down orthographic view, mall aligned by default: the long axis is horizontal with Agricultural Road on the left and the fountain end on the right; dragging pans and never tilts; the same world coordinates and ids as in Axo.",
    "observed": {
     "camera": {
-     "az": 0,
+     "az": 61.87,
      "el": 89.97
     },
+    "mallAzimuth": 61.87,
     "afterLeftDrag": {
-     "az": 0,
+     "az": 61.87,
      "el": 89.97
     },
-    "maxGroundErrorM": 9.437692017045718e-10,
+    "maxGroundErrorM": 9.435276065801862e-10,
     "sel": [
      "cp.mm.02"
+    ],
+    "mallAxisOnScreen": [
+     [
+      151.81199424773212,
+      475.16244860788294
+     ],
+     [
+      1156.1880057522703,
+      475.16001321870726
+     ]
     ]
    },
    "result": "pass",
    "screenshot": "e2e/17-plan-is-true-top-view.png",
-   "seconds": 1.19,
+   "seconds": 1.18,
    "newConsoleErrors": []
   },
   {
    "n": 18,
+   "gate": "B/C",
+   "name": "plan-orientation-is-camera-only",
+   "action": "In Plan click 'North up', click lawn piece cp.mm.05, then click 'Mall aligned'.",
+   "expected": "A visible control switches the orientation; the north arrow turns with the camera, the address records it, a click still selects the piece under the pointer, and a point query, its sun hours and the mall axis are identical before and after: only the camera turns.",
+   "observed": {
+    "selectionBefore": [
+     "cp.mm.02"
+    ],
+    "northUp": {
+     "az": 0,
+     "needleDeg": 0,
+     "url": "?view=plan&sel=cp.mm.02&at=-23.98%2C49.25&north=up&motion=0",
+     "clickSelects": [
+      "cp.mm.05"
+     ]
+    },
+    "mallAligned": {
+     "az": 61.87,
+     "needleDeg": -61.870999999999924,
+     "url": "?view=plan&sel=cp.mm.05&at=26.55%2C-30.81&motion=0"
+    },
+    "queryAndSunIdentical": true,
+    "maxGroundErrorM": 9.437514386510791e-10
+   },
+   "result": "pass",
+   "screenshot": "e2e/18-plan-orientation-is-camera-only.png",
+   "seconds": 1.32,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 19,
+   "gate": "C",
+   "name": "analysis-scope-is-a-display-mask",
+   "action": "With Slope on, click Site, Plantable and Selected in the Layers panel (nothing selected), then click S4.",
+   "expected": "Entire site draws everywhere outside buildings; Plantable areas (the default) draws only inside the candidate mask; Selected with nothing selected falls back to the plantable areas and says so; after S4 only Section 4 is drawn. Two point queries, a region summary, the slope field and the sun plane are byte-identical throughout.",
+   "observed": {
+    "site": {
+     "scope": {
+      "mode": "site",
+      "requested": "site",
+      "fallback": false
+     },
+     "areaM2": 39360,
+     "alpha": {
+      "inPiece04": 217,
+      "inPiece01": 217,
+      "onPath": 217
+     },
+     "url": "?view=plan&env=slope%3A0.85&scope=site&layers=1&motion=0",
+     "warn": false
+    },
+    "plantable": {
+     "scope": {
+      "mode": "plantable",
+      "requested": "plantable",
+      "fallback": false
+     },
+     "areaM2": 1827.1,
+     "alpha": {
+      "inPiece04": 217,
+      "inPiece01": 217,
+      "onPath": 0
+     },
+     "url": "?view=plan&env=slope%3A0.85&layers=1&motion=0",
+     "warn": false
+    },
+    "selected": {
+     "scope": {
+      "mode": "plantable",
+      "requested": "selected",
+      "fallback": true
+     },
+     "areaM2": 1827.1,
+     "alpha": {
+      "inPiece04": 217,
+      "inPiece01": 217,
+      "onPath": 0
+     },
+     "url": "?view=plan&env=slope%3A0.85&scope=selected&layers=1&motion=0",
+     "warn": true
+    },
+    "selectedS4": {
+     "scope": {
+      "mode": "selected",
+      "requested": "selected",
+      "fallback": false,
+      "ids": [
+       "cp.mm.03b",
+       "cp.mm.04",
+       "cp.mm.05"
+      ]
+     },
+     "areaM2": 882.7,
+     "alpha": {
+      "inPiece04": 217,
+      "inPiece01": 0,
+      "onPath": 0
+     },
+     "warn": false
+    },
+    "queriesFieldAndSunIdentical": true
+   },
+   "result": "pass",
+   "screenshot": "e2e/19-analysis-scope-is-a-display-mask.png",
+   "seconds": 3.94,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 20,
+   "gate": "C",
+   "name": "classes-on-the-drawing-match-the-legend",
+   "action": "Show Sun exposure for 21 December over the entire site and read seven pixels of the drawing, one of them in a place with no direct sun that day.",
+   "expected": "Each pixel has exactly the colour of the class its value falls in; the legend lists the same classes with the same colours; 0 h of sun and 'no value under a building' are two different entries; the legend says the hours are summed over the day.",
+   "observed": {
+    "paintedEqualsClassOfValue": true,
+    "legendEqualsClasses": true,
+    "samples": [
+     {
+      "value": 3.72,
+      "queried": 3.7,
+      "cls": "2 \u2013 4 h",
+      "painted": "#b5bfcb",
+      "expected": "#b5bfcb"
+     },
+     {
+      "value": null,
+      "queried": null,
+      "cls": "no value",
+      "painted": "#e6e7e3",
+      "expected": "#e6e7e3"
+     },
+     {
+      "value": 3,
+      "queried": 3,
+      "cls": "2 \u2013 4 h",
+      "painted": "#b5bfcb",
+      "expected": "#b5bfcb"
+     },
+     {
+      "value": 4.03,
+      "queried": 4,
+      "cls": "4 \u2013 6 h",
+      "painted": "#dadfdc",
+      "expected": "#dadfdc"
+     },
+     {
+      "value": 4.36,
+      "queried": 4.3,
+      "cls": "4 \u2013 6 h",
+      "painted": "#dadfdc",
+      "expected": "#dadfdc"
+     },
+     {
+      "value": 0.48,
+      "queried": 0.5,
+      "cls": "up to 2 h",
+      "painted": "#8d9bb1",
+      "expected": "#8d9bb1"
+     },
+     {
+      "value": 0,
+      "queried": 0,
+      "cls": "0 h \u00b7 no direct sun",
+      "painted": "#566680",
+      "expected": "#566680"
+     }
+    ],
+    "legend": [
+     [
+      "0 h \u00b7 no direct sun",
+      "rgb(86, 102, 128)"
+     ],
+     [
+      "up to 2 h",
+      "rgb(141, 155, 177)"
+     ],
+     [
+      "2 \u2013 4 h",
+      "rgb(181, 191, 203)"
+     ],
+     [
+      "4 \u2013 6 h",
+      "rgb(218, 223, 220)"
+     ],
+     [
+      "6 \u2013 8 h",
+      "rgb(243, 237, 206)"
+     ],
+     [
+      "8 \u2013 10 h",
+      "rgb(244, 218, 140)"
+     ],
+     [
+      "10 h and more",
+      "rgb(240, 184, 64)"
+     ],
+     [
+      "no value \u00b7 under a building",
+      "rgb(230, 231, 227)"
+     ]
+    ]
+   },
+   "result": "pass",
+   "screenshot": "e2e/20-classes-on-the-drawing-match-the-legend.png",
+   "seconds": 0.67,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 21,
+   "gate": "C",
+   "name": "elevation-contours-and-spot-levels",
+   "action": "Tick Elevation.",
+   "expected": "Bands and contours every 0.5 m from the same grid, heavier lines every metre with their level written on them; each spot level on a lawn equals the terrain query at that point; the legend names the datum; switching the layer off removes the lines and returns the base contours.",
+   "observed": {
+    "cellM": 0.5,
+    "levelLabels": [
+     "90",
+     "91"
+    ],
+    "spotLabels": [
+     89.64,
+     89.78,
+     90.1,
+     90.22,
+     90.69,
+     91.05,
+     91.25
+    ],
+    "queried": [
+     89.64,
+     89.78,
+     90.1,
+     90.22,
+     90.69,
+     91.05,
+     91.25
+    ],
+    "analysisLineObjects": 2,
+    "bandStepsM": [
+     0.5
+    ]
+   },
+   "result": "pass",
+   "screenshot": "e2e/21-elevation-contours-and-spot-levels.png",
+   "seconds": 1.46,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 22,
+   "gate": "B",
+   "name": "planting-focus-and-existing-site",
+   "action": "In Axo switch the emphasis to 'Existing site' and back to 'Planting focus'.",
+   "expected": "Planting focus (default) draws the plantable area with a stronger fill and edge and lightens massing and trees; Existing site is the earlier drawing; the candidate geometry and its area are identical in both: only weights and tones change.",
+   "observed": {
+    "plantingFocus": {
+     "candidateLine": [
+      1.4,
+      "#5b7150"
+     ],
+     "buildingLine": [
+      0.9,
+      "#9ea39b"
+     ],
+     "candidateFill": "#D1E0BE",
+     "area": 1827.099,
+     "pieces": 1059
+    },
+    "existingSite": {
+     "candidateLine": [
+      0.95,
+      "#77836d"
+     ],
+     "buildingLine": [
+      1.1,
+      "#646960"
+     ],
+     "candidateFill": "#E6EEDB",
+     "area": 1827.099,
+     "pieces": 1059
+    },
+    "url": "?focus=site&layers=1&motion=0"
+   },
+   "result": "pass",
+   "screenshot": "e2e/22-planting-focus-and-existing-site.png",
+   "seconds": 1.9,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 23,
    "gate": "B/C",
    "name": "section-follows-the-cut",
    "action": "Switch to Section and drag the A' handle 120 px in the plan with the mouse.",
@@ -536,12 +850,12 @@
     "svgNodes": 270
    },
    "result": "pass",
-   "screenshot": "e2e/18-section-follows-the-cut.png",
-   "seconds": 1.51,
+   "screenshot": "e2e/23-section-follows-the-cut.png",
+   "seconds": 1.95,
    "newConsoleErrors": []
   },
   {
-   "n": 19,
+   "n": 24,
    "gate": "B/C",
    "name": "long-section-and-readout",
    "action": "Choose 'Along the mall', toggle the vertical exaggeration, move the pointer over the drawing.",
@@ -561,12 +875,12 @@
     "readout": "109.7 m from A \u00b7 90.34 m \u00b7 candidate lawn \u00b7 cp.mm.03b"
    },
    "result": "pass",
-   "screenshot": "e2e/19-long-section-and-readout.png",
-   "seconds": 1.44,
+   "screenshot": "e2e/24-long-section-and-readout.png",
+   "seconds": 1.47,
    "newConsoleErrors": []
   },
   {
-   "n": 20,
+   "n": 25,
    "gate": "C",
    "name": "fast-switching-does-not-queue",
    "action": "Click five view tabs as fast as possible, then press 1.",
@@ -576,32 +890,32 @@
     "afterKey1": "axo"
    },
    "result": "pass",
-   "seconds": 1.29,
+   "seconds": 1.91,
    "newConsoleErrors": []
   },
   {
-   "n": 21,
+   "n": 26,
    "gate": "C",
    "name": "view-change-eases-then-stops",
    "action": "With motion enabled, switch to Plan; later start a switch and grab the model during it.",
    "expected": "A short ease between views that lands exactly and then stops rendering; a drag interrupts it at once.",
    "observed": {
-    "elevationMidTransition": 84.9,
+    "elevationMidTransition": 84.5,
     "elevationAtEnd": 90.0,
     "framesAfterTransition": [
-     36,
-     36
+     34,
+     34
     ],
     "interruptedByDrag": {
-     "el": 44.0
+     "el": 43.9
     }
    },
    "result": "pass",
-   "seconds": 4.13,
+   "seconds": 4.16,
    "newConsoleErrors": []
   },
   {
-   "n": 22,
+   "n": 27,
    "gate": "B/D",
    "name": "whole-site-fits-at-three-sizes",
    "action": "Load at 1440x900, 1024x640 and 390x780 and go to the home camera in Axo and Plan.",
@@ -641,19 +955,19 @@
     }
    },
    "result": "pass",
-   "seconds": 2.85,
+   "seconds": 2.97,
    "newConsoleErrors": []
   },
   {
-   "n": 23,
+   "n": 28,
    "gate": "D",
    "name": "frame-time-while-orbiting",
    "action": "Render 120 frames orbiting the full model, forcing the GPU to finish each one; build the proximity, slope and elevation lattices.",
    "expected": "Reported as measured on this machine (not a promise for other hardware).",
    "observed": {
-    "medianMs": 0.5,
-    "p95Ms": 2.299999952316284,
-    "maxMs": 9.600000023841858,
+    "medianMs": 0.30000007152557373,
+    "p95Ms": 2.100000023841858,
+    "maxMs": 12.5,
     "stats": {
      "frames": 123,
      "calls": 27,
@@ -664,14 +978,14 @@
      "zoom": 4.070150554256327
     },
     "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 650, Unspecified Version)",
-    "analysisLatticesBuildSeconds": 2.84
+    "analysisLatticesBuildSeconds": 2.47
    },
    "result": "pass",
-   "seconds": 4.07,
+   "seconds": 3.82,
    "newConsoleErrors": []
   }
  ],
  "consoleErrors": [],
- "ok": 23,
- "total": 23
+ "ok": 28,
+ "total": 28
 }

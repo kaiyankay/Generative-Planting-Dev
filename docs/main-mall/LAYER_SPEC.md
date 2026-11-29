@@ -144,6 +144,19 @@ model.addOverride({ layer: 'soilPH',                       // soilMoisture | soi
 | Section 3（cp.mm.01, 02, 03a） | 647.5 | 89.79（89.44–90.14） | 2.6 | 5.6 | 10 % | 100 % |
 | Section 5（cp.mm.06） | 296.9 | 91.25（91.02–91.42） | 2.3 | 7.2 | 0 % | 100 % |
 
+## 9a. 分析图的显示规则（只影响画面）
+
+实现在 `src/site/analysis.js`（分级、显示栅格、等值线）和 `src/site/style.js` 的 `THEMES`。这一层不产生任何模型数值：`querySiteAt`、`field`、`summarize`、`exportField` 的结果与显示方式无关（有测试）。
+
+- **显示范围** `scope`：`site` / `plantable`（默认）/ `selected`。只是画布裁切。`selected` 而没有选区时回退到 `plantable` 并在图例提示。地址参数 `scope=`。
+- **显示强调** `focus`：`planting`（默认）/ `site`。开启任一环境层时自动换成 `analysis` 主题。地址参数 `focus=site`。
+- **Plan 方向**：默认沿 Mall 横放；`north=up` 为格网北朝上。只转相机。
+- **分级**：`classesFor(id, opts)` 给出级界、颜色和标注；图面与图例用同一份定义。级界见 VISUAL_QA §4.3。`env=slope:0.85:c` 的第三段 `c` 表示连续色带。
+- **多图层**：最后开启的数值层填色，其余数值层只画级界线。
+- **显示栅格**：`displayLattice(model, id, opts)`，分辨率见 VISUAL_QA §4.4；`GP.view.display()` 返回当前画面用的范围、分级和分辨率。
+- **未知**：土壤三层仍然只有斜线和 “UNKNOWN”，没有数值。
+- 显示分级**不是** Environmental Cells，也不是分类结果；Phase 02 的分类应从 `field` / `querySiteAt` 的数值出发，不要读这里的颜色或级号。
+
 ## 9. 界面中的图层（显示结构）
 
 Layers 面板两组：**Base**（Buildings、Hardscape、Softscape、Existing trees〔Veil / Solid / Outline〕、Fixed elements、Candidate plantable、Terrain contours、Section limits、Names）与 **Environment**（上表七层；每层有状态标签、透明度、`show alone`；日照可选日期与树冠假设，距离可选目标）。可多选叠加，各有独立图例；`Existing site` 一键回到默认。所有画面状态都写在 URL 里（例如 `?view=plan&env=sunExposure:0.9&day=winter-solstice&sel=cp.mm.04`）。

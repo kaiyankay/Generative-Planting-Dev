@@ -1,6 +1,6 @@
 {
- "ok": 33,
- "total": 33,
+ "ok": 45,
+ "total": 45,
  "results": [
   {
    "name": "fixture: elevation of a plane is exact between cell centres",
@@ -164,6 +164,66 @@
   },
   {
    "name": "main mall: no planting design data exists in this phase",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "drawing: a value falls in exactly one class; limits belong to the upper class; no data has no class",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "drawing: zero hours of sun is its own class, apart from small values and from no data",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "drawing: each distance target has its own limits; inside a target is 0 m and trunks have no inside",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "drawing: elevation bands are 0.5 m wide and their limits are the contour levels",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "drawing: an isoline of a plane lies where the plane has that value",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "drawing: cells without a value interrupt an isoline instead of bridging it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "drawing: clipping keeps the inside part of a segment up to the edge",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "drawing: the distance transform is exact on the raster",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "drawing: a painted pixel has the colour of the class of the value under it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "main mall drawing: the displayed distance agrees with the exact query for every target",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "main mall drawing: the elevation drawing follows the terrain; smoothing moves it by centimetres on the lawns",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "main mall drawing: zero hours and no value are counted apart, and nothing about the drawing changes a field or a query",
    "ok": true,
    "detail": ""
   }
@@ -1368,10 +1428,62 @@
      "building"
     ]
    }
+  },
+  "displayProximity": {
+   "path": {
+    "samples": 1700,
+    "meanAbsM": 0.039,
+    "maxAbsM": 0.23
+   },
+   "building": {
+    "samples": 1700,
+    "meanAbsM": 0.042,
+    "maxAbsM": 0.169
+   },
+   "treeCrown": {
+    "samples": 1700,
+    "meanAbsM": 0.042,
+    "maxAbsM": 0.157
+   },
+   "treeTrunk": {
+    "samples": 1700,
+    "meanAbsM": 0.058,
+    "maxAbsM": 0.208
+   },
+   "fixed": {
+    "samples": 1700,
+    "meanAbsM": 0.056,
+    "maxAbsM": 0.177
+   },
+   "water": {
+    "samples": 1700,
+    "meanAbsM": 0.084,
+    "maxAbsM": 0.146
+   }
+  },
+  "displayElevation": {
+   "samples": 28,
+   "meanAbsM": 0.014,
+   "maxAbsM": 0.029,
+   "smoothingSigmaM": 2
+  },
+  "displayScope": {
+   "winterSolstice": {
+    "site": {
+     "cells": 39360,
+     "zeroHours": 6539,
+     "noValue": 10272
+    },
+    "plantable": {
+     "cells": 1871,
+     "zeroHours": 0,
+     "noValue": 0
+    }
+   }
   }
  },
- "wallSeconds": 3.4,
+ "wallSeconds": 8.4,
  "consoleErrors": [],
  "runner": "headless Chrome over CDP",
- "ran": "2026-11-28 21:42:22"
+ "ran": "2026-11-28 23:04:11"
 }

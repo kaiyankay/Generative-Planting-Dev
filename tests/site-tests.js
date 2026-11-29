@@ -4,6 +4,7 @@
 //   B. the real Main Mall dataset: consistency of the published model with its own map.
 import { SiteModel } from '../src/site/model.js';
 import { areaOf, pointInGeom } from '../src/lib/geom.js';
+import { classesFor, classIndex, displayLattice, latticeAt, isolines, clipSegments, simplifySegments, edt, classShares, paintClassed, PROXIMITY, DISPLAY_CELL } from '../src/site/analysis.js';
 
 const results = [];
 const T = (name, fn) => { try { const d = fn(); results.push({ name, ok: d === true || d === undefined, detail: d === true || d === undefined ? '' : String(d) }); } catch (e) { results.push({ name, ok: false, detail: String(e.stack || e).slice(0, 400) }); } };
@@ -109,6 +110,58 @@ T('main mall: real sections along and across the mall', () => { const P = M.sect
   eq(X.runs.filter((r) => r.kind === 'candidate').length, 1); yes(X.runs.some((r) => r.kind === 'building'), 'a building is cut'); yes(X.trees.length > 3, 'trees projected'); REC.profiles = { long: { lengthM: L.lengthM, rise: L.points.at(-1).z - L.points[0].z, runs: L.runs.length }, cross4: { lengthM: X.lengthM, runs: X.runs.map((r) => r.kind) } }; });
 T('main mall: unknown layers stay unknown in the status report', () => { const s = M.layerStatus(); eq([s.soilMoisture.status, s.soilPH.status, s.soilCharacteristics.status], ['unknown', 'unknown', 'unknown']); eq([s.elevation.status, s.slope.status, s.sunExposure.status, s.proximity.status], ['source', 'calculated', 'calculated', 'calculated']); });
 T('main mall: no planting design data exists in this phase', () => { for (const k of ['plantingBeds', 'environmentalCells', 'bedEnvironmentOverlay', 'plantingMix', 'plantInstances']) eq(M.doc.futureLayers[k], null); yes(!('species' in M.doc) && !('placements' in M.doc), 'no plant records in the site schema'); });
+
+// ---------------------------------------------------------------- C. drawing of the analysis layers (src/site/analysis.js): display only
+const plane = (nu, nv, cell, fn) => { const a = new Float32Array(nu * nv); for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) a[j * nu + i] = fn((i + 0.5) * cell, (j + 0.5) * cell); return { u0: 0, v0: 0, cellM: cell, nu, nv, values: a }; };
+T('drawing: a value falls in exactly one class; limits belong to the upper class; no data has no class', () => {
+  const C = classesFor('slope'); eq(C.breaks, [1, 2, 3, 5, 8, 12]); eq(C.classes.length, 7);
+  eq([0, 0.99, 1, 2.5, 5, 11.99, 12, 400].map((v) => classIndex(v, C)), [0, 0, 1, 2, 4, 5, 6, 6]); eq([classIndex(NaN, C), classIndex(null, C)], [-1, -1]);
+  for (const c of C.classes) yes(/%/.test(c.label), 'label carries the unit: ' + c.label); });
+T('drawing: zero hours of sun is its own class, apart from small values and from no data', () => {
+  const C = classesFor('sunExposure'); yes(C.classes[0].zero && /^0 h/.test(C.classes[0].label), 'first class is 0 h'); eq([0, 0.1, 1.9, 2, 13].map((v) => classIndex(v, C)), [0, 1, 1, 2, 6]); eq(classIndex(NaN, C), -1); });
+T('drawing: each distance target has its own limits; inside a target is 0 m and trunks have no inside', () => {
+  for (const [t, P] of Object.entries(PROXIMITY)) { const C = classesFor('proximity', { target: t }); eq(C.breaks, P.breaks); eq(C.classes.length, P.breaks.length + 1 + (P.zero ? 1 : 0)); if (P.zero) { eq(classIndex(0, C), 0); eq(classIndex(0.01, C), 1); } else eq(classIndex(0, C), 0); eq(classIndex(1e6, C), C.classes.length - 1); }
+  yes(!PROXIMITY.treeTrunk.zero, 'a point has no inside'); });
+T('drawing: elevation bands are 0.5 m wide and their limits are the contour levels', () => {
+  const C = classesFor('elevation', { range: [84.35, 92.09] }); eq([C.lo, C.hi, C.step], [84, 92.5, 0.5]); eq(C.classes.length, 17); eq(C.breaks.length, 16); near(C.breaks[0], 84.5, 1e-9); near(C.breaks[15], 92, 1e-9);
+  eq([classIndex(84.49, C), classIndex(84.5, C), classIndex(90.2, C)], [0, 1, 12]); });
+T('drawing: an isoline of a plane lies where the plane has that value', () => {
+  const L = plane(40, 30, 0.5, (u, v) => 10 + 0.3 * u + 0.1 * v), iso = isolines(L, [12, 14, 99]); yes(iso.has(12) && iso.has(14) && !iso.has(99), 'only levels inside the range');
+  for (const [lv, s] of iso) for (let i = 0; i < s.length; i += 2) near(10 + 0.3 * s[i] + 0.1 * s[i + 1], lv, 1e-4, 'on the level');
+  const simp = simplifySegments(iso.get(12), 0.01); yes(simp.length === 4, 'a straight contour collapses to one segment, got ' + simp.length / 4);
+  near(Math.hypot(simp[2] - simp[0], simp[3] - simp[1]), [...Array(iso.get(12).length / 4)].reduce((a, _, k) => a + Math.hypot(iso.get(12)[k * 4 + 2] - iso.get(12)[k * 4], iso.get(12)[k * 4 + 3] - iso.get(12)[k * 4 + 1]), 0), 1e-3, 'same length'); });
+T('drawing: cells without a value interrupt an isoline instead of bridging it', () => {
+  const L = plane(40, 30, 0.5, (u) => u); for (let j = 10; j < 14; j++) for (let i = 0; i < 40; i++) L.values[j * 40 + i] = NaN;
+  const s = isolines(L, [10]).get(10); for (let i = 1; i < s.length; i += 2) yes(s[i] < 5.25 + 1e-6 || s[i] > 6.75 - 1e-6, 'no line through the gap at v=' + s[i]); });
+T('drawing: clipping keeps the inside part of a segment up to the edge', () => {
+  const c = clipSegments(new Float32Array([0, 0, 10, 0, 20, 0, 30, 0]), (u) => u >= 4 && u <= 25); eq(c.length, 8); near(c[0], 4, 0.02); near(c[2], 10, 1e-6); near(c[4], 20, 1e-6); near(c[6], 25, 0.02); });
+T('drawing: the distance transform is exact on the raster', () => {
+  const w = 21, h = 15, m = new Uint8Array(w * h); m[7 * w + 10] = 1; const d = edt(m, w, h);
+  for (const [x, y] of [[10, 7], [13, 7], [10, 2], [14, 10], [0, 0]]) near(d[y * w + x], Math.hypot(x - 10, y - 7), 1e-5); });
+T('drawing: a painted pixel has the colour of the class of the value under it', () => {
+  const L = plane(20, 10, 1, (u) => u), C = classesFor('slope'), cv = document.createElement('canvas'); cv.width = 200; cv.height = 100; const im = paintClassed(cv.getContext('2d'), L, C, [0, 0, 20, 10], 10);
+  for (const u of [0.7, 1.5, 2.5, 4, 6.5, 10, 15]) { const px = Math.floor(u * 10), o = (50 * 200 + px) * 4, col = '#' + [0, 1, 2].map((k) => im.data[o + k].toString(16).padStart(2, '0')).join(''); eq(col.toLowerCase(), C.classes[classIndex((px + 0.5) / 10, C)].color.toLowerCase(), 'u=' + u); } });
+T('main mall drawing: the displayed distance agrees with the exact query for every target', () => {
+  const B = M.ctxUV, out = {};
+  for (const t of Object.keys(PROXIMITY)) { const L = displayLattice(M, 'proximity', { target: t }); let mx = 0, n = 0, sum = 0; eq(L.cellM, DISPLAY_CELL.proximity);
+    for (let u = B[0] + 3.3; u < B[2] - 3; u += 4.7) for (let v = B[1] + 3.3; v < B[3] - 3; v += 4.7) { const [x, y] = M.xy(u, v), ex = M.proximityAt(x, y, { targets: [t] })[t].value, d = Math.abs(latticeAt(L, u, v) - ex); n++; sum += d; if (d > mx) mx = d; }
+    out[t] = { samples: n, meanAbsM: sum / n, maxAbsM: mx }; yes(mx <= 0.4, `${t}: display differs from the exact distance by ${mx.toFixed(3)} m`); yes(sum / n <= 0.12, `${t}: mean difference ${(sum / n).toFixed(3)} m`); }
+  REC.displayProximity = out; });
+T('main mall drawing: the elevation drawing follows the terrain; smoothing moves it by centimetres on the lawns', () => {
+  const L = displayLattice(M, 'elevation'), ids = M.candidates.map((c) => c.id); let mx = 0, sum = 0, n = 0;
+  for (const c of M.candidates) { const r = c.geometry.type === 'Polygon' ? c.geometry.coordinates[0] : c.geometry.coordinates[0][0]; let x = 0, y = 0; for (const p of r.slice(0, -1)) { x += p[0]; y += p[1]; } x /= r.length - 1; y /= r.length - 1; for (const [dx, dy] of [[0, 0], [2, 1], [-2, -1], [1, -2]]) { if (!M.aCand.at(x + dx, y + dy)) continue; const [u, v] = M.uv(x + dx, y + dy), d = Math.abs(latticeAt(L, u, v) - M.sampleZ(x + dx, y + dy)); n++; sum += d; if (d > mx) mx = d; } }
+  yes(n >= ids.length && mx < 0.12, `largest difference to the terrain query on the lawns ${mx.toFixed(3)} m`); REC.displayElevation = { samples: n, meanAbsM: sum / n, maxAbsM: mx, smoothingSigmaM: M.doc.terrain.contours.smoothingSigmaM };
+  let nan = 0; for (let j = 0; j < L.nv; j += 4) for (let i = 0; i < L.nu; i += 4) { const [x, y] = M.xy(L.u0 + (i + 0.5) * L.cellM, L.v0 + (j + 0.5) * L.cellM); if (Number.isNaN(L.values[j * L.nu + i]) !== !!M.aBld.at(x, y)) nan++; } eq(nan, 0, 'not drawn exactly where a building stands'); });
+T('main mall drawing: zero hours and no value are counted apart, and nothing about the drawing changes a field or a query', () => {
+  const sum = (a) => { let h = 7; for (let i = 0; i < a.length; i += 13) h = (h * 31 + (Number.isNaN(a[i]) ? 9999 : Math.round(a[i] * 1000))) % 1000003; return h; };
+  const before = [sum(M.field('slope', {}).values), sum(M.field('sunExposure', { day: 'winter-solstice', variant: 'seasonal' }).values), sum(M.field('proximity', { target: 'path' }).values), JSON.stringify(M.querySiteAt(12.72, -13.59))];
+  const L = displayLattice(M, 'sunExposure', { day: 'winter-solstice', variant: 'seasonal' }), C = classesFor('sunExposure'), all = classShares(L, C, null);
+  let z = 0, nd = 0; for (const v of L.values) { if (Number.isNaN(v)) nd++; else if (v === 0) z++; } eq([all.counts[0], all.nodata], [z, nd]); yes(z > 0 && nd > 0, 'both occur on 21 December');
+  const set = new Set(M.candidates.map((c) => c.id)), ins = (u, v) => { const [x, y] = M.xy(u, v), c = M.aCand.at(x, y); return !!c && set.has(c.id); }, cand = classShares(L, C, ins);
+  eq(cand.nodata, 0, 'no building on a candidate lawn'); near(cand.total, M.getDesignExtent('all').areaM2, 0.04 * M.getDesignExtent('all').areaM2, '1 m cells whose centre lies in the plantable scope, against its area in m2');
+  for (const id of ['elevation', 'slope']) displayLattice(M, id); for (const t of Object.keys(PROXIMITY)) displayLattice(M, 'proximity', { target: t });
+  eq([sum(M.field('slope', {}).values), sum(M.field('sunExposure', { day: 'winter-solstice', variant: 'seasonal' }).values), sum(M.field('proximity', { target: 'path' }).values), JSON.stringify(M.querySiteAt(12.72, -13.59))], before);
+  REC.displayScope = { winterSolstice: { site: { cells: all.total, zeroHours: all.counts[0], noValue: all.nodata }, plantable: { cells: cand.total, zeroHours: cand.counts[0], noValue: cand.nodata } } }; });
 
 const ok = results.filter((r) => r.ok).length;
 document.querySelector('#count').textContent = `${ok}/${results.length}`;
