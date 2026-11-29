@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UBC Main Mall, Sections 3–5 · Environmental Site Model</title>
+<link rel="stylesheet" href="src/site/app.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<div id="app" data-view="axo" data-ready="0">
+  <div id="stage">
+    <canvas id="c3d" aria-label="Site model"></canvas>
+    <div id="labels" aria-hidden="true"></div>
+    <div id="handles"></div>
+  </div>
+  <section id="sectionPane" aria-label="Section" hidden>
+    <div id="sectionBar"></div>
+    <svg id="sectionSvg" role="img" aria-label="Section drawing"></svg>
+  </section>
+
+  <header id="title">
+    <h1>UBC Main Mall</h1>
+    <p>Sections 03 — 05 / Existing site</p>
+  </header>
+  <nav id="views" role="tablist" aria-label="View"></nav>
+  <div id="tools">
+    <button id="btnLayers" aria-expanded="false" aria-controls="layers">Layers</button>
+    <button id="btnFit" title="Fit the selection, or the whole site (F)">Fit</button>
+    <button id="btnReset" title="Existing site: default layers and camera (R)">Reset</button>
+  </div>
+  <aside id="layers" hidden aria-label="Layers"></aside>
+  <aside id="inspector" hidden aria-label="Inspector"></aside>
+  <div id="extent" aria-label="Design extent"></div>
+  <div id="legend" aria-live="polite"></div>
+  <div id="north" title="Grid north (true north is 0.19° east of it)"><svg viewBox="-12 -12 24 24" width="30" height="30"><g id="northNeedle"><path d="M0,-9 L3.2,6 L0,3.6 L-3.2,6 Z" fill="none" stroke="#62665F" stroke-width="1"/><path d="M0,-9 L0,3.6 L-3.2,6 Z" fill="#62665F"/></g></svg><span>N</span></div>
+  <div id="readout" aria-live="off">rest</div>
+  <footer id="foot"><a href="docs/main-mall/SOURCE_MANIFEST.md">Sources</a> · <a href="legacy/generative-planting/index.html">Earlier prototype (Detroit, Knowledge)</a></footer>
+</div>
+<script type="module" src="src/site/app.js"></script>
+</body>
+</html>

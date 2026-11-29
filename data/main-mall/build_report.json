@@ -1,0 +1,276 @@
+{
+ "built": "2026-11-29T00:48:52Z",
+ "axis": {
+  "origin": [
+   -37.333,
+   82.77
+  ],
+  "bearingGridDeg": 151.871,
+  "centralLawnObjectIds": [
+   2491,
+   2538,
+   2597,
+   2648,
+   2649,
+   2676
+  ]
+ },
+ "registration": {
+  "method": "overlap of pre-2016 building footprints (UBC) with LiDAR nDSM > 4 m, integer metre shifts -3..3",
+  "bestShiftEastNorthM": [
+   0,
+   0
+  ],
+  "overlapAtBestM2": 206148,
+  "overlapAtZeroM2": 206148,
+  "footprintAreaM2": 215896
+ },
+ "sectionGeoref": {
+  "pdfPointsPerMetre": 3.9675,
+  "impliedScale": "1:714",
+  "check_S3S4_boundary_vs_cairn_centre_m": 0.289,
+  "sectionLengthsMeasuredM": {
+   "3": [
+    54.776,
+    54.776
+   ],
+   "4": [
+    76.875,
+    66.07
+   ],
+   "5": [
+    16.764,
+    27.962
+   ]
+  },
+  "sectionWidthMeasuredM": 13.001
+ },
+ "candidate": {
+  "pieces": 7,
+  "totalAreaM2": 1827.1,
+  "overlapWithHardscapeM2": 0.0,
+  "centralLawnGrossM2": 1871.161,
+  "lawnOutsideSectionLimitsM2": 43.755,
+  "bySection": {
+   "3": 647.529,
+   "4": 882.654,
+   "5": 296.916
+  }
+ },
+ "sun": {
+  "spring-equinox.buildingsOnly": {
+   "meanH": 6.83,
+   "maxH": 10.5,
+   "minH": 0.0
+  },
+  "spring-equinox.seasonal": {
+   "meanH": 6.26,
+   "maxH": 10.5,
+   "minH": 0.0
+  },
+  "spring-equinox.allCanopy": {
+   "meanH": 2.69,
+   "maxH": 9.5,
+   "minH": 0.0
+  },
+  "summer-solstice.buildingsOnly": {
+   "meanH": 10.79,
+   "maxH": 14.67,
+   "minH": 0.0
+  },
+  "summer-solstice.seasonal": {
+   "meanH": 4.68,
+   "maxH": 13.83,
+   "minH": 0.0
+  },
+  "summer-solstice.allCanopy": {
+   "meanH": 4.68,
+   "maxH": 13.83,
+   "minH": 0.0
+  },
+  "autumn-equinox.buildingsOnly": {
+   "meanH": 6.82,
+   "maxH": 10.5,
+   "minH": 0.0
+  },
+  "autumn-equinox.seasonal": {
+   "meanH": 2.69,
+   "maxH": 9.5,
+   "minH": 0.0
+  },
+  "autumn-equinox.allCanopy": {
+   "meanH": 2.69,
+   "maxH": 9.5,
+   "minH": 0.0
+  },
+  "winter-solstice.buildingsOnly": {
+   "meanH": 2.37,
+   "maxH": 5.83,
+   "minH": 0.0
+  },
+  "winter-solstice.seasonal": {
+   "meanH": 2.14,
+   "maxH": 5.83,
+   "minH": 0.0
+  },
+  "winter-solstice.allCanopy": {
+   "meanH": 0.64,
+   "maxH": 4.5,
+   "minH": 0.0
+  }
+ },
+ "context": {
+  "uv": [
+   -40.0,
+   -82.0,
+   200.0,
+   82.0
+  ],
+  "areaM2": 39360.0,
+  "bboxLocal": [
+   -128.506,
+   -132.267,
+   129.274,
+   156.705
+  ],
+  "hardscapeM2": 14619.055,
+  "softscapeM2": 14123.275,
+  "buildingsM2": 10282.038,
+  "hardSoftOverlapM2": 10.995,
+  "unclassifiedM2": 437.193,
+  "trees": {
+   "inContext": 143,
+   "present": 142,
+   "heightMeasured": 133,
+   "heightEstimated": 9,
+   "heightUnknown": 1,
+   "crownMeasured": 132,
+   "taxonKnown": 143
+  },
+  "buildings": {
+   "inContext": 4,
+   "inAnalysis": 150,
+   "withRoofZones": 16
+  },
+  "softscapeByType": {
+   "PlantingBed": 4329.255,
+   "Lawn": 9794.02
+  },
+  "hardscapeByType": {
+   "Driveway": 1981.82,
+   "Concrete": 36.975,
+   "Pedestrian": 12600.449
+  }
+ },
+ "terrain": {
+  "minM": 84.693,
+  "maxM": 92.058,
+  "meanM": 89.77,
+  "contours": 146
+ },
+ "sections": {
+  "section.3": 708.124,
+  "section.4": 923.22,
+  "section.5": 288.577
+ },
+ "lawnParcels": [
+  {
+   "id": "lawn.mm.01",
+   "softscapeId": "ss.2676",
+   "sectionIds": [
+    "section.3"
+   ],
+   "areaM2": 234.026,
+   "netAreaM2": 233.972,
+   "uRangeM": [
+    7.478,
+    25.953
+   ]
+  },
+  {
+   "id": "lawn.mm.02",
+   "softscapeId": "ss.2649",
+   "sectionIds": [
+    "section.3"
+   ],
+   "areaM2": 103.598,
+   "netAreaM2": 103.57,
+   "uRangeM": [
+    25.312,
+    42.137
+   ]
+  },
+  {
+   "id": "lawn.mm.03",
+   "softscapeId": "ss.2648",
+   "sectionIds": [
+    "section.3",
+    "section.4"
+   ],
+   "areaM2": 531.278,
+   "netAreaM2": 531.209,
+   "uRangeM": [
+    30.421,
+    87.105
+   ]
+  },
+  {
+   "id": "lawn.mm.04",
+   "softscapeId": "ss.2597",
+   "sectionIds": [
+    "section.4"
+   ],
+   "areaM2": 532.135,
+   "netAreaM2": 532.067,
+   "uRangeM": [
+    75.923,
+    123.854
+   ]
+  },
+  {
+   "id": "lawn.mm.05",
+   "softscapeId": "ss.2538",
+   "sectionIds": [
+    "section.4"
+   ],
+   "areaM2": 154.952,
+   "netAreaM2": 154.916,
+   "uRangeM": [
+    122.204,
+    141.414
+   ]
+  },
+  {
+   "id": "lawn.mm.06",
+   "softscapeId": "ss.2491",
+   "sectionIds": [
+    "section.5"
+   ],
+   "areaM2": 315.172,
+   "netAreaM2": 315.121,
+   "uRangeM": [
+    133.643,
+    162.521
+   ]
+  }
+ ],
+ "versions": {
+  "geometry": "dc5ce32be482bc3e",
+  "terrain": "364f1cf0b1b45dfe",
+  "sun": "6fc1f0de7b1e9c65"
+ },
+ "files": {
+  "site.json": 360803,
+  "terrain.bin": 177724,
+  "sun.bin": 472320
+ },
+ "counts": {
+  "buildings": 4,
+  "hardscape": 16,
+  "softscape": 91,
+  "existingTrees": 143,
+  "fixedElements": 21,
+  "lawnParcels": 6,
+  "candidatePlantable": 7
+ }
+}
