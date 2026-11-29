@@ -115,4 +115,4 @@ private-inputs/, .venv/         不入库
 2. 候选范围是否扩大到两侧橡树下的草带（目前只取官方 Section 内的六块中央草坪；改 `build_site.py` 中的选择条件即可）。
 3. 有叶期假设（05-01 … 10-15）是否合适；是否需要其他代表日。
 4. 在建的 Sauder Expansion 是否按记录高度 51.7 m 计入遮阴（目前计入）。
-5. 是否合并到 `main`、是否部署公开预览（目前只有本地预览，没有发布任何页面）。
+5. 是否合并到 `main`。公开的 Development Preview 已部署在 GitHub Pages（分支 `gh-pages`，https://kaiyankay.github.io/Generative-Planting-Dev/ ），内容取自开发分支的某一次提交，`preview.json` 写明是哪一次；推送后运行 `tools/deploy_preview.sh` 更新。它不经过 `main`。

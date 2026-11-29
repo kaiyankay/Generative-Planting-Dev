@@ -10,6 +10,14 @@ and NRCan LiDAR, seven environmental layers with units, sources and explicit "un
 python3 -I tools/serve.py --port 8801      # then open http://127.0.0.1:8801/
 ```
 
+**Development preview** (GitHub Pages, branch `gh-pages`): https://kaiyankay.github.io/Generative-Planting-Dev/
+It shows one commit of the development branch; `preview.json` at that address names the branch and commit.
+It is not a release and `main` is not involved. To update it after a push:
+
+```
+tools/deploy_preview.sh                    # publishes HEAD of the current branch (must already be pushed)
+```
+
 | Read | For |
 |---|---|
 | [docs/main-mall/HANDOFF.md](docs/main-mall/HANDOFF.md) | what was delivered, how to run it, coverage, gaps, Phase 02 interface |
