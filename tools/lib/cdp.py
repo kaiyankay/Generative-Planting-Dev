@@ -141,6 +141,25 @@ class Chrome:
     def wheel(self, x, y, dy):
         self.mouse("mouseWheel", x, y, deltaX=0, deltaY=dy)
 
-    def key(self, key, code=None, vk=0):
+    def key(self, key, code=None, vk=0, modifiers=0):
+        """modifiers: 1 Alt, 2 Ctrl, 4 Meta, 8 Shift (a key pressed with Ctrl or Meta types no text)"""
         for t in ("keyDown", "keyUp"):
-            self.call("Input.dispatchKeyEvent", type=t, key=key, code=code or key, windowsVirtualKeyCode=vk, text=key if t == "keyDown" and len(key) == 1 else "")
+            self.call("Input.dispatchKeyEvent", type=t, key=key, code=code or key, windowsVirtualKeyCode=vk, modifiers=modifiers,
+                      text=key if t == "keyDown" and len(key) == 1 and not modifiers & 6 else "")
+
+    def set_files(self, selector, paths):
+        """choose files in an <input type=file> (what a person does in the file dialog)"""
+        r = self.call("Runtime.evaluate", expression=f"document.querySelector({json.dumps(selector)})")
+        self.call("DOM.setFileInputFiles", files=list(paths), objectId=r["result"]["objectId"])
+
+    def allow_downloads(self, folder):
+        self.call("Browser.setDownloadBehavior", behavior="allow", downloadPath=folder)
+
+    def path(self, points, steps=6, button="left"):
+        """press at the first point, move through the others, release at the last (a drawn stroke)"""
+        b = {"left": 1, "right": 2, "middle": 4}[button]; x0, y0 = points[0]
+        self.mouse("mouseMoved", x0, y0); self.mouse("mousePressed", x0, y0, button=button, buttons=b, clicks=1)
+        for (ax, ay), (bx, by) in zip(points, points[1:]):
+            for i in range(1, steps + 1):
+                self.mouse("mouseMoved", ax + (bx - ax) * i / steps, ay + (by - ay) * i / steps, button=button, buttons=b)
+        self.mouse("mouseReleased", points[-1][0], points[-1][1], button=button, buttons=0, clicks=1)

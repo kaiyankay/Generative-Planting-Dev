@@ -123,7 +123,8 @@ export class BedTools {
     for (const s of sides === 'both' ? [1, -1] : [sides === 'left' ? 1 : -1]) {
       const edge = s > 0 ? bb[3] : bb[1], ring = [];
       for (let u = bb[0] - 1; u <= bb[2] + 1.0001; u += 0.5) ring.push([u, edge - s * (w + A * Math.sin((2 * Math.PI * (u - bb[0])) / lam + ph + (s > 0 ? 0 : Math.PI * 0.7)))]);
-      ring.push([bb[2] + 1, edge + s], [bb[0] - 1, edge + s]); parts.push([closeRing(ring)]);
+      const inner = A ? simplifyRing(closeRing(ring), 0.03).slice(0, -1) : [ring[0], ring[ring.length - 1]];      // keep the corners that carry the curve (3 cm), so the band stays editable by hand
+      inner.push([bb[2] + 1, edge + s], [bb[0] - 1, edge + s]); parts.push([closeRing(inner)]);
     }
     return mapMP(union(...parts.map((p) => [p])), (u, v) => m.xy(u, v));
   }

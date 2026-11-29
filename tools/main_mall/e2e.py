@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools")); sys.path.insert(0, os.path.join
 import serve  # noqa: E402
 from cdp import Chrome  # noqa: E402
 
-OUT = os.path.join(ROOT, "docs", "main-mall", "qa"); SHOTS = os.path.join(OUT, "e2e")
+OUT = os.environ.get("GP_QA_OUT") or os.path.join(ROOT, "docs", "main-mall", "qa"); SHOTS = os.path.join(OUT, "e2e")      # GP_QA_OUT: write a later rerun elsewhere and keep the Phase 01 record
 READY = "document.querySelector('#app') && document.querySelector('#app').dataset.ready === '1'"
 
 # a point of each candidate piece that is visible ground (nothing in front of it) and clear of the chrome
