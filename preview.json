@@ -1,6 +1,6 @@
 {
  "preview": "development preview, not a release",
- "sourceBranch": "feature/main-mall-phase01",
- "sourceCommit": "6871c9c1c5263ee69adb6b2af6a0df40d2d38c48",
- "deployed": "2026-11-29T06:09:16Z"
+ "sourceBranch": "feature/phase-02-spatial-overlay",
+ "sourceCommit": "83c90357f822f3430da2266c918219abb5d8980e",
+ "deployed": "2026-11-29T08:06:06Z"
 }

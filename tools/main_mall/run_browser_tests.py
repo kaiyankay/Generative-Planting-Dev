@@ -22,7 +22,7 @@ def main():
     for r in res["results"]:
         print(("PASS " if r["ok"] else "FAIL ") + r["name"] + ("" if r["ok"] else "\n      -> " + r["detail"]))
     print(f"\n{res['ok']}/{res['total']} passed in {res['wallSeconds']} s; console errors: {res['consoleErrors']}")
-    out = os.path.join(ROOT, "docs", "main-mall", "qa"); os.makedirs(out, exist_ok=True)
+    out = os.environ.get("GP_QA_OUT") or os.path.join(ROOT, "docs", "main-mall", "qa"); os.makedirs(out, exist_ok=True)      # GP_QA_OUT: write a later rerun elsewhere and keep the Phase 01 record
     res["runner"] = "headless Chrome over CDP"; res["ran"] = time.strftime("%Y-%m-%d %H:%M:%S")
     json.dump(res, open(os.path.join(out, "site_tests.json"), "w"), indent=1)
     sys.exit(0 if res["ok"] == res["total"] and not res["consoleErrors"] else 1)
