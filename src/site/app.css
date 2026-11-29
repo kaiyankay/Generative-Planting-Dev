@@ -29,6 +29,8 @@ aside { position: absolute; right: 18px; background: rgba(255,255,255,.97); bord
 #layers { top: 56px; width: 292px; max-height: calc(100% - 76px); z-index: 4; }
 #inspector { top: 56px; width: 318px; max-height: calc(100% - 132px); z-index: 3; }
 #app[data-layers="1"] #inspector { right: 322px; }
+#app[data-layers="1"] #legend { right: 322px; }
+#app[data-view="section"] #inspector { max-height: calc(46% - 70px); }
 h2 { margin: 0 0 8px; font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
 h2 + .grid { margin-bottom: 14px; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 10px; }
@@ -98,7 +100,8 @@ table.kv small { display: block; color: var(--muted); font-size: 10.5px; line-he
   #title h1 { font-size: 12.5px; } #title p { font-size: 9px; } #foot { display: none; }
   #views { top: 54px; } #tools { top: 12px; right: 10px; } #tools button { padding: 5px 9px; }
   #layers, #inspector { left: 10px; right: 10px; width: auto; top: auto; bottom: 58px; max-height: 46%; }
-  #app[data-layers="1"] #inspector { display: none; }
+  #app[data-layers="1"] #inspector, #app[data-layers="1"] #legend { display: none; }
+  #app[data-view="section"] #inspector { max-height: 30%; }
   #extent { bottom: 10px; padding-left: 8px; gap: 2px; } #extent .cap, #extent .sum { display: none; }
   #legend { right: 10px; bottom: 58px; } .lg { width: 210px; }
   #north { left: 10px; bottom: 58px; } #readout { display: none; }
