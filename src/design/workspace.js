@@ -3,14 +3,17 @@
 //
 // The site model is read, never written. Scenario values reach it only as in-memory overrides (its own
 // addOverride mechanism), so querySiteAt and summarize answer for the active scenario; site.json is untouched.
-import { EnvGrid, AXES, DEFAULT_RULE, normalizeRule, ruleKey, classify, compareSort, classColor } from './cells.js';
+import { EnvGrid, AXES, DEFAULT_RULE, normalizeRule, ruleKey, classify, compareSort, classColor, SCHEMES, schemeAxes, axisDef } from './cells.js';
+import { normalField, fieldAxis, checkFieldValue, FIELD_TYPES } from './fields.js';
 import { BedTools, TOOL_SCHEMAS, CONFLICT_EPS_M2 } from './beds.js';
 import { bedFragments, closure, conditionStats } from './overlay.js';
 import { toMP, fromMP, areaMP, intersection, difference, union, validateMP, pointInMP, snapMP, polyArea, labelPoint, bboxMP, bboxHit, areaTol } from './geomops.js';
 
 export const DESIGN_SCHEMA = 'generative-planting/design-context';
 export const DESIGN_SCHEMA_VERSION = '0.1.0';
-export const DESIGN_API_VERSION = '0.1.0';
+export const DESIGN_API_VERSION = '0.2.0';
+// Phase 02.1 adds blocks to the design context without changing what 0.1.0 readers find: the schema version stays, the extension is named.
+export const DESIGN_EXTENSION = { id: 'phase-02.1', version: '1.0.0', adds: ['classification', 'customFields', 'workingArea', 'lawns'] };
 
 // what a person may state about the soil of an area (each is optional and independent)
 export const SOIL_INPUTS = [
@@ -32,8 +35,11 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 const isDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 
 export class DesignWorkspace {
-  constructor(model, { storage = null, today = null, clock = null } = {}) {
-    this.model = model; this.storage = storage; this.today = today || new Date().toISOString().slice(0, 10); this._clock = clock;
+  // scheme: the classification a new design starts with. 'phase02' (sun, one limit at 6 h) stays the default of this class so that
+  // earlier callers read what they read before; the app starts new designs with 'habitat'.
+  constructor(model, { storage = null, today = null, clock = null, scheme = 'phase02' } = {}) {
+    if (!SCHEMES[scheme] || scheme === 'custom') throw new Error('no scheme ' + scheme);
+    this.model = model; this.storage = storage; this.defaultScheme = scheme; this.today = today || new Date().toISOString().slice(0, 10); this._clock = clock;
     this.grid = new EnvGrid(model);
     this.storageKey = `gp.design.${model.id}.v1`;
     this.listeners = new Set(); this.tools = new BedTools(this);
@@ -57,12 +63,17 @@ export class DesignWorkspace {
           base('demo.moisture', { soilMoisture: 'moist' }, demoEv('assumption', { method: 'trial value for the demo scenario; no observation exists', uncertainty: 'not derived from terrain, irrigation or drainage records' }), 'Trial moisture'),
         ] },
     };
+    this.fields = []; this.fieldSeq = 0; this.fieldsRev = 0; this._extra = null; this.workArea = null; this.scheme = this.defaultScheme;
     this.activeScenarioId = 'observed'; this.rule = normalizeRule(DEFAULT_RULE); this.day = DEFAULT_RULE.day; this.variant = DEFAULT_RULE.variant; this.ruleRevision = 1; this.registry = {};
     this.beds = []; this.bedSeq = 0; this.recSeq = 0; this.ptSeq = 0; this.removedLog = []; this.undoStack = []; this.redoStack = [];
-    this._ov = new Map(); this._regions = new Map(); this._classKey = null; this.changeSeq = 0; this.condSeq = 0;
+    this._ov = new Map(); this._regions = new Map(); this._classKey = null; this.changeSeq = 0; this.condSeq = 0; this._custKey = null;
   }
   get scenario() { return this.scenarios[this.activeScenarioId]; }
-  get ruleVersion() { return 'rule.' + ruleKey(this.rule); }
+  get ruleVersion() { return 'rule.' + this._rk(); }
+  _rk(rule = this.rule) { return ruleKey(rule, this._axisExtra()); }
+  // axis definitions of the user-defined fields that can sort cells (numbers, categories, yes / no); text never becomes an axis
+  _axisExtra(fields = this.fields) { if (fields !== this.fields) return Object.fromEntries(fields.map((f) => ['custom.' + f.fieldId, fieldAxis(f)]).filter((e) => e[1])); if (!this._extra || this._extra.rev !== this.fieldsRev) this._extra = { rev: this.fieldsRev, map: Object.fromEntries(this.fields.map((f) => ['custom.' + f.fieldId, fieldAxis(f)]).filter((e) => e[1])) }; return this._extra.map; }
+  _inputDef(layer, fields = this.fields) { if (INPUT.has(layer)) return INPUT.get(layer); if (!layer.startsWith('custom.')) return null; const f = fields.find((k) => k.fieldId === layer.slice(7)); return f ? { layer, key: f.fieldId, label: f.label, type: f.type, values: f.values, min: f.min, max: f.max, unit: f.unit || (f.type === 'number' ? '' : 'class'), custom: true, field: f } : null; }
   get modelVersions() { const s = this.model.doc.site; return { data: s.dataVersion || '1.0.0', geometry: s.geometryVersion, terrain: s.terrainVersion, sun: this.model.sun.analysisVersion, grid: this.grid.version }; }
   // an older data version of this site that the model declares it replaces (same frame, same lattice, same framework ids, framework only grown)
   _superseded(geometryVersion) { return (this.model.doc.site.supersedes || []).find((x) => x.geometryVersion === geometryVersion) || null; }
@@ -72,30 +83,108 @@ export class DesignWorkspace {
     const m = this.model; for (const o of m.listOverrides()) if (String(o.id).startsWith('sc:')) m.removeOverride(o.id);
     const recs = [...this.scenario.records].sort((a, b) => (a.level === b.level ? a.seq - b.seq : a.level === 'base' ? -1 : 1));
     for (const rec of recs) for (const [layer, value] of Object.entries(rec.values)) {
+      if (layer.startsWith('custom.')) continue;                    // user-defined fields are held per cell here; the site model only knows its own layers
       const ev = rec.evidence;
       m.addOverride({ id: `sc:${rec.id}:${layer}`, layer, geometry: rec.geometry, value, unit: INPUT.get(layer).unit,
         evidence: { status: ev.status, date: ev.date, method: ev.method || EVIDENCE_KINDS[ev.kind].label.toLowerCase(), sourceId: ev.source || null, kind: ev.kind, scenarioId: rec.scenarioId, recordId: rec.id, ...(ev.observedPeriod ? { observedPeriod: ev.observedPeriod } : {}), ...(ev.uncertainty ? { uncertainty: ev.uncertainty } : {}) },
         note: rec.note || null });
     }
-    this.condSeq++; this._regions.clear(); this._classKey = null;
+    this.condSeq++; this._regions.clear(); this._classKey = null; this._rescheme();
   }
   setScenario(id) { if (!this.scenarios[id]) throw new DesignError('NO_SCENARIO', 'no scenario ' + id); if (id === this.activeScenarioId) return; this.activeScenarioId = id; this._sync(); this.emit('conditions', { scenario: id }); }
 
   // ---------------------------------------------------------------- cells and classes (computed on demand, cached)
   _ensure() {
-    const key = [this.day, this.variant, this.condSeq, ruleKey(this.rule), this.activeScenarioId].join('|'); if (key === this._classKey) return;
-    this.grid.refresh(this.day, this.variant, this.condSeq + ':' + this.activeScenarioId);
-    const g = this.grid, rk = ruleKey(this.rule), regKey = rk + '|' + this.activeScenarioId, reg = this.registry[regKey] || (this.registry[regKey] = []), fresh = new Map();
-    for (const c of g.list) { c.cls = classify(this.rule, (f) => g.value(c, f)); if (!reg.includes(c.cls.key) && !fresh.has(c.cls.key)) fresh.set(c.cls.key, c.cls.sort); }
+    const key = [this.day, this.variant, this.condSeq, this._rk(), this.activeScenarioId].join('|'); if (key === this._classKey) return;
+    this.grid.refresh(this.day, this.variant, this.condSeq + ':' + this.activeScenarioId); this._custom();
+    const g = this.grid, rk = this._rk(), X = this._axisExtra(), regKey = rk + '|' + this.activeScenarioId, reg = this.registry[regKey] || (this.registry[regKey] = []), fresh = new Map();
+    for (const c of g.list) { c.cls = classify(this.rule, (f) => g.value(c, f), X); if (!reg.includes(c.cls.key) && !fresh.has(c.cls.key)) fresh.set(c.cls.key, c.cls.sort); }
     for (const [k] of [...fresh].sort((a, b) => compareSort(a[1], b[1]))) reg.push(k);         // new combinations take the next numbers; existing numbers never move
     for (const c of g.list) { const n = reg.indexOf(c.cls.key) + 1; c.cls.n = n; c.cls.id = String(n).padStart(2, '0'); c.cls.classKey = `${c.cls.key}@rule.${rk}`; }
     this._classKey = key;
   }
-  setRule(rule) { const next = normalizeRule({ day: this.day, variant: this.variant, ...rule }); if (ruleKey(next) === ruleKey(this.rule)) return this.rule; this.rule = next; this.ruleRevision++; this._regions.clear(); this.emit('rule', {}); return this.rule; }
+  // values of the user-defined fields per cell: the latest record that covers the cell's sample point wins (same order as the soil overrides)
+  _custom() {
+    const key = this.condSeq + ':' + this.activeScenarioId + ':' + this.fieldsRev; if (key === this._custKey) return; this._custKey = key;
+    for (const c of this.grid.list) c.cust = null;
+    const recs = this.scenario.records.filter((r) => Object.keys(r.values).some((k) => k.startsWith('custom.'))).sort((a, b) => (a.level === b.level ? a.seq - b.seq : a.level === 'base' ? -1 : 1));
+    for (const rec of recs) { const mp = toMP(rec.geometry), bb = bboxMP(mp);
+      for (const c of this.grid.list) { const p = c.sample; if (p[0] < bb[0] || p[0] > bb[2] || p[1] < bb[1] || p[1] > bb[3] || !pointInMP(mp, p[0], p[1])) continue;
+        for (const [layer, value] of Object.entries(rec.values)) if (layer.startsWith('custom.')) (c.cust || (c.cust = {}))[layer.slice(7)] = { value, recordId: rec.id, evidence: rec.evidence }; } }
+  }
+  setRule(rule) { const next = normalizeRule({ day: this.day, variant: this.variant, ...rule }, this._axisExtra()); if (this._rk(next) === this._rk()) return this.rule; this.rule = next; this.scheme = 'custom'; this.ruleRevision++; this._regions.clear(); this.emit('rule', {}); return this.rule; }
+  // ---------------------------------------------------------------- classification schemes (Phase 02.1)
+  _known(field) { this.grid.refresh(this.day, this.variant, this.condSeq + ':' + this.activeScenarioId); this._custom(); return this.grid.list.some((c) => { const v = this.grid.value(c, field); return v !== null && v !== undefined && v !== ''; }); }
+  _schemeRule(id) {
+    const marked = this.fields.filter((f) => f.classify && fieldAxis(f)).map((f) => (f.type === 'number' ? { field: 'custom.' + f.fieldId, breaks: f.breaks && f.breaks.length ? f.breaks : fieldAxis(f).defaultBreaks } : { field: 'custom.' + f.fieldId }));
+    return normalizeRule({ axes: schemeAxes(id, { known: (f) => this._known(f), marked }), day: this.day, variant: this.variant }, this._axisExtra()); }
+  // a scheme follows what is known: called whenever conditions or fields change. Returns true when the rule changed.
+  _rescheme() { if (this.scheme === 'custom' || !this.rule) return false; const next = this._schemeRule(this.scheme); if (this._rk(next) === this._rk()) return false; this.rule = next; this.ruleRevision++; this._regions.clear(); this._classKey = null; return true; }
+  setScheme(id) { if (!SCHEMES[id]) throw new DesignError('NO_SCHEME', 'no classification scheme ' + id); if (id === this.scheme) return this.rule; if (id === 'custom') { this.scheme = 'custom'; this.emit('rule', { scheme: id }); return this.rule; } const next = this._schemeRule(id); this.scheme = id; if (this._rk(next) !== this._rk()) { this.rule = next; this.ruleRevision++; this._regions.clear(); this._classKey = null; } this.emit('rule', { scheme: id }); return this.rule; }
+  // what a rule or a scheme would give, without changing anything: classes and their areas inside an extent
+  previewRule(spec, extent) {
+    this._ensure(); const X = this._axisExtra(), rule = typeof spec === 'string' ? this._schemeRule(spec) : normalizeRule({ day: this.day, variant: this.variant, ...spec }, X), g = this.grid, by = new Map(); let total = 0;
+    for (const c of g.inFrameworks(this._extentIds(extent))) { const k = classify(rule, (f) => g.value(c, f), X); total += c.areaM2; const e = by.get(k.key) || { key: k.key, label: k.label, hasUnknown: k.hasUnknown, sort: k.sort, areaM2: 0, cellCount: 0 }; e.areaM2 += c.areaM2; e.cellCount++; by.set(k.key, e); }
+    const classes = [...by.values()].sort((a, b) => compareSort(a.sort, b.sort)).map(({ sort, ...e }) => ({ ...e, areaM2: r4(e.areaM2), share: total ? r4(e.areaM2 / total) : 0 }));
+    return { ruleVersion: 'rule.' + this._rk(rule), rule: clone(rule), scenarioId: this.activeScenarioId, areaM2: r4(total), classCount: classes.length, classes, sameAsCurrent: this._rk(rule) === this._rk(), note: 'a preview: the active rule, the class numbers and the overlay are unchanged' };
+  }
+
+  // ---------------------------------------------------------------- user-defined condition fields (Phase 02.1)
+  listFields() { return clone(this.fields); }
+  field(id) { const f = this.fields.find((k) => k.fieldId === id); if (!f) throw new DesignError('NO_FIELD', 'no field ' + id); return f; }
+  // -> { ok, errors, field }: checks a definition against the fields that exist; writes nothing
+  previewField(def) { const n = normalField(def, { existing: this.fields, reserved: SOIL_INPUTS.map((s) => s.label), today: this.today }); return { ok: !n.errors.length, errors: n.errors, field: n.field }; }
+  defineField(def) { const P = this.previewField(def); if (!P.ok) { const e = new DesignError(P.errors[0].code, P.errors[0].message); e.errors = P.errors; throw e; } this.checkpoint('define field'); const f = { ...P.field, createdAt: this.now(), revision: 1, seq: ++this.fieldSeq }; this.fields.push(f); this.fieldsRev++; this._sync(); this.emit('fields', { added: f.fieldId }); return clone(f); }
+  // classification use, limits, description, unit label. The type and the allowed values of a field that has records are not changed.
+  updateField(id, patch) {
+    const f = this.field(id), used = Object.values(this.scenarios).some((s) => s.records.some((r) => ('custom.' + id) in r.values)), next = { ...f, ...patch, fieldId: f.fieldId };
+    if (used && (next.type !== f.type || JSON.stringify(next.values || null) !== JSON.stringify(f.values || null))) throw new DesignError('FIELD_IN_USE', `${f.label} has records; its type and values cannot change`);
+    const n = normalField(next, { existing: this.fields.filter((k) => k !== f), reserved: SOIL_INPUTS.map((s) => s.label), today: this.today, keepId: f.fieldId }); if (n.errors.length) throw new DesignError(n.errors[0].code, n.errors[0].message);
+    if (n.field.classify && !fieldAxis(n.field)) throw new DesignError('NOT_COMPARABLE', `${f.label} is free text: it is kept as evidence and cannot sort cells`);
+    this.checkpoint('edit field'); Object.assign(f, n.field, { revision: f.revision + 1, updatedAt: this.now() }); this.fieldsRev++;
+    if (this.scheme === 'custom') { const X = this._axisExtra(), axes = this.rule.axes.filter((a) => !a.field.startsWith('custom.') || X[a.field]); if (axes.length !== this.rule.axes.length) { this.rule = normalizeRule({ ...this.rule, axes: axes.length ? axes : DEFAULT_RULE.axes }, X); this.ruleRevision++; } }
+    this._sync(); this.emit('fields', { changed: id }); return clone(f);
+  }
+  removeField(id, { withRecords = false } = {}) {
+    const f = this.field(id), key = 'custom.' + id, users = Object.values(this.scenarios).flatMap((s) => s.records.filter((r) => key in r.values).map((r) => r.id));
+    if (users.length && !withRecords) { const e = new DesignError('FIELD_IN_USE', `${f.label} is used by ${users.join(', ')}; remove those records first, or confirm to remove their value of this field`); e.records = users; throw e; }
+    this.checkpoint('remove field');
+    for (const s of Object.values(this.scenarios)) { for (const r of s.records) delete r.values[key]; s.records = s.records.filter((r) => r.level === 'base' || Object.keys(r.values).length); }
+    this.fields.splice(this.fields.indexOf(f), 1); this.fieldsRev++;
+    if (this.rule.axes.some((a) => a.field === key)) { const axes = this.rule.axes.filter((a) => a.field !== key); this.rule = normalizeRule({ ...this.rule, axes: axes.length ? axes : DEFAULT_RULE.axes }, this._axisExtra()); this.ruleRevision++; }
+    this._sync(); this.emit('fields', { removed: id });
+  }
+
+  // ---------------------------------------------------------------- physical lawns and the working area (Phase 02.1)
+  // A physical lawn is one lawn parcel of the site model. Where an administrative section line cuts it into two framework pieces
+  // (lawn.mm.03 = cp.mm.03a + cp.mm.03b) the lawn is still selected, named and focused as one. Cell ids and piece ids are unchanged.
+  get lawns() {
+    if (this._lawns) return this._lawns; const by = new Map();
+    for (const c of this.model.candidates) { const k = c.lawnId || c.id; let e = by.get(k); if (!e) by.set(k, e = { lawnId: k, ids: [], areaM2: 0, sectionIds: [] }); e.ids.push(c.id); e.areaM2 += c.areaM2; if (!e.sectionIds.includes(c.sectionId)) e.sectionIds.push(c.sectionId); }
+    return (this._lawns = [...by.values()].map((e, i) => ({ ...e, areaM2: r4(e.areaM2), name: 'Lawn ' + String(i + 1).padStart(2, '0') })));
+  }
+  lawnOf(candidateId) { return this.lawns.find((l) => l.ids.includes(candidateId)) || null; }
+  // whole lawns only: any piece of a lawn stands for the lawn
+  lawnIds(ids) { const set = new Set(); for (const id of this.model.resolveCandidateIds(ids && ids.length ? ids : 'all')) for (const k of (this.lawnOf(id) || { ids: [id] }).ids) set.add(k); return this.model.candidates.map((c) => c.id).filter((i) => set.has(i)); }
+  describeIds(ids) { const all = this.model.candidates.length; if (!ids || !ids.length || ids.length === all) return 'Whole site'; const ls = this.lawns.filter((l) => l.ids.some((i) => ids.includes(i))); return ls.length === 1 ? ls[0].name : `${ls.length} lawns`; }
+  // The working area is a limit the user sets on purpose ("limit work to the selection"). Selecting, zooming or changing step never sets it.
+  // While it is set, new shapes are clipped to it; it can be widened or lifted at any time and existing beds are never changed by it.
+  workAreaIds() { return this.workArea ? this.workArea.ids.slice() : null; }
+  setWorkArea(ids) {
+    const next = ids && ids.length ? this.lawnIds(ids) : null, all = this.model.candidates.length, val = next && next.length < all ? next : null;
+    if (JSON.stringify(val) === JSON.stringify(this.workAreaIds())) return this.workArea;
+    this.checkpoint(val ? 'limit working area' : 'lift working area'); this.workArea = val ? { ids: val, setAt: this.now() } : null; this.emit('workarea', {}); return this.workArea;
+  }
+  // areas for the three scopes a number can refer to: the whole site, the working area, a selection
+  scopeStats(ids) {
+    const fw = this.tools.frameworkMP(ids && ids.length ? ids : 'all'), a = areaMP(fw); let beds = 0, n = 0;
+    for (const b of this.beds) { const x = areaMP(intersection(toMP(b.geometry), fw)); if (x > 1e-4) { beds += x; n++; } }
+    return { ids: this._extentIds(ids), areaM2: r4(a), bedsAreaM2: r4(beds), bedCount: n, withoutBedM2: r4(a - beds) };
+  }
   setSun(day, variant) {
     const d = this.model.sunDays.get(day); if (!d) throw new DesignError('NO_DAY', 'no sun analysis for ' + day); if (!(variant in d.planes)) throw new DesignError('NO_VARIANT', 'no canopy assumption ' + variant);
     if (day === this.day && variant === this.variant) return; this.day = day; this.variant = variant;
-    if (this.rule.day) { this.rule = normalizeRule({ ...this.rule, day, variant }); this.ruleRevision++; }
+    if (this.rule.day) { this.rule = normalizeRule({ ...this.rule, day, variant }, this._axisExtra()); this.ruleRevision++; }
     this._regions.clear(); this.emit('rule', { sun: true });
   }
   _extentIds(extent) { return this.model.resolveCandidateIds(!extent || (Array.isArray(extent) && !extent.length) ? 'all' : extent); }
@@ -107,6 +196,7 @@ export class DesignWorkspace {
     const head = { cellId: c.id, col: c.col, row: c.row, centre: c.centre, samplePoint: c.sample, sampleMethod: c.sampleMethod, areaM2: r6(c.areaM2), coverage: r6(c.coverage), frameworkIds: c.frameworkIds, geometry: fromMP(g.xyMP(c.mpUV)),
       classId: c.cls.id, classKey: c.cls.classKey, classLabel: c.cls.label, ruleVersion: this.ruleVersion, scenarioId: this.activeScenarioId };
     const rec = (d) => (d.overrideId ? d.overrideId.split(':')[1] : null);
+    if (this.fields.length) { head.custom = {}; head.customEvidence = {}; for (const f of this.fields) { const e = c.cust && c.cust[f.fieldId]; head.custom[f.fieldId] = e ? e.value : null; head.customEvidence[f.fieldId] = e ? `${e.evidence.status}:${e.recordId}` : 'unknown'; } }
     if (!compact) return { ...head, conditions: { elevation: q.elevation, slope: q.slope, aspect: q.aspect, sunExposure: q.sunExposure, soilMoisture: q.soilMoisture, soilPH: q.soilPH, soilCharacteristics: sc, proximity: P, underCrownOf: q.underCrownOf },
       evidence: { elevation: q.elevation.evidence, slope: q.slope.evidence, sunExposure: q.sunExposure.evidence, soilMoisture: q.soilMoisture.evidence, soilPH: q.soilPH.evidence, proximity: P.path.evidence }, sunExposureAllDays: c.sunAll, sourceVersions: { ...c.versions, grid: g.version } };
     const soilEv = (d) => (d.value === null || d.value === undefined ? 'unknown' : `${d.evidence.status}:${rec(d) || 'site'}`);
@@ -120,17 +210,18 @@ export class DesignWorkspace {
 
   // the numbered classes of the active rule and scenario, with their areas inside an extent
   getClassLegend(extent) {
-    const cells = this._cells(extent), reg = this.registry[ruleKey(this.rule) + '|' + this.activeScenarioId] || [], by = new Map(); let total = 0;
+    const cells = this._cells(extent), X = this._axisExtra(), reg = this.registry[this._rk() + '|' + this.activeScenarioId] || [], by = new Map(); let total = 0;
     for (const c of cells) { total += c.areaM2; const e = by.get(c.cls.key) || { areaM2: 0, cellCount: 0, cls: c.cls }; e.areaM2 += c.areaM2; e.cellCount++; by.set(c.cls.key, e); }
     const classes = reg.map((key, i) => {
-      const e = by.get(key), bins = e ? e.cls.bins : classify(this.rule, (f) => this._binSample(key, f)).bins;
+      const e = by.get(key), bins = e ? e.cls.bins : classify(this.rule, (f) => this._binSample(key, f), X).bins;
       return { classId: String(i + 1).padStart(2, '0'), number: i + 1, classKey: `${key}@${this.ruleVersion}`, label: bins.map((b) => b.label).join(' · '), color: classColor(i + 1), hasUnknown: bins.some((b) => b.unknown),
         conditions: bins.map((b) => ({ field: b.field, group: b.key, label: b.label, min: b.lo ?? null, maxExclusive: b.hi ?? null, unknown: !!b.unknown })), areaM2: r4(e ? e.areaM2 : 0), share: total && e ? r4(e.areaM2 / total) : 0, cellCount: e ? e.cellCount : 0, present: !!e };
     });
     const inRule = new Set(this.rule.axes.map((a) => a.field)), cov = this.coverage(extent), notInRule = {};
     for (const s of SOIL_INPUTS.slice(0, 5)) if (!inRule.has(s.layer)) notInRule[s.layer] = { label: s.label, knownFraction: cov.layers[s.layer].knownFraction };
     return { ruleVersion: this.ruleVersion, ruleRevision: this.ruleRevision, rule: clone(this.rule), scenarioId: this.activeScenarioId, scenarioRevision: this.scenario.revision, day: this.day, variant: this.variant, date: this.model.sunDays.get(this.day).date,
-      axes: this.rule.axes.map((a) => ({ field: a.field, label: AXES[a.field].label, unit: AXES[a.field].unit || null, limits: a.breaks || null, groups: a.breaks ? null : AXES[a.field].order })),
+      scheme: this.scheme, schemeLabel: SCHEMES[this.scheme].label,
+      axes: this.rule.axes.map((a) => { const d = axisDef(a.field, X); return { field: a.field, label: d.label, unit: d.unit || null, limits: a.breaks || null, groups: a.breaks ? null : d.order, custom: a.field.startsWith('custom.') }; }),
       scope: { ids: this._extentIds(extent), areaM2: r4(total), cellCount: cells.length }, classes, classCount: classes.filter((c) => c.present).length, soilNotInRule: notInRule,
       partial: Object.values(notInRule).some((v) => v.knownFraction < 1) || classes.some((c) => c.present && c.hasUnknown),
       note: 'Classes group cells with like conditions under this rule. They are not a suitability rating, and the limits are working limits, not plant thresholds. Conditions outside the rule stay in every cell record.' };
@@ -144,15 +235,17 @@ export class DesignWorkspace {
     for (const s of SOIL_INPUTS) { let known = 0; const byStatus = {}; for (const c of cells) { const d = s.layer === 'soilMoisture' ? c.dyn.soilMoisture : s.layer === 'soilPH' ? c.dyn.soilPH : c.dyn.soilCharacteristics[s.layer.slice(20)]; if (d.value !== null && d.value !== undefined) { known += c.areaM2; const k = d.evidence.kind || d.evidence.status; byStatus[k] = (byStatus[k] || 0) + c.areaM2; } }
       for (const k of Object.keys(byStatus)) byStatus[k] = r4(byStatus[k]);
       layers[s.layer] = { label: s.label, knownAreaM2: r4(known), unknownAreaM2: r4(total - known), knownFraction: total ? r4(known / total) : 0, byEvidenceM2: byStatus }; }
-    return { ids: this._extentIds(extent), areaM2: r4(total), cellCount: cells.length, scenarioId: this.activeScenarioId, layers };
+    const custom = {}; for (const f of this.fields) { let known = 0; for (const c of cells) { const e = c.cust && c.cust[f.fieldId]; if (e && e.value !== null && e.value !== undefined) known += c.areaM2; } custom[f.fieldId] = { label: f.label, knownAreaM2: r4(known), unknownAreaM2: r4(total - known), knownFraction: total ? r4(known / total) : 0 }; }
+    return { ids: this._extentIds(extent), areaM2: r4(total), cellCount: cells.length, scenarioId: this.activeScenarioId, layers, ...(this.fields.length ? { custom } : {}) };
   }
 
   // ---------------------------------------------------------------- condition records: preview, then apply
-  _normalDraft(d) {
+  _normalDraft(d, fields = this.fields) {
     const errors = [], values = {};
     for (const [layer, raw] of Object.entries(d.values || {})) {
-      const def = INPUT.get(layer); if (!def) { errors.push({ code: 'UNKNOWN_FIELD', message: `unknown condition "${layer}"` }); continue; }
+      const def = this._inputDef(layer, fields); if (!def) { errors.push({ code: 'UNKNOWN_FIELD', message: `unknown condition "${layer}"` }); continue; }
       if (raw === null || raw === undefined || raw === '') continue;                       // not stated: this field is left as it is
+      if (def.custom) { const r = checkFieldValue(def.field, raw); if (r.error) errors.push({ code: r.code, message: r.error }); else values[layer] = r.value; continue; }
       if (def.type === 'number') { const v = typeof raw === 'number' ? raw : Number(String(raw).trim()); if (!Number.isFinite(v) || v < def.min || v > def.max) errors.push({ code: 'OUT_OF_RANGE', message: `${def.label} must be a number from ${def.min} to ${def.max}${def.unit === 'm' ? ' m' : ''} (got "${raw}")` }); else values[layer] = v; }
       else if (def.type === 'category') { const v = String(raw).trim().toLowerCase(); if (!def.values.includes(v)) errors.push({ code: 'BAD_VALUE', message: `${def.label} must be one of ${def.values.join(', ')} (got "${raw}")` }); else values[layer] = v; }
       else { const v = String(raw).trim(); if (v.length > 80) errors.push({ code: 'BAD_VALUE', message: `${def.label} is too long` }); else values[layer] = v; }
@@ -183,14 +276,16 @@ export class DesignWorkspace {
       const from = {}; let changed = 0; const clash = new Map();
       for (const c of hit) {
         const cur = g.value(c, layer), k = cur === null || cur === undefined ? 'unknown' : String(cur); from[k] = (from[k] || 0) + c.areaM2; if (k !== String(to)) changed += c.areaM2;
-        for (let i = users.length - 1; i >= 0; i--) { const r = users[i]; if (!(layer in r.values) || !pointInMP(toMP(r.geometry), c.sample[0], c.sample[1])) continue; if (String(r.values[layer]) !== String(to)) { const e = clash.get(r.id) || { recordId: r.id, layer, label: INPUT.get(layer).label, theirValue: r.values[layer], newValue: to, cells: 0, areaM2: 0 }; e.cells++; e.areaM2 += c.areaM2; clash.set(r.id, e); } break; }
+        for (let i = users.length - 1; i >= 0; i--) { const r = users[i]; if (!(layer in r.values) || !pointInMP(toMP(r.geometry), c.sample[0], c.sample[1])) continue; if (String(r.values[layer]) !== String(to)) { const e = clash.get(r.id) || { recordId: r.id, layer, label: this._inputDef(layer).label, theirValue: r.values[layer], newValue: to, cells: 0, areaM2: 0 }; e.cells++; e.areaM2 += c.areaM2; clash.set(r.id, e); } break; }
       }
       for (const k of Object.keys(from)) from[k] = r4(from[k]);
-      P.changes[layer] = { label: INPUT.get(layer).label, to, from, changedM2: r4(changed) };
+      P.changes[layer] = { label: this._inputDef(layer).label, to, from, changedM2: r4(changed) };
       for (const e of clash.values()) { e.areaM2 = r4(e.areaM2); P.conflicts.push(e); }
     }
     const cov = this.coverage('all'), total = cov.areaM2; P.coverageAfter = {};
-    for (const layer of Object.keys(n.draft.values)) { const nowUnknown = hit.reduce((a, c) => a + (g.value(c, layer) === null || g.value(c, layer) === undefined ? c.areaM2 : 0), 0); P.coverageAfter[layer] = { before: cov.layers[layer].knownFraction, after: r4((cov.layers[layer].knownAreaM2 + nowUnknown) / total) }; }
+    for (const layer of Object.keys(n.draft.values)) { const nowUnknown = hit.reduce((a, c) => a + (g.value(c, layer) === null || g.value(c, layer) === undefined ? c.areaM2 : 0), 0), L = layer.startsWith('custom.') ? cov.custom[layer.slice(7)] : cov.layers[layer]; P.coverageAfter[layer] = { label: this._inputDef(layer).label, before: L.knownFraction, after: r4((L.knownAreaM2 + nowUnknown) / total) }; }
+    // what the record would do to the classes of the active rule (the rule itself may gain an axis when a scheme follows what is known)
+    P.basis = { scenarioId: this.activeScenarioId, scenarioRevision: this.scenario.revision, fieldsRev: this.fieldsRev };
     return P;
   }
   // Conflicts with an earlier record of the user must be acknowledged; the newer record then wins where they overlap, and the earlier one is kept.
@@ -270,6 +365,10 @@ export class DesignWorkspace {
       grid: { ...g.spec, version: g.version },
       sun: { day: this.day, date: m.sunDays.get(this.day).date, variant: this.variant, variantMeaning: m.sun.variants[this.variant], analysisVersion: m.sun.analysisVersion, note: 'shade includes every building in the UBC record, among them the buildings under construction at their recorded height; clear-sky geometry, not field-checked' },
       scenario: sc(this.scenario), scenarios: Object.values(this.scenarios).map(sc), activeScenarioId: this.activeScenarioId,
+      extensions: [clone(DESIGN_EXTENSION)],
+      classification: { scheme: this.scheme, schemeLabel: SCHEMES[this.scheme].label, schemes: Object.fromEntries(Object.entries(SCHEMES).map(([k, v]) => [k, v.hint])), note: 'the scheme names where the axes of the rule came from; rule.version and classKey identify the classes' },
+      customFields: clone(this.fields), workingArea: this.workArea ? { locked: true, ...clone(this.workArea), areaM2: this.scopeStats(this.workArea.ids).areaM2 } : { locked: false, ids: null, note: 'no limit: the whole plantable framework can be designed' },
+      lawns: clone(this.lawns),
       rule: { version: this.ruleVersion, revision: this.ruleRevision, ...clone(this.rule), method: 'deterministic rule: numeric conditions split at stated limits (a value equal to a limit belongs to the upper group), categories as stated, missing values as "unknown"' },
       classRegistry: clone(this.registry), classLegend: this.getClassLegend(ids),
       evidenceCatalog: { elevation: D.terrain.evidence, slope: E.slope.evidence, sunExposure: m.sun.evidence, proximity: E.proximity.evidence, soilUnknown: E.soilMoisture.evidence, soilValues: 'see scenario.records[].evidence; a cell names the record as "<status>:<record id>"' },
@@ -301,7 +400,12 @@ export class DesignWorkspace {
     } else if (fv.grid !== V.grid) bad(`made for cell grid ${fv.grid}; the grid is ${V.grid}`);
     if (fv.terrain !== V.terrain) warnings.push(`terrain version differs (${fv.terrain} / ${V.terrain}): elevation and slope are recomputed from the current model`);
     if (fv.sun !== V.sun) warnings.push(`sun analysis version differs (${fv.sun} / ${V.sun}): classes are recomputed from the current analysis`);
-    let rule = null; try { rule = normalizeRule(ctx.rule); } catch (e) { bad('rule: ' + e.message); }
+    // Phase 02.1 blocks are optional: a file written by Phase 02 has none of them and is read as before
+    const fields = []; if (ctx.customFields !== undefined && !Array.isArray(ctx.customFields)) bad('customFields must be a list');
+    for (const f of Array.isArray(ctx.customFields) ? ctx.customFields : []) { const n = normalField(f, { existing: fields, reserved: SOIL_INPUTS.map((s) => s.label), today: this.today, keepId: f && f.fieldId }); if (n.errors.length) { bad(`field "${f && f.label}": ${n.errors[0].message}`); continue; } fields.push({ ...n.field, createdAt: f.createdAt || this.now(), revision: Number.isInteger(f.revision) ? f.revision : 1, seq: Number.isInteger(f.seq) ? f.seq : fields.length + 1 }); }
+    const X = this._axisExtra(fields), scheme = ctx.classification && SCHEMES[ctx.classification.scheme] ? ctx.classification.scheme : null;
+    let workArea = null; if (ctx.workingArea && ctx.workingArea.locked) { try { const ids = this.lawnIds(ctx.workingArea.ids); if (!ids.length) throw new Error('empty'); workArea = { ids, setAt: ctx.workingArea.setAt || this.now() }; } catch (e) { bad('workingArea: ' + (e.message || e)); } }
+    let rule = null; try { rule = normalizeRule(ctx.rule, X); } catch (e) { bad('rule: ' + e.message); }
     const day = ctx.sun && ctx.sun.day, variant = ctx.sun && ctx.sun.variant; if (!this.model.sunDays.get(day) || !(variant in (this.model.sunDays.get(day) || { planes: {} }).planes)) bad('sun day or canopy assumption not in the site model');
     if (!Array.isArray(ctx.scenarios) || !this.scenarios[ctx.activeScenarioId]) bad('scenarios missing or the active scenario is unknown');
     const fw = this.tools.frameworkMP('all'), beds = [];
@@ -318,34 +422,42 @@ export class DesignWorkspace {
     for (const s of Array.isArray(ctx.scenarios) ? ctx.scenarios : []) {
       if (!this.scenarios[s.id]) { bad(`unknown scenario "${s.id}"`); continue; }
       const recs = [];
-      for (const r of (s.records || []).filter((k) => k.level === 'user')) { const n = this._normalDraft({ values: r.values, evidence: r.evidence, ...(r.extent && r.extent.ids ? { extentIds: r.extent.ids } : { geometry: r.geometry }), note: r.note, origin: r.origin }); if (n.errors.length) { bad(`${s.id} ${r.id}: ${n.errors[0].message}`); continue; } recs.push({ ...clone(r), ...n.draft, level: 'user', scenarioId: s.id }); }
+      for (const r of (s.records || []).filter((k) => k.level === 'user')) { const n = this._normalDraft({ values: r.values, evidence: r.evidence, ...(r.extent && r.extent.ids ? { extentIds: r.extent.ids } : { geometry: r.geometry }), note: r.note, origin: r.origin }, fields); if (n.errors.length) { bad(`${s.id} ${r.id}: ${n.errors[0].message}`); continue; } recs.push({ ...clone(r), ...n.draft, level: 'user', scenarioId: s.id }); }
       const pts = (s.points || []).filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y)); if (pts.length !== (s.points || []).length) bad(`${s.id}: a point has no coordinates`);
       scen[s.id] = { records: recs, points: clone(pts), revision: Number.isInteger(s.revision) ? s.revision : 0 };
     }
     if (errors.length) { const e = new DesignError('INCOMPATIBLE', errors.join('; ')); e.errors = errors; e.warnings = warnings; throw e; }
-    this.checkpoint('import');
+    this.checkpoint('import', { withRule: true });
+    this.fields = fields; this.fieldSeq = fields.reduce((a, f) => Math.max(a, f.seq || 0), 0); this.fieldsRev++; this.workArea = workArea;
     for (const [id, s] of Object.entries(scen)) { const cur = this.scenarios[id]; cur.records = [...cur.records.filter((r) => r.level === 'base'), ...s.records]; cur.points = s.points; cur.revision = s.revision + 1; }
     const maxN = (list, re) => list.reduce((a, o) => Math.max(a, +(String(o.id || o.bedId).match(re) || [0, 0])[1]), 0);
     this.recSeq = Math.max(this.recSeq, ...Object.values(this.scenarios).map((s) => maxN(s.records, /^rec\.(\d+)$/))); this.ptSeq = Math.max(this.ptSeq, ...Object.values(this.scenarios).map((s) => maxN(s.points, /^pt\.(\d+)$/)));
     this.beds = beds; this.bedSeq = Math.max(Number.isInteger(ctx.bedSeq) ? ctx.bedSeq : 0, maxN(beds, /^bed\.(\d+)$/));
-    this.activeScenarioId = ctx.activeScenarioId; this.day = day; this.variant = variant; this.rule = normalizeRule({ ...rule, day, variant }); this.ruleRevision++;
+    this.activeScenarioId = ctx.activeScenarioId; this.day = day; this.variant = variant; this.rule = normalizeRule({ ...rule, day, variant }, X); this.ruleRevision++;
+    // a file without a scheme (Phase 02) keeps exactly its rule: 'phase02' when that is the old default, otherwise 'custom'
+    this.scheme = scheme || (this._rk() === ruleKey({ ...DEFAULT_RULE, day, variant }) ? 'phase02' : 'custom');      // the scheme is resolved again against the imported conditions by _sync below
     if (ctx.classRegistry && typeof ctx.classRegistry === 'object') for (const [k, v] of Object.entries(ctx.classRegistry)) if (Array.isArray(v) && v.every((x) => typeof x === 'string')) this.registry[k] = v.slice();
     this._ov.clear(); this._sync(); this.emit('restore', { imported: true });
     // the overlay written in the file against the overlay recomputed now
     const check = []; for (const b of this.beds) { const f = ctx.overlay && ctx.overlay.byBed && ctx.overlay.byBed[b.bedId]; if (!f) continue; const now = this.getBedOverlay(b.bedId, { fragments: false }); check.push({ bedId: b.bedId, fileAreaM2: f.areaM2, areaM2: now.areaM2, sameClasses: JSON.stringify((f.byClass || []).map((c) => [c.classId, c.areaM2])) === JSON.stringify(now.byClass.map((c) => [c.classId, c.areaM2])) }); }
-    return { ok: true, warnings, migratedFrom: older ? older.dataVersion : null, beds: this.beds.length, records: this.scenario.records.filter((r) => r.level === 'user').length, overlayCheck: check, overlayMatchesFile: check.every((c) => c.sameClasses) };
+    return { ok: true, warnings, migratedFrom: older ? older.dataVersion : null, extension: (ctx.extensions || []).some((x) => x && x.id === DESIGN_EXTENSION.id) ? DESIGN_EXTENSION.id : null, fields: this.fields.length, scheme: this.scheme, beds: this.beds.length, records: this.scenario.records.filter((r) => r.level === 'user').length, overlayCheck: check, overlayMatchesFile: check.every((c) => c.sameClasses) };
   }
 
   // ---------------------------------------------------------------- undo / redo (beds and condition records)
-  _snap() { return JSON.stringify({ beds: this.beds, bedSeq: this.bedSeq, recSeq: this.recSeq, ptSeq: this.ptSeq, active: this.activeScenarioId, sc: Object.fromEntries(Object.values(this.scenarios).map((s) => [s.id, { records: s.records.filter((r) => r.level === 'user'), points: s.points, revision: s.revision }])) }); }
-  _unsnap(j) { const s = JSON.parse(j); this.beds = s.beds; this.bedSeq = s.bedSeq; this.recSeq = s.recSeq; this.ptSeq = s.ptSeq; this.activeScenarioId = s.active; for (const [id, v] of Object.entries(s.sc)) { const cur = this.scenarios[id]; cur.records = [...cur.records.filter((r) => r.level === 'base'), ...v.records]; cur.points = v.points; cur.revision = v.revision; } this._ov.clear(); this.tools.pending.clear(); this._sync(); }
-  checkpoint(label) { this.undoStack.push({ label, state: this._snap() }); if (this.undoStack.length > 80) this.undoStack.shift(); this.redoStack.length = 0; }
-  undo() { const u = this.undoStack.pop(); if (!u) return null; this.redoStack.push({ label: u.label, state: this._snap() }); this._unsnap(u.state); this.emit('restore', { undo: u.label }); return u.label; }
-  redo() { const u = this.redoStack.pop(); if (!u) return null; this.undoStack.push({ label: u.label, state: this._snap() }); this._unsnap(u.state); this.emit('restore', { redo: u.label }); return u.label; }
+  // withRule: also the classification (rule and scheme). Used by the steps that replace it wholesale (import, reset), so that undoing them
+  // brings the earlier classes back; an ordinary rule change is not an undo step and is not rolled back by undoing something else.
+  _snap(withRule = false) { return JSON.stringify({ ...(withRule ? { cls: { rule: this.rule, scheme: this.scheme, registry: this.registry } } : {}), beds: this.beds, bedSeq: this.bedSeq, recSeq: this.recSeq, ptSeq: this.ptSeq, active: this.activeScenarioId, fields: this.fields, fieldSeq: this.fieldSeq, workArea: this.workArea, sc: Object.fromEntries(Object.values(this.scenarios).map((s) => [s.id, { records: s.records.filter((r) => r.level === 'user'), points: s.points, revision: s.revision }])) }); }
+  _unsnap(j) { const s = JSON.parse(j); this.beds = s.beds; this.bedSeq = s.bedSeq; this.recSeq = s.recSeq; this.ptSeq = s.ptSeq; this.activeScenarioId = s.active;
+    this.fields = s.fields || []; this.fieldSeq = s.fieldSeq || 0; this.fieldsRev++; this.workArea = s.workArea || null;
+    if (s.cls) { this.scheme = 'custom'; this.rule = normalizeRule({ ...s.cls.rule, day: this.day, variant: this.variant }, this._axisExtra()); this.registry = s.cls.registry || this.registry; this.ruleRevision++; }
+    { const X = this._axisExtra(), axes = this.rule.axes.filter((a) => !a.field.startsWith('custom.') || X[a.field]); if (axes.length !== this.rule.axes.length) { this.rule = normalizeRule({ ...this.rule, axes: axes.length ? axes : DEFAULT_RULE.axes }, X); this.ruleRevision++; } } for (const [id, v] of Object.entries(s.sc)) { const cur = this.scenarios[id]; cur.records = [...cur.records.filter((r) => r.level === 'base'), ...v.records]; cur.points = v.points; cur.revision = v.revision; } this._ov.clear(); this.tools.pending.clear(); this._sync(); if (s.cls && SCHEMES[s.cls.scheme]) { this.scheme = s.cls.scheme; this._rescheme(); } }
+  checkpoint(label, { withRule = false } = {}) { this.undoStack.push({ label, withRule, state: this._snap(withRule) }); if (this.undoStack.length > 80) this.undoStack.shift(); this.redoStack.length = 0; }
+  undo() { const u = this.undoStack.pop(); if (!u) return null; this.redoStack.push({ label: u.label, withRule: u.withRule, state: this._snap(u.withRule) }); this._unsnap(u.state); this.emit('restore', { undo: u.label }); return u.label; }
+  redo() { const u = this.redoStack.pop(); if (!u) return null; this.undoStack.push({ label: u.label, withRule: u.withRule, state: this._snap(u.withRule) }); this._unsnap(u.state); this.emit('restore', { redo: u.label }); return u.label; }
 
   // ---------------------------------------------------------------- persistence in this browser (localStorage)
   // Stored: beds, the user's condition records and points, the active scenario, the rule, the class numbers. Not stored: undo history, the site model.
-  save() { if (!this.storage) return false; try { this.storage.setItem(this.storageKey, JSON.stringify({ v: 1, savedAt: this.now(), siteId: this.model.id, versions: this.modelVersions, state: JSON.parse(this._snap()), rule: this.rule, day: this.day, variant: this.variant, ruleRevision: this.ruleRevision, registry: this.registry })); return true; } catch (e) { this.saveError = e.message; return false; } }
+  save() { if (!this.storage) return false; try { this.storage.setItem(this.storageKey, JSON.stringify({ v: 1, savedAt: this.now(), siteId: this.model.id, versions: this.modelVersions, state: JSON.parse(this._snap()), rule: this.rule, scheme: this.scheme, day: this.day, variant: this.variant, ruleRevision: this.ruleRevision, registry: this.registry })); return true; } catch (e) { this.saveError = e.message; return false; } }
   load() {
     if (!this.storage) return { restored: false, reason: 'no storage' }; let raw; try { raw = this.storage.getItem(this.storageKey); } catch (e) { return { restored: false, reason: e.message }; }
     if (!raw) return { restored: false, reason: 'nothing saved' };
@@ -353,12 +465,16 @@ export class DesignWorkspace {
       const s = JSON.parse(raw); if (s.v !== 1 || s.siteId !== this.model.id) return { restored: false, reason: 'saved for another site or version' };
       const older = s.versions.geometry !== this.modelVersions.geometry ? this._superseded(s.versions.geometry) : null;
       if (!older && (s.versions.geometry !== this.modelVersions.geometry || s.versions.grid !== this.modelVersions.grid)) return { restored: false, reason: 'the site geometry changed since this design was saved; it was left in storage and not loaded', stale: true };
-      this.rule = normalizeRule(s.rule); this.day = s.day; this.variant = s.variant; this.ruleRevision = s.ruleRevision || 1; this.registry = s.registry || {}; this._unsnap(JSON.stringify(s.state));
+      const st = s.state || {}, X = this._axisExtra(st.fields || []);
+      this.scheme = 'custom'; this.rule = normalizeRule(s.rule, X); this.day = s.day; this.variant = s.variant; this.ruleRevision = s.ruleRevision || 1; this.registry = s.registry || {};
+      // a design saved before schemes existed: an untouched Phase 02 default follows this workspace's default scheme, anything else stays as the user left it
+      const untouched = !s.scheme && ruleKey(this.rule, X) === ruleKey({ ...DEFAULT_RULE, day: s.day, variant: s.variant });
+      this._unsnap(JSON.stringify(st)); this.scheme = s.scheme && SCHEMES[s.scheme] ? s.scheme : untouched ? this.defaultScheme : 'custom'; this.upgradedScheme = untouched && this.defaultScheme !== 'phase02'; this._rescheme();
       this.undoStack.length = 0; this.redoStack.length = 0; return { restored: true, savedAt: s.savedAt, beds: this.beds.length, migratedFrom: older ? older.dataVersion : null };
     } catch (e) { return { restored: false, reason: 'saved design could not be read: ' + e.message }; }
   }
   clearSaved() { if (this.storage) try { this.storage.removeItem(this.storageKey); } catch { /* storage not available */ } }
   // back to the existing site: no beds, no user records, observed scenario, default rule. The saved copy is removed too.
-  resetAll() { this.checkpoint('reset design'); const u = this.undoStack, rd = this.redoStack; this._blank(); this.undoStack = u; this.redoStack = rd; this.tools.pending.clear(); this._sync(); this.clearSaved(); this.autosave = false; this.emit('restore', { reset: true }); this.autosave = true; }
+  resetAll() { this.checkpoint('reset design', { withRule: true }); const u = this.undoStack, rd = this.redoStack; this._blank(); this.undoStack = u; this.redoStack = rd; this.tools.pending.clear(); this._sync(); this.clearSaved(); this.autosave = false; this.emit('restore', { reset: true }); this.autosave = true; }
 }
 export { TOOL_SCHEMAS };

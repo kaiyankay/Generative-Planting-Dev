@@ -30,6 +30,8 @@ def main():
     base = "http://127.0.0.1:8822/index.html"
     # GP_SITE_DATA=1.0 runs the journey on the Phase 01 data version (the page opens site data 1.1 by default since Phase 02); the steps and their assertions are the same
     DATA_Q = ("&data=" + os.environ["GP_SITE_DATA"]) if os.environ.get("GP_SITE_DATA") else ""
+    # GP_SITE_QUERY: further address parameters for the rerun. Since Phase 02.1 the bar selects physical lawns; nav=sections opens the Phase 01 bar (S3 / S4 / S5) that these steps drive
+    if os.environ.get("GP_SITE_QUERY"): DATA_Q += "&" + os.environ["GP_SITE_QUERY"]
     log = {"runner": "headless Chrome over CDP, ANGLE Metal; real mouse / wheel / keyboard events", "started": time.strftime("%Y-%m-%d %H:%M:%S"), "viewport": [1440, 900], "steps": []}
     with Chrome(1440, 900, 1) as c:
         J = lambda e: json.loads(c.eval(f"JSON.stringify({e})"))       # noqa: E731

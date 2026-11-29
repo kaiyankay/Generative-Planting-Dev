@@ -1,6 +1,19 @@
 # Generative Planting Dev
 
-Current milestone: **Phase 02 — UBC Main Mall Sections 3–5 / Spatial Design & Environmental Overlay** (branch `feature/phase-02-spatial-overlay`, built on the Phase 01 stable version `phase-01-stable-r2`).
+Current milestone: **Phase 02.1 — Intelligent Spatial Design Workspace** (branch `feature/phase-02-1-workspace`, built on `feature/phase-02-spatial-overlay` @ `c75b87c`; not merged, not tagged, awaiting review).
+Phase 02.1 keeps the model, the linework and the floating panels and changes how the workspace is used: any physical lawn or several can be selected (the selection is a focus, never a clipping limit), classes combine conditions (Light / Habitat / Spatial), the camera fits its target into the part of the window no panel covers, panels show what the current action needs, ordinary drawing always makes a new bed, users can define their own condition fields, and two reserved "Describe" entries state honestly that no language model is connected (**LLM live integration: not implemented, API pending**).
+
+| Read (Phase 02.1) | For |
+|---|---|
+| [docs/phase-02-1/HANDOFF.md](docs/phase-02-1/HANDOFF.md) | what changed, how to use it, limits, decisions awaiting review |
+| [docs/phase-02-1/CLASSIFICATION_STUDY.md](docs/phase-02-1/CLASSIFICATION_STUDY.md) | rule-based classes against k-means on the real cells |
+| [docs/phase-02-1/UX_STATE_MACHINE.md](docs/phase-02-1/UX_STATE_MACHINE.md) | modes, transitions, camera rules, when a shape is committed or asked about |
+| [docs/phase-02-1/DATA_CONTRACT.md](docs/phase-02-1/DATA_CONTRACT.md) | additions to the design context: schemes, custom fields, working area, lawns |
+| [docs/phase-02-1/AI_INTEGRATION_HANDOFF.md](docs/phase-02-1/AI_INTEGRATION_HANDOFF.md) | the reserved Claude connection: what exists, what to do when API access arrives |
+| [docs/phase-02-1/TEST_REPORT.md](docs/phase-02-1/TEST_REPORT.md) · [VISUAL_QA.md](docs/phase-02-1/VISUAL_QA.md) | tests, the reproduced drawing problem, screenshots and recordings |
+| [docs/phase-02-1/METHOD_AND_SOURCES.md](docs/phase-02-1/METHOD_AND_SOURCES.md) | sources and methods of this round |
+
+Previous milestone: **Phase 02 — UBC Main Mall Sections 3–5 / Spatial Design & Environmental Overlay** (branch `feature/phase-02-spatial-overlay`, built on the Phase 01 stable version `phase-01-stable-r2`).
 
 One site, one canvas. Phase 01 is a true-scale, rotatable, layered and queryable model of the existing site: real geometry
 from UBC open data and LiDAR, seven environmental layers with units, sources and explicit "unknown", and three views
