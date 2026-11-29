@@ -65,7 +65,9 @@ export class BedTools {
   // ---------------------------------------------------------------- preview: computes, writes nothing
   preview(o) {
     const P = { id: 'prop.' + ++this.seq, op: o.type, target: null, name: null, method: o.method || o.type, errors: [], warnings: [], conflicts: [], clipped: null, results: null, demo: !!o.demo };
-    let raw = null, clipTo = o.extentIds || 'all', keepInside = true;
+    // new shapes are clipped to the plantable framework, or to the working area when the user has limited it on purpose (never to a selection)
+    const locked = !o.extentIds && this.ws.workAreaIds ? this.ws.workAreaIds() : null;
+    let raw = null, clipTo = o.extentIds || locked || 'all', keepInside = true;
     try {
       const sh = () => { const s = this._shape(o); if (s.warning) P.warnings.push({ code: 'SELF_INTERSECTION_RESOLVED', message: s.warning }); return s.mp; };
       switch (o.type) {
@@ -89,7 +91,7 @@ export class BedTools {
           const shape = sh(), bb = bboxMP(shape), ids = o.bedIds && o.bedIds.length ? o.bedIds : this.beds.map((b) => b.bedId); P.results = [];
           for (const id of ids) { const b = this.bed(id), bm = toMP(b.geometry); if (!bboxHit(bb, bboxMP(bm))) continue; const cut = intersection(bm, shape), a = areaMP(cut); if (a <= CONFLICT_EPS_M2) continue; const g = snapMP(difference(bm, shape)); P.results.push({ bedId: id, geometry: g, areaM2: areaMP(g), removedM2: a }); }
           if (!P.results.length) throw new ToolError('NOTHING_ERASED', 'the stroke does not touch a bed');
-          P.geometry = []; P.areaM2 = 0; P.removedM2 = P.results.reduce((s, r) => s + r.removedM2, 0); this.pending.set(P.id, P); return P;
+          P.geometry = []; P.areaM2 = 0; P.removedM2 = P.results.reduce((s, r) => s + r.removedM2, 0); P.basis = this._basis(P); this.pending.set(P.id, P); return P;
         }
         default: throw new ToolError('NO_TOOL', 'unknown operation ' + o.type);
       }
@@ -101,15 +103,32 @@ export class BedTools {
     if (P.base) g = union(P.base, g);
     g = snapMP(g); P.inputAreaM2 = areaMP(raw); P.geometry = g; P.areaM2 = areaMP(g); P.empty = P.areaM2 < MIN_BED_M2;
     if (P.results) { P.geometry = P.results[0].geometry; P.areaM2 = P.results[0].areaM2; P.empty = false; }
-    if (P.empty && o.type !== 'difference' && o.type !== 'clip' && o.type !== 'buffer') P.errors.push({ code: 'OUTSIDE_FRAMEWORK', message: P.inputAreaM2 >= MIN_BED_M2 ? 'The shape lies outside the plantable area: nothing would be planted.' : 'The shape has no area.' });
+    // Phase 02.1: how much of the drawn shape is lost, whether the working-area limit took it, and whether the operation changes anything at all
+    P.lossShare = P.clipped && P.inputAreaM2 > 0 ? P.clipped.areaM2 / P.inputAreaM2 : 0;
+    if (locked && keepInside && P.clipped) { const on = areaMP(intersection(P.clipped.geometry, this.frameworkMP('all'))); if (on > CONFLICT_EPS_M2) P.lockedOut = { areaM2: on, workAreaIds: locked }; }
+    if (P.target && !P.results) { const cur = toMP(this.bed(P.target).geometry), a0 = areaMP(cur); P.beforeAreaM2 = a0; P.deltaM2 = P.areaM2 - a0; P.noChange = Math.abs(P.deltaM2) <= CONFLICT_EPS_M2 && areaMP(difference(g, cur)) <= CONFLICT_EPS_M2 && areaMP(difference(cur, g)) <= CONFLICT_EPS_M2; }
+    if (P.noChange && ['union', 'difference', 'editBed', 'clip'].includes(o.type)) { const b = this.bed(P.target), off = P.clipped && P.clipped.areaM2 > CONFLICT_EPS_M2;
+      P.errors.push(o.type === 'union' ? { code: 'NOTHING_ADDED', message: P.lockedOut ? `The shape lies outside the working area, so nothing was added to ${b.name}. Lift the limit or draw inside it.` : off ? `The shape lies off the plantable area (paving or outside the lawns), so nothing was added to ${b.name}.` : `The shape is already part of ${b.name}: nothing to add.` }
+        : o.type === 'difference' ? { code: 'NOTHING_CUT', message: `The shape does not touch ${b.name}: nothing to cut.` } : { code: 'NO_CHANGE', message: `${b.name} would not change.` }); }
+
+    if (P.empty && o.type !== 'difference' && o.type !== 'clip' && o.type !== 'buffer') { const lk = locked && keepInside && areaMP(intersection(raw, this.frameworkMP('all'))) > CONFLICT_EPS_M2; P.errors.push(lk ? { code: 'OUTSIDE_WORK_AREA', message: 'The shape lies outside the working area. Lift the limit or draw inside it.' } : { code: 'OUTSIDE_FRAMEWORK', message: P.inputAreaM2 >= MIN_BED_M2 ? 'The shape lies outside the plantable area: nothing would be planted.' : 'The shape has no area.' }); if (lk) P.lockedOut = { areaM2: areaMP(intersection(raw, this.frameworkMP('all'))), workAreaIds: locked }; }
     const skip = new Set([P.target, ...(P.absorb || [])]), bb = bboxMP(g);
     if (!P.empty && o.type !== 'split') for (const b of this.beds) {
       if (skip.has(b.bedId)) continue; const bm = toMP(b.geometry); if (!bboxHit(bb, bboxMP(bm))) continue;
       const x = intersection(g, bm), a = areaMP(x); if (a > CONFLICT_EPS_M2) P.conflicts.push({ bedId: b.bedId, name: b.name, geometry: x, areaM2: a });
     }
     P.frameworkIds = P.empty ? [] : this.frameworkIdsOf(g);
+    P.basis = this._basis(P);
     this.pending.set(P.id, P); if (this.pending.size > 40) this.pending.delete(this.pending.keys().next().value);
     return P;
+  }
+
+  // what a proposal was computed from: the revisions of every bed it reads or writes. A commit against other revisions is refused (stale).
+  _basis(P) { const ids = new Set([P.target, ...(P.absorb || []), ...P.conflicts.map((c) => c.bedId), ...(P.results || []).map((r) => r.bedId)].filter(Boolean)), beds = {}; for (const id of ids) { const b = this.beds.find((k) => k.bedId === id); if (b) beds[id] = b.revision; } return { beds, workArea: this.ws.workAreaIds ? this.ws.workAreaIds() : null }; }
+  _stale(P) {
+    for (const [id, rev] of Object.entries((P.basis && P.basis.beds) || {})) { const b = this.beds.find((k) => k.bedId === id); if (!b) return `${id} no longer exists`; if (b.revision !== rev) return `${b.name} changed after this was previewed`; }
+    if (P.op !== 'erase' && P.op !== 'split' && P.geometry && P.geometry.length) { const known = new Set([P.target, ...(P.absorb || []), ...P.conflicts.map((c) => c.bedId)]), bb = bboxMP(P.geometry); for (const b of this.beds) { if (known.has(b.bedId)) continue; const bm = toMP(b.geometry); if (bboxHit(bb, bboxMP(bm)) && areaMP(intersection(P.geometry, bm)) > CONFLICT_EPS_M2) return `${b.name} was drawn after this was previewed and overlaps it`; } }
+    return null;
   }
 
   // A band along the long edges of one lawn piece. Measured in the mall frame: v is across the mall, so the
@@ -133,6 +152,7 @@ export class BedTools {
   commit(proposalId, { conflict = 'reject' } = {}) {
     const P = this.pending.get(proposalId); if (!P) throw new ToolError('NO_PROPOSAL', 'no such proposal (already committed or cancelled)');
     if (P.errors.length) throw new ToolError(P.errors[0].code, P.errors[0].message);
+    const stale = this._stale(P); if (stale) { this.pending.delete(proposalId); throw new ToolError('STALE_PROPOSAL', `The design changed since this proposal was made (${stale}). Preview it again.`); }
     if (!CONFLICT_MODES.includes(conflict)) throw new ToolError('BAD_CONFLICT_MODE', 'conflict must be one of ' + CONFLICT_MODES.join(', '));
     if (P.conflicts.length && conflict === 'reject') { const e = new ToolError('BED_CONFLICT', `overlaps ${P.conflicts.map((c) => c.name).join(', ')} by ${round(P.conflicts.reduce((s, c) => s + c.areaM2, 0), 2)} m²; choose trim-new, trim-existing or merge`); e.conflicts = P.conflicts; throw e; }
     const ws = this.ws, at = ws.now(), changed = [], removed = [];
@@ -182,7 +202,7 @@ export class BedTools {
 
 // a proposal as plain JSON (what a tool call returns)
 export function proposalJSON(P) {
-  return { proposalId: P.id, op: P.op, bedId: P.target, ok: !P.errors.length, errors: P.errors, warnings: P.warnings, areaM2: round(P.areaM2 || 0, 4), geometry: P.geometry && P.geometry.length ? fromMP(P.geometry) : null, vertices: vertexCount(P.geometry),
+  return { proposalId: P.id, op: P.op, bedId: P.target, ok: !P.errors.length, errors: P.errors, warnings: P.warnings, areaM2: round(P.areaM2 || 0, 4), inputAreaM2: round(P.inputAreaM2 || 0, 4), lossShare: round(P.lossShare || 0, 4), noChange: !!P.noChange, ...(P.deltaM2 !== undefined ? { deltaM2: round(P.deltaM2, 4) } : {}), lockedOut: P.lockedOut ? { areaM2: round(P.lockedOut.areaM2, 4), workAreaIds: P.lockedOut.workAreaIds } : null, basis: P.basis || null, geometry: P.geometry && P.geometry.length ? fromMP(P.geometry) : null, vertices: vertexCount(P.geometry),
     cutOffByFramework: P.clipped ? { areaM2: round(P.clipped.areaM2, 4), geometry: fromMP(P.clipped.geometry) } : null, frameworkIds: P.frameworkIds || [],
     conflicts: P.conflicts.map((c) => ({ bedId: c.bedId, name: c.name, areaM2: round(c.areaM2, 4), geometry: fromMP(c.geometry) })), results: P.results ? P.results.map((r) => ({ bedId: r.bedId, areaM2: round(r.areaM2, 4), ...(r.removedM2 ? { removedM2: round(r.removedM2, 4) } : {}) })) : null,
     needsDecision: P.conflicts.length ? 'conflict: trim-new | trim-existing | merge' : null };

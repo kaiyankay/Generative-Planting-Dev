@@ -4,7 +4,7 @@ import { SiteScene, VIEW_PRESETS } from './scene.js';
 import { renderSection, wind } from './sectionview.js';
 import { RAMPS, cssRgb, ENV_LAYERS, BASE_LAYERS, SUN_DAYS, SUN_VARIANTS, PROX_TARGETS, THEMES, SCOPES } from './style.js';
 import { initDesign } from '../design/ui.js';
-import { legendBox, inspectRows, layerRows } from '../design/panels.js';
+import { legendBox, inspectRows, layerRows, renderSelectionBar } from '../design/panels.js';
 import { classesFor, displayLattice, latticeAt, isolines, clipSegments, simplifySegments, classShares, PROXIMITY, LINE_COLOR, NODATA_FILL } from './analysis.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -23,7 +23,10 @@ const S = {                       // the whole view state; data never lives here
   scope: 'plantable',              // where analysis layers are drawn: 'site' | 'plantable' | 'selected'. Display mask only.
   step: 'site',                    // Phase 02 workflow: 'site' | 'conditions' | 'beds' | 'overlay'. The design itself lives in the design workspace, not here.
   dl: {},                          // design display layers switched by hand: { classes, grid, beds, overlay }; empty = as the step shows them
+  viewUser: false,                 // the user chose the view by hand inside the design steps: a step change then leaves it alone
 };
+// ?nav=sections keeps the Phase 01 bar (S3 / S4 / S5 chips, piece-by-piece selection) as a reference navigation. The default bar selects physical lawns.
+const legacyNav = Q.get('nav') === 'sections';
 let model, scene, sectionApi = null, cams = {}, design = null;
 
 // ---------------------------------------------------------------- start
@@ -34,10 +37,11 @@ async function main() {
   if (Q.get('ui') === '0') app.dataset.ui = '0';
   scene = new SiteScene($('#c3d'), model, { noMotion: Q.get('motion') === '0', preserve: Q.has('preserve') });
   S.cut = model.sectionPresets().find((p) => p.id === S.cutPreset).cut;
-  design = initDesign({ model, scene, S, app, h, fmt, Q, applyAll: () => applyAll(), setView: (v) => setView(v), fit: () => fit(), homeCamera: (v) => homeCamera(v), writeUrl: () => writeUrl() });
+  design = initDesign({ model, scene, S, app, h, fmt, Q, legacyNav, applyAll: () => applyAll(), setView: (v) => setView(v), fit: () => fit(), homeCamera: (v) => homeCamera(v), planAz: () => planAz(), writeUrl: () => writeUrl() });
   buildChrome(); readUrl();
   scene.onRender = afterRender;
-  new ResizeObserver(() => { scene.resize(); if (!scene._userMoved && !Q.has('zoom')) scene.setCamera(homeCamera()); drawSection(); }).observe($('#stage'));
+  // a new window size: an automatic fit is fitted again into what the panels now leave free; a view the user set by hand is left alone
+  new ResizeObserver(() => { scene.resize(); if (S.step !== 'site' && S.view !== 'section') design.relayout(); else if (!scene._userMoved && !Q.has('zoom')) scene.setCamera(homeCamera()); drawSection(); }).observe($('#stage'));
   bindPointer(); bindKeys();
   applyAll(true);
   window.GP = { apiVersion: SITE_API_VERSION, site: model, view: viewApi(), design: design.api };
@@ -45,9 +49,11 @@ async function main() {
 }
 
 // plan azimuth that lays the mall horizontally, Agricultural Road on the left (as on the official site map)
-const mallAz = () => (model.doc.georef.mallAxis.bearingGridDeg - 90 + 360) % 360;
+const mallAz = () => (model.doc.georef.mallAxis.bearingGridDeg - 90 + 360) % 360, planAz = () => (S.planNorth ? 0 : mallAz());
 function homeCamera(view = S.view) {
-  const left = design ? design.leftInset() : 40;      // the step panel of the design workflow sits on the left
+  // in the design steps "home" is the plantable framework, fitted into the part of the window the floating panels leave free
+  if (design && design.cam && S.step !== 'site' && view !== 'section') { const c = design.cam.cameraFor({ kind: 'site' }, view === 'plan' ? { az: planAz(), el: 90 } : { az: VIEW_PRESETS.axo.az, el: VIEW_PRESETS.axo.el }); if (c) return c; }
+  const left = 40;
   if (view === 'axo') return scene.frame(scene.sitePoints(), VIEW_PRESETS.axo.az, VIEW_PRESETS.axo.el, left > 40 ? { ...INSET(), l: left } : INSET());
   const ground = scene.sitePoints().filter((q) => q[2] < scene.z0 + 6);
   if (view === 'section') return scene.frame(ground, mallAz(), 90, innerWidth < 760 ? { l: 10, r: 10, t: 92, b: 8 } : { l: 30, r: 30, t: 62, b: 14 });
@@ -70,22 +76,28 @@ function applyAll(first) {
   scene.vis.baseFills = !S.solo; scene.applyVisibility();
   scene.setTreeMode(analysis && S.trees !== 'solid' ? 'outline' : S.trees);
   scene.resize();
-  if (first) { const c = camFromUrl(); scene.setCamera(c || homeCamera()); if (c) scene._userMoved = true; }
+  const urlCam = first ? camFromUrl() : null;
+  if (first) { scene.setCamera(urlCam || homeCamera()); if (urlCam) scene._userMoved = true; }
   applyOverlay(); applySelection(); scene.setCut(S.view === 'section' ? S.cut : null);
-  design.apply(); $('#title p').textContent = S.step === 'site' ? 'Sections 03 — 05 / Existing site' : 'Sections 03 — 05 / Working design';
+  design.apply(); $('#title p').textContent = S.step === 'site' ? 'Sections 03 — 05 / Existing site' : 'Main Mall lawns / Working design';
   renderLayers(); renderExtent(); renderInspector(); renderLegend(); drawSection(); writeUrl();
+  // a page opened inside a design step: now that the panels are laid out, fit the selection (or the framework) into what they leave free
+  if (first && !urlCam && S.step !== 'site' && S.view !== 'section') design.cam.fit(S.sel.length ? { kind: 'ids', ids: S.sel.slice() } : { kind: 'site' }, { animate: false });
 }
-function setView(v) {
+function setView(v, byUser) {
   if (v === S.view) return;
-  cams[S.view] = scene.getCamera(); const moved = scene._userMoved;
+  const prev = S.view; cams[S.view] = scene.getCamera(); const moved = scene._userMoved;
+  if (byUser && S.step !== 'site') S.viewUser = true;
   S.view = v; applyAll();
+  // while designing, Axo and Plan are two looks at the same place: the position and the scale stay
+  if (S.step !== 'site' && v !== 'section' && prev !== 'section') { design.cam.target = null; scene.flyTo(design.cam.sameSpot(v, planAz())); return; }
   scene.flyTo(cams[v] && cams[v].moved ? cams[v] : homeCamera(v)); if (cams[S.view]) cams[S.view].moved = false;
   cams[Object.keys(cams).find((k) => k !== v) || v].moved = moved;
 }
-function resetAll() { design.cancelDraft(); design.proposal = null; design.tool = 'select'; design.areaDraw = false; S.step = 'site'; S.dl = {}; S.base = { ...BASE_DEFAULT }; S.env = {}; S.solo = null; S.trees = 'veil'; S.sel = []; S.inspect = null; S.day = 'summer-solstice'; S.variant = 'seasonal'; S.target = 'path'; S.ve = 1; S.planNorth = false; S.focus = 'planting'; S.scope = 'plantable'; cams = {}; applyAll(); scene.flyTo(homeCamera()); }
-function setPlanNorth(up) { if (S.planNorth === up) return; S.planNorth = up; applyAll(); if (S.view === 'plan') scene.flyTo(homeCamera()); }
-// while designing, the fit leaves room for the step panel on the left and for the class legend at the bottom right
-function fit() { const ext = S.sel.length ? model.getDesignExtent(S.sel) : null; const c = scene.getCamera(); scene.flyTo(ext ? scene.frame(scene.extentPoints(ext.geometry), c.az, c.el, S.step === 'site' ? { l: 120, r: 120, t: 130, b: 130 } : { l: design.leftInset() + 30, r: innerWidth < 900 ? 24 : 48, t: 116, b: S.step !== 'beds' && innerWidth >= 900 ? 196 : 112 }) : homeCamera()); }
+function resetAll() { design.cancelDraft(); if (design.proposal) design.cancelProposal(); design.mode = 'idle'; design.area = 'off'; design.selBed = null; design.session = null; design.msg = null; design.cam.target = null; design.cam.pending = null; S.viewUser = false; S.step = 'site'; S.dl = {}; S.base = { ...BASE_DEFAULT }; S.env = {}; S.solo = null; S.trees = 'veil'; S.sel = []; S.inspect = null; S.day = 'summer-solstice'; S.variant = 'seasonal'; S.target = 'path'; S.ve = 1; S.planNorth = false; S.focus = 'planting'; S.scope = 'plantable'; cams = {}; applyAll(); scene.flyTo(homeCamera()); }
+function setPlanNorth(up) { if (S.planNorth === up) return; S.planNorth = up; applyAll(); if (S.view === 'plan') scene.flyTo(S.step !== 'site' ? design.cam.sameSpot('plan', planAz()) : homeCamera()); }
+// Fit: the selection, or the whole site. Everywhere the target goes into the part of the window that no panel covers (src/design/camera.js).
+function fit() { return design.focus(); }
 
 // ---------------------------------------------------------------- analysis drawing (display only: every value comes from the model)
 function envDomain(id) {
@@ -166,8 +178,8 @@ function applySelection() { scene.setHighlight({ candidateIds: S.step === 'site'
 
 // ---------------------------------------------------------------- chrome
 function buildChrome() {
-  const v = $('#views'); for (const [id, label] of [['axo', 'Axo'], ['plan', 'Plan'], ['section', 'Section']]) v.append(h('button', { role: 'tab', 'data-v': id, onclick: () => setView(id) }, label));
-  $('#btnLayers').addEventListener('click', () => { S.layersOpen = !S.layersOpen; $('#btnLayers').setAttribute('aria-expanded', String(S.layersOpen)); $('#layers').hidden = !S.layersOpen; app.dataset.layers = S.layersOpen ? '1' : '0'; writeUrl(); });
+  const v = $('#views'); for (const [id, label] of [['axo', 'Axo'], ['plan', 'Plan'], ['section', 'Section']]) v.append(h('button', { role: 'tab', 'data-v': id, onclick: () => setView(id, true) }, label));
+  $('#btnLayers').addEventListener('click', () => { S.layersOpen = !S.layersOpen; $('#btnLayers').setAttribute('aria-expanded', String(S.layersOpen)); $('#layers').hidden = !S.layersOpen; app.dataset.layers = S.layersOpen ? '1' : '0'; writeUrl(); requestAnimationFrame(() => design.relayout()); });
   $('#btnFit').addEventListener('click', fit); $('#btnReset').addEventListener('click', resetAll);
   $('#north').addEventListener('click', () => { if (S.view === 'plan') setPlanNorth(!S.planNorth); });
   const or = h('div', { id: 'orient', class: 'seg', role: 'group', 'aria-label': 'Plan orientation' }, h('button', { 'data-orient': 'mall', title: 'Mall aligned: long axis horizontal, Agricultural Road on the left. Camera only.', onclick: () => setPlanNorth(false) }, 'Mall aligned'), h('button', { 'data-orient': 'north', title: 'Grid north up. Camera only.', onclick: () => setPlanNorth(true) }, 'North up')); app.append(or);
@@ -291,6 +303,7 @@ function renderLegendBoxes() {
 
 // ---------------------------------------------------------------- extent
 function renderExtent() {
+  if (!legacyNav) { renderSelectionBar(design); return; }      // the default bar: physical lawns, focus, working area (src/design/panels.js)
   const el = $('#extent'); el.replaceChildren(h('span', { class: 'cap', title: 'Plantable area = existing lawn minus known obstacles (a candidate mask). It is not a planting bed: beds are drawn by the designer in a later phase.' }, 'Plantable area'));
   const set = new Set(S.sel);
   for (const s of model.sections) {
@@ -405,17 +418,22 @@ function bindPointer() {
   });
   c.addEventListener('pointerleave', () => { $('#readout').textContent = 'rest'; });
   c.addEventListener('contextmenu', (e) => e.preventDefault());
+  // double-click: bring a lawn into view (and select it); in Beds, open the bed under the pointer for editing
+  c.addEventListener('dblclick', (e) => { const r = c.getBoundingClientRect(); design.dblclick(scene.pick(e.clientX - r.left, e.clientY - r.top, { objects: false })); });
 }
 function click(px, py, shift) {
   const hit = scene.pick(px, py, { objects: S.step === 'site' });      // while designing, a click means the ground under the crowns
   if (design.click(hit)) return;
   if (!hit) { S.inspect = null; applyAll(); return; }
   if (hit.kind === 'ground') {
-    const cand = model.aCand.at(hit.x, hit.y);
-    if (cand && (shift || !S.sel.includes(cand.id) || S.sel.length > 1)) { // click = this piece; shift-click = add or remove
+    const cand = model.aCand.at(hit.x, hit.y), selBefore = S.sel.join(',');
+    if (cand && !legacyNav) design.pickLawn(cand.id, shift);              // click = this physical lawn; shift-click = add or remove it. A lawn cut by a section line is still one lawn.
+    else if (cand && (shift || !S.sel.includes(cand.id) || S.sel.length > 1)) { // reference navigation: click = this piece; shift-click = add or remove
       if (shift) { const cur = new Set(S.sel); cur.has(cand.id) ? cur.delete(cand.id) : cur.add(cand.id); S.sel = model.candidates.map((k) => k.id).filter((i) => cur.has(i)); } else S.sel = [cand.id];
     }
-    S.inspect = S.step === 'beds' ? null : { point: [hit.x, hit.y] };      // drawing beds: a click on the lawn only sets the working extent
+    // Site: a click selects and reads the point (as in Phase 01). While designing, a click that changes the selection only selects, so the
+    // inspector does not drop over the drawing; a click on what is already selected reads that point. In Beds a click never opens it.
+    S.inspect = S.step === 'beds' || (S.step !== 'site' && !legacyNav && (shift || S.sel.join(',') !== selBefore)) ? null : { point: [hit.x, hit.y] };
   } else S.inspect = { id: hit.id };
   applyAll();
 }
@@ -424,7 +442,7 @@ function bindKeys() {
     if (design.key(e)) return;
     if (e.target.matches('input, select, textarea, .handle') || e.metaKey || e.ctrlKey) return;
     if (e.key === 'Escape') { if (S.inspect) S.inspect = null; else if (S.layersOpen) S.layersOpen = false; else S.sel = []; applyAll(); }
-    else if (e.key === '1') setView('axo'); else if (e.key === '2') setView('plan'); else if (e.key === '3') setView('section');
+    else if (e.key === '1') setView('axo', true); else if (e.key === '2') setView('plan', true); else if (e.key === '3') setView('section', true);
     else if (e.key === 'f' || e.key === 'F') fit(); else if (e.key === 'r' || e.key === 'R') resetAll(); else if (e.key === 'l' || e.key === 'L') $('#btnLayers').click();
   });
 }
@@ -439,17 +457,18 @@ function readUrl() {
   if (Q.get('north') === 'up') S.planNorth = true; else if (Q.get('north') === 'mall') S.planNorth = false;
   if (SCOPES.some((s) => s[0] === Q.get('scope'))) S.scope = Q.get('scope'); if (Q.get('focus') === 'site') S.focus = 'site';
   if (S.target && !PROX_TARGETS.some((q) => q[0] === S.target)) S.target = 'path';
-  if (Q.get('sel')) S.sel = model.resolveCandidateIds(Q.get('sel').split(','));
+  if (Q.get('sel')) { S.sel = model.resolveCandidateIds(Q.get('sel').split(',')); if (!legacyNav) S.sel = design.ws.lawnIds(S.sel); }
   if (Q.get('at')) { const [x, y] = Q.get('at').split(',').map(Number); S.inspect = { point: [x, y] }; }
   if (Q.get('obj')) S.inspect = { id: Q.get('obj') };
   if (Q.get('cut')) { const c = Q.get('cut').split(','); if (c.length === 4) { S.cut = c.map(Number); S.cutPreset = null; } else { const p = model.sectionPresets().find((q) => q.id === c[0]); if (p) { S.cut = p.cut; S.cutPreset = p.id; } } }
   if (Q.get('ve')) S.ve = +Q.get('ve'); if (Q.get('layers') === '1') S.layersOpen = true;
   if (['conditions', 'beds', 'overlay'].includes(Q.get('step'))) S.step = Q.get('step');
+  if (S.step !== 'site' && !Q.get('view')) S.view = 'plan';      // a page opened inside a design step starts in the plan unless its address says otherwise
   if (Q.get('dl')) for (const k of Q.get('dl').split(',')) { const off = k.startsWith('-'), id = off ? k.slice(1) : k; if (['classes', 'grid', 'beds', 'overlay'].includes(id)) S.dl[id] = !off; }
 }
 function writeUrl() {
   if (!scene) return; const p = new URLSearchParams(), c = scene.getCamera();
-  if (S.view !== 'axo') p.set('view', S.view);
+  if (S.view !== 'axo' || S.step !== 'site') p.set('view', S.view);
   if (JSON.stringify(S.base) !== JSON.stringify(BASE_DEFAULT)) p.set('base', Object.keys(S.base).filter((k) => S.base[k]).join(','));
   const env = Object.entries(S.env).map(([k, v]) => `${k}:${v.opacity}${v.mode === 'continuous' ? ':c' : ''}`).join(','); if (env) p.set('env', env);
   if (env && S.scope !== 'plantable') p.set('scope', S.scope); if (S.focus !== 'planting') p.set('focus', S.focus);
@@ -460,7 +479,7 @@ function writeUrl() {
   if (S.layersOpen) p.set('layers', '1'); if (S.planNorth) p.set('north', 'up');
   if (S.step !== 'site') p.set('step', S.step); if (Object.keys(S.dl).length) p.set('dl', Object.entries(S.dl).map(([k, v]) => (v ? k : '-' + k)).join(','));
   if (scene._userMoved) { p.set('az', c.az.toFixed(1)); p.set('el', c.el.toFixed(1)); p.set('zoom', c.zoom.toFixed(3)); p.set('cx', c.x.toFixed(1)); p.set('cy', c.y.toFixed(1)); p.set('cz', c.z.toFixed(1)); }
-  for (const k of ['ui', 'motion', 'data', 'preserve', 'store']) if (Q.has(k)) p.set(k, Q.get(k));
+  for (const k of ['ui', 'motion', 'data', 'preserve', 'store', 'nav']) if (Q.has(k)) p.set(k, Q.get(k));
   const s = p.toString(); history.replaceState(null, '', location.pathname + (s ? '?' + s : ''));
 }
 

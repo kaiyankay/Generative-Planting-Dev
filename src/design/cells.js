@@ -89,6 +89,8 @@ export class EnvGrid {
     if (field === 'slope') return c.base.slope.value; if (field === 'elevation') return c.base.elevation.value;
     if (field.startsWith('soilCharacteristics.')) return c.dyn.soilCharacteristics[field.slice(20)].value;
     if (field.startsWith('proximity.')) return c.base.proximity[field.slice(10)].value;
+    if (field === 'underCrown') return c.base.underCrownOf.length ? 'under' : 'open';
+    if (field.startsWith('custom.')) { const e = c.cust && c.cust[field.slice(7)]; return e ? e.value : null; }      // user-defined fields: held per cell by the workspace, never by the site model
     throw new Error('no condition ' + field);
   }
   // cells of an extent (candidate ids). A cell shared by two pieces is returned with only the requested pieces.
@@ -123,15 +125,24 @@ export const AXES = {
   soilMoisture: { label: 'Soil moisture', short: 'Moisture', type: 'category', order: ['dry', 'moist', 'wet'] },
   soilPH: { label: 'Soil pH', short: 'pH', type: 'number', unit: '', min: 0, max: 14, defaultBreaks: [6, 7] },
   slope: { label: 'Slope', short: 'Slope', type: 'number', unit: '%', min: 0, max: 100, defaultBreaks: [5] },
+  // Phase 02.1: more of what the site model already knows. None of these is a suitability rating, a setback or a root zone.
+  underCrown: { label: 'Tree crowns', short: 'Crown', type: 'category', order: ['open', 'under'], labels: { open: 'Open sky', under: 'Under crown' }, group: 'site' },
+  'soilCharacteristics.drainage': { label: 'Drainage', short: 'Drainage', type: 'category', order: ['poor', 'imperfect', 'moderate', 'well', 'rapid'], group: 'soil' },
+  'soilCharacteristics.compaction': { label: 'Compaction', short: 'Compaction', type: 'category', order: ['low', 'moderate', 'high'], group: 'soil' },
+  'proximity.path': { label: 'Distance to a path', short: 'Path', type: 'number', unit: 'm', min: 0, max: 60, defaultBreaks: [1], group: 'spatial' },
+  'proximity.treeCrown': { label: 'Distance to a crown edge', short: 'Crown edge', type: 'number', unit: 'm', min: 0, max: 60, defaultBreaks: [2], group: 'spatial' },
+  'proximity.fixed': { label: 'Distance to a fixed element', short: 'Fixed element', type: 'number', unit: 'm', min: 0, max: 60, defaultBreaks: [2], group: 'spatial' },
 };
+// the axis definition of a field: a built-in axis, or a user-defined field ('custom.<fieldId>') handed in by the workspace
+export const axisDef = (field, extra) => AXES[field] || (extra && extra[field]) || null;
 export const DEFAULT_RULE = { axes: [{ field: 'sunExposure', breaks: [6] }], day: 'summer-solstice', variant: 'seasonal' };
 
 // -> canonical rule, or throws with a message a person can act on
-export function normalizeRule(rule) {
+export function normalizeRule(rule, extra) {
   if (!rule || !Array.isArray(rule.axes) || !rule.axes.length) throw new Error('a rule needs at least one condition');
   const seen = new Set(), axes = [];
   for (const a of rule.axes) {
-    const def = AXES[a.field]; if (!def) throw new Error('unknown condition ' + a.field); if (seen.has(a.field)) throw new Error(a.field + ' is listed twice'); seen.add(a.field);
+    const def = axisDef(a.field, extra); if (!def) throw new Error('unknown condition ' + a.field); if (seen.has(a.field)) throw new Error(a.field + ' is listed twice'); seen.add(a.field);
     if (def.type === 'number') {
       const b = [...new Set((a.breaks || def.defaultBreaks).map(Number))].sort((x, y) => x - y);
       if (!b.length || b.some((v) => !Number.isFinite(v) || v <= def.min || v >= def.max)) throw new Error(`${def.label}: limits must be numbers between ${def.min} and ${def.max}`);
@@ -141,23 +152,23 @@ export function normalizeRule(rule) {
   const out = { axes }; if (seen.has('sunExposure')) { out.day = rule.day || DEFAULT_RULE.day; out.variant = rule.variant || DEFAULT_RULE.variant; }
   return out;
 }
-export const ruleKey = (rule) => hash8(JSON.stringify(normalizeRule(rule)));
+export const ruleKey = (rule, extra) => hash8(JSON.stringify(normalizeRule(rule, extra)));
 const num = (v) => (Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(v)) : String(v));
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 // the group of one value on one axis: { key, index, label, lo, hi, unknown }
-export function binOf(axis, value) {
-  const def = AXES[axis.field];
+export function binOf(axis, value, extra) {
+  const def = axisDef(axis.field, extra);
   if (value === null || value === undefined || (typeof value === 'number' && Number.isNaN(value)) || value === '') return { key: 'unknown', index: 1e6, label: `${def.short} unknown`, unknown: true };
   if (def.type === 'number') {
     const b = axis.breaks, i = b.filter((x) => value >= x).length, u = def.unit ? ' ' + def.unit : '';
     return { key: 'b' + i, index: i, lo: i ? b[i - 1] : null, hi: i < b.length ? b[i] : null, label: i === 0 ? `${def.short} < ${num(b[0])}${u}` : i === b.length ? `${def.short} ≥ ${num(b[i - 1])}${u}` : `${def.short} ${num(b[i - 1])} – < ${num(b[i])}${u}` };
   }
   const key = String(value).trim().toLowerCase(), k = def.order.indexOf(key);
-  return { key, index: k >= 0 ? k : def.order.length + 1, label: def.type === 'category' && def.short === 'Moisture' ? cap(key) : `${def.short} ${key}` };
+  return { key, index: k >= 0 ? k : def.order.length + 1, label: def.labels && def.labels[key] ? def.labels[key] : def.type === 'category' && def.short === 'Moisture' ? cap(key) : `${def.short} ${key}` };
 }
 // the class of a set of values under a rule: { key, bins, sort }.  key: 'sunExposure:b0|soilMoisture:moist'
-export function classify(rule, valueOf) {
-  const bins = rule.axes.map((a) => ({ field: a.field, ...binOf(a, valueOf(a.field)) }));
+export function classify(rule, valueOf, extra) {
+  const bins = rule.axes.map((a) => ({ field: a.field, ...binOf(a, valueOf(a.field), extra) }));
   return { key: bins.map((b) => b.field + ':' + b.key).join('|'), bins, label: bins.map((b) => b.label).join(' · '), hasUnknown: bins.some((b) => b.unknown), sort: bins.map((b) => b.index).reverse() };
 }
 export const compareSort = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; };
@@ -166,3 +177,31 @@ export const compareSort = (a, b) => { for (let i = 0; i < a.length; i++) if (a[
 export const CLASS_COLORS = ['#E6D7AC', '#BFCBAF', '#BFD0D8', '#93AEB6', '#DDB9A0', '#C9BBD0', '#CFCB96', '#A9CCC0', '#D2CFC6', '#E3C4C4', '#B9C4DA', '#D9C6A5'];
 export const classColor = (n) => CLASS_COLORS[(n - 1) % CLASS_COLORS.length];
 export { fromMP };
+
+// ---------------------------------------------------------------- Phase 02.1: classification schemes
+// A scheme is a named way of choosing the axes of a rule. The rule it resolves to is an ordinary rule (same key,
+// same version, same class numbers); the scheme only says where the axes came from.
+//   phase02  the Phase 02 default: sun exposure, one limit at 6 h (kept so that earlier designs and callers read the same)
+//   light    low / medium / high potential direct sun (working limits 3 h and 6 h on the chosen day)
+//   habitat  light, tree crowns, and every soil condition that is known somewhere in the active scenario, plus
+//            user-defined fields the user marked for classification. Unknown soil adds no axis and no difference.
+//   spatial  what constrains layout rather than growth: path edge, crowns (slope can be added by hand)
+//   custom   axes chosen by hand
+export const SCHEMES = {
+  phase02: { label: 'Sun, one limit', hint: 'Phase 02 default: sun exposure split at 6 h' },
+  light: { label: 'Light', hint: 'Low / medium / high potential direct sun on the chosen day' },
+  habitat: { label: 'Habitat', hint: 'Light and tree crowns, plus every soil condition that is known' },
+  spatial: { label: 'Spatial', hint: 'Layout constraints: path edge and tree crowns. Distances are not setbacks or root zones.' },
+  custom: { label: 'Custom', hint: 'Conditions and limits chosen by hand' },
+};
+export const SCHEME_SOIL_AXES = ['soilMoisture', 'soilPH', 'soilCharacteristics.drainage'];
+export const LIGHT_BREAKS = [3, 6], SPATIAL_AXES = [{ field: 'proximity.path', breaks: [1] }, { field: 'underCrown' }];      // slope is left to Advanced: on this site 6.6 % of the area is steeper than 5 %, and adding it makes classes of under 1 % (docs/phase-02-1/CLASSIFICATION_STUDY.md)
+// -> the axes of a scheme. known(field) says whether a soil axis has a value anywhere; marked = [{ field, breaks }] user fields switched on for classification
+export function schemeAxes(id, { known = () => false, marked = [], keepBreaks = {} } = {}) {
+  const sun = { field: 'sunExposure', breaks: keepBreaks.sunExposure || LIGHT_BREAKS };
+  if (id === 'phase02') return [{ field: 'sunExposure', breaks: [6] }];
+  if (id === 'light') return [sun];
+  if (id === 'spatial') return SPATIAL_AXES.map((a) => ({ ...a, ...(keepBreaks[a.field] ? { breaks: keepBreaks[a.field] } : {}) }));
+  if (id === 'habitat') return [sun, { field: 'underCrown' }, ...SCHEME_SOIL_AXES.filter((f) => known(f)).map((f) => (AXES[f].type === 'number' ? { field: f, breaks: keepBreaks[f] || AXES[f].defaultBreaks } : { field: f })), ...marked];
+  throw new Error('no scheme ' + id);
+}
