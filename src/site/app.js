@@ -44,7 +44,7 @@ function homeCamera(view = S.view) {
   const ground = scene.sitePoints().filter((q) => q[2] < scene.z0 + 6);
   if (view === 'section') return scene.frame(ground, mallAz(), 90, innerWidth < 760 ? { l: 10, r: 10, t: 92, b: 8 } : { l: 30, r: 30, t: 62, b: 14 });
   // plan sheet: the drawing on the left, a column on the right for the legends (the site is height-limited, so this costs no scale)
-  return scene.frame(ground, S.planNorth ? 0 : mallAz(), 90, innerWidth < 1100 ? INSET() : { l: 40, r: 292, t: 92, b: 84 });
+  return scene.frame(ground, S.planNorth ? 0 : mallAz(), 90, innerWidth < 900 ? INSET() : { l: 40, r: 292, t: innerHeight < 640 ? 74 : 92, b: innerHeight < 640 ? 66 : 84 });
 }
 
 // ---------------------------------------------------------------- state -> everything
@@ -243,7 +243,7 @@ function renderLegendBoxes() {
       const sh = shareCache.get(key);
       if (D.role === 'lines') {
         box.append(h('div', { class: 'ln' }, h('i', { style: `border-top-color:${LINE_COLOR[L.id]}` }), L.id === 'elevation' ? 'contours every 0.5 m, heavier every 1 m' : `class limits at ${C.breaks.join(', ')} ${C.unit}`),
-          h('small', {}, 'Drawn as lines because another layer is filled. ', h('button', { class: 'link', 'data-front': L.id, onclick: () => { const v = S.env[L.id]; delete S.env[L.id]; S.env[L.id] = v; applyAll(); } }, 'fill this layer')));
+          h('small', { class: 'act' }, 'Drawn as lines because another layer is filled. ', h('button', { class: 'link', 'data-front': L.id, onclick: () => { const v = S.env[L.id]; delete S.env[L.id]; S.env[L.id] = v; applyAll(); } }, 'fill this layer')));
       } else if (D.mode === 'continuous') {
         const [a, b] = envDomain(L.id), stops = [0, 0.25, 0.5, 0.75, 1].map((t) => `${cssRgb(RAMPS[L.id](t))} ${t * 100}%`).join(',');
         box.append(h('div', { class: 'bar', style: `background:linear-gradient(90deg,${stops})` }), h('div', { class: 'ends' }, h('span', {}, `${fmt(a, L.id === 'elevation' ? 1 : 0)} ${L.unit}`), h('span', {}, `${fmt(b, L.id === 'elevation' ? 1 : 0)}${L.id === 'slope' || L.id === 'proximity' ? '+' : ''} ${L.unit}`)));
@@ -265,7 +265,7 @@ function renderLegendBoxes() {
         : L.id === 'elevation' ? `Metres ${model.doc.terrain.verticalDatum}. Bare earth, ${model.doc.terrain.survey.label}. Bands and contours come from the same grid, smoothed over ${model.doc.terrain.contours.smoothingSigmaM} m for drawing; spot levels are plain queries. Under buildings not drawn.`
         : L.id === 'slope' ? `Horn gradient over a ${3 * (model.doc.environment.slope.stepM ?? model.tg.cellM)} m window, 1 m lattice. The classes are drawing classes taken from the values of this site, not thresholds.`
         : `Distance to the nearest ${P.noun} only; bands never add up. Drawn from a ${lat.cellM} m raster of the real geometry, the point query is exact. Not a setback, a root zone or a permission.`;
-      box.append(h('small', {}, note));
+      box.append(h('small', {}, note)); box.title = note;      // small windows hide the note; it stays on hover
     } else {
       const n = model.listOverrides().filter((o) => o.layer === L.id || o.layer.startsWith(L.id + '.')).length;
       box.append(h('div', {}, h('b', {}, L.label), ' ', h('span', { class: 'st unknown' }, 'unknown')), h('ul', { class: 'sw' }, h('li', { class: 'wide' }, h('i', { class: 'hatch' }), 'Unknown · no value is drawn')),

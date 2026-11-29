@@ -1,6 +1,6 @@
 {
  "runner": "headless Chrome over CDP, ANGLE Metal; real mouse / wheel / keyboard events",
- "started": "2026-11-28 23:04:11",
+ "started": "2026-11-28 23:07:29",
  "viewport": [
   1440,
   900
@@ -60,7 +60,7 @@
     "framesAfterHoverOnly": 3
    },
    "result": "pass",
-   "seconds": 2.06,
+   "seconds": 2.05,
    "newConsoleErrors": []
   },
   {
@@ -74,7 +74,7 @@
     "away": "rest"
    },
    "result": "pass",
-   "seconds": 0.96,
+   "seconds": 0.93,
    "newConsoleErrors": []
   },
   {
@@ -114,7 +114,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/04-click-one-lawn.png",
-   "seconds": 1.35,
+   "seconds": 1.3,
    "newConsoleErrors": []
   },
   {
@@ -150,7 +150,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/05-shift-click-adds.png",
-   "seconds": 0.82,
+   "seconds": 0.83,
    "newConsoleErrors": []
   },
   {
@@ -185,7 +185,7 @@
     }
    },
    "result": "pass",
-   "seconds": 1.37,
+   "seconds": 1.42,
    "newConsoleErrors": []
   },
   {
@@ -215,7 +215,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/07-section-and-all-extents.png",
-   "seconds": 2.04,
+   "seconds": 2.02,
    "newConsoleErrors": []
   },
   {
@@ -250,7 +250,7 @@
     ]
    },
    "result": "pass",
-   "seconds": 1.75,
+   "seconds": 1.71,
    "newConsoleErrors": []
   },
   {
@@ -285,7 +285,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/09-click-a-tree.png",
-   "seconds": 0.51,
+   "seconds": 0.54,
    "newConsoleErrors": []
   },
   {
@@ -306,7 +306,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/10-rotate-keeps-world-anchors.png",
-   "seconds": 1.21,
+   "seconds": 1.18,
    "newConsoleErrors": []
   },
   {
@@ -330,7 +330,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/11-zoom-and-pan.png",
-   "seconds": 0.93,
+   "seconds": 0.94,
    "newConsoleErrors": []
   },
   {
@@ -350,7 +350,7 @@
     }
    },
    "result": "pass",
-   "seconds": 0.74,
+   "seconds": 0.75,
    "newConsoleErrors": []
   },
   {
@@ -370,7 +370,7 @@
     "probeBytes": 5177
    },
    "result": "pass",
-   "seconds": 1.33,
+   "seconds": 1.36,
    "newConsoleErrors": []
   },
   {
@@ -427,7 +427,7 @@
     }
    },
    "result": "pass",
-   "seconds": 2.06,
+   "seconds": 1.97,
    "newConsoleErrors": []
   },
   {
@@ -458,7 +458,7 @@
     }
    },
    "result": "pass",
-   "seconds": 0.89,
+   "seconds": 0.92,
    "newConsoleErrors": []
   },
   {
@@ -472,7 +472,7 @@
     "legend": "Sun exposure \u00b7 Dec 21 calculated\n0 h \u00b7 no direct sun\nup to 2 h\n2 \u2013 4 h\n4 \u2013 6 h\n6 \u2013 8 h\n8 \u2013 10 h\n10 h and more\nno value \u00b7 under a building\nHours of potential direct sun summed over the day, clear sky. Not a shadow at one moment. buildings + evergreen crowns + deciduous crowns between 05-01 and 10-15. Window 08:50\u201315:30 PST (6.667 h). 1 m lattice, 10 min steps. Same classes on every date."
    },
    "result": "pass",
-   "seconds": 0.62,
+   "seconds": 0.56,
    "newConsoleErrors": []
   },
   {
@@ -508,7 +508,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/17-plan-is-true-top-view.png",
-   "seconds": 1.18,
+   "seconds": 1.17,
    "newConsoleErrors": []
   },
   {
@@ -539,7 +539,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/18-plan-orientation-is-camera-only.png",
-   "seconds": 1.32,
+   "seconds": 1.34,
    "newConsoleErrors": []
   },
   {
@@ -757,7 +757,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/21-elevation-contours-and-spot-levels.png",
-   "seconds": 1.46,
+   "seconds": 1.44,
    "newConsoleErrors": []
   },
   {
@@ -851,7 +851,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/23-section-follows-the-cut.png",
-   "seconds": 1.95,
+   "seconds": 1.93,
    "newConsoleErrors": []
   },
   {
@@ -876,7 +876,7 @@
    },
    "result": "pass",
    "screenshot": "e2e/24-long-section-and-readout.png",
-   "seconds": 1.47,
+   "seconds": 1.48,
    "newConsoleErrors": []
   },
   {
@@ -890,7 +890,7 @@
     "afterKey1": "axo"
    },
    "result": "pass",
-   "seconds": 1.91,
+   "seconds": 1.92,
    "newConsoleErrors": []
   },
   {
@@ -907,11 +907,11 @@
      34
     ],
     "interruptedByDrag": {
-     "el": 43.9
+     "el": 43.0
     }
    },
    "result": "pass",
-   "seconds": 4.16,
+   "seconds": 4.26,
    "newConsoleErrors": []
   },
   {
@@ -965,9 +965,9 @@
    "action": "Render 120 frames orbiting the full model, forcing the GPU to finish each one; build the proximity, slope and elevation lattices.",
    "expected": "Reported as measured on this machine (not a promise for other hardware).",
    "observed": {
-    "medianMs": 0.30000007152557373,
-    "p95Ms": 2.100000023841858,
-    "maxMs": 12.5,
+    "medianMs": 0.5,
+    "p95Ms": 2.299999952316284,
+    "maxMs": 6.100000023841858,
     "stats": {
      "frames": 123,
      "calls": 27,
@@ -978,10 +978,10 @@
      "zoom": 4.070150554256327
     },
     "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 650, Unspecified Version)",
-    "analysisLatticesBuildSeconds": 2.47
+    "analysisLatticesBuildSeconds": 2.48
    },
    "result": "pass",
-   "seconds": 3.82,
+   "seconds": 3.77,
    "newConsoleErrors": []
   }
  ],
