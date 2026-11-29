@@ -1,0 +1,1170 @@
+{
+ "runner": "headless Chrome over CDP, ANGLE Metal; real mouse / wheel / keyboard events; one browser profile",
+ "started": "2026-11-29 01:01:46",
+ "viewport": [
+  1440,
+  900
+ ],
+ "steps": [
+  {
+   "n": 1,
+   "gate": "Site",
+   "name": "default-site",
+   "action": "Open the app with no parameters, in a fresh browser profile.",
+   "expected": "The Phase 01 existing-site view: Axo, no design layer, no bed, no panel, observed scenario, no override in the site model. Only the small workflow strip is new.",
+   "observed": {
+    "view": "axo",
+    "step": "site",
+    "beds": 0,
+    "panelHidden": true,
+    "flow": [
+     "01Site",
+     "02Conditions",
+     "03Beds",
+     "04Overlay"
+    ],
+    "storage": {
+     "restored": false,
+     "reason": "nothing saved"
+    }
+   },
+   "result": "pass",
+   "screenshot": "e2e/01-default-site.png",
+   "seconds": 0.12,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 2,
+   "gate": "A",
+   "name": "conditions-unknown",
+   "action": "Click S4 in the Plantable area bar, then 'Conditions' in the workflow strip.",
+   "expected": "The plan opens on Section 4. Soil moisture, pH, texture, drainage and depth all read 'unknown'; the cells are sorted by the one known condition (sun on 21 June, < 6 h / >= 6 h) and the legend says the classification is partial. Class areas add up to the 882.7 m² of Section 4.",
+   "observed": {
+    "selection": [
+     "cp.mm.03b",
+     "cp.mm.04",
+     "cp.mm.05"
+    ],
+    "view": "plan",
+    "soilKnown": [
+     "unknown",
+     "unknown",
+     "unknown",
+     "unknown",
+     "unknown"
+    ],
+    "classes": [
+     [
+      "01",
+      "Sun < 6 h",
+      741.1829,
+      0.8397
+     ],
+     [
+      "02",
+      "Sun ≥ 6 h",
+      141.472,
+      0.1603
+     ]
+    ],
+    "scopeAreaM2": 882.6549,
+    "partial": true,
+    "labelsOnPlan": [
+     "01",
+     "01",
+     "02",
+     "01",
+     "02",
+     "01",
+     "02"
+    ]
+   },
+   "result": "pass",
+   "screenshot": "e2e/02-conditions-unknown.png",
+   "seconds": 2.22,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 3,
+   "gate": "A",
+   "name": "cell-grid-inspector",
+   "action": "Zoom in with the wheel on the lawn and click a cell.",
+   "expected": "Cell edges appear when a cell is large enough on screen (not before). The inspector names the cell (column 144, row 82 of the site-wide grid), its plantable area, its class, and soil as unknown: null with 'unknown' evidence, not 0.",
+   "observed": {
+    "zoomBefore": 14.41,
+    "zoomAfter": 53.24,
+    "gridLinesVisible": true,
+    "cellIdLabels": 0,
+    "cell": {
+     "cellId": "c.144.82",
+     "col": 144,
+     "row": 82,
+     "areaM2": 1,
+     "coverage": 1,
+     "sampleMethod": "cell centre",
+     "classId": "01",
+     "classLabel": "Sun < 6 h"
+    },
+    "soil": {
+     "soilMoisture": null,
+     "soilPH": null,
+     "texture": null,
+     "drainage": null,
+     "soilDepthM": null
+    },
+    "inspectorRows": [
+     "Soil moisture—unknownno observation; not inferred from terrain",
+     "Soil pH—unknownno soil test",
+     "Soil—unknowntexture — · effective depth (m) — · drainage — · compactio",
+     "Cell144 · 82calculatedcolumn · row of the 1 m grid; 1.00 m² of it is p",
+     "Class01 · Sun < 6 hcalculatedrule baa813e1 · scenario observed data. N"
+    ]
+   },
+   "result": "pass",
+   "screenshot": "e2e/03-cell-grid-inspector.png",
+   "seconds": 1.5,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 4,
+   "gate": "A",
+   "name": "vancouver-demo",
+   "action": "Switch the scenario to 'Vancouver demo' and add soil moisture to the rule.",
+   "expected": "Only now do moisture, pH and texture have values, marked as an assumed demo scenario everywhere (panel, workflow strip, legend); drainage and depth stay unknown. A uniform value creates no new region: still two classes, now 'Moist'. The site document is byte-identical.",
+   "observed": {
+    "soilKnown": [
+     "100 %",
+     "100 %",
+     "100 %",
+     "unknown",
+     "unknown"
+    ],
+    "classes": [
+     [
+      "01",
+      "Sun < 6 h · Moist",
+      741.1829
+     ],
+     [
+      "02",
+      "Sun ≥ 6 h · Moist",
+      141.472
+     ]
+    ],
+    "queryAtPoint": {
+     "soilPH": 6.5,
+     "evidence": {
+      "status": "user_defined",
+      "date": "2026-11-28",
+      "method": "trial value for the demo scenario; no soil test exists",
+      "sourceId": null,
+      "kind": "assumption",
+      "scenarioId": "vancouver-demo",
+      "recordId": "demo.ph",
+      "uncertainty": "not a regional figure and not a measurement"
+     },
+     "base": null
+    },
+    "siteDocumentUnchanged": true,
+    "warning": "An experiment you switched on. Texture is the regional description of the upland soil group; pH 6.5 and “moist” are trial values. Not a measurement of these lawns."
+   },
+   "result": "pass",
+   "screenshot": "e2e/04-vancouver-demo.png",
+   "seconds": 2.31,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 5,
+   "gate": "A",
+   "name": "manual-condition",
+   "action": "Open 'Add what you know', choose 'Draw an area', click four corners on the plan and the first corner again; set moisture = wet, evidence = assumption; Preview; Apply.",
+   "expected": "Drawing takes the clicks (the camera does not move). The preview states the cells and area affected and old -> new values before anything is written; Apply adds one record, and the wet cells become new classes with the next numbers.",
+   "observed": {
+    "cornersClicked": 4,
+    "cameraMovedWhileDrawing": false,
+    "preview": {
+     "ok": true,
+     "cells": 99,
+     "conflicts": 0
+    },
+    "previewText": "99 cells · 99.0 m² drawn 93.5 m²; a cell changes when its sample point is insideMoisture moist 99.0 m² → wetMoisture known on 100 → 100 % of the plantable areaApplyCancel",
+    "record": {
+     "id": "rec.001",
+     "values": {
+      "soilMoisture": "wet"
+     },
+     "cells": 99,
+     "cellAreaM2": 99,
+     "areaM2": 93.5
+    },
+    "classes": [
+     [
+      "01",
+      "Sun < 6 h · Moist",
+      642.1829
+     ],
+     [
+      "02",
+      "Sun ≥ 6 h · Moist",
+      141.472
+     ],
+     [
+      "03",
+      "Sun < 6 h · Wet",
+      99
+     ]
+    ]
+   },
+   "result": "pass",
+   "screenshot": "e2e/05-manual-condition.png",
+   "seconds": 3.94,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 6,
+   "gate": "A",
+   "name": "rule-and-date",
+   "action": "Change the sun limit to 4 h, type a non-number, set it back to 6 h; switch the date to 21 December and back to 21 June.",
+   "expected": "Classes and their areas follow at once and the rule gets another version; a bad limit is refused with a reason and changes nothing; on 21 December every cell of Section 4 has under 6 h; returning gives the first numbers back.",
+   "observed": {
+    "at6h": [
+     [
+      "Sun < 6 h · Moist",
+      642.1829
+     ],
+     [
+      "Sun ≥ 6 h · Moist",
+      141.472
+     ],
+     [
+      "Sun < 6 h · Wet",
+      99
+     ]
+    ],
+    "at4h": [
+     [
+      "Sun < 4 h · Moist",
+      236.6617
+     ],
+     [
+      "Sun ≥ 4 h · Moist",
+      546.9933
+     ],
+     [
+      "Sun < 4 h · Wet",
+      99
+     ]
+    ],
+    "ruleVersions": [
+     "rule.d7a70502",
+     "rule.d7ada274"
+    ],
+    "badInput": "Sun exposure: limits must be numbers between 0 and 16",
+    "winterSolstice": [
+     [
+      "Sun < 6 h · Moist",
+      783.6549
+     ],
+     [
+      "Sun < 6 h · Wet",
+      99
+     ]
+    ],
+    "backTo6h": [
+     [
+      "Sun < 6 h · Moist",
+      642.1829
+     ],
+     [
+      "Sun ≥ 6 h · Moist",
+      141.472
+     ],
+     [
+      "Sun < 6 h · Wet",
+      99
+     ]
+    ]
+   },
+   "result": "pass",
+   "seconds": 2.92,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 7,
+   "gate": "A",
+   "name": "file-import",
+   "action": "Choose a CSV with a wrong-unit column, then the CSV template, apply it; choose the GeoJSON template and cancel; remove what was imported.",
+   "expected": "The wrong file is refused with the line and the reason, and nothing is written. The template gives one area record and one point sample; the point stays a point (it changes no cell). The GeoJSON area is previewed too (same value as the earlier record where they meet, so no conflict) and cancelled.",
+   "observed": {
+    "wrongUnitFile": "bad.csv not importedline 1: unknown column \"soil_depth_cm\": use soil_depth_m (metres). Columns: extent_id, x, y, crs, soil_moisture, soil_ph, texture, drainage, soil_depth_m, compaction, organic_matte",
+    "recordsAfterBadFile": 0,
+    "template": "conditions-template.csv 1 area, 1 point · local1 row(s) are point samples. They are kept as points and change no cell until you give each an area.moist · sandy loam → 159 cells, 136 m²Apply 1 record + pointsCancel",
+    "point": {
+     "id": "pt.001",
+     "x": 12.7,
+     "y": -13.6,
+     "cellId": "c.148.80",
+     "frameworkId": "cp.mm.04",
+     "appliedAs": null
+    },
+    "geojsonTemplate": "conditions-template.geojson 1 area, 0 points · localwet → 56 cells, 55.0 m²Apply 1 recordCancel"
+   },
+   "result": "pass",
+   "seconds": 3.19,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 8,
+   "gate": "B",
+   "name": "beds-empty",
+   "action": "Click 'Beds' in the workflow strip.",
+   "expected": "The same plan, now with the bed tools. No bed exists and none is created automatically; lawn without a bed stays lawn.",
+   "observed": {
+    "tools": [
+     "Select",
+     "Whole lawn",
+     "Polygon",
+     "Freehand",
+     "Brush",
+     "Erase",
+     "Split"
+    ],
+    "emptyText": "Nothing is designed yet. Lawn without a bed stays lawn; nothing is planted automatically.",
+    "beds": 0
+   },
+   "result": "pass",
+   "screenshot": "e2e/08-beds-empty.png",
+   "seconds": 0.87,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 9,
+   "gate": "B",
+   "name": "freehand-bed",
+   "action": "Choose Freehand and draw a closed curve by hand around the sun boundary of the lawn (centre u 71.0, v 0.5).",
+   "expected": "Pressing and drawing does not move the camera or pick a lawn. Releasing closes the outline into one bed of about the drawn area (47 m²), simplified to a few dozen corners that can be edited. The bed lies across two classes or more.",
+   "observed": {
+    "bed": {
+     "id": "bed.001",
+     "name": "Bed A",
+     "area": 46.8174,
+     "rev": 1,
+     "parts": 1,
+     "holes": 0,
+     "corners": 34,
+     "pieces": [
+      "cp.mm.03b"
+     ],
+     "method": "freehand"
+    },
+    "ellipseDrawnM2": 47.1,
+    "corners": 34,
+    "cameraMoved": false,
+    "cutOffAsked": false,
+    "classes": [
+     [
+      "01",
+      "Sun < 6 h · Moist",
+      34.3772
+     ],
+     [
+      "02",
+      "Sun ≥ 6 h · Moist",
+      12.4402
+     ]
+    ]
+   },
+   "result": "pass",
+   "screenshot": "e2e/09-freehand-bed.png",
+   "seconds": 3.06,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 10,
+   "gate": "B",
+   "name": "second-bed-conflict",
+   "action": "Choose Polygon, click four corners of a rectangle that reaches into Bed A, press Enter; in the bar choose 'Trim this shape'.",
+   "expected": "The overlap is shown as the real intersection and nothing is written while the question is open. After the choice there are two beds that do not overlap; Bed A is untouched (same revision).",
+   "observed": {
+    "proposal": {
+     "areaM2": 21.7718,
+     "conflicts": [
+      [
+       "Bed A",
+       12.5206
+      ]
+     ]
+    },
+    "bar": "New bed · 21.8 m² · overlaps Bed A by 12.5 m²Trim this shapeTrim Bed AMergeCancel",
+    "bedsWhileAsking": 1,
+    "after": [
+     {
+      "id": "bed.001",
+      "name": "Bed A",
+      "area": 46.8174,
+      "rev": 1,
+      "parts": 1,
+      "holes": 0,
+      "corners": 34,
+      "pieces": [
+       "cp.mm.03b"
+      ],
+      "method": "freehand"
+     },
+     {
+      "id": "bed.002",
+      "name": "Bed B",
+      "area": 9.2512,
+      "rev": 1,
+      "parts": 1,
+      "holes": 0,
+      "corners": 15,
+      "pieces": [
+       "cp.mm.03b"
+      ],
+      "method": "polygon"
+     }
+    ],
+    "largestOverlapM2": 0
+   },
+   "result": "pass",
+   "screenshot": "e2e/10-second-bed-conflict.png",
+   "seconds": 1.87,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 11,
+   "gate": "B",
+   "name": "cancel-and-navigate",
+   "action": "Start a polygon (3 corners), press Backspace, Esc, Esc; then drag the plan.",
+   "expected": "Backspace removes the last corner; Esc cancels the outline and adds no bed; a second Esc leaves the drawing tool, and dragging moves the plan again.",
+   "observed": {
+    "cornersClicked": 3,
+    "afterBackspace": 2,
+    "afterEsc": 0,
+    "toolAfterSecondEsc": "select",
+    "bedsAdded": 0,
+    "cameraPansAgainInSelect": 4.92
+   },
+   "result": "pass",
+   "seconds": 1.78,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 12,
+   "gate": "B",
+   "name": "bed-across-a-path",
+   "action": "Draw a polygon from the large lawn over the diagonal path into the next lawn piece; close it on its first corner; choose 'Keep'.",
+   "expected": "The part on the path is shown hatched and named before anything is written. The result is one bed in two parts on two lawn pieces; the path between them is not filled.",
+   "observed": {
+    "drawnM2": 60.0,
+    "keptM2": 50.3518,
+    "cutOffM2": 9.6482,
+    "bar": "New bed · 50.4 m² · 9.65 m² lies off the plantable area and is cut off (hatched)Keep 50.4 m²Cancel",
+    "bed": {
+     "id": "bed.003",
+     "name": "Bed C",
+     "area": 50.3518,
+     "rev": 1,
+     "parts": 2,
+     "holes": 0,
+     "corners": 8,
+     "pieces": [
+      "cp.mm.04",
+      "cp.mm.05"
+     ],
+     "method": "polygon"
+    },
+    "pointOnThePath": [
+     false,
+     null,
+     "hardscape"
+    ]
+   },
+   "result": "pass",
+   "screenshot": "e2e/12-bed-across-a-path.png",
+   "seconds": 2.01,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 13,
+   "gate": "B",
+   "name": "brush",
+   "action": "Choose Brush (radius 1.25 m), paint a wavy stroke with no bed selected; switch to 'Add to bed' and paint a second stroke that touches it; paint a stroke that runs off the lawn.",
+   "expected": "The first stroke becomes a new bed about 2 x radius wide; the second joins it (same bed, next revision); the stroke over the edge is painted only on the lawn and the rest is reported. All strokes are vector polygons, not pixels.",
+   "observed": {
+    "radiusM": 1.25,
+    "firstStroke": {
+     "id": "bed.004",
+     "name": "Bed D",
+     "area": 39.6219,
+     "rev": 1,
+     "parts": 1,
+     "holes": 0,
+     "corners": 172,
+     "pieces": [
+      "cp.mm.04"
+     ],
+     "method": "brush"
+    },
+    "afterSecondStroke": {
+     "id": "bed.004",
+     "name": "Bed D",
+     "area": 66.3708,
+     "rev": 2,
+     "parts": 1,
+     "holes": 0,
+     "corners": 256,
+     "pieces": [
+      "cp.mm.04"
+     ],
+     "method": "brush"
+    },
+    "strokeOverTheLawnEdge": {
+     "areaM2": 73.1151,
+     "message": "9.22 m² outside the plantable area was not painted."
+    },
+    "cameraMoved": false
+   },
+   "result": "pass",
+   "screenshot": "e2e/13-brush.png",
+   "seconds": 3.17,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 14,
+   "gate": "B",
+   "name": "erase-undo-redo",
+   "action": "Select the brushed bed, choose Erase and rub a stroke straight through it; press Cmd-Z, then Shift-Cmd-Z.",
+   "expected": "The stroke cuts the bed in two parts of one bed. Undo restores exactly the earlier bed, redo the cut one.",
+   "observed": {
+    "before": {
+     "id": "bed.004",
+     "name": "Bed D",
+     "area": 73.1151,
+     "rev": 3,
+     "parts": 1,
+     "holes": 0,
+     "corners": 248,
+     "pieces": [
+      "cp.mm.04"
+     ],
+     "method": "brush"
+    },
+    "afterErase": {
+     "id": "bed.004",
+     "name": "Bed D",
+     "area": 66.5029,
+     "rev": 4,
+     "parts": 2,
+     "holes": 0,
+     "corners": 239,
+     "pieces": [
+      "cp.mm.04"
+     ],
+     "method": "brush"
+    },
+    "afterUndoCmdZ": 73.1151,
+    "afterRedoShiftCmdZ": 66.5029
+   },
+   "result": "pass",
+   "screenshot": "e2e/14-erase-undo-redo.png",
+   "seconds": 1.71,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 15,
+   "gate": "B",
+   "name": "edit-corners",
+   "action": "Select Bed B. Drag one of its corners; drag a midpoint to add a corner; right-click a corner; then drag a corner right across the bed.",
+   "expected": "A corner follows the pointer and the bed gets a new revision and area (the camera stays still); a midpoint becomes a new corner (it wins over a corner 6 px away because it is nearer to the pointer); a right-click removes a corner; an outline that would cross itself is refused and the corner goes back.",
+   "observed": {
+    "before": {
+     "id": "bed.002",
+     "name": "Bed B",
+     "area": 9.2512,
+     "rev": 1,
+     "parts": 1,
+     "holes": 0,
+     "corners": 15,
+     "pieces": [
+      "cp.mm.03b"
+     ],
+     "method": "polygon"
+    },
+    "afterMovingACorner": {
+     "id": "bed.002",
+     "name": "Bed B",
+     "area": 12.0048,
+     "rev": 2,
+     "parts": 1,
+     "holes": 0,
+     "corners": 15,
+     "pieces": [
+      "cp.mm.03b"
+     ],
+     "method": "polygon"
+    },
+    "afterAddingACorner": {
+     "id": "bed.002",
+     "name": "Bed B",
+     "area": 15.8617,
+     "rev": 3,
+     "parts": 1,
+     "holes": 0,
+     "corners": 16,
+     "pieces": [
+      "cp.mm.03b"
+     ],
+     "method": "polygon"
+    },
+    "cornersBeforeAfter": [
+     15,
+     16
+    ],
+    "rightClickOnACorner": {
+     "revision": [
+      3,
+      4
+     ],
+     "areaM2": [
+      15.8617,
+      12.0048
+     ],
+     "corners": [
+      16,
+      15
+     ],
+     "message": null,
+     "anotherCorner": {
+      "revision": [
+       4,
+       4
+      ],
+      "message": "That would make the outline cross itself. Nothing was changed."
+     }
+    },
+    "midpointDragMessage": null,
+    "midpointsOffered": 3,
+    "draggedAcrossTheOutline": "That would make the outline cross itself. The corner was put back.",
+    "cameraMoved": false
+   },
+   "result": "pass",
+   "screenshot": "e2e/15-edit-corners.png",
+   "seconds": 4.52,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 16,
+   "gate": "B",
+   "name": "hole-whole-rename",
+   "action": "Select Bed A, Polygon in 'Cut from bed' mode, draw a 2 x 2 m square inside it; show all lawns, choose Whole lawn and click the lawn of Section 5; rename the new bed.",
+   "expected": "Bed A gets a hole of 4 m² and stays one bed. One click takes a whole lawn piece as a bed with exactly the area of that piece. The name is the designer's.",
+   "observed": {
+    "bedA": {
+     "id": "bed.001",
+     "name": "Bed A",
+     "area": 42.8174,
+     "rev": 2,
+     "parts": 1,
+     "holes": 1,
+     "corners": 38,
+     "pieces": [
+      "cp.mm.03b"
+     ],
+     "method": "freehand"
+    },
+    "holeM2": 4.0,
+    "wholeLawn": {
+     "id": "bed.005",
+     "name": "Bed E",
+     "area": 296.9164,
+     "rev": 1,
+     "parts": 1,
+     "holes": 0,
+     "corners": 5,
+     "pieces": [
+      "cp.mm.06"
+     ],
+     "method": "whole lawn"
+    },
+    "pieceAreaM2": 296.916,
+    "renamed": "South lawn"
+   },
+   "result": "pass",
+   "screenshot": "e2e/16-hole-whole-rename.png",
+   "seconds": 4.17,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 17,
+   "gate": "B",
+   "name": "editable-sample",
+   "action": "Click S3, then 'Load editable sample'; drag one corner of the loaded band.",
+   "expected": "Two flowing bands along the long edges of the first lawn of Section 3 with the middle left as lawn, produced by the edgeBand tool, marked as a hypothetical sample without plants; it is an ordinary bed and can be edited by hand.",
+   "observed": {
+    "sample": {
+     "id": "bed.006",
+     "name": "Sample bands · S3",
+     "area": 76.0324,
+     "rev": 1,
+     "parts": 2,
+     "holes": 0,
+     "corners": 31,
+     "pieces": [
+      "cp.mm.01"
+     ],
+     "method": "sample: edge bands"
+    },
+    "source": {
+     "author": "designer",
+     "method": "sample: edge bands",
+     "demo": true,
+     "note": "editable sample, not an existing UBC design"
+    },
+    "pieceAreaM2": 233.972,
+    "retainedLawnM2": 157.9,
+    "message": "Sample loaded: a hypothetical layout to try the tools on. It is not an existing UBC design and holds no plants. Edit it, or undo.",
+    "afterEditingOneCorner": {
+     "id": "bed.006",
+     "name": "Sample bands · S3",
+     "area": 75.1919,
+     "rev": 2,
+     "parts": 2,
+     "holes": 0,
+     "corners": 31,
+     "pieces": [
+      "cp.mm.01"
+     ],
+     "method": "sample: edge bands"
+    }
+   },
+   "result": "pass",
+   "screenshot": "e2e/17-editable-sample.png",
+   "seconds": 2.96,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 18,
+   "gate": "C",
+   "name": "overlay",
+   "action": "Click S4 and 'Overlay'.",
+   "expected": "Every bed is divided by environmental class on the same plan, with class numbers in the larger parts. For Bed A the cell fragments (many of them cells cut by the outline or the hole) add up to the bed area within 0.001 m²; class areas add up to it too; all beds together add up to the total.",
+   "observed": {
+    "bed": {
+     "id": "bed.001",
+     "name": "Bed A",
+     "area": 42.8174,
+     "rev": 2,
+     "parts": 1,
+     "holes": 1,
+     "corners": 38,
+     "pieces": [
+      "cp.mm.03b"
+     ],
+     "method": "freehand"
+    },
+    "labelsOnPlan": [
+     "01",
+     "01",
+     "01",
+     "01",
+     "02",
+     "02",
+     "03",
+     "02",
+     "01",
+     "01",
+     "01"
+    ],
+    "legend": true,
+    "closureNote": true,
+    "sumBeds": 543.7852,
+    "fragments": 65,
+    "partialCellFragments": 35,
+    "fragmentSumM2": 42.8174,
+    "byClass": [
+     [
+      "01",
+      "Sun < 6 h · Moist",
+      30.3772,
+      0.7095,
+      1
+     ],
+     [
+      "02",
+      "Sun ≥ 6 h · Moist",
+      12.4402,
+      0.2905,
+      1
+     ]
+    ],
+    "closure": {
+     "bedAreaM2": 42.8174,
+     "fragmentAreaM2": 42.8174,
+     "differenceM2": -6.49e-07,
+     "toleranceM2": 0.001,
+     "closed": true
+    },
+    "panelRows": [
+     "01Sun < 6 h · Moist30.4 m²71 %",
+     "02Sun ≥ 6 h · Moist12.4 m²29 %"
+    ],
+    "allBeds": {
+     "count": 6,
+     "areaM2": 543.7852,
+     "undesignedM2": 1283.3138,
+     "byClass": [
+      [
+       "01",
+       "Sun < 6 h · Moist",
+       224.4158
+      ],
+      [
+       "02",
+       "Sun ≥ 6 h · Moist",
+       307.9657
+      ],
+      [
+       "03",
+       "Sun < 6 h · Wet",
+       11.4036
+      ]
+     ]
+    }
+   },
+   "result": "pass",
+   "screenshot": "e2e/18-overlay.png",
+   "seconds": 2.42,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 19,
+   "gate": "C",
+   "name": "overlay-one-bed",
+   "action": "Zoom into Bed A and click inside it.",
+   "expected": "At this scale the cut cells are drawn: each fragment is the part of a cell inside the bed. The inspector gives the cell, its class and the bed for the clicked point.",
+   "observed": {
+    "fragmentGridVisible": true,
+    "query": {
+     "cell": "c.108.83",
+     "class": "01",
+     "bed": {
+      "bedId": "bed.001",
+      "name": "Bed A",
+      "revision": 2
+     },
+     "fragmentId": "bed.001:c.108.83"
+    },
+    "inspectorRows": [
+     "Cell108 · 83calculatedcolumn · row of the 1 m grid; 1.00 m² of it is plantable (100 %). Sa",
+     "Class01 · Sun < 6 h · Moistcalculatedrule d7a70502 · scenario Vancouver demo (assumed valu",
+     "BedBed Auser defined42.8 m² · 01 30.4 m² · 02 12.4 m²"
+    ]
+   },
+   "result": "pass",
+   "screenshot": "e2e/19-overlay-one-bed.png",
+   "seconds": 1.46,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 20,
+   "gate": "C",
+   "name": "overlay-follows-changes",
+   "action": "In Conditions draw a 'dry' patch under Bed A and apply it; back in Overlay; then in Beds shrink Bed A by 0.5 m and return to Overlay.",
+   "expected": "A change of conditions changes the classes inside the bed and nothing of its outline or revision. A change of the bed recomputes its overlay, which closes on the new area.",
+   "observed": {
+    "classesBefore": [
+     [
+      "Sun < 6 h · Moist",
+      30.3772
+     ],
+     [
+      "Sun ≥ 6 h · Moist",
+      12.4402
+     ]
+    ],
+    "newRecordConflict": null,
+    "classesAfterDryPatch": [
+     [
+      "Sun < 6 h · Moist",
+      12.6513
+     ],
+     [
+      "Sun ≥ 6 h · Moist",
+      11.0223
+     ],
+     [
+      "Sun < 6 h · Dry",
+      17.726
+     ],
+     [
+      "Sun ≥ 6 h · Dry",
+      1.4179
+     ]
+    ],
+    "bedGeometryUnchanged": true,
+    "afterShrinkingBy0.5m": {
+     "areaM2": 25.7724,
+     "rev": 3,
+     "closure": {
+      "bedAreaM2": 25.7724,
+      "fragmentAreaM2": 25.7724,
+      "differenceM2": -2.545e-06,
+      "toleranceM2": 0.001,
+      "closed": true
+     },
+     "byClass": [
+      [
+       "Sun < 6 h · Moist",
+       7.3813
+      ],
+      [
+       "Sun ≥ 6 h · Moist",
+       7.0028
+      ],
+      [
+       "Sun < 6 h · Dry",
+       10.7342
+      ],
+      [
+       "Sun ≥ 6 h · Dry",
+       0.6542
+      ]
+     ]
+    }
+   },
+   "result": "pass",
+   "screenshot": "e2e/20-overlay-follows-changes.png",
+   "seconds": 7.33,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 21,
+   "gate": "C",
+   "name": "axo-same-geometry",
+   "action": "Switch to Axo, zoom and orbit.",
+   "expected": "The overlay lies on the terrain of the same model: a world point of a bed projects to the screen and back to the same ground point. Viewing changes no bed.",
+   "observed": {
+    "view": "axo",
+    "layers": {
+     "classes": false,
+     "grid": true,
+     "beds": true,
+     "overlay": true
+    },
+    "drapedMeshVisible": true,
+    "lineSets": [
+     "beds",
+     "bedSel",
+     "ovEdges",
+     "ovGrid"
+    ],
+    "labelPointOnGround": [
+     [
+      -1.191,
+      19.056
+     ],
+     [
+      -1.1910001291648626,
+      19.056000052185965
+     ]
+    ],
+    "bedsHashSameAfterOrbitAndZoom": true
+   },
+   "result": "pass",
+   "screenshot": "e2e/21-axo-same-geometry.png",
+   "seconds": 2.48,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 22,
+   "gate": "C",
+   "name": "reload-restores",
+   "action": "Reload the page.",
+   "expected": "Beds, condition records, scenario, rule and class numbers come back from this browser's storage, identical. The site model file on the server still has no override and no bed.",
+   "observed": {
+    "restored": {
+     "restored": true,
+     "savedAt": "2026-11-29T08:02:40.818Z",
+     "beds": 6
+    },
+    "beds": 6,
+    "records": 5,
+    "scenario": "vancouver-demo",
+    "sameAsBeforeReload": true,
+    "siteJsonOnTheServer": {
+     "overrides": 0,
+     "plantingBeds": null
+    }
+   },
+   "result": "pass",
+   "screenshot": "e2e/22-reload-restores.png",
+   "seconds": 2.33,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 23,
+   "gate": "C",
+   "name": "export-context",
+   "action": "Click 'Export JSON' in the Overlay panel.",
+   "expected": "The browser downloads one JSON document: frame, units, grid, scenario (marked as assumed), rule, class legend, 2010 cells, the beds, and for each bed its fragments, class areas and closure. The file is checked here and again, independently, by tools/phase02/verify_context.py.",
+   "observed": {
+    "file": "main-mall-design-context-2026-11-29.json",
+    "bytes": 3379960,
+    "cells": 2010,
+    "beds": 6,
+    "fragments": 659,
+    "allOverlaysClose": true,
+    "scenario": [
+     "vancouver-demo",
+     true
+    ],
+    "rule": "rule.d7a70502",
+    "keys": [
+     "schema",
+     "schemaVersion",
+     "apiVersion",
+     "exportedAt",
+     "phase",
+     "site",
+     "frame",
+     "units",
+     "grid",
+     "sun",
+     "scenario",
+     "scenarios",
+     "activeScenarioId",
+     "rule",
+     "classRegistry",
+     "classLegend",
+     "evidenceCatalog",
+     "framework",
+     "constraints",
+     "coverage",
+     "cells",
+     "beds",
+     "bedSeq",
+     "overlay",
+     "toolContract",
+     "notes"
+    ]
+   },
+   "result": "pass",
+   "seconds": 0.81,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 24,
+   "gate": "C",
+   "name": "reset-and-import",
+   "action": "Click 'Reset design'; import a copy of the file whose geometry version was changed; then import the exported file.",
+   "expected": "Reset returns to the existing site (no bed, observed scenario, storage cleared). The altered file is refused whole with the reason. The real file restores the same beds and the same overlay.",
+   "observed": {
+    "afterReset": {
+     "beds": 0,
+     "scenario": "observed",
+     "overrides": 0,
+     "storageCleared": true
+    },
+    "wrongGeometryFile": "The file was not loaded: made for geometry version 0000; the site model is 3f2da5c947636b55",
+    "afterImport": "Design loaded: 6 beds, 2 condition records. Undo returns to the design before.",
+    "sameBedsAndOverlay": true
+   },
+   "result": "pass",
+   "screenshot": "e2e/24-reset-and-import.png",
+   "seconds": 2.85,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 25,
+   "gate": "C",
+   "name": "layers-and-back-to-site",
+   "action": "Open Layers and tick 'Classes'; go back to 'Site'; press R.",
+   "expected": "Cell grid, Classes, Beds and Overlay are display layers of their own. Back in Site the drawing is the existing site with the beds as quiet outlines; Reset (as in Phase 01: default layers and camera, no selection) keeps the design. The site document is still byte-identical.",
+   "observed": {
+    "designLayersInOverlay": [
+     [
+      "classes",
+      false
+     ],
+     [
+      "grid",
+      true
+     ],
+     [
+      "beds",
+      true
+     ],
+     [
+      "overlay",
+      true
+     ]
+    ],
+    "afterTickingClasses": {
+     "classes": true,
+     "grid": true,
+     "beds": true,
+     "overlay": true
+    },
+    "siteStep": {
+     "classes": false,
+     "grid": false,
+     "beds": true,
+     "overlay": false
+    },
+    "subtitle": "Sections 03 — 05 / Existing site",
+    "bedsKept": 6,
+    "siteDocumentUnchanged": true,
+    "afterReset": {
+     "view": "plan",
+     "step": "site",
+     "beds": 6
+    }
+   },
+   "result": "pass",
+   "screenshot": "e2e/25-layers-and-back-to-site.png",
+   "seconds": 3.35,
+   "newConsoleErrors": []
+  },
+  {
+   "n": 26,
+   "gate": "UX",
+   "name": "small-window",
+   "action": "Open the Beds step in a 1024 x 520 window, fit Section 4, draw a small bed; open Overlay.",
+   "expected": "Workflow strip, panel, tools and the Plantable area bar are inside the window and do not cover each other or the selected lawn; a bed can be drawn; the Overlay panel and the class legend sit side by side and Export is reached by scrolling the panel.",
+   "observed": {
+    "window": [
+     1024,
+     520
+    ],
+    "controlsInsideWindow": true,
+    "panelClearOfExtentBar": true,
+    "selectedLawnNotCovered": true,
+    "lawnOnScreen": [
+     445,
+     864,
+     203,
+     322
+    ],
+    "panel": [
+     282,
+     330,
+     20,
+     96
+    ],
+    "drewABed": 1,
+    "panelClearOfLegend": true,
+    "exportReachableByScrolling": true
+   },
+   "result": "pass",
+   "screenshot": "e2e/26-small-window.png",
+   "seconds": 4.8,
+   "newConsoleErrors": []
+  }
+ ],
+ "consoleErrors": [],
+ "passed": 26,
+ "total": 26,
+ "finished": "2026-11-29 01:02:59"
+}

@@ -258,7 +258,7 @@ class DesignUI {
   // preview -> commit at once when nothing needs a decision; otherwise the proposal waits in the bar
   propose(op, { confirmClip = false } = {}) {
     let P; try { P = this.ws.tools.preview(op); } catch (e) { this.say(e.message, 'warn'); this.refresh(); return null; }
-    if (P.errors.length) { this.say(P.errors[0].message, 'warn'); this.refresh(); return P; }
+    if (P.errors.length) { this.say(P.errors[0].code === 'SELF_INTERSECTION' ? 'That would make the outline cross itself. Nothing was changed.' : P.errors[0].message, 'warn'); this.refresh(); return P; }
     const w = P.warnings.map((x) => x.message).join(' ');
     if (P.conflicts.length || (confirmClip && P.clipped && P.clipped.areaM2 > 0.01)) { this.proposal = P; this.say(w || null, 'warn'); this.refresh(); return P; }
     this.commit(P, 'reject', w + (P.clipped && P.clipped.areaM2 > 0.01 ? ` ${this.fmt(P.clipped.areaM2, 2)} m² outside the plantable area was not painted.` : ''));
@@ -333,6 +333,7 @@ class DesignUI {
     this.commit(P, 'reject'); this.say('Sample loaded: a hypothetical layout to try the tools on. It is not an existing UBC design and holds no plants. Edit it, or undo.');
     this.refresh();
   }
+  async loadDemo() { try { const r = await fetch('docs/phase-02/demo/main-mall-demo-context.json'); if (!r.ok) throw new Error('the demo file is not on this server (' + r.status + ')'); this.importContextText(await r.text()); if (this.msg && this.msg.kind !== 'warn') this.say('Demo design loaded: a hypothetical layout with assumed soil values, to show the whole path. Nothing in it is a UBC design or a measurement. Undo returns to your design.'); this.refresh(); } catch (e) { this.say('The demo design could not be loaded: ' + e.message, 'warn'); this.refresh(); } }
   download(name, text, type = 'application/json') { const a = this.h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name }); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
   exportContext() { const ctx = this.ws.getDesignContext(); this.lastExport = { bytes: 0, beds: ctx.beds.length }; const text = JSON.stringify(ctx); this.lastExport.bytes = text.length; this.download(`main-mall-design-context-${ctx.exportedAt.slice(0, 10)}.json`, text); this.say(`Design context written: ${ctx.beds.length} bed${ctx.beds.length === 1 ? '' : 's'}, ${ctx.cells.length} cells, ${(text.length / 1e6).toFixed(1)} MB.`); this.refresh(); return ctx; }
   importContextText(text) { try { const r = this.ws.importContext(JSON.parse(text)); this.say(`Design loaded: ${r.beds} bed${r.beds === 1 ? '' : 's'}, ${r.records} condition record${r.records === 1 ? '' : 's'}.${r.warnings.length ? ' ' + r.warnings.join(' ') : ''}${r.overlayMatchesFile ? '' : ' The overlay was recomputed and differs from the one written in the file.'} Undo returns to the design before.`, r.warnings.length ? 'warn' : 'info'); } catch (e) { this.say('The file was not loaded: ' + (e.message || e), 'warn'); } this.applyAll(); }

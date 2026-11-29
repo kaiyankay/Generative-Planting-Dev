@@ -1,24 +1,41 @@
 # Generative Planting Dev
 
-Current milestone: **Phase 01 — UBC Main Mall Sections 3–5 / Environmental Site Model** (branch `feature/main-mall-phase01`, stable version tagged `phase-01-stable-r2`).
+Current milestone: **Phase 02 — UBC Main Mall Sections 3–5 / Spatial Design & Environmental Overlay** (branch `feature/phase-02-spatial-overlay`, built on the Phase 01 stable version `phase-01-stable-r2`).
 
-A true-scale, rotatable, layered and queryable model of the existing site: real geometry from UBC open data
-and NRCan LiDAR, seven environmental layers with units, sources and explicit "unknown", and three views
-(Axo, Plan, Section) drawn from one model in an architectural linework style.
+One site, one canvas. Phase 01 is a true-scale, rotatable, layered and queryable model of the existing site: real geometry
+from UBC open data and LiDAR, seven environmental layers with units, sources and explicit "unknown", and three views
+(Axo, Plan, Section) in an architectural linework style. Phase 02 adds a four-step workflow on the same page:
+
+- **Conditions** — the 1 m environmental cells of the lawns and a rule that names groups of like cells (01, 02, …); add what you know about the soil for an extent or a drawn area, or import it; an opt-in demo scenario
+- **Beds** — draw planting beds as your own vector shapes: whole lawn, polygon, freehand, brush, erase, split, corners
+- **Overlay** — each bed cut by environmental class into numbered parts with real areas; export the design context as JSON
+
+The environmental classes are computed; the beds are drawn by the designer; the overlay is derived from both and changes neither.
 
 ```
 python3 -I tools/serve.py --port 8801      # then open http://127.0.0.1:8801/
 ```
 
 **Development preview** (GitHub Pages, branch `gh-pages`): https://kaiyankay.github.io/Generative-Planting-Dev/
-It shows one commit of the development branch; `preview.json` at that address names the branch and commit.
+It shows one commit of a development branch; `preview.json` at that address names the branch and commit.
 It is not a release and `main` is not involved. To update it after a push:
 
 ```
 tools/deploy_preview.sh                    # publishes HEAD of the current branch (must already be pushed)
 ```
 
-| Read | For |
+| Read (Phase 02) | For |
+|---|---|
+| [docs/phase-02/HANDOFF.md](docs/phase-02/HANDOFF.md) | what was delivered, the full operating sequence, limits, the interface for Phase 03 |
+| [docs/phase-02/DATA_CONTRACT.md](docs/phase-02/DATA_CONTRACT.md) | cells, classes, scenarios, beds, overlay, the design-context file |
+| [docs/phase-02/METHOD_AND_SOURCES.md](docs/phase-02/METHOD_AND_SOURCES.md) | slide pages and public sources against what was built; libraries and licences |
+| [docs/phase-02/TEST_REPORT.md](docs/phase-02/TEST_REPORT.md) | what the tests check and their results, Phase 01 regression included |
+| [docs/phase-02/VISUAL_QA.md](docs/phase-02/VISUAL_QA.md) | screenshot index, what was changed after looking at them |
+| [docs/phase-02/PHASE_02_AGENT_BRIEF.md](docs/phase-02/PHASE_02_AGENT_BRIEF.md) | the brief this phase executed |
+
+![Overlay of Section 4](docs/phase-02/qa/shots/1440/12-overlay-section-4.png)
+
+| Read (Phase 01) | For |
 |---|---|
 | [docs/main-mall/HANDOFF.md](docs/main-mall/HANDOFF.md) | what was delivered, how to run it, coverage, gaps, Phase 02 interface |
 | [docs/main-mall/LAYER_SPEC.md](docs/main-mall/LAYER_SPEC.md) | layers, units, evidence, the query contract |
@@ -33,15 +50,16 @@ tools/deploy_preview.sh                    # publishes HEAD of the current branc
 
 ## Roadmap
 
-1. Environmental Site Model (this phase)
-2. Environmental Classification / Planting Bed Overlay
+1. Environmental Site Model (done, `phase-01-stable-r2`)
+2. Environmental Classification / Planting Bed Overlay (this phase)
 3. Design Intention / Living Knowledge / LLM
 4. Adaptive Planting Mix / Arrangement / Evaluation
 
-Not in this phase: cell classification, planting beds, plant database, LLM, planting mix.
+Not in this phase: plant database, knowledge extraction, plant selection, planting mix. No language model is connected;
+the bed tools are published as a tool contract (`GP.design.tools`) for Phase 03.
 
 ## Notes
 
 - `legacy/generative-planting/` is a read-only snapshot of the earlier prototype (Detroit / Oudolf model, Knowledge workspace), see [legacy/README.md](legacy/README.md). The old repository https://github.com/kaiyankay/Generative-Planting is untouched.
-- Private course slides, the user's reference screenshots and raw downloads stay local (`private-inputs/`, gitignored). Only assets whose licence allows it are committed: UBC geospatial open data (ODC PDDL 1.0), City of Vancouver LiDAR 2022 as derived rasters and heights, not the point cloud (Open Government Licence – Vancouver), NRCan HRDEM and ECCC climate normals (Open Government Licence – Canada), three.js (MIT).
-- Licence: the earlier work in `legacy/generative-planting/` is MIT (its `LICENSE` is included). No licence file has been added for the new Phase 01 code yet; that is the owner's decision.
+- Private course slides, the user's reference screenshots and raw downloads stay local (`private-inputs/`, gitignored). Only assets whose licence allows it are committed: UBC geospatial open data (ODC PDDL 1.0), City of Vancouver LiDAR 2022 as derived rasters and heights, not the point cloud (Open Government Licence – Vancouver), NRCan HRDEM and ECCC climate normals (Open Government Licence – Canada), three.js (MIT), polygon-clipping with splaytree (MIT) and robust-predicates (Unlicense).
+- Licence: the earlier work in `legacy/generative-planting/` is MIT (its `LICENSE` is included). No licence file has been added for the new Phase 01 and Phase 02 code yet; that is the owner's decision.

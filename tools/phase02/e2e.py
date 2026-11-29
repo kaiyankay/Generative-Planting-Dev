@@ -1,6 +1,6 @@
 """Phase 02 interaction tests of the running app: real mouse, wheel and keyboard input in headless Chrome (CDP).
 
-    .venv/bin/python tools/phase02/e2e.py            # writes docs/phase-02/qa/e2e.json, qa/e2e/*.png and docs/phase-02/demo/*.json
+    .venv/bin/python tools/phase02/e2e.py            # writes docs/phase-02/qa/e2e.json and qa/e2e/*.png; the exported context is kept in tools/.cache/ (not committed) for verify_context.py
 
 One browser profile is used from start to finish, so what the app stores survives the reload in the middle.
 Every step says what is done, what is expected and what was observed. Drawing is done with pointer events
@@ -16,16 +16,16 @@ sys.path.insert(0, os.path.join(ROOT, "tools")); sys.path.insert(0, os.path.join
 import serve  # noqa: E402
 from cdp import Chrome  # noqa: E402
 
-OUT = os.path.join(ROOT, "docs", "phase-02", "qa"); SHOTS = os.path.join(OUT, "e2e"); DEMO = os.path.join(ROOT, "docs", "phase-02", "demo")
+OUT = os.path.join(ROOT, "docs", "phase-02", "qa"); SHOTS = os.path.join(OUT, "e2e")
 READY = "document.querySelector('#app') && document.querySelector('#app').dataset.ready === '1'"
 PORT = 8832
 
 
 def main():
-    os.makedirs(SHOTS, exist_ok=True); os.makedirs(DEMO, exist_ok=True)
+    os.makedirs(SHOTS, exist_ok=True)
     for f in os.listdir(SHOTS):
         if f.endswith(".png"): os.remove(os.path.join(SHOTS, f))
-    dl = tempfile.mkdtemp()
+    dl = tempfile.mkdtemp(); EXPORTED = os.path.join(ROOT, "tools", ".cache", "phase02-e2e-context.json"); os.makedirs(os.path.dirname(EXPORTED), exist_ok=True)
     srv = serve.make(PORT); threading.Thread(target=srv.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{PORT}/index.html"
     log = {"runner": "headless Chrome over CDP, ANGLE Metal; real mouse / wheel / keyboard events; one browser profile", "started": time.strftime("%Y-%m-%d %H:%M:%S"), "viewport": [1440, 900], "steps": []}
@@ -224,11 +224,15 @@ def main():
             v = max(H["verts"], key=lambda q: q["s"][0] - q["s"][1]); x, y = v["s"]; c.drag(x, y, x + 6, y - 22, steps=6); settle(0.4); keep_if_asked("trim-new"); settle(0.3); b1 = [k for k in beds() if k["id"] == b0["id"]][0]; c1 = cam()
             # the lowest midpoint lies 6 px from a corner of the arc: the midpoint, being nearer to the pointer, must be the one that is taken
             H2 = J("GP.design.ui.handles()"); m = max(H2["mids"], key=lambda q: q["s"][1]); x, y = m["s"]; c.drag(x, y, x, y + 22, steps=6); settle(0.4); msg_mid = text("[data-msg]"); keep_if_asked("trim-new"); settle(0.3); b2 = [k for k in beds() if k["id"] == b0["id"]][0]; n2 = b2["corners"]
+            Hr = J("GP.design.ui.handles()"); rv = max(Hr["verts"], key=lambda q: q["s"][1]); c.mouse("mouseMoved", *rv["s"]); c.mouse("mousePressed", *rv["s"], button="right", buttons=2, clicks=1); c.mouse("mouseReleased", *rv["s"], button="right", buttons=0, clicks=1); settle(0.4); msg_rc = text("[data-msg]"); keep_if_asked("trim-new"); settle(0.3)
+            b2r = [k for k in beds() if k["id"] == b0["id"]][0]; removed = {"revision": [b2["rev"], b2r["rev"]], "areaM2": [b2["area"], b2r["area"]], "corners": [b2["corners"], b2r["corners"]], "message": msg_rc}; rc_ok = b2r["rev"] == b2["rev"] + 1 and b2r["area"] != b2["area"]; b2_add = b2; b2 = b2r
+            Hx = J("GP.design.ui.handles()"); xv = max(Hx["verts"], key=lambda q: q["s"][0]); c.eval("GP.design.ui.set({ msg: null })"); c.mouse("mouseMoved", *xv["s"]); c.mouse("mousePressed", *xv["s"], button="right", buttons=2, clicks=1); c.mouse("mouseReleased", *xv["s"], button="right", buttons=0, clicks=1); settle(0.4); msg_x = text("[data-msg]"); keep_if_asked("trim-new"); settle(0.3)
+            b2x = [k for k in beds() if k["id"] == b0["id"]][0]; said = b2x["rev"] == b2["rev"] + 1 or bool(msg_x); removed["anotherCorner"] = {"revision": [b2["rev"], b2x["rev"]], "message": msg_x}; b2 = b2x
             H3 = J("GP.design.ui.handles()"); a = H3["verts"][0]; far = max(H3["verts"], key=lambda q: abs(q["s"][0] - a["s"][0]) + abs(q["s"][1] - a["s"][1])); bx = far["s"][0] + (far["s"][0] - a["s"][0]) * 0.6; by = far["s"][1] + (far["s"][1] - a["s"][1]) * 0.6
             c.drag(a["s"][0], a["s"][1], bx, by, steps=8); settle(0.4); msg = text("[data-msg]"); b3 = [k for k in beds() if k["id"] == b0["id"]][0]
-            return {"ok": b1["area"] != b0["area"] and b1["rev"] == b0["rev"] + 1 and c0 == c1 and b2["rev"] == b1["rev"] + 1 and n2 > b1["corners"] and b2["area"] != b1["area"] and b3["rev"] == b2["rev"] and b3["area"] == b2["area"] and "cross itself" in (msg or "") and no_overlap() == 0,
-                    "before": b0, "afterMovingACorner": b1, "afterAddingACorner": b2, "cornersBeforeAfter": [b1["corners"], n2], "midpointDragMessage": msg_mid, "midpointsOffered": len(H2["mids"]), "draggedAcrossTheOutline": msg, "cameraMoved": c0 != c1}
-        step("B", "edit-corners", "Select Bed B. Drag one of its corners; drag a midpoint to add a corner; then drag a corner right across the bed.", "A corner follows the pointer and the bed gets a new revision and area (the camera stays still); a midpoint becomes a new corner; an outline that would cross itself is refused and the corner goes back.", s_corners, shot=True)
+            return {"ok": b1["area"] != b0["area"] and b1["rev"] == b0["rev"] + 1 and c0 == c1 and b2_add["rev"] == b1["rev"] + 1 and n2 > b1["corners"] and b2_add["area"] != b1["area"] and rc_ok and said and b3["rev"] == b2["rev"] and b3["area"] == b2["area"] and "cross itself" in (msg or "") and no_overlap() == 0,
+                    "before": b0, "afterMovingACorner": b1, "afterAddingACorner": b2_add, "cornersBeforeAfter": [b1["corners"], n2], "rightClickOnACorner": removed, "midpointDragMessage": msg_mid, "midpointsOffered": len(H2["mids"]), "draggedAcrossTheOutline": msg, "cameraMoved": c0 != c1}
+        step("B", "edit-corners", "Select Bed B. Drag one of its corners; drag a midpoint to add a corner; right-click a corner; then drag a corner right across the bed.", "A corner follows the pointer and the bed gets a new revision and area (the camera stays still); a midpoint becomes a new corner (it wins over a corner 6 px away because it is nearer to the pointer); a right-click removes a corner; an outline that would cross itself is refused and the corner goes back.", s_corners, shot=True)
 
         def s_hole_and_whole():
             a = beds()[0]; c.eval(f"GP.design.ui.selectBed('{a['id']}')"); tap('[data-tool="polygon"]'); tap('[data-mode="cut"]')
@@ -256,7 +260,7 @@ def main():
             fsum = sum(f["areaM2"] for f in o["fragments"]); csum = sum(k["areaM2"] for k in o["byClass"]); partial = [f for f in o["fragments"] if f["coverageOfCell"] < 0.999]
             return {"ok": o["closure"]["closed"] and abs(fsum - a["area"]) < 0.001 and abs(csum - a["area"]) < 0.001 and o["classCount"] >= 2 and len(rows) == o["classCount"] and exists("[data-closure='closed']") and len(partial) > 10 and all(f["areaM2"] > 0 for f in o["fragments"])
                     and abs(S["bedsAreaM2"] - sum(k["area"] for k in beds())) < 0.01 and abs(sum(k["areaM2"] for k in S["byClass"]) - S["bedsAreaM2"]) < 0.01 and "01" in ui()["labels"] and exists("[data-legend='classes']"),
-                    "bed": a, "fragments": len(o["fragments"]), "partialCellFragments": len(partial), "fragmentSumM2": round(fsum, 4), "byClass": [[k["classId"], k["label"], k["areaM2"], k["share"], k["contiguousParts"]] for k in o["byClass"]], "closure": o["closure"], "panelRows": rows,
+                    "bed": a, "labelsOnPlan": ui()["labels"], "legend": exists("[data-legend='classes']"), "closureNote": exists("[data-closure='closed']"), "sumBeds": round(sum(k["area"] for k in beds()), 4), "fragments": len(o["fragments"]), "partialCellFragments": len(partial), "fragmentSumM2": round(fsum, 4), "byClass": [[k["classId"], k["label"], k["areaM2"], k["share"], k["contiguousParts"]] for k in o["byClass"]], "closure": o["closure"], "panelRows": rows,
                     "allBeds": {"count": S["bedCount"], "areaM2": S["bedsAreaM2"], "undesignedM2": S["undesignedAreaM2"], "byClass": [[k["classId"], k["label"], k["areaM2"]] for k in S["byClass"]]}}
         step("C", "overlay", "Click S4 and 'Overlay'.", "Every bed is divided by environmental class on the same plan, with class numbers in the larger parts. For Bed A the cell fragments (many of them cells cut by the outline or the hole) add up to the bed area within 0.001 m²; class areas add up to it too; all beds together add up to the total.", s_overlay, shot=True)
 
@@ -307,15 +311,15 @@ def main():
                 if got: f = os.path.join(dl, got[0]); break
                 time.sleep(0.1)
             time.sleep(0.3); raw = open(f).read(); ctx = json.loads(raw); api = J("(() => { const c = GP.design.getDesignContext(); return [c.cells.length, c.beds.length, Object.keys(c.overlay.byBed).length, c.schema, c.schemaVersion]; })()")
-            shutil.copy(f, os.path.join(DEMO, "main-mall-demo-context.json"))
+            shutil.copy(f, EXPORTED)
             frs = sum(len(o["fragments"]) for o in ctx["overlay"]["byBed"].values()); closed = all(o["closure"]["closed"] for o in ctx["overlay"]["byBed"].values())
-            return {"ok": ctx["schema"] == "generative-planting/design-context" and len(ctx["cells"]) == 2011 and len(ctx["beds"]) == api[1] and closed and "NaN" not in raw and ctx["scenario"]["assumption"] is True and ctx["site"]["modelVersions"]["geometry"] == "3f2da5c947636b55"
+            return {"ok": ctx["schema"] == "generative-planting/design-context" and len(ctx["cells"]) == 2010 and len(ctx["beds"]) == api[1] and closed and "NaN" not in raw and ctx["scenario"]["assumption"] is True and ctx["site"]["modelVersions"]["geometry"] == "3f2da5c947636b55"
                     and all(k in ctx for k in ("frame", "units", "grid", "sun", "rule", "classLegend", "framework", "constraints", "coverage", "evidenceCatalog")) and "saved" not in raw.lower()[:0],
-                    "file": os.path.basename(f), "bytes": len(raw), "cells": len(ctx["cells"]), "beds": len(ctx["beds"]), "fragments": frs, "allOverlaysClose": closed, "scenario": [ctx["scenario"]["id"], ctx["scenario"]["assumption"]], "rule": ctx["rule"]["version"], "keys": list(ctx.keys()), "copiedTo": "docs/phase-02/demo/main-mall-demo-context.json"}
-        step("C", "export-context", "Click 'Export JSON' in the Overlay panel.", "The browser downloads one JSON document: frame, units, grid, scenario (marked as assumed), rule, class legend, 2011 cells, the beds, and for each bed its fragments, class areas and closure. It is copied to docs/phase-02/demo as the real Main Mall demo context.", s_export)
+                    "file": os.path.basename(f), "bytes": len(raw), "cells": len(ctx["cells"]), "beds": len(ctx["beds"]), "fragments": frs, "allOverlaysClose": closed, "scenario": [ctx["scenario"]["id"], ctx["scenario"]["assumption"]], "rule": ctx["rule"]["version"], "keys": list(ctx.keys())}
+        step("C", "export-context", "Click 'Export JSON' in the Overlay panel.", "The browser downloads one JSON document: frame, units, grid, scenario (marked as assumed), rule, class legend, 2010 cells, the beds, and for each bed its fragments, class areas and closure. The file is checked here and again, independently, by tools/phase02/verify_context.py.", s_export)
 
         def s_import():
-            f = os.path.join(DEMO, "main-mall-demo-context.json"); a = J("({ beds: GP.design.getBeds().map((b) => [b.bedId, b.name, b.areaM2, b.revision]), ov: GP.design.getOverlaySummary().byClass })")
+            f = EXPORTED; a = J("({ beds: GP.design.getBeds().map((b) => [b.bedId, b.name, b.areaM2, b.revision]), ov: GP.design.getOverlaySummary().byClass })")
             c.eval("document.querySelector('[data-reset-design]').scrollIntoView({ block: 'nearest' })"); tap('[data-reset-design]'); settle(0.5); empty = J("[GP.design.getBeds().length, GP.design.workspace.activeScenarioId, GP.site.listOverrides().length, localStorage.getItem(GP.design.workspace.storageKey) === null]")
             bad = os.path.join(dl, "bad.json"); d = json.load(open(f)); d["site"]["modelVersions"]["geometry"] = "0000"; json.dump(d, open(bad, "w")); c.set_files('[data-import-context]', [bad]); settle(0.5); msg = text("[data-msg]"); still = J("GP.design.getBeds().length")
             c.set_files('[data-import-context]', [f]); settle(0.8); b = J("({ beds: GP.design.getBeds().map((b) => [b.bedId, b.name, b.areaM2, b.revision]), ov: GP.design.getOverlaySummary().byClass })"); msg2 = text("[data-msg]")

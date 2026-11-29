@@ -373,8 +373,8 @@ T('C', 'design context: one JSON document, re-imported gives the same design; wr
 // ================================================================ M. real Main Mall data
 const M = await SiteModel.load('../data/main-mall/'), DOC0 = JSON.stringify(M.doc), FIELD0 = [sum(Array.from(M.field('slope', {}).values).filter((v) => !Number.isNaN(v))), JSON.stringify(M.querySiteAt(12.72, -13.59))];
 const MW = fresh(M);
-T('A', 'Main Mall grid: 2011 cells on the stored 1 m lattice; each lawn piece is covered exactly; full cells are whole squares', () => {
-  const g = MW.grid, L = M.sun.storage.lattice; eq([g.spec.u0, g.spec.v0, g.spec.nu, g.spec.nv], [L.u0, L.v0, L.nu, L.nv]); eq(g.list.length, 2011);
+T('A', 'Main Mall grid: 2010 cells on the stored 1 m lattice; each lawn piece is covered exactly; full cells are whole squares', () => {
+  const g = MW.grid, L = M.sun.storage.lattice; eq([g.spec.u0, g.spec.v0, g.spec.nu, g.spec.nv], [L.u0, L.v0, L.nu, L.nv]); eq(g.list.length, 2010);
   for (const c of M.candidates) near(sum(g.byFramework.get(c.id), (id) => sum(g.cells.get(id).pieces.filter((p) => p.frameworkId === c.id), (p) => p.areaM2)), c.areaM2, 0.001, c.id + ' closes on its model area');
   near(sum(g.list, (c) => c.areaM2), M.getDesignExtent('all').areaM2, 0.002, 'all cells = 1827.1 m2'); yes(g.list.every((c) => c.areaM2 > 0 && c.areaM2 <= 1 + 1e-9 && c.coverage <= 1 + 1e-9), 'no cell larger than its square');
   eq(new Set(g.list.map((c) => c.id)).size, g.list.length); yes(g.list.every((c) => c.id === cellId(c.col, c.row) && g.at(c.centre[0], c.centre[1]) === c), 'the id is the lattice index and the centre finds the cell');

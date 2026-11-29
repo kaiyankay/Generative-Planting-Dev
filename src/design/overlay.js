@@ -1,7 +1,7 @@
 // 02C · Spatial overlay: each bed polygon intersected with each environmental cell it meets.
 // A fragment is the real intersection polygon; a cell cut by the bed outline counts with the area of its part
 // inside the bed, never with its whole square and never by where its centre falls. No DOM, no rendering.
-import { intersection, areaMP, bboxMP, AREA_EPS, areaTol } from './geomops.js';
+import { intersection, areaMP, bboxMP, MIN_PART_M2, areaTol } from './geomops.js';
 import { cellId } from './cells.js';
 
 // bedUV: MP of one bed in the mall frame. -> [{ cell, mpUV, areaM2 }] sorted by row, column.
@@ -15,7 +15,7 @@ export function bedFragments(grid, bedUV) {
       if (!strip.length) continue; const sb = bboxMP(strip);
       for (let col = Math.max(c0, Math.floor(sb[0] - s.u0)); col <= Math.min(c1, Math.floor(sb[2] - s.u0)); col++) {
         const cell = grid.cells.get(cellId(col, row)); if (!cell) continue;                 // no plantable cell here: nothing of a bed can lie on it
-        const part = intersection(strip, cell.mpUV), a = areaMP(part); if (!(a > AREA_EPS)) continue;
+        const part = intersection(strip, cell.mpUV), a = areaMP(part); if (!(a > MIN_PART_M2)) continue;      // a bed edge lying on a cell edge leaves no fragment in the neighbour
         const f = acc.get(cell.id); if (f) { f.mpUV.push(...part); f.areaM2 += a; } else acc.set(cell.id, { cell, mpUV: part, areaM2: a });
       }
     }

@@ -73,7 +73,9 @@ table.cls td:first-child { white-space: nowrap; width: 44px; } table.cls .num { 
 /* the inspector stops above the legends instead of covering them */
 #app:not([data-view="section"]) #inspector { max-height: calc(100% - 68px - max(64px, var(--legend-h, 0px) + 28px)); }
 #propbar { position: absolute; left: 50%; bottom: 60px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,.98); border: 1px solid var(--accent); border-radius: 12px; padding: 7px 8px 7px 14px; max-width: calc(100% - 340px); z-index: 6; font-size: 12px; }
-#propbar[hidden] { display: none; } #propbar .txt { line-height: 1.35; } #propbar .txt b { font-weight: 600; } #propbar .warn { color: #9A4330; }
+#propbar[hidden] { display: none; }
+/* with the step panel open the bar is centred in the free part of the window, and wraps its buttons under the text when that is narrow */
+#app[data-panel="1"] #propbar { left: 316px; right: 14px; transform: none; width: fit-content; max-width: none; margin: 0 auto; flex-wrap: wrap; row-gap: 6px; } #propbar .txt { flex: 1 1 260px; } #propbar .txt { line-height: 1.35; } #propbar .txt b { font-weight: 600; } #propbar .warn { color: #9A4330; }
 #propbar .acts { display: flex; gap: 5px; flex-shrink: 0; } #propbar .btn { padding: 5px 11px; white-space: nowrap; } #propbar .btn.pri { background: var(--ink); color: #fff; border-color: var(--ink); }
 
 .lab.dz { text-transform: none; pointer-events: none; }
@@ -85,7 +87,9 @@ table.cls td:first-child { white-space: nowrap; width: 44px; } table.cls .num { 
 .lg ul.cl li { display: grid; grid-template-columns: 22px 18px 1fr auto 32px; align-items: baseline; column-gap: 3px; padding: 1.5px 0; } .lg ul.cl li.absent { opacity: .4; }
 .lg ul.cl .sw { margin: 0; align-self: center; } .lg ul.cl b { font-weight: 650; font-variant-numeric: tabular-nums; } .lg ul.cl .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; } .lg ul.cl span:nth-child(3) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+@media (max-width: 1100px) { .lg.cls { width: 248px; } }
 @media (max-width: 899px) {
+  #app[data-panel="1"] #propbar { left: 10px; right: 10px; }
   #work { left: 10px; right: 10px; width: auto; top: auto; bottom: 58px; max-height: 44%; } #propbar { bottom: calc(44% + 66px); max-width: calc(100% - 20px); flex-wrap: wrap; }
 }
 @media (max-width: 760px) { #flow { left: 10px; top: 92px; } #flow button { padding: 5px 8px; } #flow button i { display: none; } .lg.cls { width: 236px; } }

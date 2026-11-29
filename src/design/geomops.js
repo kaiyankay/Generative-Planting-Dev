@@ -9,7 +9,8 @@ import pc from '../../vendor/polygon-clipping/polygon-clipping.esm.js';
 import { polysOf, pointInPoly, segDist } from '../lib/geom.js';
 
 export const COORD_DECIMALS = 6;                 // stored design geometry is rounded to 1 micrometre
-export const AREA_EPS = 1e-9;                    // m2. An intersection below this has no area and is not kept.
+export const AREA_EPS = 1e-9;                    // m2. A ring below this is degenerate and is dropped when geometry is cleaned.
+export const MIN_PART_M2 = 1e-6;                 // m2 (1 mm2). A cell part or an overlay fragment below this is coordinate noise, not area: stored geometry is rounded to 1 micrometre.
 export const areaTol = (areaM2) => Math.max(0.001, 1e-6 * areaM2);   // closure tolerance of area sums (brief, section 5)
 
 // ---------------------------------------------------------------- measures and conversions

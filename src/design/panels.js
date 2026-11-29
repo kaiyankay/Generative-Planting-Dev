@@ -174,6 +174,7 @@ function files(ui, el) {
   const h = ui.h, ws = ui.ws;
   el.append(h('h3', {}, 'Design context'), h('div', { class: 'acts wrap' }, h('button', { class: 'btn pri', 'data-export': '', title: 'One JSON file: frame, grid, scenario, rule, cells, beds, overlay. For the next phases and for saving your work.', onclick: () => ui.exportContext() }, 'Export JSON'),
     h('label', { class: 'btn file' }, 'Import…', h('input', { type: 'file', accept: '.json,application/json', 'data-import-context': '', onchange: async (e) => { const file = e.target.files[0]; if (file) ui.importContextText(await readFile(file)); } })),
+    h('button', { class: 'btn', 'data-load-demo': '', title: 'A complete hypothetical example on the real site: the Vancouver demo scenario, one assumed wet patch, three sample beds and their overlay. It replaces the current design; undo brings yours back.', onclick: () => ui.loadDemo() }, 'Load demo design'),
     h('button', { class: 'btn', 'data-reset-design': '', title: 'Remove all beds and your condition records, back to the existing site. Can be undone until you reload.', onclick: () => { ws.resetAll(); ui.selBed = null; ui.say('Design reset to the existing site. Undo brings it back.'); ui.refresh(); } }, 'Reset design')),
     h('p', { class: 'note', 'data-saved': '' }, ws.storage ? 'Saved in this browser as you work (beds, your condition records, scenario, rule). Not uploaded anywhere. The site model is never changed.' : 'This window does not store the design: export it to keep it.'));
 }

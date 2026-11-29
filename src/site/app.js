@@ -82,7 +82,8 @@ function setView(v) {
 }
 function resetAll() { design.cancelDraft(); design.proposal = null; design.tool = 'select'; design.areaDraw = false; S.step = 'site'; S.dl = {}; S.base = { ...BASE_DEFAULT }; S.env = {}; S.solo = null; S.trees = 'veil'; S.sel = []; S.inspect = null; S.day = 'summer-solstice'; S.variant = 'seasonal'; S.target = 'path'; S.ve = 1; S.planNorth = false; S.focus = 'planting'; S.scope = 'plantable'; cams = {}; applyAll(); scene.flyTo(homeCamera()); }
 function setPlanNorth(up) { if (S.planNorth === up) return; S.planNorth = up; applyAll(); if (S.view === 'plan') scene.flyTo(homeCamera()); }
-function fit() { const ext = S.sel.length ? model.getDesignExtent(S.sel) : null; const c = scene.getCamera(); scene.flyTo(ext ? scene.frame(scene.extentPoints(ext.geometry), c.az, c.el, S.step === 'site' ? { l: 120, r: 120, t: 130, b: 130 } : { l: design.leftInset() + 30, r: innerWidth < 900 ? 24 : S.step === 'conditions' ? (innerWidth >= 1100 ? 348 : 300) : S.step === 'overlay' ? 60 : 44, t: 116, b: S.step === 'overlay' && innerWidth >= 900 ? 190 : 112 }) : homeCamera()); }
+// while designing, the fit leaves room for the step panel on the left and for the class legend at the bottom right
+function fit() { const ext = S.sel.length ? model.getDesignExtent(S.sel) : null; const c = scene.getCamera(); scene.flyTo(ext ? scene.frame(scene.extentPoints(ext.geometry), c.az, c.el, S.step === 'site' ? { l: 120, r: 120, t: 130, b: 130 } : { l: design.leftInset() + 30, r: innerWidth < 900 ? 24 : 48, t: 116, b: S.step !== 'beds' && innerWidth >= 900 ? 196 : 112 }) : homeCamera()); }
 
 // ---------------------------------------------------------------- analysis drawing (display only: every value comes from the model)
 function envDomain(id) {
@@ -313,7 +314,7 @@ const chip = (ev) => h('span', { class: 'st ' + (ev?.status || 'unknown') }, (ev
 function row(label, value, ev, note) { return h('tr', {}, h('td', {}, label), h('td', {}, h('div', { class: 'v' }, h('span', { class: value === '—' ? 'null' : '' }, value), ev ? chip(ev) : null), note ? h('small', {}, note) : null)); }
 function renderInspector() {
   const el = $('#inspector'), I = S.inspect;
-  if (!I && (!S.sel.length || S.step === 'beds' || S.step === 'overlay')) { el.hidden = true; el.replaceChildren(); return; }      // the extent summary gives way to the bed panels
+  if (!I && (!S.sel.length || S.step !== 'site')) { el.hidden = true; el.replaceChildren(); return; }      // while designing, the step panel speaks for the extent; the inspector opens for a clicked point
   el.hidden = false; el.replaceChildren();
   const close = h('button', { class: 'x', 'aria-label': 'Close', onclick: () => { S.inspect = null; if (!I) S.sel = []; applyAll(); } }, '×');
   const t = h('table', { class: 'kv' });

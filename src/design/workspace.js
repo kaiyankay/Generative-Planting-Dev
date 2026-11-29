@@ -26,7 +26,7 @@ const INPUT = new Map(SOIL_INPUTS.map((s) => [s.layer, s]));
 // how a statement was obtained -> the evidence status the site model reports for it. An observation is not a measurement.
 export const EVIDENCE_KINDS = { observation: { status: 'user_defined', label: 'Observation' }, measurement: { status: 'measured', label: 'Measurement' }, assumption: { status: 'user_defined', label: 'Assumption' }, regional: { status: 'estimated', label: 'Regional source' } };
 const VANCOUVER_SOURCE = 'UBC Plants in the Landscape, "Classifying a Site for Planting in Vancouver" (Vancouver Soil Map, 2013): Bose-Heron soil management group';
-const r3 = (v) => (v === null || v === undefined ? null : Math.round(v * 1000) / 1000), r4 = (v) => Math.round(v * 1e4) / 1e4;
+const r3 = (v) => (v === null || v === undefined ? null : Math.round(v * 1000) / 1000), r4 = (v) => Math.round(v * 1e4) / 1e4, r6 = (v) => Math.round(v * 1e6) / 1e6;
 class DesignError extends Error { constructor(code, message) { super(message); this.code = code; } }
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const isDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
@@ -102,7 +102,7 @@ export class DesignWorkspace {
   // one cell as plain data. compact: plain values plus evidence statuses (the form used in exported files)
   cellJSON(c, { compact = false } = {}) {
     this._ensure(); const g = this.grid, q = g.conditions(c), sc = q.soilCharacteristics, P = q.proximity;
-    const head = { cellId: c.id, col: c.col, row: c.row, centre: c.centre, samplePoint: c.sample, sampleMethod: c.sampleMethod, areaM2: r4(c.areaM2), coverage: r4(c.coverage), frameworkIds: c.frameworkIds, geometry: fromMP(g.xyMP(c.mpUV)),
+    const head = { cellId: c.id, col: c.col, row: c.row, centre: c.centre, samplePoint: c.sample, sampleMethod: c.sampleMethod, areaM2: r6(c.areaM2), coverage: r6(c.coverage), frameworkIds: c.frameworkIds, geometry: fromMP(g.xyMP(c.mpUV)),
       classId: c.cls.id, classKey: c.cls.classKey, classLabel: c.cls.label, ruleVersion: this.ruleVersion, scenarioId: this.activeScenarioId };
     const rec = (d) => (d.overrideId ? d.overrideId.split(':')[1] : null);
     if (!compact) return { ...head, conditions: { elevation: q.elevation, slope: q.slope, aspect: q.aspect, sunExposure: q.sunExposure, soilMoisture: q.soilMoisture, soilPH: q.soilPH, soilCharacteristics: sc, proximity: P, underCrownOf: q.underCrownOf },
@@ -237,7 +237,7 @@ export class DesignWorkspace {
       fragmentCount: fr.length, classCount: byClass.length, byClass, stats: conditionStats(g, fr),
       contiguity: 'parts of one class inside the bed that share an edge are one part; parts that meet only at a corner, or not at all, are separate and keep the same class number',
       regions: byClass.map((c) => { const reg = regions.get(c.classId); return { classId: c.classId, areaM2: r4(reg.areaM2), geometry: fromMP(g.xyMP(reg.mpUV)), parts: reg.parts.map((p) => ({ areaM2: r4(p.areaM2), labelPoint: g.m.xy(p.label[0], p.label[1]).map(r3) })) }; }) };
-    if (fragments) out.fragments = fr.map((f) => { const cj = this.cellJSON(f.cell, { compact }); return { fragmentId: `${bed.bedId}:${f.cell.id}`, bedId: bed.bedId, bedRevision: bed.revision, cellId: f.cell.id, classId: f.cell.cls.id, classKey: f.cell.cls.classKey, areaM2: Math.round(f.areaM2 * 1e6) / 1e6, coverageOfCell: r4(f.areaM2 / f.cell.areaM2), coverageOfSquare: r4(f.areaM2), geometry: fromMP(g.xyMP(f.mpUV)), conditions: cj.conditions, evidence: cj.evidence, scenarioId: this.activeScenarioId, ruleVersion: this.ruleVersion, modelVersion: this.modelVersions.geometry }; });
+    if (fragments) out.fragments = fr.map((f) => { const cj = this.cellJSON(f.cell, { compact }); return { fragmentId: `${bed.bedId}:${f.cell.id}`, bedId: bed.bedId, bedRevision: bed.revision, cellId: f.cell.id, classId: f.cell.cls.id, classKey: f.cell.cls.classKey, areaM2: r6(f.areaM2), coverageOfCell: r6(f.areaM2 / f.cell.areaM2), coverageOfSquare: r6(f.areaM2), geometry: fromMP(g.xyMP(f.mpUV)), conditions: cj.conditions, evidence: cj.evidence, scenarioId: this.activeScenarioId, ruleVersion: this.ruleVersion, modelVersion: this.modelVersions.geometry }; });
     return out;
   }
   // all beds together: totals by class, designed and undesigned area of the framework

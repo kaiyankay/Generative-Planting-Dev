@@ -5,7 +5,7 @@
 // The grid is the 1 m mall-aligned lattice the site model already stores its sun analysis on (and returns
 // from field()): same origin, same axes, same indices. Cell ids come from the site-wide column and row, so
 // they never change with the working extent.
-import { toMP, fromMP, mapMP, areaMP, polyArea, intersection, unionMany, labelPoint, pointInMP, bboxMP, AREA_EPS, hash8 } from './geomops.js';
+import { toMP, fromMP, mapMP, areaMP, polyArea, intersection, unionMany, labelPoint, pointInMP, bboxMP, MIN_PART_M2, hash8 } from './geomops.js';
 
 export const CELL_M = 1;
 export const cellId = (col, row) => `c.${col}.${row}`;
@@ -43,7 +43,7 @@ export class EnvGrid {
       this.frameworkUV.set(cand.id, cuv);
       for (let row = Math.max(0, Math.floor(bb[1] - s.v0)); row <= Math.min(s.nv - 1, Math.floor(bb[3] - s.v0)); row++) for (let col = Math.max(0, Math.floor(bb[0] - s.u0)); col <= Math.min(s.nu - 1, Math.floor(bb[2] - s.u0)); col++) {
         const part = intersection(this.squareUV(col, row), cuv), a = areaMP(part);
-        if (!(a > AREA_EPS)) continue;                                  // touching only along an edge or at a corner: no area, not a cell of this piece
+        if (!(a > MIN_PART_M2)) continue;                               // touching only along an edge or at a corner: no area, not a cell of this piece
         const id = cellId(col, row); let c = this.cells.get(id);
         if (!c) { c = { id, col, row, pieces: [], mpUV: [], areaM2: 0, frameworkIds: [] }; this.cells.set(id, c); this.list.push(c); }
         c.pieces.push({ frameworkId: cand.id, mpUV: part, areaM2: a }); c.mpUV.push(...part); c.areaM2 += a; c.frameworkIds.push(cand.id); ids.push(id);
