@@ -1,0 +1,180 @@
+{
+ "taken": "2026-11-30 15:50:27",
+ "from": "https://kaiyankay.github.io/Generative-Planting-Dev/",
+ "seconds": 60.6,
+ "note": "Real page, real clicks. No model is involved. The starting points are examples written by hand, not AI and not recommendations.",
+ "consoleErrors": [],
+ "shots": [
+  {
+   "file": "00-no-bed-guard.png",
+   "shows": "Stage 03 with no bed drawn: nothing is generated; the way to Spatial Design is offered.",
+   "page": {
+    "step": "mix",
+    "view": "site",
+    "label": "AI not enabled",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 0,
+    "proposals": 0,
+    "palette": 0,
+    "requests": {
+     "model": 0,
+     "network": 0
+    }
+   }
+  },
+  {
+   "file": "01-intention.png",
+   "shows": "1 Intention: the site with its beds, the place in three bars, and one question. Starting points are examples written by hand (no model is connected).",
+   "page": {
+    "step": "mix",
+    "view": "site",
+    "label": "AI not enabled",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 0,
+    "palette": 0,
+    "requests": {
+     "model": 0,
+     "network": 0
+    }
+   }
+  },
+  {
+   "file": "02-discover.png",
+   "shows": "2 Discover: the mixes of one starting point side by side, each drawn as a whole planting from its own members and proportions. Not ranked.",
+   "page": {
+    "step": "mix",
+    "view": "board",
+    "label": "AI not enabled",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 3,
+    "palette": 0,
+    "requests": {
+     "model": 0,
+     "network": 0
+    }
+   }
+  },
+  {
+   "file": "03-customize.png",
+   "shows": "3 Customize: one mix opened. Its drawing, its plants and proportion; Season, Relationships, Site fit and Knowledge behind the tabs. Added to My Palette, one plant selected.",
+   "page": {
+    "step": "mix",
+    "view": "focus",
+    "label": "AI not enabled",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 3,
+    "palette": 1,
+    "requests": {
+     "model": 0,
+     "network": 0
+    }
+   }
+  },
+  {
+   "file": "03b-customize-season.png",
+   "shows": "Customize, Season: flowering months only where a source gives months; a hatched row means no month is on record.",
+   "page": {
+    "step": "mix",
+    "view": "focus",
+    "label": "AI not enabled",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 3,
+    "palette": 1,
+    "requests": {
+     "model": 0,
+     "network": 0
+    }
+   }
+  },
+  {
+   "file": "03c-customize-edit-preview.png",
+   "shows": "Customize: a change of proportion is previewed first, then applied or discarded (Undo takes it back).",
+   "page": {
+    "step": "mix",
+    "view": "focus",
+    "label": "AI not enabled",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 3,
+    "palette": 1,
+    "requests": {
+     "model": 0,
+     "network": 0
+    }
+   }
+  },
+  {
+   "file": "04-my-palette.png",
+   "shows": "4 My Palette: the mixes the designer kept (two starting points here), their plants once as forms, and what comes next. Nothing is placed in the beds yet.",
+   "page": {
+    "step": "mix",
+    "view": "palette",
+    "label": "AI not enabled",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 3,
+    "palette": 3,
+    "requests": {
+     "model": 0,
+     "network": 0
+    }
+   }
+  },
+  {
+   "file": "05-discover-1024x768.png",
+   "shows": "Discover in a 1024 x 768 window.",
+   "page": {
+    "step": "mix",
+    "view": "board",
+    "label": "AI not enabled",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 3,
+    "palette": 0,
+    "requests": {
+     "model": 0,
+     "network": 0
+    }
+   }
+  },
+  {
+   "file": "05-discover-390x844.png",
+   "shows": "Discover in a 390 x 844 window.",
+   "page": {
+    "step": "mix",
+    "view": "board",
+    "label": "AI not enabled",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 3,
+    "palette": 0,
+    "requests": {
+     "model": 0,
+     "network": 0
+    }
+   }
+  }
+ ]
+}
