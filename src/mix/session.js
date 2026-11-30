@@ -1,0 +1,226 @@
+// Phase 03.1 · one working session of "Intention & Mix": the backstage of the interface that Phase 03.2 will draw.
+//
+// Everything the planned workspace does has its operation here, so that the interface can be built later without inventing
+// behaviour: carry the scope over from Spatial Design or switch it; take what the user says; propose mixes; keep, copy, rename
+// and drop mixes in "My palette"; open a mix and a member; replace a plant, change a ratio; record an experience; remember a
+// preference when asked to; undo and redo; save, export and import; re-check after the spatial design changed; hand a mix to
+// the placement reader.
+//
+//   Spatial Design output (Phase 02) ─▶ scope ─▶ context
+//   words ─▶ intent ─▶ retrieval ─▶ proposals ─▶ (keep) ─▶ palette ─▶ contract ─▶ placement input
+//                                        ▲ edit · knowledge patch · undo/redo
+//
+// NOTHING HERE CONTACTS A MODEL. `adapter` is the seam where an interpretation arrives; offline it is a labelled fixture or a
+// structure a person authored. Clicking, opening and switching never start a request of any kind.
+// One "turn" may carry an edit of a mix, additions to the knowledge, or both. It is previewed first, applied whole or not at
+// all, and undone as one step. A mix edit never writes knowledge by itself, and nothing is remembered as a preference unless
+// the turn says so explicitly.
+import { buildContext, summaryForModel, scopeLabel, checkScope } from './context.js';
+import { interpret } from './intent.js';
+import { retrieve } from './retrieve.js';
+import { proposeMixes } from './compose.js';
+import { validateMix, pinClaims } from './validate.js';
+import { deriveViews, deriveRelationships, relationshipsForContract } from './views.js';
+import { applyEdit } from './edit.js';
+import { exportPalette, readPalette, staleness, checkPalette } from './palette.js';
+import { readPlacementInput } from './placement.js';
+import { describeEvent } from './store.js';
+import { MixError, clone, slug, mark } from './util.js';
+
+export const SESSION_FORMAT = 'planting-intelligence/mix-session';
+export const QUESTIONS = {
+  empty: { question: 'Draw a planting bed first.', placeholder: 'A mix needs a bed to refer to. Go back to Spatial Design › Beds.' },
+  site: { question: 'What kind of planting would you like?', placeholder: 'Describe a style, plants you like, or your experience…' },
+  proposals: { question: 'Explore, select or refine a mix.', placeholder: 'Add to my palette or describe a change…' },
+  mix: { question: 'Replace a plant, change a ratio, add experience.', placeholder: 'Describe a change to this mix…' },
+  member: { question: 'Replace a plant, change a ratio, add experience.', placeholder: 'Replace this plant with one I usually use…' },
+};
+
+export class MixSession {
+  // spatial: () => the current Spatial Design output of Phase 02 (src/design/contract.js). provider: optional ClaudeProvider (read for its state only).
+  constructor({ store, region, spatial, storage = null, storageKey = null, clock = null, adapter = null, provider = null }) {
+    this.store = store; this.region = region; this.spatial = spatial; this.storage = storage; this._clock = clock; this.adapter = adapter; this.provider = provider;
+    this.storageKey = storageKey || `planting-intelligence.mix.${region.siteId}`;
+    this.scope = { kind: 'allBeds' }; this.intents = []; this.intent = null; this.retrieval = null; this.proposals = []; this.proposalInfo = null;
+    this.mixes = []; this.palette = []; this.openMixId = null; this.memberId = null; this.mixSeq = 0;
+    this.undoStack = []; this.redoStack = []; this.draft = null; this.cache = new Map(); this._ctx = new Map(); this._out = null; this.log = []; this.listeners = new Set();
+    this.requests = { model: 0, network: 0 };       // counters of this session: nothing increments them in this phase
+  }
+  now() { return this._clock ? this._clock() : new Date().toISOString(); }
+  on(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
+  _emit(type, detail = {}) { for (const fn of this.listeners) fn({ type, ...detail }); }
+  note(kind, text, meta = {}) { this.log.push({ at: this.now(), kind, text, ...meta }); if (this.log.length > 200) this.log.shift(); }
+
+  // ---- space ---------------------------------------------------------------------------------------------------------------
+  get out() { if (!this._out) this._out = this.spatial(); return this._out; }
+  // read the spatial design again (after the user went back to Spatial Design and changed something)
+  refresh() { this._out = this.spatial(); this._ctx.clear(); this.cache.clear(); return this.recheck(); }
+  context(scope = this.scope) { const k = JSON.stringify(scope); let c = this._ctx.get(k); if (!c) { c = buildContext(this.out, scope, this.region); this._ctx.set(k, c); } return c; }
+  setScope(scope) { const errs = this.out.beds.length ? checkScope(scope, this.out) : []; if (errs.length) throw new MixError(errs[0].code, errs[0].message); this.scope = clone(scope); this._emit('scope'); return this.context(); }
+  // what the scope chip can be switched to, from the real design: every bed, every zone, every class present in a bed
+  scopeOptions() {
+    const o = this.out; if (!o.beds.length) return [];
+    const groups = new Map(); for (const z of o.zones) (groups.get(z.classKey) || groups.set(z.classKey, []).get(z.classKey)).push(z);
+    return [{ scope: { kind: 'allBeds' }, label: 'All planting beds', areaM2: o.beds.reduce((a, b) => a + b.areaM2, 0) },
+      ...o.beds.map((b) => ({ scope: { kind: 'bed', bedId: b.bedId }, label: b.name || b.bedId, areaM2: b.areaM2 })),
+      ...o.zones.map((z) => ({ scope: { kind: 'zone', zoneId: z.zoneId }, label: scopeLabel({ kind: 'zone', zoneId: z.zoneId }, o), areaM2: z.areaM2 })),
+      ...[...groups].map(([classKey, zs]) => ({ scope: { kind: 'classGroup', classKey }, label: `Class ${zs[0].classId} in ${zs.length} bed(s)`, areaM2: zs.reduce((a, z) => a + z.areaM2, 0) }))];
+  }
+  // carry over what was selected in Spatial Design (a contract target). A lawn is not a bed: it carries nothing over.
+  scopeFromSelection(sel) {
+    if (!sel) return this.setScope({ kind: 'allBeds' });
+    if (sel.kind === 'bed') return this.setScope({ kind: 'bed', bedId: sel.bedId });
+    if (sel.kind === 'beds') return this.setScope(sel.bedIds.length === 1 ? { kind: 'bed', bedId: sel.bedIds[0] } : { kind: 'selectedBeds', bedIds: sel.bedIds });
+    if (sel.kind === 'zone') return this.setScope({ kind: 'zone', zoneId: sel.zoneId });
+    if (sel.kind === 'classGroup') return this.setScope({ kind: 'classGroup', classKey: sel.classKey, ...(sel.bedIds ? { bedIds: sel.bedIds } : {}) });
+    this.note('scope', `a selected ${sel.kind} is not a planting bed; the scope stays "${this.context().label || 'all beds'}"`); return this.context();
+  }
+
+  // ---- intent, retrieval, proposals ----------------------------------------------------------------------------------------
+  personal() { return this.store.preferences({ scope: 'personal' }).concat(this.store.preferences({ scope: 'project', projectId: this.region.siteId })); }
+  async ask(input, { adapter = this.adapter } = {}) {
+    const ctx = this.context(); if (!ctx.ok && ctx.empty) throw new MixError('NO_BEDS', ctx.message);
+    const it = await interpret(input, ctx, this.personal(), { adapter, contextSummary: ctx.ok ? summaryForModel(ctx) : null });
+    this.intents = this.intents.filter((x) => x.id !== it.id).concat(it); this.intent = it; this.retrieval = null; this.proposals = []; this.proposalInfo = null; this._emit('intent'); return it;
+  }
+  retrieveNow(opts = {}) { if (!this.intent) throw new MixError('NO_INTENT', 'nothing has been asked yet'); this.retrieval = retrieve(this.intent, this.context(), this.store, opts); return this.retrieval; }
+  propose(opts = {}) {
+    const ctx = this.context(); if (!ctx.ok) return { blocked: { reason: ctx.reason, message: ctx.message }, proposals: [], notProposed: [], leftOut: [] };
+    if (!this.intent) throw new MixError('NO_INTENT', 'nothing has been asked yet');
+    const R = this.retrieveNow(opts.retrieval), P = proposeMixes(this.intent, R, ctx, this.store, { ...opts, idStart: this.mixSeq + 1 });
+    this.proposals = P.proposals.map((m) => this._derive(m)); this.proposalInfo = { notProposed: P.notProposed, leftOut: P.leftOut, method: P.method, label: P.label, order: P.order, note: P.note, structuresTried: P.structuresTried, assumptions: P.assumptions, intentId: this.intent.id, contextKey: ctx.key };
+    this._emit('proposals'); return { ...this.proposalInfo, proposals: this.proposals, retrieval: R };
+  }
+  _derive(mix) { const ctx = this.context(mix.scope); mix.validation = validateMix(mix, ctx, this.store, { cache: this.cache }); mix.relationships = ctx.ok ? relationshipsForContract(deriveRelationships(mix, ctx, this.store)) : []; if (!mix.claimPins) mix.claimPins = pinClaims(mix, this.store); return mix; }
+  mix(id) { return this.mixes.find((m) => m.id === id) || this.proposals.find((m) => m.id === id) || null; }
+  _need(id) { const m = this.mix(id); if (!m) throw new MixError('NO_MIX', `no mix ${id}`); return m; }
+  views(id) { const m = this._need(id); return deriveViews(m, this.context(m.scope), this.store, { cache: this.cache }); }
+  // what a proposal card shows before any detail is opened: members by role, and four short readings
+  card(id) { const m = this._need(id), v = m.validation, f = v.fit;
+    return { id: m.id, name: m.name, method: m.method, label: m.method === 'deterministic_prototype' ? 'Deterministic prototype · not AI' : m.method === 'test_fixture' ? 'Test fixture · not AI' : m.method, status: m.proposal ? m.proposal.status : 'saved', inPalette: this.palette.includes(m.id), readiness: v.readiness,
+      members: m.members.map((x) => ({ id: x.id, name: x.plantName, role: x.role, weight: x.weight })), openRoles: m.proposal ? m.proposal.openRoles.map((r) => r.name) : [],
+      coverage: f ? { areaM2: f.areaM2, everyMember: f.allMembers, anyMember: f.anyMember } : null, regionEvidence: v.checks.filter((c) => c.kind === 'region_evidence').map((c) => ({ memberId: c.memberId, state: c.state })),
+      light: v.checks.filter((c) => c.kind === 'site_light').map((c) => ({ memberId: c.memberId, state: c.state, areaM2: c.areaM2 })), unknownSoil: v.checks.filter((c) => c.kind === 'site_moisture').map((c) => ({ memberId: c.memberId, state: c.state, unknownM2: c.areaM2 ? c.areaM2.unknown : null })), rank: null }; }
+
+  // ---- my palette ----------------------------------------------------------------------------------------------------------
+  _snap() { return JSON.stringify({ mixes: this.mixes, palette: this.palette, openMixId: this.openMixId, memberId: this.memberId, mixSeq: this.mixSeq }); }
+  _restore(j) { const s = JSON.parse(j); this.mixes = s.mixes; this.palette = s.palette; this.openMixId = s.openMixId; this.memberId = s.memberId; this.mixSeq = Math.max(this.mixSeq, s.mixSeq); }
+  _checkpoint(label, knowledge = 0) { this.undoStack.push({ label, state: this._snap(), knowledge }); if (this.undoStack.length > 60) this.undoStack.shift(); this.redoStack.length = 0; return this.undoStack[this.undoStack.length - 1]; }
+  keep(proposalId) {
+    const p = this.proposals.find((m) => m.id === proposalId); if (!p) throw new MixError('NO_MIX', `no proposal ${proposalId}`); if (this.palette.includes(p.id)) return this.mix(p.id);
+    this._checkpoint('keep ' + p.name); const m = clone(p); m.claimPins = pinClaims(m, this.store); m.keptAt = this.now(); this.mixes.push(m); this.palette.push(m.id); this.mixSeq = Math.max(this.mixSeq, Number(m.id.split('.')[1]) || 0); this._emit('palette'); return m;
+  }
+  // a mix made by hand, without a proposal: the manual route, available with no model and no proposal at all
+  create({ name, members, pattern = 'area_fill', scope = this.scope }) {
+    if (!Array.isArray(members) || !members.length) throw new MixError('BAD_EDIT', 'a mix needs at least one member');
+    const id = 'mix.' + String(++this.mixSeq).padStart(3, '0'); let mix = { id, revision: 1, name: String(name || 'New mix').slice(0, 80), method: 'manual', intentRefs: [], scope: clone(scope), weightBasis: 'relative_count', members: [], recipeRefs: [], relationships: [], placementRules: { pattern, packingRatio: null, seed: null, bufferM: null, layerSequence: [], geometryRef: null }, validation: null, structureRef: null, proposal: null, history: [] };
+    const first = members[0], shell = { ...mix, members: [{ id: 'm0', plantId: '-', role: '-', weight: 1, parameterBasis: [], claimRefs: [] }] };
+    let r = applyEdit(shell, { type: 'batch', ops: members.map((x) => ({ type: 'add_member', plant: x.plant, role: x.role, weight: x.weight ?? 1 })) }, { store: this.store, region: this.region, at: this.now() }); void first;
+    mix = r.mix; mix.members = mix.members.filter((x) => x.id !== 'm0'); mix.revision = 1; mix.history = [];
+    this._checkpoint('create ' + mix.name); this._derive(mix); mix.claimPins = pinClaims(mix, this.store); this.mixes.push(mix); this.palette.push(mix.id); this._emit('palette'); return mix;
+  }
+  duplicate(mixId, name = null) { const src = this._need(mixId); this._checkpoint('copy ' + src.name); const m = clone(src); m.id = 'mix.' + String(++this.mixSeq).padStart(3, '0'); m.revision = 1; m.name = name || src.name + ' (copy)'; m.copiedFrom = { mixId: src.id, revision: src.revision }; m.history = []; this.mixes.push(m); this.palette.push(m.id); this._emit('palette'); return m; }
+  remove(mixId) { const m = this.mixes.find((x) => x.id === mixId); if (!m) throw new MixError('NO_MIX', `no mix ${mixId} in the palette`); this._checkpoint('remove ' + m.name); this.mixes = this.mixes.filter((x) => x.id !== mixId); this.palette = this.palette.filter((id) => id !== mixId); if (this.openMixId === mixId) { this.openMixId = null; this.memberId = null; } this._emit('palette'); }
+  // keep a saved mix as a personal recipe in the knowledge base: explicit, and still not a claim that it performs
+  promote(mixId) { const m = this._need(mixId); return this.apply({ label: 'keep as personal recipe', knowledge: { type: 'add_recipe', recipe: { name: m.name, fromMix: { mixId: m.id, revision: m.revision }, place: 'place:ubc_vancouver', members: m.members.map((x) => ({ plantId: x.plantId, role: x.role, weight: x.weight })) } } }); }
+
+  // ---- what is open, and what the bar says ---------------------------------------------------------------------------------
+  open(mixId) { this._need(mixId); this.openMixId = mixId; this.memberId = null; this._emit('open'); return this.views(mixId); }
+  select(memberId) { const m = this._need(this.openMixId); if (memberId !== null && !m.members.some((x) => x.id === memberId)) throw new MixError('NO_MEMBER', `no member ${memberId} in ${m.id}`); this.memberId = memberId; this._emit('select'); return this.target(); }
+  back() { if (this.memberId) this.memberId = null; else this.openMixId = null; this._emit('open'); return this.target(); }   // back to the mix, then back to the site: scope, proposals and palette stay
+  target() { const ctx = this.context(), m = this.openMixId ? this.mix(this.openMixId) : null;
+    return { level: !ctx.ok && ctx.empty ? 'empty' : m ? (this.memberId ? 'member' : 'mix') : this.proposals.length ? 'proposals' : 'site', scope: clone(this.scope), scopeLabel: ctx.ok ? ctx.label : null, mixId: m ? m.id : null, mixRevision: m ? m.revision : null, memberId: m ? this.memberId : null }; }
+  bar() {
+    const t = this.target(), q = QUESTIONS[t.level], ctx = this.context(), m = t.mixId ? this.mix(t.mixId) : null, mem = m && t.memberId ? m.members.find((x) => x.id === t.memberId) : null, chips = [];
+    if (t.level === 'empty') chips.push({ kind: 'state', label: 'No beds yet' });
+    else if (!m) { chips.push({ kind: 'scope', label: ctx.label, areaM2: ctx.areaM2, switchable: true }); if (t.level === 'proposals') chips.push({ kind: 'state', label: `Mix proposals · ${this.proposals.length}` }); }
+    else { chips.push({ kind: 'mix', label: m.name, mixId: m.id }); if (mem) chips.push({ kind: 'member', label: `${mem.role} · ${mem.plantName}`, memberId: mem.id }); }
+    const d = this.provider ? this.provider.describe() : { state: 'offline', live: false, label: 'AI not enabled', detail: 'No model is connected in this phase. Nothing is sent anywhere and nothing is generated.' };
+    return { level: t.level, question: q.question, placeholder: mem ? `Replace ${mem.plantName.split(' ')[0]} with a plant I usually use…` : q.placeholder, chips, target: t, ai: { state: d.state, live: !!d.live, label: d.label, detail: d.detail },
+      canSend: !!d.live, sendsOnClick: false, back: t.level === 'empty' ? { stage: '02 Spatial Design', mode: 'beds' } : null, firstTime: !this.personal().length, preferenceNote: this.personal().length ? `${this.personal().length} remembered preference(s) join every request` : 'No preference yet',
+      palette: this.palette.length ? `${this.palette.length} mix(es)` : 'My mixes · empty', draft: this.draftState() };
+  }
+  // a typed draft belongs to the thing it was typed about; opening something else does not move it there
+  setDraft(text) { this.draft = text ? { text: String(text), target: this.target() } : null; return this.draftState(); }
+  draftState() { if (!this.draft) return null; const now = this.target(), same = mark([now.level === 'proposals' ? 'site' : now.level, now.mixId, now.memberId, now.scope]) === mark([this.draft.target.level === 'proposals' ? 'site' : this.draft.target.level, this.draft.target.mixId, this.draft.target.memberId, this.draft.target.scope]); return { text: this.draft.text, target: this.draft.target, onCurrentTarget: same, note: same ? null : 'this draft was written about something else; re-aim it explicitly to use it here' }; }
+  retargetDraft() { if (this.draft) this.draft.target = this.target(); return this.draftState(); }
+
+  // ---- turns: mix edit and / or knowledge additions, previewed, applied whole, undone as one --------------------------------
+  // turn = { label?, mixId?, edit?, expectRevision?, knowledge?: event | [events] }
+  _events(turn) { const k = turn.knowledge; return !k ? [] : Array.isArray(k) ? k : [k]; }
+  preview(turn) {
+    const events = this._events(turn), out = { ok: true, errors: [], knowledge: null, mix: null, label: turn.label || null };
+    // knowledge first, on a scratch copy of the delta: the edit may need a plant the same turn adds
+    const before = this.store.events.length, redo0 = this.store.redoStack.slice(), seq0 = this.store.seq;
+    try {
+      if (events.length) { const ev = events.length === 1 ? events[0] : { type: 'batch', events }; const p = this.store.preview(ev); if (!p.ok) { out.ok = false; out.errors.push(...p.errors.map((e) => ({ ...e, part: 'knowledge' }))); return out; } out.knowledge = { effect: p.effect, events: p.event.type === 'batch' ? p.event.events.map(describeEvent) : [describeEvent(p.event)], seedChanged: false }; this.store.apply(ev); }
+      if (turn.edit) {
+        const m = this._need(turn.mixId), r = applyEdit(m, turn.edit, { store: this.store, region: this.region, expectRevision: turn.expectRevision ?? null, at: this.now() }), next = r.mix, ctx = this.context(next.scope);
+        next.validation = validateMix(next, ctx, this.store, { cache: this.cache });
+        out.mix = { mixId: m.id, fromRevision: m.revision, toRevision: next.revision, changed: r.changed, preserved: r.preserved, unknown: r.unknown, untouchedMembers: r.untouchedMembers, readiness: { from: m.validation ? m.validation.readiness : null, to: next.validation.readiness }, blockers: next.validation.blockers, fit: { from: m.validation && m.validation.fit ? m.validation.fit.allMembers : null, to: next.validation.fit ? next.validation.fit.allMembers : null }, after: next };
+      }
+    } catch (e) { if (!(e instanceof MixError)) throw e; out.ok = false; out.errors.push({ code: e.code, message: e.message, detail: e.detail || null, part: 'mix' }); }
+    finally { while (this.store.events.length > before) this.store.undo(); this.store.redoStack.length = 0; this.store.redoStack.push(...redo0); this.store.seq = seq0; }
+    return out;
+  }
+  apply(turn) {
+    const events = this._events(turn), pre = this.preview(turn); if (!pre.ok) { const e = new MixError(pre.errors[0].code, pre.errors[0].message, pre.errors[0].detail); e.preview = pre; throw e; }
+    const cp = this._checkpoint(turn.label || (turn.edit ? turn.edit.type : 'knowledge'), events.length ? 1 : 0), h0 = this.cache.hits || 0, m0 = this.cache.misses || 0;
+    try {
+      if (events.length) this.store.apply(events.length === 1 ? events[0] : { type: 'batch', events });
+      let mix = null;
+      if (turn.edit) { const cur = this._need(turn.mixId), isSaved = this.mixes.includes(cur), r = applyEdit(cur, turn.edit, { store: this.store, region: this.region, expectRevision: turn.expectRevision ?? null, at: this.now() }); mix = r.mix; this._derive(mix); mix.claimPins = pinClaims(mix, this.store);
+        if (isSaved) this.mixes[this.mixes.indexOf(cur)] = mix; else this.proposals[this.proposals.indexOf(cur)] = mix;
+        if (this.memberId && !mix.members.some((x) => x.id === this.memberId)) this.memberId = null; }
+      else if (events.length) for (const m of this.mixes) this._flagKnowledge(m);
+      this._emit('apply'); this.note('apply', turn.label || (turn.edit ? turn.edit.type : 'knowledge'));
+      return { applied: true, mix, knowledge: pre.knowledge, changed: pre.mix ? pre.mix.changed : [], recomputed: { coverageComputed: (this.cache.misses || 0) - m0, coverageReused: (this.cache.hits || 0) - h0 }, knowledgeRevision: this.store.revision, undo: cp.label };
+    } catch (e) { this._restore(cp.state); this.undoStack.pop(); if (cp.knowledge && this.store.events.length) { /* the knowledge event was taken before the edit failed: take it back */ this.store.undo(); this.store.redoStack.length = 0; } throw e; }
+  }
+  // knowledge moved on under a saved mix: say so, change nothing in the mix (a knowledge-only edit never rewrites a mix)
+  _flagKnowledge(m) { const moved = Object.entries(m.claimPins || {}).filter(([id, rev]) => this.store.claimRev(id) !== rev).map(([id]) => id); m.knowledgeNote = { revisionNow: this.store.revision, madeWith: m.validation ? m.validation.knowledgeRevision : null, pinnedClaimsChanged: moved, note: moved.length ? 'claims this mix leans on have changed; re-check it' : 'the knowledge has grown since this mix was validated; none of its pinned claims changed' }; }
+  undo() { const u = this.undoStack.pop(); if (!u) return null; this.redoStack.push({ label: u.label, state: this._snap(), knowledge: u.knowledge }); this._restore(u.state); if (u.knowledge) this.store.undo(); this._emit('undo'); return { undone: u.label, knowledgeRevision: this.store.revision }; }
+  redo() { const u = this.redoStack.pop(); if (!u) return null; this.undoStack.push({ label: u.label, state: this._snap(), knowledge: u.knowledge }); this._restore(u.state); if (u.knowledge) this.store.redo(); this._emit('redo'); return { redone: u.label, knowledgeRevision: this.store.revision }; }
+
+  // turns for the things the diagrams show; each returns a turn to preview / apply, and applies nothing by itself
+  // "Replace B with <name>": resolve the name; an unknown plant becomes a provisional entity in the same turn. No preference is recorded.
+  planReplace(mixId, memberId, name) {
+    const m = this._need(mixId), r = this.store.resolve(name), turn = { label: `replace ${memberId} with ${name}`, mixId, expectRevision: m.revision, resolution: { status: r.status, note: r.note || null, matches: r.matches, related: r.related || [] } };
+    if (r.status === 'ambiguous') throw new MixError('AMBIGUOUS_PLANT', `"${name}" stands for several entities: ${r.matches.join(', ')}`, { choices: r.matches });
+    if (r.status === 'unknown') { turn.knowledge = [{ type: 'add_plant', plant: { name } }]; turn.edit = { type: 'replace_member', memberId, plant: { id: 'my:' + slug(name) } }; turn.needs = ['size (height, spread)', 'light and water tolerance', 'a regional record']; turn.resolution.note = 'not in the knowledge base: it will be added as a provisional name with nothing known about it; the claims a placement needs are listed in `needs`'; }
+    else turn.edit = { type: 'replace_member', memberId, plant: { id: r.matches[0] } };
+    return turn;
+  }
+  // "I use this grass a lot; it flops after heavy rain in my projects": an observation of the user, tied to the plant, not a fact about the species
+  planObservation(text, { plantId, mixId = null, scope = 'personal', place = null, conditions = [], time = [] } = {}) { return { label: 'record an observation', knowledge: [{ type: 'add_observation', claim: { subjects: [plantId], statement: text, original: text, place, context: { scope, conditions, time }, mixRef: mixId, extraction: { method: 'not_run', note: 'kept as written; no model structured it' } } }] }; }
+  // only on an explicit "remember this"
+  planRemember(text, { kind = 'prefer', scope = 'personal', query = null, plantIds = [], mixId = null } = {}) { return { label: 'remember a preference', knowledge: [{ type: 'add_preference', preference: { text, kind, scope, query, plantIds, mixId, projectId: scope === 'project' ? this.region.siteId : null, consent: true } }] }; }
+
+  // ---- files, re-checking, hand-over ---------------------------------------------------------------------------------------
+  exportPalette(opts = {}) { return exportPalette({ mixes: this.mixes, palette: this.palette, intents: this.intents, region: this.region, out: this.out, store: this.store, now: this.now(), ...opts }); }
+  check(doc = this.exportPalette()) { return checkPalette(doc, { store: this.store, out: this.out }); }
+  importPalette(doc, { mode = 'replace' } = {}) {
+    const r = readPalette(doc, { store: this.store, out: this.out }); this._checkpoint('import palette');
+    if (mode === 'replace') { this.mixes = r.mixes; this.palette = r.palette; } else for (const m of r.mixes) { if (this.mixes.some((x) => x.id === m.id)) { m.id = 'mix.' + String(++this.mixSeq).padStart(3, '0'); } this.mixes.push(m); this.palette.push(m.id); }
+    this.mixSeq = Math.max(this.mixSeq, ...this.mixes.map((m) => Number(m.id.split('.')[1]) || 0)); for (const i of r.intents) if (!this.intents.some((x) => x.id === i.id)) this.intents.push(i);
+    this.openMixId = null; this.memberId = null; this._emit('palette'); return { mixes: r.mixes.length, warnings: r.warnings, stale: this.recheck() };
+  }
+  // Which saved mixes are out of date for the current spatial design? Marks them stale; keeps their composition; recomputes nothing.
+  recheck() {
+    const out = this.out, report = [];
+    for (const m of this.mixes) { const fp = m.validation && m.validation.fingerprint; if (!fp) { report.push({ mixId: m.id, stale: true, reasons: ['never validated'], scopeMissing: [] }); continue; }
+      const s = staleness(fp, m.scope, out); if (s.stale) { if (m.validation.readiness !== 'stale') m.validation.readinessBeforeStale = m.validation.readiness; m.validation.readiness = 'stale'; m.validation.staleReasons = s.reasons; m.validation.scopeMissing = s.scopeMissing; } report.push({ mixId: m.id, name: m.name, scope: m.scope, ...s }); }
+    return report;
+  }
+  // Redo the validation of one mix, or of every stale one; the others are not touched. The members and weights stay as they are.
+  revalidate(mixId = null) {
+    const done = [], skipped = [];
+    for (const m of this.mixes) { if (mixId ? m.id !== mixId : !(m.validation && m.validation.readiness === 'stale')) { skipped.push(m.id); continue; } const before = mark(m.members.map((x) => [x.id, x.plantId, x.role, x.weight])); this._derive(m); done.push({ mixId: m.id, readiness: m.validation.readiness, scopeOk: m.validation.scopeOk, compositionUnchanged: before === mark(m.members.map((x) => [x.id, x.plantId, x.role, x.weight])) }); }
+    return { revalidated: done, untouched: skipped };
+  }
+  placementInput(mixId) { return readPlacementInput(this.exportPalette({ includeDelta: false }), mixId, { spatialOutput: this.out }); }
+  // local persistence of this browser: palette and intents; the knowledge delta is saved by the store itself
+  state() { return { format: SESSION_FORMAT, version: '1.0.0', savedAt: this.now(), siteId: this.region.siteId, scope: this.scope, intents: this.intents, mixes: this.mixes, palette: this.palette, mixSeq: this.mixSeq, knowledgeRevision: this.store.revision }; }
+  save() { if (!this.storage) return false; try { this.storage.setItem(this.storageKey, JSON.stringify(this.state())); this.store.save(); return true; } catch { return false; } }
+  load() { if (!this.storage) return false; let raw = null; try { raw = this.storage.getItem(this.storageKey); } catch { return false; } if (!raw) return false; const s = JSON.parse(raw); if (s.format !== SESSION_FORMAT || s.siteId !== this.region.siteId) return false; this.store.load(); this.mixes = s.mixes; this.palette = s.palette; this.intents = s.intents; this.mixSeq = s.mixSeq; this.scope = checkScope(s.scope, this.out).length ? { kind: 'allBeds' } : s.scope; this.recheck(); return true; }
+}

@@ -1,0 +1,45 @@
+{
+  "format": "planting-intelligence/region-context",
+  "version": "1.0.0",
+  "siteId": "ubc-main-mall-s3-5",
+  "regionId": "region:metro-vancouver",
+  "label": "UBC Vancouver campus · Metro Vancouver · coastal Pacific Northwest",
+  "origin": "site preset: read from this file by site id; never asked from the user and never written into a prompt by hand",
+  "places": {
+    "site": "place:ubc_vancouver",
+    "tiers": {
+      "direct": ["place:ubc_vancouver", "place:vancouver", "place:city_of_vancouver", "place:north_vancouver"],
+      "regional": ["place:bc", "place:pnw", "place:willamette_valley"],
+      "broader": ["place:north_america", "place:global"]
+    },
+    "tierMeaning": {
+      "direct": "recorded in Metro Vancouver (the campus, the City of Vancouver, neighbouring municipalities)",
+      "regional": "recorded for British Columbia or the maritime Pacific Northwest (Eugene to Vancouver)",
+      "broader": "stated for North America or without a region",
+      "elsewhere": "recorded for another region (United Kingdom, St. Louis, Detroit, Illinois …): usable as plant description or as composition logic, never as proof of local suitability",
+      "none": "the record names no place"
+    },
+    "added": [
+      { "id": "place:ubc_vancouver", "name": "UBC Vancouver campus (Point Grey)", "parent": "place:vancouver" }
+    ]
+  },
+  "jurisdiction": {
+    "statement": "The campus is in Metro Vancouver but outside the City of Vancouver's municipal boundary. City of Vancouver programmes (for example the Green Streets plant list) and street-tree practice are regional references here, not rules that apply to the campus.",
+    "evidence": "general knowledge of the project team; not checked against a legal source in this phase",
+    "consequence": "no municipal plant list, by-law or campus maintenance clause is treated as applicable; restriction checks name the list consulted and its date and never read as a clearance"
+  },
+  "climate": {
+    "ref": "data/main-mall/climate.json",
+    "sourceId": "eccc-normals-1981-2010",
+    "scale": "regional: one airport station 9.4 km away at sea level; the site is at about 90 m; no micro-climate is derived",
+    "period": "1981-2010",
+    "derived": { "annualPrecipitationMm": 1189.01, "juneToAugustPrecipitationMm": 126.11, "meanDailyMinColdestMonthC": 0.83, "method": "sums and minima of the published monthly normals; nothing else is inferred" }
+  },
+  "hardiness": null,
+  "hardinessNote": "No plant hardiness zone was fetched from a source for this site in Phase 01. Until one is recorded here with its scale and source, a plant's hardiness range cannot be compared and the regional hardiness check reads unknown. Scales (USDA, Canadian, RHS) are never converted into each other.",
+  "water": {
+    "recordIds": ["mvw:restriction-period", "mvw:residential-lawn"],
+    "note": "Metro Vancouver's seasonal watering restrictions are regional rules with their own conditions; whether and how they bind campus irrigation is not established here. Irrigation on the lawns is unknown."
+  },
+  "sourceRefs": ["eccc-normals-1981-2010", "growgreen", "gpp", "eflora", "iscbc", "cov_trees"]
+}

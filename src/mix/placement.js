@@ -1,0 +1,74 @@
+// Phase 03.1 · the reader a placement step (Phase 04) will use: from a saved mix to placement-ready input, or to a list of
+// what is missing. A minimal consumer that proves the contract can be read without a model and without guessing.
+//
+// It places NOTHING. No plant position, no count, no cover figure comes out of here: those need real geometry, real
+// constraints and a placement algorithm (Phase 04). What comes out is the palette object in the terms a placement step works
+// with, in metres, with every choice traceable to a claim, a user choice or a stated design assumption.
+//
+// Reference for the vocabulary: the public documentation of Land Kit's planting components (a plant has a radius, a height,
+// a self spacing measured between boundaries, a cluster radius and a relative weight in a recipe; an area fill takes a
+// packing ratio; a row takes a curve; a point pattern ignores self spacing). This reader is an independent web adapter: it
+// uses no code of that product, makes no claim about how it works inside, and takes no default value from it.
+//
+// Spacing, as defined by THIS contract (v0.1):
+//   center_to_center_m   distance between the centres of two plants of the same member
+//   edge_gap_m           distance between their boundaries (operational radius circles)
+//   same member          centre distance = 2 r + edge gap                edge gap = centre distance - 2 r
+//   two different members   centre distance = rA + rB + max(edge gap of A, edge gap of B)        (a design decision of v0.1)
+//   A negative edge gap means the member's own plants overlap by design: allowed, and reported.
+import { MixError, isNum, r4, sum } from './util.js';
+
+export const radiusFromSpread = (spreadM) => { if (!isNum(spreadM) || spreadM <= 0) throw new MixError('BAD_VALUE', 'a spread is a number of metres > 0'); return r4(spreadM / 2); };
+export function edgeGapOf(m) {
+  if (!m.spacing) return null; if (!isNum(m.radiusM)) return m.spacing.kind === 'edge_gap_m' ? m.spacing.valueM : null;
+  return m.spacing.kind === 'edge_gap_m' ? m.spacing.valueM : r4(m.spacing.valueM - 2 * m.radiusM);
+}
+export function centerDistance(a, b = a) {
+  if (!isNum(a.radiusM) || !isNum(b.radiusM)) throw new MixError('NOT_READY', 'centre distance needs the operational radius of both members');
+  const ga = edgeGapOf(a), gb = edgeGapOf(b); if (ga === null || gb === null) throw new MixError('NOT_READY', 'centre distance needs the spacing of both members');
+  return a === b || a.id === b.id ? r4(2 * a.radiusM + ga) : r4(a.radiusM + b.radiusM + Math.max(ga, gb));
+}
+// relative counts -> target shares of the count that add up to 1. Zero weights stay zero; nothing is invented for a missing one.
+export function normalizeWeights(members) {
+  for (const m of members) if (!isNum(m.weight) || m.weight < 0) throw new MixError('BAD_WEIGHT', `member ${m.id}: a weight is a finite number >= 0`);
+  const t = sum(members, (m) => m.weight); if (!(t > 0)) throw new MixError('BAD_WEIGHT', 'at least one weight must be positive');
+  return members.map((m) => ({ memberId: m.id, weight: m.weight, share: m.weight / t }));
+}
+
+// readPlacementInput(paletteDoc, mixId, { spatialOutput }) -> { ready, blockers, warnings, input }
+// `ready` repeats the contract's rule for parameters; site fit travels along as information and blocks nothing here.
+export function readPlacementInput(palette, mixId, { spatialOutput = null } = {}) {
+  const mix = (palette.mixes || []).find((m) => m.id === mixId); if (!mix) throw new MixError('NO_MIX', `no mix ${mixId} in this palette`);
+  const blockers = [], warnings = [], P = mix.placementRules, active = mix.members.filter((m) => isNum(m.weight) && m.weight > 0);
+  if (mix.validation && mix.validation.readiness === 'stale') blockers.push('the mix is stale: the design or the knowledge changed after it was validated; re-check it first');
+  if (mix.weightBasis !== 'relative_count') blockers.push('unknown weight basis ' + mix.weightBasis);
+  if (!active.length) blockers.push('no member with a positive weight');
+  if (P.pattern === 'custom' || P.pattern === 'unknown' || !['area_fill', 'row', 'points'].includes(P.pattern)) blockers.push(`pattern "${P.pattern}" has no reader`);
+  if ((P.pattern === 'row' || P.pattern === 'points') && !P.geometryRef) blockers.push(P.pattern === 'row' ? 'a row without a centre line cannot be placed' : 'a point pattern without points cannot be placed');
+  for (const m of active) {
+    if (!isNum(m.radiusM) || m.radiusM <= 0) blockers.push(`${m.id} (${m.plantName || m.plantId}): no operational radius`);
+    if (P.pattern !== 'points' && !m.spacing) blockers.push(`${m.id} (${m.plantName || m.plantId}): no spacing selected`);
+    if (!isNum(m.heightM)) warnings.push(`${m.id} (${m.plantName || m.plantId}): no operational height`);
+    if (m.spacing && isNum(m.radiusM) && edgeGapOf(m) < 0) warnings.push(`${m.id}: plants of this member overlap by ${r4(-edgeGapOf(m))} m by design`);
+    if (P.pattern === 'points' && m.spacing) warnings.push(`${m.id}: self spacing has no effect on a point pattern`);
+  }
+  if (P.pattern === 'row' && active.length > 1) warnings.push('a row with several members: the order along the line is not defined by this contract');
+  // the scope must still exist in the design the placement step is looking at
+  let targets = null;
+  if (spatialOutput) { const s = mix.scope, bed = (id) => spatialOutput.beds.find((b) => b.bedId === id), zs = spatialOutput.zones;
+    const list = s.kind === 'allBeds' ? spatialOutput.beds.map((b) => ({ kind: 'bed', bedId: b.bedId, areaM2: b.areaM2 })) : s.kind === 'selectedBeds' ? s.bedIds.map((id) => (bed(id) ? { kind: 'bed', bedId: id, areaM2: bed(id).areaM2 } : { kind: 'bed', bedId: id, missing: true })) : s.kind === 'bed' ? [bed(s.bedId) ? { kind: 'bed', bedId: s.bedId, areaM2: bed(s.bedId).areaM2 } : { kind: 'bed', bedId: s.bedId, missing: true }]
+      : s.kind === 'zone' ? [zs.find((z) => z.zoneId === s.zoneId) ? { kind: 'zone', zoneId: s.zoneId, areaM2: zs.find((z) => z.zoneId === s.zoneId).areaM2 } : { kind: 'zone', zoneId: s.zoneId, missing: true }] : zs.filter((z) => z.classKey === s.classKey && (!s.bedIds || s.bedIds.includes(z.bedId))).map((z) => ({ kind: 'zone', zoneId: z.zoneId, areaM2: z.areaM2 }));
+    for (const t of list.filter((x) => x.missing)) blockers.push(`the scope names ${t.bedId || t.zoneId}, which is not in the current design; it is not re-aimed at anything else`);
+    if (!list.length) blockers.push('the scope of this mix is empty in the current design'); targets = list; }
+  const ready = !blockers.length;
+  let shares = null; try { shares = normalizeWeights(mix.members); } catch { /* reported above */ }
+  const share = (id) => (shares ? shares.find((s) => s.memberId === id).share : null);
+  const input = { mixId: mix.id, revision: mix.revision, name: mix.name, method: mix.method, pattern: P.pattern, geometryRef: P.geometryRef ?? null, packingRatio: P.packingRatio ?? null, bufferM: P.bufferM ?? null, seed: P.seed ?? null, layerSequence: (P.layerSequence || []).slice(),
+    unset: ['packingRatio', 'bufferM', 'seed'].filter((k) => P[k] === null || P[k] === undefined), unsetNote: 'unset rules are for the placement step to choose and to record; no default is supplied here',
+    plants: mix.members.map((m) => ({ memberId: m.id, plantId: m.plantId, name: m.plantName || m.plantId, role: m.role, targetCountShare: share(m.id) === null ? null : r4(share(m.id)), radiusM: m.radiusM, heightM: m.heightM, selfEdgeGapM: edgeGapOf(m), selfCenterDistanceM: isNum(m.radiusM) && m.spacing ? centerDistance(m) : null, clusterRadiusM: m.clusterRadiusM ?? null,
+      niche: (m.nicheRules || []).map((r) => ({ field: r.field, operator: r.operator, value: r.value, unit: r.unit ?? null, claimRefs: r.claimRefs })), basis: Object.fromEntries((m.parameterBasis || []).map((b) => [b.field, b.kind])), claimRefs: m.claimRefs })),
+    scope: mix.scope, targets, weightBasis: 'relative_count: target shares of the number of plants; real counts and cover result from placement',
+    spacingRule: 'same member: centre = 2 r + edge gap; different members: centre = rA + rB + max(edge gaps)', fit: mix.validation && mix.validation.fit ? { allMembers: mix.validation.fit.allMembers, anyMember: mix.validation.fit.anyMember, everyRole: mix.validation.fit.everyRole, established: mix.validation.fit.established } : null,
+    notProvided: ['plant positions', 'numbers of plants', 'cover or density achieved', 'bed assignment', 'ecological performance'] };
+  return { ready, blockers, warnings, input: ready ? input : null, draftInput: ready ? null : input, readiness: mix.validation ? mix.validation.readiness : null, note: ready ? 'parameters complete for a placement step; nothing has been placed' : 'not placement-ready: see blockers. The partial input is given for inspection only.' };
+}
