@@ -1,6 +1,6 @@
 {
- "ran": "2026-11-30 13:43:35",
- "seconds": 183.7,
+ "ran": "2026-11-30 15:41:58",
+ "seconds": 175.1,
  "runner": "headless Chrome over CDP, 127.0.0.1 only",
  "knowledge": "public seed + the local knowledge layers of this machine",
  "passed": 24,

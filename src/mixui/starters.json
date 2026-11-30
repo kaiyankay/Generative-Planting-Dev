@@ -1,0 +1,837 @@
+{
+ "format": "gp-starter-mixes",
+ "version": "0.1.0",
+ "label": "Example · written by hand for this preview · not AI, not a recommendation",
+ "note": "Starting points for the stage Intention & Mix while no model is connected. Each has a sentence, a hand-written reading of it, and whole mixes written offline by the development agent from plants the public knowledge seed already holds. They go through the same engine path as any proposal (interpretation, submitProposals, validation), so everything shown about them is computed, and they are labelled as examples everywhere. They add no plant and no record to the knowledge.",
+ "fixtures": [
+  {
+   "id": "S1-meadow",
+   "title": "Naturalistic meadow",
+   "hint": "grasses · long flowering · winter structure",
+   "forms": [
+    "grass",
+    "perennial"
+   ],
+   "text": "A naturalistic meadow with grasses, long flowering, and structure that stands into winter.",
+   "interpretation": {
+    "requests": [
+     {
+      "text": "naturalistic meadow with grasses",
+      "kind": "prefer",
+      "facet": "style / form",
+      "query": {
+       "forms": [
+        "grass",
+        "sedge"
+       ]
+      }
+     },
+     {
+      "text": "long flowering",
+      "kind": "prefer",
+      "facet": "season",
+      "query": {
+       "flowering": {
+        "minMonths": 3,
+        "display": "flower"
+       }
+      }
+     },
+     {
+      "text": "structure that stands into winter",
+      "kind": "open",
+      "facet": "season"
+     }
+    ]
+   },
+   "submission": {
+    "proposals": [
+     {
+      "name": "Dropseed matrix with coneflower",
+      "rationale": "A fine grass carries the ground as one surface; coneflower, yarrow and blazing star stand in it in drifts, with allium as a short early note.",
+      "roles": [
+       {
+        "id": "matrix",
+        "name": "Grass matrix",
+        "required": true
+       },
+       {
+        "id": "drift",
+        "name": "Flowering drifts",
+        "required": true
+       },
+       {
+        "id": "note",
+        "name": "Early note",
+        "required": false
+       }
+      ],
+      "members": [
+       {
+        "ref": "A",
+        "plantId": "taxon:sporobolus-heterolepis",
+        "role": "matrix",
+        "proportion": {
+         "share": 0.5,
+         "of": "cover"
+        }
+       },
+       {
+        "ref": "B",
+        "plantId": "taxon:echinacea-purpurea",
+        "role": "drift",
+        "proportion": {
+         "share": 0.18,
+         "of": "cover"
+        }
+       },
+       {
+        "ref": "C",
+        "plantId": "achillea-millefolium",
+        "role": "drift",
+        "proportion": {
+         "share": 0.17,
+         "of": "cover"
+        }
+       },
+       {
+        "ref": "D",
+        "plantId": "taxon:liatris-spicata",
+        "role": "drift",
+        "proportion": {
+         "share": 0.1,
+         "of": "cover"
+        }
+       },
+       {
+        "ref": "E",
+        "plantId": "taxon:allium-christophii",
+        "role": "note",
+        "proportion": {
+         "share": 0.05,
+         "of": "cover"
+        }
+       }
+      ],
+      "placement": {
+       "pattern": "area_fill"
+      },
+      "intendedFor": [
+       {
+        "field": "sunHours",
+        "min": 6,
+        "label": "six hours of direct sun or more"
+       }
+      ]
+     },
+     {
+      "name": "Bluestem and yarrow field",
+      "rationale": "A taller, looser field: little bluestem with yarrow and blanketflower through it, and rattlesnake master as upright marks.",
+      "roles": [
+       {
+        "id": "field",
+        "name": "Grass field",
+        "required": true
+       },
+       {
+        "id": "weave",
+        "name": "Flowering weave",
+        "required": true
+       },
+       {
+        "id": "mark",
+        "name": "Upright marks",
+        "required": false
+       }
+      ],
+      "members": [
+       {
+        "ref": "A",
+        "plantId": "taxon:schizachyrium-scoparium",
+        "role": "field",
+        "proportion": {
+         "share": 0.45,
+         "of": "cover"
+        }
+       },
+       {
+        "ref": "B",
+        "plantId": "achillea-millefolium",
+        "role": "weave",
+        "proportion": {
+         "share": 0.25,
+         "of": "cover"
+        }
+       },
+       {
+        "ref": "C",
+        "plantId": "gaillardia-aristata",
+        "role": "weave",
+        "proportion": {
+         "share": 0.2,
+         "of": "cover"
+        }
+       },
+       {
+        "ref": "D",
+        "plantId": "taxon:eryngium-yuccifolium",
+        "role": "mark",
+        "proportion": {
+         "share": 0.1,
+         "of": "cover"
+        }
+       }
+      ],
+      "placement": {
+       "pattern": "area_fill"
+      },
+      "intendedFor": [
+       {
+        "field": "sunHours",
+        "min": 6,
+        "label": "six hours of direct sun or more"
+       }
+      ]
+     },
+     {
+      "name": "Moor grass veil",
+      "rationale": "Two airy grasses as a veil, with pale coneflower and bistort showing through it.",
+      "roles": [
+       {
+        "id": "veil",
+        "name": "Grass veil",
+        "required": true
+       },
+       {
+        "id": "show",
+        "name": "Flowers in the veil",
+        "required": true
+       }
+      ],
+      "members": [
+       {
+        "ref": "A",
+        "plantId": "taxon:molinia-caerulea-whirlwind",
+        "role": "veil",
+        "proportion": {
+         "share": 0.4,
+         "of": "cover"
+        }
+       },
+       {
+        "ref": "B",
+        "plantId": "taxon:deschampsia-cespitosa-goldtau",
+        "role": "veil",
+        "proportion": {
+         "share": 0.25,
+         "of": "cover"
+        }
+       },
+       {
+        "ref": "C",
+        "plantId": "taxon:echinacea-pallida-hula-dancer",
+        "role": "show",
+        "proportion": {
+         "share": 0.2,
+         "of": "cover"
+        }
+       },
+       {
+        "ref": "D",
+        "plantId": "taxon:persicaria-amplexicaulis-firetail",
+        "role": "show",
+        "proportion": {
+         "share": 0.15,
+         "of": "cover"
+        }
+       }
+      ],
+      "placement": {
+       "pattern": "area_fill"
+      },
+      "intendedFor": [
+       {
+        "field": "sunHours",
+        "min": 3,
+        "max": 6,
+        "label": "three to six hours of direct sun"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "S2-woodland",
+   "title": "Evergreen woodland floor",
+   "hint": "shade · under trees · green in winter",
+   "forms": [
+    "tree",
+    "fern",
+    "shrub"
+   ],
+   "text": "An evergreen shade planting under the trees.",
+   "interpretation": {
+    "requests": [
+     {
+      "text": "shade planting under the trees",
+      "kind": "prefer",
+      "facet": "place",
+      "query": {
+       "traits": [
+        {
+         "fact": "light",
+         "anyOf": [
+          "shade"
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "text": "evergreen",
+      "kind": "prefer",
+      "facet": "season",
+      "query": {
+       "traits": [
+        {
+         "fact": "evergreen",
+         "equals": true
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "submission": {
+    "proposals": [
+     {
+      "name": "Sword fern and salal floor",
+      "rationale": "Repeated fern clumps in a running salal ground, with huckleberry as a taller evergreen edge.",
+      "roles": [
+       {
+        "id": "clump",
+        "name": "Fern clumps",
+        "required": true
+       },
+       {
+        "id": "run",
+        "name": "Running evergreen",
+        "required": true
+       },
+       {
+        "id": "edge",
+        "name": "Evergreen edge",
+        "required": false
+       }
+      ],
+      "members": [
+       {
+        "ref": "A",
+        "plantId": "polystichum-munitum",
+        "role": "clump",
+        "proportion": {
+         "share": 0.4,
+         "of": "cover"
+        }
+       },
+       {
+        "ref": "B",
+        "plantId": "gaultheria-shallon",
+        "role": "run",
+        "proportion": {
+         "share": 0.4,
+         "of": "cover"
+        }
+       },
+       {
+        "ref": "C",
+        "plantId": "vaccinium-ovatum",
+        "role": "edge",
+        "proportion": {
+         "share": 0.2,
+         "of": "cover"
+        }
+       }
+      ],
+      "placement": {
+       "pattern": "area_fill"
+      },
+      "intendedFor": [
+       {
+        "field": "underCrown",
+        "value": "under"
+       }
+      ]
+     },
+     {
+      "name": "Dogwood grove",
+      "rationale": "A light canopy of Pacific dogwood over huckleberry and sword fern.",
+      "roles": [
+       {
+        "id": "canopy",
+        "name": "Light canopy",
+        "required": true
+       },
+       {
+        "id": "mid",
+        "name": "Evergreen middle",
+        "required": true
+       },
+       {
+        "id": "floor",
+        "name": "Fern floor",
+        "required": true
+       }
+      ],
+      "members": [
+       {
+        "ref": "A",
+        "plantId": "cornus-nuttallii",
+        "role": "canopy",
+        "proportion": {
+         "share": 0.2,
+         "of": "cover"
+        }
+       },
+       {
+        "ref": "B",
+        "plantId": "vaccinium-ovatum",
+        "role": "mid",
+        "proportion": {
+         "share": 0.3,
+         "of": "cover"
+        }
+       },
+       {
+        "ref": "C",
+        "plantId": "polystichum-munitum",
+        "role": "floor",
+        "proportion": {
+         "share": 0.5,
+         "of": "cover"
+        }
+       }
+      ],
+      "placement": {
+       "pattern": "area_fill"
+      },
+      "intendedFor": [
+       {
+        "field": "sunHours",
+        "min": 3,
+        "max": 6,
+        "label": "three to six hours of direct sun"
+       }
+      ]
+     },
+     {
+      "name": "Maple over fern and geranium",
+      "rationale": "Japanese maple as a small canopy; sword fern below, with wild geranium and bluebells as the spring layer.",
+      "roles": [
+       {
+        "id": "canopy",
+        "name": "Small canopy",
+        "required": true
+       },
+       {
+        "id": "floor",
+        "name": "Fern floor",
+        "required": true
+       },
+       {
+        "id": "spring",
+        "name": "Spring layer",
+        "required": false
+       }
+      ],
+      "members": [
+       {
+        "ref": "A",
+        "plantId": "acer-palmatum",
+        "role": "canopy",
+        "proportion": {
+         "share": 0.2,
+         "of": "cover"
+        }
+       },
+       {
+        "ref": "B",
+        "plantId": "polystichum-munitum",
+        "role": "floor",
+        "proportion": {
+         "share": 0.45,
+         "of": "cover"
+        }
+       },
+       {
+        "ref": "C",
+        "plantId": "taxon:geranium-maculatum",
+        "role": "spring",
+        "proportion": {
+         "share": 0.25,
+         "of": "cover"
+        }
+       },
+       {
+        "ref": "D",
+        "plantId": "taxon:mertensia-virginica",
+        "role": "spring",
+        "proportion": {
+         "share": 0.1,
+         "of": "cover"
+        }
+       }
+      ],
+      "placement": {
+       "pattern": "area_fill"
+      },
+      "intendedFor": [
+       {
+        "field": "sunHours",
+        "min": 3,
+        "max": 6,
+        "label": "three to six hours of direct sun"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "S3-carpet",
+   "title": "Low dry carpet",
+   "hint": "sun · low · flowering accents",
+   "forms": [
+    "groundcover",
+    "perennial"
+   ],
+   "text": "A low, dry, sunny carpet with flowering accents.",
+   "interpretation": {
+    "requests": [
+     {
+      "text": "a low carpet",
+      "kind": "prefer",
+      "facet": "structure",
+      "compose": {
+       "structure": {
+        "name": "Carpet and accents",
+        "pattern": "area_fill",
+        "roles": [
+         {
+          "id": "carpet",
+          "name": "Evergreen carpet",
+          "emphasis": "base",
+          "fill": {
+           "evergreen": true,
+           "maxHeightM": 0.7
+          }
+         },
+         {
+          "id": "accent",
+          "name": "Flowering accents",
+          "emphasis": "accent",
+          "fill": {
+           "flowering": true
+          }
+         }
+        ]
+       }
+      }
+     },
+     {
+      "text": "dry and sunny",
+      "kind": "open",
+      "facet": "place"
+     }
+    ]
+   },
+   "submission": {
+    "proposals": [
+     {
+      "name": "Kinnikinnick carpet with yarrow",
+      "rationale": "An evergreen mat as the ground, with yarrow and blanketflower rising out of it.",
+      "roles": [
+       {
+        "id": "carpet",
+        "name": "Evergreen carpet",
+        "required": true
+       },
+       {
+        "id": "accent",
+        "name": "Flowering accents",
+        "required": true
+       }
+      ],
+      "members": [
+       {
+        "ref": "A",
+        "plantId": "arctostaphylos-uva-ursi",
+        "role": "carpet",
+        "proportion": {
+         "share": 0.6,
+         "of": "cover"
+        }
+       },
+       {
+        "ref": "B",
+        "plantId": "achillea-millefolium",
+        "role": "accent",
+        "proportion": {
+         "share": 0.25,
+         "of": "cover"
+        }
+       },
+       {
+        "ref": "C",
+        "plantId": "gaillardia-aristata",
+        "role": "accent",
+        "proportion": {
+         "share": 0.15,
+         "of": "cover"
+        }
+       }
+      ],
+      "placement": {
+       "pattern": "area_fill"
+      },
+      "intendedFor": [
+       {
+        "field": "sunHours",
+        "min": 6,
+        "label": "six hours of direct sun or more"
+       }
+      ]
+     },
+     {
+      "name": "Carpet with dropseed tufts",
+      "rationale": "The same evergreen mat, broken by tufts of prairie dropseed and a few allium globes.",
+      "roles": [
+       {
+        "id": "carpet",
+        "name": "Evergreen carpet",
+        "required": true
+       },
+       {
+        "id": "tuft",
+        "name": "Grass tufts",
+        "required": true
+       },
+       {
+        "id": "globe",
+        "name": "Globes",
+        "required": false
+       }
+      ],
+      "members": [
+       {
+        "ref": "A",
+        "plantId": "arctostaphylos-uva-ursi",
+        "role": "carpet",
+        "proportion": {
+         "share": 0.55,
+         "of": "cover"
+        }
+       },
+       {
+        "ref": "B",
+        "plantId": "taxon:sporobolus-heterolepis",
+        "role": "tuft",
+        "proportion": {
+         "share": 0.35,
+         "of": "cover"
+        }
+       },
+       {
+        "ref": "C",
+        "plantId": "taxon:allium-christophii",
+        "role": "globe",
+        "proportion": {
+         "share": 0.1,
+         "of": "cover"
+        }
+       }
+      ],
+      "placement": {
+       "pattern": "area_fill"
+      },
+      "intendedFor": [
+       {
+        "field": "sunHours",
+        "min": 6,
+        "label": "six hours of direct sun or more"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "S4-wet",
+   "title": "Wet edge",
+   "hint": "moist soil · rushes · winter stems",
+   "forms": [
+    "shrub",
+    "grass"
+   ],
+   "text": "A planting for the wet edge, with stems that show in winter.",
+   "interpretation": {
+    "requests": [
+     {
+      "text": "for the wet edge",
+      "kind": "open",
+      "facet": "place"
+     },
+     {
+      "text": "stems that show in winter",
+      "kind": "open",
+      "facet": "season"
+     }
+    ]
+   },
+   "submission": {
+    "proposals": [
+     {
+      "name": "Red-osier thicket with rushes",
+      "rationale": "Red-osier dogwood as the winter stems, soft rush and tussock sedge at its feet, blue flag in the gaps.",
+      "roles": [
+       {
+        "id": "stems",
+        "name": "Winter stems",
+        "required": true
+       },
+       {
+        "id": "feet",
+        "name": "Rushes and sedges",
+        "required": true
+       },
+       {
+        "id": "flag",
+        "name": "Flowers in the gaps",
+        "required": false
+       }
+      ],
+      "members": [
+       {
+        "ref": "A",
+        "plantId": "cornus-sericea",
+        "role": "stems",
+        "proportion": {
+         "share": 0.3,
+         "of": "cover"
+        }
+       },
+       {
+        "ref": "B",
+        "plantId": "taxon:juncus-effusus",
+        "role": "feet",
+        "proportion": {
+         "share": 0.3,
+         "of": "cover"
+        }
+       },
+       {
+        "ref": "C",
+        "plantId": "taxon:carex-stricta",
+        "role": "feet",
+        "proportion": {
+         "share": 0.25,
+         "of": "cover"
+        }
+       },
+       {
+        "ref": "D",
+        "plantId": "taxon:iris-virginica",
+        "role": "flag",
+        "proportion": {
+         "share": 0.15,
+         "of": "cover"
+        }
+       }
+      ],
+      "placement": {
+       "pattern": "area_fill"
+      },
+      "intendedFor": [
+       {
+        "field": "soilMoisture",
+        "in": [
+         "moist",
+         "wet"
+        ],
+        "label": "moist or wet soil"
+       }
+      ]
+     },
+     {
+      "name": "Sedge meadow with swamp milkweed",
+      "rationale": "A low sedge meadow; swamp milkweed and cardinal flower stand above it in late summer.",
+      "roles": [
+       {
+        "id": "sedge",
+        "name": "Sedge meadow",
+        "required": true
+       },
+       {
+        "id": "tall",
+        "name": "Tall flowers",
+        "required": true
+       }
+      ],
+      "members": [
+       {
+        "ref": "A",
+        "plantId": "taxon:carex-stricta",
+        "role": "sedge",
+        "proportion": {
+         "share": 0.45,
+         "of": "cover"
+        }
+       },
+       {
+        "ref": "B",
+        "plantId": "taxon:carex-vulpinoidea",
+        "role": "sedge",
+        "proportion": {
+         "share": 0.2,
+         "of": "cover"
+        }
+       },
+       {
+        "ref": "C",
+        "plantId": "taxon:asclepias-incarnata",
+        "role": "tall",
+        "proportion": {
+         "share": 0.2,
+         "of": "cover"
+        }
+       },
+       {
+        "ref": "D",
+        "plantId": "taxon:lobelia-cardinalis",
+        "role": "tall",
+        "proportion": {
+         "share": 0.15,
+         "of": "cover"
+        }
+       }
+      ],
+      "placement": {
+       "pattern": "area_fill"
+      },
+      "intendedFor": [
+       {
+        "field": "soilMoisture",
+        "in": [
+         "moist",
+         "wet"
+        ],
+        "label": "moist or wet soil"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}
