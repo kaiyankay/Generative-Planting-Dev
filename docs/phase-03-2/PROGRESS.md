@@ -33,6 +33,10 @@ Start command / URL: python3 -I tools/serve.py --port 8801 -> http://127.0.0.1:8
                      offline demo (labelled test inputs): add &demo=fixtures · without stored data: &store=0
 Data layers: public seed + two private layers under data/knowledge/private/ (git-ignored, present on this machine)
 API: live flag false; vendor attempts = 0 (the stage sends nothing; session.requests.model = 0)
+Old expectations changed in this phase (each because stage 03 now exists; no test was deleted):
+  - tests/workspace22-tests.js X1: STEP_PERMISSIONS has four steps (site, conditions, beds, mix); mix writes nothing spatial.
+  - tools/phase02_2/e2e.py 1.1 / 1.2 / 1.3: stages are site, spatial, mix, composition; 01–03 are buttons reachable by Tab,
+    only 04 is plain text; 1.3 now clicks only 04. 5.2: the per-stage drafts include "mix": "".
 Decisions / deviations:
   - Branch cut from the R1 working branch as the package says (first cut from the clean branch, then rebased; trees identical).
   - Mix "preview" is a schematic SECTION sample and share bars drawn from the real members, not a dot plan: a scatter of dots

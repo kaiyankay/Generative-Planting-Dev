@@ -14,7 +14,9 @@ Next, in this order:
    on one scope; B03 known mismatch vs unknown soil (switch scenario in Conditions); C04 view contents; C05 stale revision,
    bad values, switching scope with a draft; D01 size options + Propose spacing + Confirm all in the UI; D02 row mix; D03
    window sizes 1440x900 / 1280x800 / 1024x768 / narrow, keyboard, focus.
-2. Update tools/phase02_2/e2e.py steps 1.1–1.3 (stage 03 is now a link; 04 stays planned) and record why; rerun every
+2. DONE 2026-11-30: tools/phase02_2/e2e.py steps 1.1–1.3 and 5.2 updated (stage 03 is a button, 04 stays planned; drafts include
+   the empty draft of stage 03); a full run gave 66/68 before the 5.2 fix and one transient load timeout in 7.5, then journeys 5
+   and 7 alone 15/15. STILL TO DO: one clean full run of it (68/68 expected) together with every
    earlier suite (Phase 01: 23 + 45 + 28; 02: 13 + 42; 02.1: 23; 02.2: 20 + 46 + 68; R1: 89) and
    `git checkout -- docs/phase-02 docs/phase-02-1 docs/phase-02-2` afterwards.
 3. E01: tools/ai_backend tests (no key, fake key disabled, transport guard 0); E03: git / ignore check.
