@@ -211,3 +211,5 @@ aside#mixplace { position: absolute; right: 36px; border: 0; padding: 0; backgro
 .mx .card .bar.mixbar, .mx .palette-card .bar.mixbar { margin: 8px 0 6px; }
 .mx .fitmap { max-height: 330px; }
 #aibar[data-step="mix"] .chip:not(.step) ~ .chip::before { margin: 0 6px; }
+#aibar[data-step="mix"] .chip.region::before { content: none !important; }
+#aibar[data-step="mix"] textarea { min-height: 38px; box-sizing: border-box; } #aibar[data-step="mix"][data-hero="true"] textarea { min-height: 46px; }

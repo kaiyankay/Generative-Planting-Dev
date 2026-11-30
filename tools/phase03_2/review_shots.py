@@ -28,17 +28,22 @@ const M = () => GP.design.mix, S = () => GP.design.mix.session(), ui = () => GP.
 const say = () => ({ step: ui().S.step, view: M().state().view, label: one('[data-ai-label]') ? one('[data-ai-label]').textContent : null, knowledge: M().engine().store.revision, plants: M().engine().store.plantList.length, layersMissing: (M().engine().store.layersMissing || []).length, beds: ui().ws.beds.length, proposals: S().proposals.length, palette: S().palette.length, requests: S().requests });
 """
 # (file, what it shows, script). Each script continues from the state the one before it left.
-# Phase 03 refinement: the four steps of the stage, as a first-time visitor reaches them (no ?demo parameter).
+# Final visual: the eight screens of the confirmed handoff (same file names as its pictures), as a first-time visitor
+# reaches them with the public seed and the sample beds, then two checks of an edit, then two smaller windows.
 MAIN = [
-    ("00-no-bed-guard", "Stage 03 with no bed drawn: nothing is generated; the way to Spatial Design is offered.", "await click('#flow [data-stage=\"mix\"]', 900); return say();"),
-    ("01-intention", "1 Intention: the site with its beds, the place in three bars, and one question. Starting points are examples written by hand (no model is connected).", "await click('[data-return-spatial]', 700); if (!one('[data-load-demo]')) { const t = one('#work [data-fold-toggle=\"files\"]'); if (t) await click(t, 400); } await click('[data-load-demo]', 1800); await click('#flow [data-stage=\"mix\"]', 1400); return say();"),
-    ("02-discover", "2 Discover: the mixes of one starting point side by side, each drawn as a whole planting from its own members and proportions. Not ranked.", "await click('[data-starter=\"S1-meadow\"]', 1400); return say();"),
-    ("03-customize", "3 Customize: one mix opened. Its drawing, its plants and proportion; Season, Relationships, Site fit and Knowledge behind the tabs. Added to My Palette, one plant selected.", "await click('[data-mix-open]', 900); await click('#mixboard [data-mix-keep]', 600); await click('[data-member-chip]', 600); return say();"),
-    ("03b-customize-season", "Customize, Season: flowering months only where a source gives months; a hatched row means no month is on record.", "await click('[data-mix-tab=\"season\"]', 700); one('#mixboard').scrollTop = 330; await wait(300); return say();"),
-    ("03c-customize-edit-preview", "Customize: a change of proportion is previewed first, then applied or discarded (Undo takes it back).", "await click('[data-mix-tab=\"composition\"]', 500); one('#mixboard').scrollTop = 0; setVal('[data-member-share]', '0.35'); await click('[data-member-share-set]', 800); return say();"),
-    ("04-my-palette", "4 My Palette: the mixes the designer kept (two starting points here), their plants once as forms, and what comes next. Nothing is placed in the beds yet.", "await click('[data-pending-discard]', 400); await click('[data-mix-step=\"site\"]', 600); await click('[data-starter=\"S2-woodland\"]', 1400); await click(all('#mixboard [data-mix-keep]')[0], 400); await click(all('#mixboard [data-mix-keep]')[1], 400); await click('[data-mix-step=\"palette\"]', 800); return say();"),
+    ("01_Intention", "Intention: the real site and its sample beds, the design scope, one question, the examples while AI is offline. This place opens on demand.", "await ui().loadDemo(); await wait(900); await click('#flow [data-stage=\"mix\"]', 1500); return say();"),
+    ("02_Discover", "Discover: the mixes of one example side by side. Section study and plan swatch from each mix's own members and proportions; not ranked.", "await click('[data-starter=\"S1-meadow\"]', 1500); return say();"),
+    ("03_Customize", "Customize, Composition: the mix opened and added to My Palette, one plant selected: its share as a slider, replacement, details, experience, gaps.", "await click('[data-mix-open]', 900); await click('#mixboard [data-mix-keep]', 600); await click('[data-mix-members] [data-member]', 600); return say();"),
+    ("03e_Season", "Customize, Season: a month is filled only where a source gives flowering months; hatched means no monthly record.", "await click('[data-mix-tab=\"season\"]', 700); return say();"),
+    ("03b_Relationships", "Customize, Relationships: recorded, derived and design-intent relations of this mix, told apart; none is ecological proof.", "await click('[data-mix-tab=\"relationships\"]', 700); return say();"),
+    ("03c_Site_Fit", "Customize, Site fit: the real bed x cell fragments of the scope by what is known about the fit (fits, known not to fit, not known). A comparison, not a placement.", "await click('[data-mix-leave], [data-mix-back]', 300); await click('[data-mix-step=\"site\"]', 500); await click('[data-starter=\"S3-carpet\"]', 1400); await click('[data-mix-open]', 900); await click('#mixboard [data-mix-keep]', 500); await click('[data-mix-tab=\"conditions\"]', 800); await click(all('[data-mix-members] [data-member], .timeline .tn')[0] || one('[data-mix-tab=\"conditions\"]'), 300); return say();"),
+    ("03d_Knowledge", "Customize, Knowledge: design role, the plant attributes the knowledge holds (unknown stays unknown), my experience; records and sources open on demand.", "await click('[data-mix-tab=\"composition\"]', 500); await click(all('[data-mix-members] [data-member]')[1], 500); await click('[data-mix-tab=\"sources\"]', 800); return say();"),
+    ("05_Edit_Preview", "An edit: the share of the selected plant moved with the slider; the change is previewed with Apply and Discard before anything is written.", "await click('[data-mix-tab=\"composition\"]', 500); setVal('[data-member-share]', '45'); await click('[data-member-share-set]', 900); return { ...say(), pending: M().state().pending };"),
+    ("06_Edit_Applied", "The edit applied: drawing, bar and plant cards follow the new proportion; Undo is offered in the step bar.", "await click('[data-pending-apply]', 900); return { ...say(), shares: S().mix(S().openMixId).members.map((x) => x.proportion && x.proportion.value) };"),
+    ("04_My_Palette", "My Palette: the saved mixes on a page of their own (three examples kept here), with what comes next named as planned. Nothing is placed in the beds.", "await click('[data-mix-undo]', 600); await click('[data-mix-back]', 300); await click('[data-mix-step=\"site\"]', 500); await click('[data-starter=\"S2-woodland\"]', 1400); await click(all('#mixboard [data-mix-keep]')[0], 500); await click('[data-mix-step=\"palette\"]', 900); return say();"),
 ]
-SMALL = "await ui().loadDemo(); await wait(600); await click('#flow [data-stage=\"mix\"]', 1200); await click('[data-starter=\"S2-woodland\"]', 1400); return say();"
+SMALL = [("07_Discover_1024x768", "Discover in a 1024 x 768 window.", "await ui().loadDemo(); await wait(700); await click('#flow [data-stage=\"mix\"]', 1300); await click('[data-starter=\"S2-woodland\"]', 1500); return say();"),
+         ("08_Customize_1024x768", "Customize in a 1024 x 768 window.", "await click('[data-mix-open]', 900); await click('[data-mix-members] [data-member]', 600); return say();")]
 
 
 def run(c, js):
@@ -57,14 +62,13 @@ def main():
         print(("ok   " if not (isinstance(r, dict) and r.get("error")) else "ERR  ") + name + ("" if not (isinstance(r, dict) and r.get("error")) else "  " + r["error"][:300]))
 
     with Chrome(1440, 900, 1) as c:
-        c.goto(url("store=0")); c.wait_for(READY, timeout=120); time.sleep(1.0)
+        c.goto(url("store=0&step=beds")); c.wait_for(READY, timeout=120); time.sleep(1.0)
         for name, what, js in MAIN: shot(c, name, what, js)
         errors = list(c.errors)
-    for w, h in ((1024, 768), (390, 844)):
-        with Chrome(w, h, 1) as c:
-            c.goto(url("store=0&step=beds")); c.wait_for(READY, timeout=120); time.sleep(0.8)
-            shot(c, f"05-discover-{w}x{h}", f"Discover in a {w} x {h} window.", SMALL)
-            errors += list(c.errors)
+    with Chrome(1024, 768, 1) as c:
+        c.goto(url("store=0&step=beds")); c.wait_for(READY, timeout=120); time.sleep(0.8)
+        for name, what, js in SMALL: shot(c, name, what, js)
+        errors += list(c.errors)
     if srv: srv.shutdown()
     bad = [r for r in rec if isinstance(r["page"], dict) and r["page"].get("error")]
     json.dump({"taken": time.strftime("%Y-%m-%d %H:%M:%S"), "from": BASE, "seconds": round(time.time() - t0, 1), "note": "Real page, real clicks. No model is involved. The starting points are examples written by hand, not AI and not recommendations.",
