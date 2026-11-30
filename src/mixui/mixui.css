@@ -1,8 +1,8 @@
 /* Phase 03.2 · Intention & Mix. Same white ground, hairlines and type as the stages before it (app.css, design.css). */
 #mixboard { position: absolute; left: calc(var(--side) + var(--left-w) + 46px); right: calc(var(--side) + var(--right-w) + 14px); top: var(--col-top); bottom: calc(var(--aibar-h, 86px) + 30px); z-index: 4; background: rgba(255,255,255,.975); border: 1px solid var(--hair); border-radius: 12px; overflow: auto; overscroll-behavior: contain; padding: 0 18px 18px; }
 #mixboard[hidden] { display: none; }
-#mixboard > header { position: sticky; top: 0; z-index: 2; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 12px 0 9px; background: rgba(255,255,255,.97); border-bottom: 1px solid #EEEFEB; }
-#mixboard > header h2 { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); }
+#mixboard > header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 0 10px; background: rgba(255,255,255,.97); border-bottom: 1px solid #EEEFEB; }
+#mixboard > header h2 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink); display: block; }
 #mixboard > header .sub { color: var(--muted); font-size: 11.5px; flex: 1; }
 #mixboard > header .back { font-size: 12px; }
 #mixboard h3 { margin: 18px 0 6px; font-size: 9.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); display: flex; gap: 10px; align-items: baseline; }
@@ -18,13 +18,6 @@
 .link.del { color: #9A4330; } .unk { color: #A0A49B; font-style: normal; }
 .svgw { line-height: 0; } .svgw svg { max-width: 100%; height: auto; } .svgw [data-member], .svgw [data-edge] { cursor: pointer; }
 
-/* cards: mixes side by side, in no order of merit */
-#mixboard .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; margin-top: 8px; }
-.mixcard { border: 1px solid var(--hair); border-radius: 10px; padding: 12px 12px 11px; background: #fff; min-width: 0; }
-.mixcard h3 { margin: 0 !important; font-size: 13px !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink) !important; font-weight: 600 !important; }
-.mixcard .meth { margin: 2px 0 8px; font-size: 10.5px; color: var(--muted); } .mixcard[data-method="test_fixture"] .meth, .mixcard[data-method="deterministic_prototype"] .meth { color: #7A5A14; }
-.mixcard .mixbar { margin-top: 4px; } .mixcard .cap { margin-top: 4px !important; }
-.mixcard .roles { list-style: none; margin: 8px 0 0; padding: 0; font-size: 11.5px; line-height: 1.5; color: var(--text-2, #666A62); } .mixcard .roles b { font-weight: 600; color: var(--ink); }
 .states { display: flex; gap: 6px; flex-wrap: wrap; margin: 9px 0 0; }
 .st.concept { background: var(--chip); color: #6A6E66; } .st.provisional { background: #F6EFE1; color: #7B6537; } .st.validated_input { background: #ECF0E6; color: #55624A; } .st.stale { background: #FBE9E4; color: #9A4330; } .st.in { background: #ECF0E6; color: #55624A; }
 .st.fit { background: none; border: 1px solid var(--hair); color: #6A6E66; } .st.fit.known_mismatch, .st.fit.partial_mismatch { border-color: #E3B5A8; color: #9A4330; } .st.fit.no_known_mismatch { border-color: #BFCBB3; color: #55624A; } .st.fit.provisional_concept { border-style: dashed; }
@@ -67,3 +60,91 @@
 @media (max-width: 899px) { #mixboard { left: 10px; right: 10px; top: var(--col-top); bottom: calc(var(--aibar-h, 86px) + 20px); z-index: 6; } #app[data-step="mix"][data-mixview="board"] #work, #app[data-step="mix"][data-mixview="focus"] #work { display: none; } #app[data-step="mix"][data-mixview="board"] #dinspect { display: none; } #mixboard .cards { grid-template-columns: 1fr; } #mixboard table.seas td:nth-last-child(-n+3), #mixboard table.seas th:nth-last-child(-n+3) { display: none; } }
 /* the bar's own rule gives its icon buttons a display, which defeats [hidden]: session notes belong to Spatial Design */
 #aibar .ib[hidden] { display: none; }
+
+/* ============================================================ Phase 03 refinement: four steps, the mix as a drawing ======= */
+/* Discover and My Palette use the whole width: the place inspector is not needed while comparing */
+#app[data-step="mix"][data-mixview="board"] #dinspect, #app[data-step="mix"][data-mixview="palette"] #dinspect { display: none; }
+#mixboard[data-view="board"], #mixboard[data-view="palette"] { right: var(--side); }
+#mixboard { padding: 0 22px 22px; }
+.svgw svg, .svgi svg { display: block; } .svgi { display: inline-block; line-height: 0; vertical-align: middle; }
+.mixscene .pl { cursor: pointer; } .mixscene .pl.sel path:first-child { fill: #FBFAF3; }
+
+/* the steps of the stage, in the left panel */
+#work[data-step="mix"] .steps { display: grid; gap: 1px; margin: 8px -6px 6px; }
+#work[data-step="mix"] .step { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; cursor: pointer; font-size: 12.5px; color: var(--ink); }
+#work[data-step="mix"] .step b { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1px #C9CCC4; display: grid; place-items: center; font-size: 10.5px; font-weight: 600; color: #6A6E66; }
+#work[data-step="mix"] .step small { color: var(--muted); font-size: 11px; max-width: 118px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#work[data-step="mix"] .step:hover:not([disabled]) { background: #F6F7F4; } #work[data-step="mix"] .step:focus-visible { outline: 2px solid #5F7354; outline-offset: -2px; }
+#work[data-step="mix"] .step.on { background: #F1F3EC; font-weight: 600; } #work[data-step="mix"] .step.on b { background: var(--ink); color: #fff; box-shadow: none; }
+#work[data-step="mix"] .step[disabled] { color: #A0A49B; cursor: default; } #work[data-step="mix"] .step[disabled] b { color: #B4B8B0; box-shadow: inset 0 0 0 1px #E4E6E0; }
+#work[data-step="mix"] .mixlist .name { font-size: 12px; } #work[data-step="mix"] .acts.wrap { gap: 4px 14px; } #work[data-step="mix"] [hidden] { display: none; }
+#work[data-step="mix"] details.more { margin-top: 12px; } #work[data-step="mix"] details.more summary { cursor: pointer; color: var(--muted); font-size: 11px; }
+
+/* 1 INTENTION: the question is the first thing on the page */
+#aibar[data-step="mix"][data-hero="true"] { width: min(820px, calc(100% - 2 * (var(--right-w) + var(--side) + 16px))); padding: 16px 16px 14px; gap: 10px; bottom: 22px; border-radius: 16px; }
+#aibar[data-step="mix"][data-hero="true"] .aiq { font-size: 19px; line-height: 1.25; font-weight: 500; letter-spacing: -.005em; margin: 2px 2px 0; }
+#aibar[data-step="mix"][data-hero="true"] .aisugs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+#aibar[data-step="mix"][data-hero="true"] .aisugs[hidden] { display: none; }
+#aibar[data-step="mix"] .suglabel { grid-column: 1 / -1; font-size: 10.5px; color: var(--text-2); margin: 0 2px -2px; }
+#aibar[data-step="mix"] .sug.start { white-space: normal; border-radius: 11px; padding: 9px 11px 10px; background: #fff; box-shadow: inset 0 0 0 1px var(--hair); display: grid; gap: 3px; align-content: start; text-align: left; min-width: 0; }
+#aibar[data-step="mix"] .sug.start:hover { box-shadow: inset 0 0 0 1px #8A8E86; background: #FCFCFA; }
+#aibar[data-step="mix"] .sug.start .fi { display: flex; gap: 2px; height: 24px; align-items: flex-end; margin-bottom: 2px; }
+#aibar[data-step="mix"] .sug.start b { font-weight: 600; font-size: 12.5px; line-height: 1.25; } #aibar[data-step="mix"] .sug.start small { color: var(--text-2); font-size: 11px; line-height: 1.3; }
+#aibar[data-step="mix"][data-hero="true"] .sug.hand { grid-column: 1 / -1; justify-self: start; background: none; box-shadow: none; padding: 0 2px; color: var(--text-2); text-decoration: underline; text-underline-offset: 2px; font-size: 11.5px; }
+#aibar[data-step="mix"][data-hero="true"] textarea { height: 40px; font-size: 14px; padding: 9px 12px; border-radius: 11px; }
+#aibar[data-step="mix"][data-hero="true"] .airow .btn { padding: 9px 16px; border-radius: 11px; }
+
+/* the place, in three bars */
+#dinspect[data-step="mix"] .sitefig { display: grid; gap: 12px; margin-top: 12px; }
+.srow .sh { display: flex; justify-content: space-between; align-items: baseline; font-size: 11.5px; margin-bottom: 4px; } .srow .sh b { font-weight: 500; } .srow .sh small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.sbar { display: flex; height: 9px; border-radius: 5px; overflow: hidden; background: #F1F2EE; gap: 1px; } .sbar i { display: block; height: 100%; min-width: 2px; } .sbar.unk { background: repeating-linear-gradient(45deg, #E4E6E0 0 2px, #F4F5F2 2px 5px); }
+#dinspect[data-step="mix"] .srow .cap { margin-top: 3px; } #dinspect[data-step="mix"] details.more { margin-top: 14px; } #dinspect[data-step="mix"] details.more .note { margin-top: 6px; }
+
+/* 2 DISCOVER: mixes side by side, the drawing first */
+#mixboard .asked { margin: 14px 0 0; font-size: 15px; line-height: 1.4; color: var(--ink); max-width: 70ch; }
+#mixboard .asked + .note { margin-top: 4px; }
+#mixboard .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-top: 14px; }
+#mixboard .cards.wide { grid-template-columns: 1fr; gap: 12px; margin-top: 8px; }
+.mixcard { border: 1px solid var(--hair); border-radius: 12px; background: #fff; min-width: 0; overflow: hidden; display: flex; flex-direction: column; }
+.mixcard:hover { border-color: #B4B8B0; }
+.mixcard .scene { cursor: pointer; padding: 12px 12px 0; background: #FCFCFA; border-bottom: 1px solid #F0F1ED; line-height: 0; } .mixcard .scene svg { width: 100%; height: auto; }
+.mixcard .ct { padding: 11px 14px 13px; display: grid; gap: 7px; align-content: start; flex: 1; min-width: 0; }
+.mixcard h3 { margin: 0 !important; font-size: 14px !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink) !important; font-weight: 600 !important; display: block !important; }
+.mixcard .why1 { margin: 0; font-size: 12px; line-height: 1.45; color: #666A62; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mixcard .names { margin: 0; font-size: 11.5px; line-height: 1.45; color: var(--muted); } .mixcard .names i { color: #5A5E56; }
+.mixcard .meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; } .mixcard .forms { display: inline-flex; gap: 3px; align-items: flex-end; }
+.mixcard .note, .mixcard .states { margin: 0 !important; } .mixcard .note.prem { font-size: 11px; }
+.mixcard .acts { margin-top: 3px !important; } .mixcard .acts .btn.pri { margin-left: auto; } .mixcard.wide .acts .link { margin-left: 4px; }
+.mixcard .mixbar { margin: 2px 0; }
+.mixcard.wide { flex-direction: row; } .mixcard.wide .scene { flex: 1 1 58%; border-bottom: 0; border-right: 1px solid #F0F1ED; display: flex; align-items: flex-end; } .mixcard.wide .svgw.scene svg { width: 100%; } .mixcard.wide .ct { flex: 1 1 42%; }
+#mixboard .empty { margin: 48px auto 0; max-width: 46ch; text-align: center; } #mixboard .empty .acts { justify-content: center; } #mixboard .empty .lead { font-size: 15px; }
+.st { font-size: 10.5px; }
+
+/* 3 CUSTOMIZE: the mix as one drawing, then its plants */
+#mixboard .stagefig { margin-top: 14px; border: 1px solid #EEEFEB; border-radius: 12px; background: #FCFCFA; padding: 12px 14px 4px; line-height: 0; } #mixboard .stagefig svg { width: 100%; height: auto; max-height: 300px; }
+#mixboard .plants { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+#mixboard .plant { all: unset; box-sizing: border-box; display: inline-flex; gap: 8px; align-items: center; padding: 3px 12px 3px 6px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--hair); background: #fff; cursor: pointer; min-width: 0; }
+#mixboard .plant:hover { box-shadow: inset 0 0 0 1px #8A8E86; } #mixboard .plant.on { box-shadow: inset 0 0 0 1.5px var(--ink); background: #F6F7F3; } #mixboard .plant:focus-visible { outline: 2px solid #5F7354; outline-offset: 1px; }
+#mixboard .plant .pn { display: grid; } #mixboard .plant i { font-size: 12px; line-height: 1.3; color: var(--ink); } #mixboard .plant small { font-size: 10.5px; color: var(--muted); }
+#mixboard .why { border-left: 0; padding-left: 0; margin-top: 12px; font-size: 13px; color: #55594F; }
+#mixboard .tabs { margin-top: 16px; }
+
+/* 4 MY PALETTE: the plants once, then the mixes */
+#mixboard .swatches { display: flex; flex-wrap: wrap; gap: 6px 26px; margin-top: 6px; padding: 12px 14px 10px; border: 1px solid #EEEFEB; border-radius: 12px; background: #FCFCFA; }
+.swatches .grp > small { display: block; font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; } .swatches .row { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0; align-items: flex-start; }
+.swatches .psw { display: grid; justify-items: center; gap: 3px; width: 78px; align-content: start; } .swatches .psw i { font-size: 10.5px; line-height: 1.25; text-align: center; color: #5A5E56; }
+#mixboard .next { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding-top: 12px; border-top: 1px solid #EEEFEB; font-size: 12px; color: #666A62; }
+
+@media (max-width: 1179px) { #aibar[data-step="mix"][data-hero="true"] .aisugs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mixcard.wide { flex-direction: column; } .mixcard.wide .scene { border-right: 0; border-bottom: 1px solid #F0F1ED; } }
+@media (max-width: 899px) { #mixboard[data-view="board"], #mixboard[data-view="palette"] { right: 10px; } #app[data-step="mix"][data-mixview="palette"] #work { display: none; } #aibar[data-step="mix"][data-hero="true"] .sug.start small { display: none; } }
+@media (max-height: 820px) { #aibar[data-step="mix"][data-hero="true"] .sug.start .fi { display: none; } #aibar[data-step="mix"][data-hero="true"] { padding: 12px 14px 12px; gap: 8px; } }
+
+/* quieter statements on a card: the place first, the state as plain small words */
+.mixcard .forms { gap: 10px; } .mixcard .fm { display: inline-flex; align-items: flex-end; gap: 3px; } .mixcard .fm small, .mixcard .yr small { font-size: 10.5px; color: var(--muted); }
+.mixcard .yr { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.mixcard[data-kind="proposal"] [data-placement] { display: none; }
+.st.fit.partial_mismatch { border-color: #D9CBA6; color: #77643A; } .st.fit.known_mismatch { border-color: #E3B5A8; color: #9A4330; }
+#mixboard .note.fixn { color: #8A8E86; }
+.mixcard.wide .scene { align-items: center; padding: 10px 14px 6px; }
+.mixcard .ct > * { min-width: 0; } .mixcard .meta { flex-wrap: wrap; gap: 6px 10px; } .mixcard .names { overflow-wrap: anywhere; }
+@media (max-width: 899px) { #mixboard > header .sub { flex-basis: 100%; order: 3; } #mixboard { padding: 0 14px 16px; } }
