@@ -1,0 +1,3306 @@
+{
+ "_example": {
+  "note": "From a real run of the engine on the real Main Mall data 1.1 with the HYPOTHETICAL demo design (sample beds, assumed soil scenario) and the hand-written fixture F1 / F3 (not AI). Not a planting recommendation and not a UBC design. No plant position is in this file.",
+  "check": {
+   "ok": true,
+   "errors": [],
+   "warnings": [],
+   "stage": "ok"
+  },
+  "bytes": 71660
+ },
+ "schema": "planting-intelligence/mix-palette",
+ "schemaVersion": "0.1.0",
+ "exportedAt": "2026-11-30T12:00:00Z",
+ "producedBy": {
+  "stage": "03 Intention & Mix",
+  "product": "Planting Intelligence",
+  "engine": "mix-engine@0.1.0",
+  "note": "Mixes are reusable design objects. Nothing in this file places a plant or assigns a mix to a bed."
+ },
+ "siteRegion": {
+  "siteId": "ubc-main-mall-s3-5",
+  "regionId": "region:metro-vancouver",
+  "label": "UBC Vancouver campus · Metro Vancouver · coastal Pacific Northwest",
+  "sourceRefs": [
+   "eccc-normals-1981-2010",
+   "growgreen",
+   "gpp",
+   "eflora",
+   "iscbc",
+   "cov_trees"
+  ]
+ },
+ "spatialRef": {
+  "schema": "planting-intelligence/spatial-design-output",
+  "schemaVersion": "1.0.0",
+  "site": "ubc-main-mall-s3-5"
+ },
+ "spatialFingerprint": {
+  "siteData": "1.1.0",
+  "rule": "rule.ad3cbd47",
+  "scenario": "vancouver-demo#2",
+  "fields": "fld.winter_waterlogging:2",
+  "beds": {
+   "bed.001": 1,
+   "bed.002": 2,
+   "bed.003": 1
+  }
+ },
+ "knowledgeRevision": "kb-bf9133b62040",
+ "knowledgeSeed": "kb-bf9133b62040",
+ "intents": [
+  {
+   "id": "intent.550b91df",
+   "originalText": "I'd like naturalistic grasses, something that flowers for a long time, and structure that still stands in winter.",
+   "scope": "project",
+   "method": "test_fixture",
+   "requests": [
+    {
+     "id": "rq1",
+     "text": "naturalistic grasses",
+     "kind": "prefer",
+     "facet": "style / form",
+     "query": {
+      "forms": [
+       "grass",
+       "sedge"
+      ]
+     },
+     "from": "this_request"
+    },
+    {
+     "id": "rq2",
+     "text": "flowers for a long time",
+     "kind": "prefer",
+     "facet": "season",
+     "query": {
+      "flowering": {
+       "minMonths": 3
+      }
+     },
+     "from": "this_request"
+    },
+    {
+     "id": "rq3",
+     "text": "structure that still stands in winter",
+     "kind": "prefer",
+     "facet": "season",
+     "query": {
+      "traits": [
+       {
+        "fact": "winterPresence"
+       }
+      ]
+     },
+     "from": "this_request"
+    }
+   ]
+  },
+  {
+   "id": "intent.8a6b8af7",
+   "originalText": "A line of trees along the path.",
+   "scope": "project",
+   "method": "test_fixture",
+   "requests": [
+    {
+     "id": "rq1",
+     "text": "a line of trees",
+     "kind": "require",
+     "facet": "form / pattern",
+     "query": {
+      "forms": [
+       "tree"
+      ]
+     },
+     "compose": {
+      "pattern": "row"
+     },
+     "from": "this_request"
+    }
+   ]
+  }
+ ],
+ "mixes": [
+  {
+   "id": "mix.001",
+   "revision": 3,
+   "name": "Matrix based · Carex testacea + Sesleria autumnalis",
+   "method": "deterministic_prototype",
+   "intentRefs": [
+    "intent.550b91df"
+   ],
+   "scope": {
+    "kind": "allBeds"
+   },
+   "weightBasis": "relative_count",
+   "members": [
+    {
+     "id": "m1",
+     "plantId": "carex-testacea",
+     "plantName": "Carex testacea",
+     "role": "Long-lived matrix",
+     "roleId": "matrix",
+     "weight": 39.41,
+     "radiusM": 0.2,
+     "heightM": 0.35,
+     "spacing": {
+      "kind": "edge_gap_m",
+      "valueM": 0.1
+     },
+     "clusterRadiusM": null,
+     "claimRefs": [
+      "carex-testacea:exposure:gg01",
+      "carex-testacea:water_drainage:gg01",
+      "carex-testacea:mature_height:gg01",
+      "carex-testacea:mature_spread:gg01",
+      "carex-testacea:regional_selection:gg01",
+      "carex-testacea:hardiness_zone:gg01",
+      "carex-testacea:landscape_use:gg01"
+     ],
+     "parameterBasis": [
+      {
+       "field": "heightM",
+       "kind": "claim_derived",
+       "refs": [
+        "carex-testacea:mature_height:gg01"
+       ],
+       "note": "midpoint of 0.3–0.4 m (direct claims); an operational height for this mix, not a plant fact"
+      },
+      {
+       "field": "radiusM",
+       "kind": "claim_derived",
+       "refs": [
+        "carex-testacea:mature_spread:gg01"
+       ],
+       "note": "half the midpoint of the spread 0.3–0.5 m (direct claims); an operational radius for this mix, not a plant fact"
+      },
+      {
+       "field": "spacing",
+       "kind": "user_selected",
+       "refs": [],
+       "note": "chosen by the user"
+      },
+      {
+       "field": "clusterRadiusM",
+       "kind": "unknown",
+       "refs": [],
+       "note": "not selected"
+      },
+      {
+       "field": "weight",
+       "kind": "user_selected",
+       "refs": [
+        "struct:matrix-based"
+       ],
+       "note": "confirmed by the user (was a design assumption: A-W1 cover share 21 % of the ground, A-W2 divided by the footprint of r = 0.2 m; relative count, scaled to 100)"
+      }
+     ],
+     "nicheRules": [
+      {
+       "field": "sunHours",
+       "operator": "range",
+       "value": [
+        {
+         "min": 6,
+         "max": null
+        }
+       ],
+       "unit": "h/day of potential direct sun on the modelled day",
+       "claimRefs": [
+        "carex-testacea:exposure:gg01"
+       ],
+       "check": "light",
+       "assumption": "A-L1",
+       "tier": "direct"
+      },
+      {
+       "field": "soilMoisture",
+       "operator": "in",
+       "value": [
+        "moist"
+       ],
+       "unit": null,
+       "claimRefs": [
+        "carex-testacea:water_drainage:gg01"
+       ],
+       "check": "moisture",
+       "assumption": "A-M1",
+       "tier": "direct"
+      }
+     ],
+     "targetCoverShare": 0.214,
+     "selection": {
+      "requests": [
+       "rq1",
+       "rq2",
+       "rq3"
+      ],
+      "regional": "selection",
+      "fromPool": false,
+      "named": false
+     }
+    },
+    {
+     "id": "m2",
+     "plantId": "sesleria-autumnalis",
+     "plantName": "Sesleria autumnalis",
+     "role": "Long-lived matrix",
+     "roleId": "matrix",
+     "weight": 22.45,
+     "radiusM": 0.265,
+     "heightM": 0.53,
+     "spacing": {
+      "kind": "edge_gap_m",
+      "valueM": 0.1
+     },
+     "clusterRadiusM": null,
+     "claimRefs": [
+      "sesleria-autumnalis:exposure:gpp01",
+      "sesleria-autumnalis:water_drainage:gpp01",
+      "sesleria-autumnalis:resistances:gpp01",
+      "sesleria-autumnalis:mature_height:gpp01",
+      "sesleria-autumnalis:mature_spread:gpp01",
+      "sesleria-autumnalis:regional_selection:gpp01",
+      "sesleria-autumnalis:hardiness_zone:gpp01"
+     ],
+     "parameterBasis": [
+      {
+       "field": "heightM",
+       "kind": "claim_derived",
+       "refs": [
+        "sesleria-autumnalis:mature_height:gpp01"
+       ],
+       "note": "midpoint of 0.53–0.53 m (regional claims); an operational height for this mix, not a plant fact"
+      },
+      {
+       "field": "radiusM",
+       "kind": "claim_derived",
+       "refs": [
+        "sesleria-autumnalis:mature_spread:gpp01"
+       ],
+       "note": "half the midpoint of the spread 0.53–0.53 m (regional claims); an operational radius for this mix, not a plant fact"
+      },
+      {
+       "field": "spacing",
+       "kind": "user_selected",
+       "refs": [],
+       "note": "chosen by the user"
+      },
+      {
+       "field": "clusterRadiusM",
+       "kind": "unknown",
+       "refs": [],
+       "note": "not selected"
+      },
+      {
+       "field": "weight",
+       "kind": "user_selected",
+       "refs": [
+        "struct:matrix-based"
+       ],
+       "note": "confirmed by the user (was a design assumption: A-W1 cover share 21 % of the ground, A-W2 divided by the footprint of r = 0.265 m; relative count, scaled to 100)"
+      }
+     ],
+     "nicheRules": [
+      {
+       "field": "sunHours",
+       "operator": "range",
+       "value": [
+        {
+         "min": 3,
+         "max": null
+        }
+       ],
+       "unit": "h/day of potential direct sun on the modelled day",
+       "claimRefs": [
+        "sesleria-autumnalis:exposure:gpp01"
+       ],
+       "check": "light",
+       "assumption": "A-L1",
+       "tier": "regional"
+      },
+      {
+       "field": "soilMoisture",
+       "operator": "in",
+       "value": [
+        "dry",
+        "moist"
+       ],
+       "unit": null,
+       "claimRefs": [
+        "sesleria-autumnalis:water_drainage:gpp01",
+        "sesleria-autumnalis:resistances:gpp01"
+       ],
+       "check": "moisture",
+       "assumption": "A-M1",
+       "tier": "regional"
+      }
+     ],
+     "targetCoverShare": 0.214,
+     "selection": {
+      "requests": [
+       "rq1",
+       "rq3"
+      ],
+      "regional": "selection",
+      "fromPool": false,
+      "named": false
+     }
+    },
+    {
+     "id": "m3",
+     "plantId": "achillea-millefolium",
+     "plantName": "Achillea millefolium",
+     "role": "Emergent forbs",
+     "roleId": "emergent",
+     "weight": 16.82,
+     "radiusM": 0.25,
+     "heightM": 0.55,
+     "spacing": {
+      "kind": "edge_gap_m",
+      "valueM": 0.1
+     },
+     "clusterRadiusM": null,
+     "claimRefs": [
+      "achillea-millefolium:exposure:eflora01",
+      "achillea-millefolium:water_drainage:eflora01",
+      "achillea-millefolium:resistances:usdaplants01",
+      "achillea-millefolium:soil_type:usdaplants01",
+      "achillea-millefolium:mature_height:eflora01",
+      "achillea-millefolium:mature_spread:mobot01",
+      "achillea-millefolium:mature_spread:rhs01",
+      "achillea-millefolium:seasonal_interest:eflora01",
+      "achillea-millefolium:ecological_value:eflora01",
+      "achillea-millefolium:ecological_value:sv01"
+     ],
+     "parameterBasis": [
+      {
+       "field": "heightM",
+       "kind": "claim_derived",
+       "refs": [
+        "achillea-millefolium:mature_height:eflora01"
+       ],
+       "note": "midpoint of 0.1–1 m (regional claims); an operational height for this mix, not a plant fact"
+      },
+      {
+       "field": "radiusM",
+       "kind": "claim_derived",
+       "refs": [
+        "achillea-millefolium:mature_spread:mobot01",
+        "achillea-millefolium:mature_spread:rhs01"
+       ],
+       "note": "half the midpoint of the spread 0.1–0.9 m (elsewhere claims); an operational radius for this mix, not a plant fact"
+      },
+      {
+       "field": "spacing",
+       "kind": "user_selected",
+       "refs": [],
+       "note": "chosen by the user"
+      },
+      {
+       "field": "clusterRadiusM",
+       "kind": "unknown",
+       "refs": [],
+       "note": "not selected"
+      },
+      {
+       "field": "weight",
+       "kind": "user_selected",
+       "refs": [
+        "struct:matrix-based"
+       ],
+       "note": "confirmed by the user (was a design assumption: A-W1 cover share 14 % of the ground, A-W2 divided by the footprint of r = 0.25 m; relative count, scaled to 100)"
+      }
+     ],
+     "nicheRules": [
+      {
+       "field": "sunHours",
+       "operator": "range",
+       "value": [
+        {
+         "min": 3,
+         "max": null
+        }
+       ],
+       "unit": "h/day of potential direct sun on the modelled day",
+       "claimRefs": [
+        "achillea-millefolium:exposure:eflora01"
+       ],
+       "check": "light",
+       "assumption": "A-L1",
+       "tier": "regional"
+      },
+      {
+       "field": "soilMoisture",
+       "operator": "in",
+       "value": [
+        "dry",
+        "moist",
+        "wet"
+       ],
+       "unit": null,
+       "claimRefs": [
+        "achillea-millefolium:water_drainage:eflora01",
+        "achillea-millefolium:resistances:usdaplants01"
+       ],
+       "check": "moisture",
+       "assumption": "A-M1",
+       "tier": "regional"
+      },
+      {
+       "field": "soilPH",
+       "operator": "range",
+       "value": [
+        {
+         "min": 6,
+         "max": 8
+        }
+       ],
+       "unit": "pH",
+       "claimRefs": [
+        "achillea-millefolium:soil_type:usdaplants01"
+       ],
+       "check": "ph",
+       "assumption": "A-P1",
+       "tier": "broader"
+      }
+     ],
+     "targetCoverShare": 0.143,
+     "selection": {
+      "requests": [
+       "rq2",
+       "rq3"
+      ],
+      "regional": "description",
+      "fromPool": false,
+      "named": false
+     }
+    },
+    {
+     "id": "m4",
+     "plantId": "rudbeckia-fulgida-goldsturm",
+     "plantName": "Rudbeckia fulgida var. sullivantii 'Goldsturm'",
+     "role": "Emergent forbs",
+     "roleId": "emergent",
+     "weight": 13.9,
+     "radiusM": 0.275,
+     "heightM": 0.7,
+     "spacing": {
+      "kind": "edge_gap_m",
+      "valueM": 0.1
+     },
+     "clusterRadiusM": null,
+     "claimRefs": [
+      "rudbeckia-fulgida-goldsturm:exposure:gg01",
+      "rudbeckia-fulgida-goldsturm:water_drainage:gg01",
+      "rudbeckia-fulgida-goldsturm:mature_height:gg01",
+      "rudbeckia-fulgida-goldsturm:mature_spread:gg01",
+      "rudbeckia-fulgida-goldsturm:regional_selection:gg01",
+      "rudbeckia-fulgida-goldsturm:regional_selection:gpp01",
+      "rudbeckia-fulgida-goldsturm:ecological_value:gg01",
+      "rudbeckia-fulgida-goldsturm:exposure:gpp01",
+      "rudbeckia-fulgida-goldsturm:hardiness_zone:gg01"
+     ],
+     "parameterBasis": [
+      {
+       "field": "heightM",
+       "kind": "claim_derived",
+       "refs": [
+        "rudbeckia-fulgida-goldsturm:mature_height:gg01"
+       ],
+       "note": "midpoint of 0.6–0.8 m (direct claims; cultivar records only); an operational height for this mix, not a plant fact"
+      },
+      {
+       "field": "radiusM",
+       "kind": "claim_derived",
+       "refs": [
+        "rudbeckia-fulgida-goldsturm:mature_spread:gg01"
+       ],
+       "note": "half the midpoint of the spread 0.5–0.6 m (direct claims; cultivar records only); an operational radius for this mix, not a plant fact"
+      },
+      {
+       "field": "spacing",
+       "kind": "user_selected",
+       "refs": [],
+       "note": "chosen by the user"
+      },
+      {
+       "field": "clusterRadiusM",
+       "kind": "unknown",
+       "refs": [],
+       "note": "not selected"
+      },
+      {
+       "field": "weight",
+       "kind": "user_selected",
+       "refs": [
+        "struct:matrix-based"
+       ],
+       "note": "confirmed by the user (was a design assumption: A-W1 cover share 14 % of the ground, A-W2 divided by the footprint of r = 0.275 m; relative count, scaled to 100)"
+      }
+     ],
+     "nicheRules": [
+      {
+       "field": "sunHours",
+       "operator": "range",
+       "value": [
+        {
+         "min": 3,
+         "max": null
+        }
+       ],
+       "unit": "h/day of potential direct sun on the modelled day",
+       "claimRefs": [
+        "rudbeckia-fulgida-goldsturm:exposure:gg01"
+       ],
+       "check": "light",
+       "assumption": "A-L1",
+       "tier": "direct"
+      },
+      {
+       "field": "soilMoisture",
+       "operator": "in",
+       "value": [
+        "moist"
+       ],
+       "unit": null,
+       "claimRefs": [
+        "rudbeckia-fulgida-goldsturm:water_drainage:gg01"
+       ],
+       "check": "moisture",
+       "assumption": "A-M1",
+       "tier": "direct"
+      }
+     ],
+     "targetCoverShare": 0.143,
+     "selection": {
+      "requests": [
+       "rq2"
+      ],
+      "regional": "selection",
+      "fromPool": false,
+      "named": false
+     }
+    },
+    {
+     "id": "m5",
+     "plantId": "mahonia-nervosa",
+     "plantName": "Mahonia nervosa",
+     "role": "Groundcovers",
+     "roleId": "groundcover",
+     "weight": 2.92,
+     "radiusM": 0.6,
+     "heightM": 0.6,
+     "spacing": {
+      "kind": "edge_gap_m",
+      "valueM": 0.1
+     },
+     "clusterRadiusM": null,
+     "claimRefs": [
+      "mahonia-nervosa:exposure:gg01",
+      "mahonia-nervosa:water_drainage:gg01",
+      "mahonia-nervosa:resistances:gg01",
+      "mahonia-nervosa:mature_height:gg01",
+      "mahonia-nervosa:mature_spread:gg01",
+      "mahonia-nervosa:regional_selection:gg01",
+      "mahonia-nervosa:regional_selection:gpp01",
+      "mahonia-nervosa:ecological_value:gg01",
+      "mahonia-nervosa:exposure:gpp01",
+      "mahonia-nervosa:hardiness_zone:gg01"
+     ],
+     "parameterBasis": [
+      {
+       "field": "heightM",
+       "kind": "claim_derived",
+       "refs": [
+        "mahonia-nervosa:mature_height:gg01"
+       ],
+       "note": "midpoint of 0.6–0.6 m (direct claims); an operational height for this mix, not a plant fact"
+      },
+      {
+       "field": "radiusM",
+       "kind": "claim_derived",
+       "refs": [
+        "mahonia-nervosa:mature_spread:gg01"
+       ],
+       "note": "half the midpoint of the spread 1.2–1.2 m (direct claims); an operational radius for this mix, not a plant fact"
+      },
+      {
+       "field": "spacing",
+       "kind": "user_selected",
+       "refs": [],
+       "note": "chosen by the user"
+      },
+      {
+       "field": "clusterRadiusM",
+       "kind": "unknown",
+       "refs": [],
+       "note": "not selected"
+      },
+      {
+       "field": "weight",
+       "kind": "user_selected",
+       "refs": [
+        "struct:matrix-based"
+       ],
+       "note": "confirmed by the user (was a design assumption: A-W1 cover share 14 % of the ground, A-W2 divided by the footprint of r = 0.6 m; relative count, scaled to 100)"
+      }
+     ],
+     "nicheRules": [
+      {
+       "field": "sunHours",
+       "operator": "range",
+       "value": [
+        {
+         "min": 0,
+         "max": null
+        }
+       ],
+       "unit": "h/day of potential direct sun on the modelled day",
+       "claimRefs": [
+        "mahonia-nervosa:exposure:gg01"
+       ],
+       "check": "light",
+       "assumption": "A-L1",
+       "tier": "direct"
+      },
+      {
+       "field": "soilMoisture",
+       "operator": "in",
+       "value": [
+        "dry",
+        "moist"
+       ],
+       "unit": null,
+       "claimRefs": [
+        "mahonia-nervosa:water_drainage:gg01",
+        "mahonia-nervosa:resistances:gg01"
+       ],
+       "check": "moisture",
+       "assumption": "A-M1",
+       "tier": "direct"
+      }
+     ],
+     "targetCoverShare": 0.143,
+     "selection": {
+      "requests": [
+       "rq2",
+       "rq3"
+      ],
+      "regional": "selection",
+      "fromPool": false,
+      "named": false
+     }
+    },
+    {
+     "id": "m6",
+     "plantId": "arctostaphylos-uva-ursi",
+     "plantName": "Arctostaphylos uva-ursi",
+     "role": "Groundcovers",
+     "roleId": "groundcover",
+     "weight": 4.51,
+     "radiusM": 0.483,
+     "heightM": 0.175,
+     "spacing": {
+      "kind": "edge_gap_m",
+      "valueM": 0.1
+     },
+     "clusterRadiusM": null,
+     "claimRefs": [
+      "arctostaphylos-uva-ursi:exposure:eflora01",
+      "arctostaphylos-uva-ursi:exposure:osu01",
+      "arctostaphylos-uva-ursi:water_drainage:usdaplants01",
+      "arctostaphylos-uva-ursi:soil_type:usdaplants01",
+      "arctostaphylos-uva-ursi:mature_height:eflora01",
+      "arctostaphylos-uva-ursi:mature_height:osu01",
+      "arctostaphylos-uva-ursi:mature_spread:mobot01",
+      "arctostaphylos-uva-ursi:mature_spread:rhs01",
+      "arctostaphylos-uva-ursi:behaviour_with_others:eflora01",
+      "arctostaphylos-uva-ursi:behaviour_with_others:osu01",
+      "arctostaphylos-uva-ursi:form:eflora01",
+      "arctostaphylos-uva-ursi:form:osu01"
+     ],
+     "parameterBasis": [
+      {
+       "field": "heightM",
+       "kind": "claim_derived",
+       "refs": [
+        "arctostaphylos-uva-ursi:mature_height:eflora01",
+        "arctostaphylos-uva-ursi:mature_height:osu01"
+       ],
+       "note": "midpoint of 0.05–0.3 m (regional claims); an operational height for this mix, not a plant fact"
+      },
+      {
+       "field": "radiusM",
+       "kind": "claim_derived",
+       "refs": [
+        "arctostaphylos-uva-ursi:mature_spread:mobot01",
+        "arctostaphylos-uva-ursi:mature_spread:rhs01"
+       ],
+       "note": "half the midpoint of the spread 0.1–1.83 m (elsewhere claims); an operational radius for this mix, not a plant fact"
+      },
+      {
+       "field": "spacing",
+       "kind": "user_selected",
+       "refs": [],
+       "note": "chosen by the user"
+      },
+      {
+       "field": "clusterRadiusM",
+       "kind": "unknown",
+       "refs": [],
+       "note": "not selected"
+      },
+      {
+       "field": "weight",
+       "kind": "user_selected",
+       "refs": [
+        "struct:matrix-based"
+       ],
+       "note": "confirmed by the user (was a design assumption: A-W1 cover share 14 % of the ground, A-W2 divided by the footprint of r = 0.483 m; relative count, scaled to 100)"
+      }
+     ],
+     "nicheRules": [
+      {
+       "field": "sunHours",
+       "operator": "range",
+       "value": [
+        {
+         "min": 3,
+         "max": null
+        }
+       ],
+       "unit": "h/day of potential direct sun on the modelled day",
+       "claimRefs": [
+        "arctostaphylos-uva-ursi:exposure:eflora01",
+        "arctostaphylos-uva-ursi:exposure:osu01"
+       ],
+       "check": "light",
+       "assumption": "A-L1",
+       "tier": "regional"
+      },
+      {
+       "field": "soilMoisture",
+       "operator": "in",
+       "value": [
+        "dry"
+       ],
+       "unit": null,
+       "claimRefs": [
+        "arctostaphylos-uva-ursi:water_drainage:usdaplants01"
+       ],
+       "check": "moisture",
+       "assumption": "A-M1",
+       "tier": "broader"
+      },
+      {
+       "field": "soilPH",
+       "operator": "range",
+       "value": [
+        {
+         "min": 5.5,
+         "max": 8
+        }
+       ],
+       "unit": "pH",
+       "claimRefs": [
+        "arctostaphylos-uva-ursi:soil_type:usdaplants01"
+       ],
+       "check": "ph",
+       "assumption": "A-P1",
+       "tier": "broader"
+      }
+     ],
+     "targetCoverShare": 0.143,
+     "selection": {
+      "requests": [
+       "rq2",
+       "rq3"
+      ],
+      "regional": "description",
+      "fromPool": false,
+      "named": false
+     }
+    }
+   ],
+   "recipeRefs": [
+    "struct:matrix-based"
+   ],
+   "relationships": [
+    {
+     "kind": "shared_niche",
+     "memberRefs": [
+      "m1",
+      "m2"
+     ],
+     "basis": "derived",
+     "refs": [
+      "carex-testacea:exposure:gg01",
+      "sesleria-autumnalis:exposure:gpp01",
+      "carex-testacea:water_drainage:gg01",
+      "sesleria-autumnalis:water_drainage:gpp01",
+      "sesleria-autumnalis:resistances:gpp01"
+     ],
+     "method": "intersection of the comparable tolerance rules of the two members (known fields only); assumptions A-L1, A-M1"
+    },
+    {
+     "kind": "height_layers",
+     "memberRefs": [
+      "m1",
+      "m2"
+     ],
+     "basis": "derived",
+     "refs": [
+      "carex-testacea:mature_height:gg01",
+      "sesleria-autumnalis:mature_height:gpp01"
+     ],
+     "method": "recorded height ranges that do not overlap"
+    },
+    {
+     "kind": "shared_niche",
+     "memberRefs": [
+      "m1",
+      "m3"
+     ],
+     "basis": "derived",
+     "refs": [
+      "carex-testacea:exposure:gg01",
+      "achillea-millefolium:exposure:eflora01",
+      "carex-testacea:water_drainage:gg01",
+      "achillea-millefolium:water_drainage:eflora01",
+      "achillea-millefolium:resistances:usdaplants01"
+     ],
+     "method": "intersection of the comparable tolerance rules of the two members (known fields only); assumptions A-L1, A-M1"
+    },
+    {
+     "kind": "flowering_sequence",
+     "memberRefs": [
+      "m1",
+      "m3"
+     ],
+     "basis": "derived",
+     "refs": [
+      "carex-testacea:seasonal_interest:gg01",
+      "achillea-millefolium:seasonal_interest:inat03"
+     ],
+     "method": "comparison of recorded flowering months (most local claims of each plant); months nobody recorded are unknown, not absent"
+    },
+    {
+     "kind": "shared_niche",
+     "memberRefs": [
+      "m1",
+      "m4"
+     ],
+     "basis": "derived",
+     "refs": [
+      "carex-testacea:exposure:gg01",
+      "rudbeckia-fulgida-goldsturm:exposure:gg01",
+      "carex-testacea:water_drainage:gg01",
+      "rudbeckia-fulgida-goldsturm:water_drainage:gg01"
+     ],
+     "method": "intersection of the comparable tolerance rules of the two members (known fields only); assumptions A-L1, A-M1"
+    },
+    {
+     "kind": "flowering_sequence",
+     "memberRefs": [
+      "m1",
+      "m4"
+     ],
+     "basis": "derived",
+     "refs": [
+      "carex-testacea:seasonal_interest:gg01",
+      "rudbeckia-fulgida-goldsturm:seasonal_interest:gg01"
+     ],
+     "method": "comparison of recorded flowering months (most local claims of each plant); months nobody recorded are unknown, not absent"
+    },
+    {
+     "kind": "height_layers",
+     "memberRefs": [
+      "m1",
+      "m4"
+     ],
+     "basis": "derived",
+     "refs": [
+      "carex-testacea:mature_height:gg01",
+      "rudbeckia-fulgida-goldsturm:mature_height:gg01"
+     ],
+     "method": "recorded height ranges that do not overlap"
+    },
+    {
+     "kind": "shared_niche",
+     "memberRefs": [
+      "m1",
+      "m5"
+     ],
+     "basis": "derived",
+     "refs": [
+      "carex-testacea:exposure:gg01",
+      "mahonia-nervosa:exposure:gg01",
+      "carex-testacea:water_drainage:gg01",
+      "mahonia-nervosa:water_drainage:gg01",
+      "mahonia-nervosa:resistances:gg01"
+     ],
+     "method": "intersection of the comparable tolerance rules of the two members (known fields only); assumptions A-L1, A-M1"
+    },
+    {
+     "kind": "flowering_together",
+     "memberRefs": [
+      "m1",
+      "m5"
+     ],
+     "basis": "derived",
+     "refs": [
+      "carex-testacea:seasonal_interest:gg01",
+      "mahonia-nervosa:seasonal_interest:gg01"
+     ],
+     "method": "comparison of recorded flowering months (most local claims of each plant); months nobody recorded are unknown, not absent"
+    },
+    {
+     "kind": "height_layers",
+     "memberRefs": [
+      "m1",
+      "m5"
+     ],
+     "basis": "derived",
+     "refs": [
+      "carex-testacea:mature_height:gg01",
+      "mahonia-nervosa:mature_height:gg01"
+     ],
+     "method": "recorded height ranges that do not overlap"
+    },
+    {
+     "kind": "niche_differs",
+     "memberRefs": [
+      "m1",
+      "m6"
+     ],
+     "basis": "derived",
+     "refs": [
+      "carex-testacea:exposure:gg01",
+      "arctostaphylos-uva-ursi:exposure:eflora01",
+      "arctostaphylos-uva-ursi:exposure:osu01",
+      "carex-testacea:water_drainage:gg01",
+      "arctostaphylos-uva-ursi:water_drainage:usdaplants01"
+     ],
+     "method": "intersection of the comparable tolerance rules of the two members (known fields only); assumptions A-L1, A-M1"
+    },
+    {
+     "kind": "flowering_together",
+     "memberRefs": [
+      "m1",
+      "m6"
+     ],
+     "basis": "derived",
+     "refs": [
+      "carex-testacea:seasonal_interest:gg01",
+      "arctostaphylos-uva-ursi:seasonal_interest:inat03"
+     ],
+     "method": "comparison of recorded flowering months (most local claims of each plant); months nobody recorded are unknown, not absent"
+    },
+    {
+     "kind": "shared_niche",
+     "memberRefs": [
+      "m2",
+      "m3"
+     ],
+     "basis": "derived",
+     "refs": [
+      "sesleria-autumnalis:exposure:gpp01",
+      "achillea-millefolium:exposure:eflora01",
+      "sesleria-autumnalis:water_drainage:gpp01",
+      "sesleria-autumnalis:resistances:gpp01",
+      "achillea-millefolium:water_drainage:eflora01",
+      "achillea-millefolium:resistances:usdaplants01"
+     ],
+     "method": "intersection of the comparable tolerance rules of the two members (known fields only); assumptions A-L1, A-M1"
+    },
+    {
+     "kind": "shared_niche",
+     "memberRefs": [
+      "m2",
+      "m4"
+     ],
+     "basis": "derived",
+     "refs": [
+      "sesleria-autumnalis:exposure:gpp01",
+      "rudbeckia-fulgida-goldsturm:exposure:gg01",
+      "sesleria-autumnalis:water_drainage:gpp01",
+      "sesleria-autumnalis:resistances:gpp01",
+      "rudbeckia-fulgida-goldsturm:water_drainage:gg01"
+     ],
+     "method": "intersection of the comparable tolerance rules of the two members (known fields only); assumptions A-L1, A-M1"
+    },
+    {
+     "kind": "height_layers",
+     "memberRefs": [
+      "m2",
+      "m4"
+     ],
+     "basis": "derived",
+     "refs": [
+      "sesleria-autumnalis:mature_height:gpp01",
+      "rudbeckia-fulgida-goldsturm:mature_height:gg01"
+     ],
+     "method": "recorded height ranges that do not overlap"
+    },
+    {
+     "kind": "shared_niche",
+     "memberRefs": [
+      "m2",
+      "m5"
+     ],
+     "basis": "derived",
+     "refs": [
+      "sesleria-autumnalis:exposure:gpp01",
+      "mahonia-nervosa:exposure:gg01",
+      "sesleria-autumnalis:water_drainage:gpp01",
+      "sesleria-autumnalis:resistances:gpp01",
+      "mahonia-nervosa:water_drainage:gg01",
+      "mahonia-nervosa:resistances:gg01"
+     ],
+     "method": "intersection of the comparable tolerance rules of the two members (known fields only); assumptions A-L1, A-M1"
+    },
+    {
+     "kind": "height_layers",
+     "memberRefs": [
+      "m2",
+      "m5"
+     ],
+     "basis": "derived",
+     "refs": [
+      "sesleria-autumnalis:mature_height:gpp01",
+      "mahonia-nervosa:mature_height:gg01"
+     ],
+     "method": "recorded height ranges that do not overlap"
+    },
+    {
+     "kind": "shared_niche",
+     "memberRefs": [
+      "m2",
+      "m6"
+     ],
+     "basis": "derived",
+     "refs": [
+      "sesleria-autumnalis:exposure:gpp01",
+      "arctostaphylos-uva-ursi:exposure:eflora01",
+      "arctostaphylos-uva-ursi:exposure:osu01",
+      "sesleria-autumnalis:water_drainage:gpp01",
+      "sesleria-autumnalis:resistances:gpp01",
+      "arctostaphylos-uva-ursi:water_drainage:usdaplants01"
+     ],
+     "method": "intersection of the comparable tolerance rules of the two members (known fields only); assumptions A-L1, A-M1"
+    },
+    {
+     "kind": "height_layers",
+     "memberRefs": [
+      "m6",
+      "m2"
+     ],
+     "basis": "derived",
+     "refs": [
+      "arctostaphylos-uva-ursi:mature_height:eflora01",
+      "arctostaphylos-uva-ursi:mature_height:osu01",
+      "sesleria-autumnalis:mature_height:gpp01"
+     ],
+     "method": "recorded height ranges that do not overlap"
+    },
+    {
+     "kind": "shared_niche",
+     "memberRefs": [
+      "m3",
+      "m4"
+     ],
+     "basis": "derived",
+     "refs": [
+      "achillea-millefolium:exposure:eflora01",
+      "rudbeckia-fulgida-goldsturm:exposure:gg01",
+      "achillea-millefolium:water_drainage:eflora01",
+      "achillea-millefolium:resistances:usdaplants01",
+      "rudbeckia-fulgida-goldsturm:water_drainage:gg01"
+     ],
+     "method": "intersection of the comparable tolerance rules of the two members (known fields only); assumptions A-L1, A-M1"
+    },
+    {
+     "kind": "flowering_together",
+     "memberRefs": [
+      "m3",
+      "m4"
+     ],
+     "basis": "derived",
+     "refs": [
+      "achillea-millefolium:seasonal_interest:inat03",
+      "rudbeckia-fulgida-goldsturm:seasonal_interest:gg01"
+     ],
+     "method": "comparison of recorded flowering months (most local claims of each plant); months nobody recorded are unknown, not absent"
+    },
+    {
+     "kind": "shared_niche",
+     "memberRefs": [
+      "m3",
+      "m5"
+     ],
+     "basis": "derived",
+     "refs": [
+      "achillea-millefolium:exposure:eflora01",
+      "mahonia-nervosa:exposure:gg01",
+      "achillea-millefolium:water_drainage:eflora01",
+      "achillea-millefolium:resistances:usdaplants01",
+      "mahonia-nervosa:water_drainage:gg01",
+      "mahonia-nervosa:resistances:gg01"
+     ],
+     "method": "intersection of the comparable tolerance rules of the two members (known fields only); assumptions A-L1, A-M1"
+    },
+    {
+     "kind": "flowering_sequence",
+     "memberRefs": [
+      "m3",
+      "m5"
+     ],
+     "basis": "derived",
+     "refs": [
+      "achillea-millefolium:seasonal_interest:inat03",
+      "mahonia-nervosa:seasonal_interest:gg01"
+     ],
+     "method": "comparison of recorded flowering months (most local claims of each plant); months nobody recorded are unknown, not absent"
+    },
+    {
+     "kind": "shared_niche",
+     "memberRefs": [
+      "m3",
+      "m6"
+     ],
+     "basis": "derived",
+     "refs": [
+      "achillea-millefolium:exposure:eflora01",
+      "arctostaphylos-uva-ursi:exposure:eflora01",
+      "arctostaphylos-uva-ursi:exposure:osu01",
+      "achillea-millefolium:water_drainage:eflora01",
+      "achillea-millefolium:resistances:usdaplants01",
+      "arctostaphylos-uva-ursi:water_drainage:usdaplants01",
+      "achillea-millefolium:soil_type:usdaplants01",
+      "arctostaphylos-uva-ursi:soil_type:usdaplants01"
+     ],
+     "method": "intersection of the comparable tolerance rules of the two members (known fields only); assumptions A-L1, A-M1, A-P1"
+    },
+    {
+     "kind": "flowering_sequence",
+     "memberRefs": [
+      "m3",
+      "m6"
+     ],
+     "basis": "derived",
+     "refs": [
+      "achillea-millefolium:seasonal_interest:inat03",
+      "arctostaphylos-uva-ursi:seasonal_interest:inat03"
+     ],
+     "method": "comparison of recorded flowering months (most local claims of each plant); months nobody recorded are unknown, not absent"
+    },
+    {
+     "kind": "shared_niche",
+     "memberRefs": [
+      "m4",
+      "m5"
+     ],
+     "basis": "derived",
+     "refs": [
+      "rudbeckia-fulgida-goldsturm:exposure:gg01",
+      "mahonia-nervosa:exposure:gg01",
+      "rudbeckia-fulgida-goldsturm:water_drainage:gg01",
+      "mahonia-nervosa:water_drainage:gg01",
+      "mahonia-nervosa:resistances:gg01"
+     ],
+     "method": "intersection of the comparable tolerance rules of the two members (known fields only); assumptions A-L1, A-M1"
+    },
+    {
+     "kind": "flowering_sequence",
+     "memberRefs": [
+      "m4",
+      "m5"
+     ],
+     "basis": "derived",
+     "refs": [
+      "rudbeckia-fulgida-goldsturm:seasonal_interest:gg01",
+      "mahonia-nervosa:seasonal_interest:gg01"
+     ],
+     "method": "comparison of recorded flowering months (most local claims of each plant); months nobody recorded are unknown, not absent"
+    },
+    {
+     "kind": "niche_differs",
+     "memberRefs": [
+      "m4",
+      "m6"
+     ],
+     "basis": "derived",
+     "refs": [
+      "rudbeckia-fulgida-goldsturm:exposure:gg01",
+      "arctostaphylos-uva-ursi:exposure:eflora01",
+      "arctostaphylos-uva-ursi:exposure:osu01",
+      "rudbeckia-fulgida-goldsturm:water_drainage:gg01",
+      "arctostaphylos-uva-ursi:water_drainage:usdaplants01"
+     ],
+     "method": "intersection of the comparable tolerance rules of the two members (known fields only); assumptions A-L1, A-M1"
+    },
+    {
+     "kind": "flowering_sequence",
+     "memberRefs": [
+      "m4",
+      "m6"
+     ],
+     "basis": "derived",
+     "refs": [
+      "rudbeckia-fulgida-goldsturm:seasonal_interest:gg01",
+      "arctostaphylos-uva-ursi:seasonal_interest:inat03"
+     ],
+     "method": "comparison of recorded flowering months (most local claims of each plant); months nobody recorded are unknown, not absent"
+    },
+    {
+     "kind": "height_layers",
+     "memberRefs": [
+      "m6",
+      "m4"
+     ],
+     "basis": "derived",
+     "refs": [
+      "arctostaphylos-uva-ursi:mature_height:eflora01",
+      "arctostaphylos-uva-ursi:mature_height:osu01",
+      "rudbeckia-fulgida-goldsturm:mature_height:gg01"
+     ],
+     "method": "recorded height ranges that do not overlap"
+    },
+    {
+     "kind": "shared_niche",
+     "memberRefs": [
+      "m5",
+      "m6"
+     ],
+     "basis": "derived",
+     "refs": [
+      "mahonia-nervosa:exposure:gg01",
+      "arctostaphylos-uva-ursi:exposure:eflora01",
+      "arctostaphylos-uva-ursi:exposure:osu01",
+      "mahonia-nervosa:water_drainage:gg01",
+      "mahonia-nervosa:resistances:gg01",
+      "arctostaphylos-uva-ursi:water_drainage:usdaplants01"
+     ],
+     "method": "intersection of the comparable tolerance rules of the two members (known fields only); assumptions A-L1, A-M1"
+    },
+    {
+     "kind": "flowering_sequence",
+     "memberRefs": [
+      "m5",
+      "m6"
+     ],
+     "basis": "derived",
+     "refs": [
+      "mahonia-nervosa:seasonal_interest:gg01",
+      "arctostaphylos-uva-ursi:seasonal_interest:inat03"
+     ],
+     "method": "comparison of recorded flowering months (most local claims of each plant); months nobody recorded are unknown, not absent"
+    },
+    {
+     "kind": "height_layers",
+     "memberRefs": [
+      "m6",
+      "m5"
+     ],
+     "basis": "derived",
+     "refs": [
+      "arctostaphylos-uva-ursi:mature_height:eflora01",
+      "arctostaphylos-uva-ursi:mature_height:osu01",
+      "mahonia-nervosa:mature_height:gg01"
+     ],
+     "method": "recorded height ranges that do not overlap"
+    },
+    {
+     "kind": "planned_structure",
+     "memberRefs": [
+      "m3",
+      "m1"
+     ],
+     "basis": "design_proposal",
+     "refs": [
+      "struct:matrix-based"
+     ],
+     "method": "role structure of this mix"
+    },
+    {
+     "kind": "planned_structure",
+     "memberRefs": [
+      "m3",
+      "m2"
+     ],
+     "basis": "design_proposal",
+     "refs": [
+      "struct:matrix-based"
+     ],
+     "method": "role structure of this mix"
+    },
+    {
+     "kind": "planned_structure",
+     "memberRefs": [
+      "m4",
+      "m1"
+     ],
+     "basis": "design_proposal",
+     "refs": [
+      "struct:matrix-based"
+     ],
+     "method": "role structure of this mix"
+    },
+    {
+     "kind": "planned_structure",
+     "memberRefs": [
+      "m4",
+      "m2"
+     ],
+     "basis": "design_proposal",
+     "refs": [
+      "struct:matrix-based"
+     ],
+     "method": "role structure of this mix"
+    },
+    {
+     "kind": "planned_structure",
+     "memberRefs": [
+      "m5",
+      "m1"
+     ],
+     "basis": "design_proposal",
+     "refs": [
+      "struct:matrix-based"
+     ],
+     "method": "role structure of this mix"
+    },
+    {
+     "kind": "planned_structure",
+     "memberRefs": [
+      "m5",
+      "m2"
+     ],
+     "basis": "design_proposal",
+     "refs": [
+      "struct:matrix-based"
+     ],
+     "method": "role structure of this mix"
+    },
+    {
+     "kind": "planned_structure",
+     "memberRefs": [
+      "m6",
+      "m1"
+     ],
+     "basis": "design_proposal",
+     "refs": [
+      "struct:matrix-based"
+     ],
+     "method": "role structure of this mix"
+    },
+    {
+     "kind": "planned_structure",
+     "memberRefs": [
+      "m6",
+      "m2"
+     ],
+     "basis": "design_proposal",
+     "refs": [
+      "struct:matrix-based"
+     ],
+     "method": "role structure of this mix"
+    },
+    {
+     "kind": "same_role",
+     "memberRefs": [
+      "m1",
+      "m2"
+     ],
+     "basis": "design_proposal",
+     "refs": [
+      "struct:matrix-based"
+     ],
+     "method": "role structure of this mix"
+    },
+    {
+     "kind": "same_role",
+     "memberRefs": [
+      "m3",
+      "m4"
+     ],
+     "basis": "design_proposal",
+     "refs": [
+      "struct:matrix-based"
+     ],
+     "method": "role structure of this mix"
+    },
+    {
+     "kind": "same_role",
+     "memberRefs": [
+      "m5",
+      "m6"
+     ],
+     "basis": "design_proposal",
+     "refs": [
+      "struct:matrix-based"
+     ],
+     "method": "role structure of this mix"
+    }
+   ],
+   "placementRules": {
+    "pattern": "area_fill",
+    "packingRatio": null,
+    "seed": null,
+    "bufferM": null,
+    "layerSequence": [
+     "Emergent forbs",
+     "Groundcovers",
+     "Long-lived matrix"
+    ],
+    "geometryRef": null
+   },
+   "validation": {
+    "readiness": "parameter_ready",
+    "checks": [
+     {
+      "kind": "weights",
+      "group": "structure",
+      "state": "supported",
+      "refs": [],
+      "note": "relative counts; 6 member(s) with a positive weight"
+     },
+     {
+      "kind": "pattern",
+      "group": "parameters",
+      "state": "supported",
+      "refs": [],
+      "note": "area_fill"
+     },
+     {
+      "kind": "plant_resolved",
+      "group": "structure",
+      "state": "supported",
+      "refs": [],
+      "memberId": "m1",
+      "note": "Carex testacea"
+     },
+     {
+      "kind": "claim_refs",
+      "group": "structure",
+      "state": "supported",
+      "refs": [],
+      "memberId": "m1",
+      "note": "7 claim(s) resolve"
+     },
+     {
+      "kind": "radius",
+      "group": "parameters",
+      "state": "supported",
+      "refs": [
+       "carex-testacea:mature_spread:gg01"
+      ],
+      "memberId": "m1",
+      "note": "0.2 m · claim_derived"
+     },
+     {
+      "kind": "height",
+      "group": "parameters",
+      "state": "supported",
+      "refs": [
+       "carex-testacea:mature_height:gg01"
+      ],
+      "memberId": "m1",
+      "note": "0.35 m · claim_derived"
+     },
+     {
+      "kind": "spacing",
+      "group": "parameters",
+      "state": "supported",
+      "refs": [],
+      "memberId": "m1",
+      "note": "edge_gap_m 0.1 m · user_selected"
+     },
+     {
+      "kind": "region_evidence",
+      "group": "region",
+      "state": "supported",
+      "refs": [
+       "carex-testacea:regional_selection:gg01",
+       "carex-testacea:exposure:gg01",
+       "carex-testacea:hardiness_zone:gg01",
+       "carex-testacea:landscape_use:gg01",
+       "carex-testacea:mature_height:gg01",
+       "carex-testacea:mature_spread:gg01",
+       "carex-testacea:seasonal_interest:gg01",
+       "carex-testacea:water_drainage:gg01",
+       "carex-testacea:origin_status:gg01"
+      ],
+      "memberId": "m1",
+      "note": "selection: chosen by a regional programme for this region"
+     },
+     {
+      "kind": "region_hardiness",
+      "group": "region",
+      "state": "unknown",
+      "refs": [],
+      "memberId": "m1",
+      "note": "no comparable hardiness claim, and no zone recorded for the site"
+     },
+     {
+      "kind": "no_listed_restriction",
+      "group": "region",
+      "state": "supported",
+      "refs": [
+       "carex-testacea:invasive_status:iscbc01"
+      ],
+      "memberId": "m1",
+      "note": "not listed in the source consulted on its date; not a legal clearance, and whether that list applies to the campus is not established"
+     },
+     {
+      "kind": "site_light",
+      "group": "site",
+      "state": "mixed",
+      "refs": [
+       "carex-testacea:exposure:gg01"
+      ],
+      "memberId": "m1",
+      "areaM2": {
+       "supported": 40.5145,
+       "notSupported": 173.367,
+       "unknown": 0
+      },
+      "note": "Light against the fragments of the scope",
+      "required": true,
+      "unknownBecause": {}
+     },
+     {
+      "kind": "site_moisture",
+      "group": "site",
+      "state": "mixed",
+      "refs": [
+       "carex-testacea:water_drainage:gg01"
+      ],
+      "memberId": "m1",
+      "areaM2": {
+       "supported": 150.4416,
+       "notSupported": 63.4399,
+       "unknown": 0
+      },
+      "note": "Soil moisture against the fragments of the scope",
+      "required": true,
+      "unknownBecause": {}
+     },
+     {
+      "kind": "site_drainage",
+      "group": "site",
+      "state": "not_applicable",
+      "refs": [],
+      "memberId": "m1",
+      "areaM2": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 0
+      },
+      "note": "Drainage: the plant states no such need; not compared",
+      "required": false,
+      "unknownBecause": {}
+     },
+     {
+      "kind": "site_ph",
+      "group": "site",
+      "state": "not_applicable",
+      "refs": [],
+      "memberId": "m1",
+      "areaM2": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 0
+      },
+      "note": "Soil pH: the plant states no such need; not compared",
+      "required": false,
+      "unknownBecause": {}
+     },
+     {
+      "kind": "site_combined",
+      "group": "site",
+      "state": "mixed",
+      "refs": [],
+      "memberId": "m1",
+      "areaM2": {
+       "supported": 40.5145,
+       "notSupported": 173.367,
+       "unknown": 0
+      },
+      "note": "all comparable checks together: not supported if any known check fails, unknown if any required or applicable check is unknown"
+     },
+     {
+      "kind": "plant_resolved",
+      "group": "structure",
+      "state": "supported",
+      "refs": [],
+      "memberId": "m2",
+      "note": "Sesleria autumnalis"
+     },
+     {
+      "kind": "claim_refs",
+      "group": "structure",
+      "state": "supported",
+      "refs": [],
+      "memberId": "m2",
+      "note": "7 claim(s) resolve"
+     },
+     {
+      "kind": "radius",
+      "group": "parameters",
+      "state": "supported",
+      "refs": [
+       "sesleria-autumnalis:mature_spread:gpp01"
+      ],
+      "memberId": "m2",
+      "note": "0.265 m · claim_derived"
+     },
+     {
+      "kind": "height",
+      "group": "parameters",
+      "state": "supported",
+      "refs": [
+       "sesleria-autumnalis:mature_height:gpp01"
+      ],
+      "memberId": "m2",
+      "note": "0.53 m · claim_derived"
+     },
+     {
+      "kind": "spacing",
+      "group": "parameters",
+      "state": "supported",
+      "refs": [],
+      "memberId": "m2",
+      "note": "edge_gap_m 0.1 m · user_selected"
+     },
+     {
+      "kind": "region_evidence",
+      "group": "region",
+      "state": "supported",
+      "refs": [
+       "sesleria-autumnalis:regional_selection:gpp01",
+       "sesleria-autumnalis:exposure:gpp01",
+       "sesleria-autumnalis:hardiness_zone:gpp01",
+       "sesleria-autumnalis:mature_height:gpp01",
+       "sesleria-autumnalis:mature_spread:gpp01",
+       "sesleria-autumnalis:resistances:gpp01",
+       "sesleria-autumnalis:seasonal_interest:gpp01",
+       "sesleria-autumnalis:water_drainage:gpp01"
+      ],
+      "memberId": "m2",
+      "note": "selection: chosen by a regional programme for this region"
+     },
+     {
+      "kind": "region_hardiness",
+      "group": "region",
+      "state": "unknown",
+      "refs": [
+       "sesleria-autumnalis:hardiness_zone:gpp01"
+      ],
+      "memberId": "m2",
+      "note": "plant: USDA 5–8; no zone is recorded for the site, so nothing is compared"
+     },
+     {
+      "kind": "no_listed_restriction",
+      "group": "region",
+      "state": "supported",
+      "refs": [
+       "sesleria-autumnalis:invasive_status:iscbc01"
+      ],
+      "memberId": "m2",
+      "note": "not listed in the source consulted on its date; not a legal clearance, and whether that list applies to the campus is not established"
+     },
+     {
+      "kind": "site_light",
+      "group": "site",
+      "state": "mixed",
+      "refs": [
+       "sesleria-autumnalis:exposure:gpp01"
+      ],
+      "memberId": "m2",
+      "areaM2": {
+       "supported": 180.2926,
+       "notSupported": 33.5889,
+       "unknown": 0
+      },
+      "note": "Light against the fragments of the scope",
+      "required": true,
+      "unknownBecause": {}
+     },
+     {
+      "kind": "site_moisture",
+      "group": "site",
+      "state": "mixed",
+      "refs": [
+       "sesleria-autumnalis:water_drainage:gpp01",
+       "sesleria-autumnalis:resistances:gpp01"
+      ],
+      "memberId": "m2",
+      "areaM2": {
+       "supported": 150.4416,
+       "notSupported": 63.4399,
+       "unknown": 0
+      },
+      "note": "Soil moisture against the fragments of the scope",
+      "required": true,
+      "unknownBecause": {}
+     },
+     {
+      "kind": "site_drainage",
+      "group": "site",
+      "state": "not_applicable",
+      "refs": [],
+      "memberId": "m2",
+      "areaM2": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 0
+      },
+      "note": "Drainage: the plant states no such need; not compared",
+      "required": false,
+      "unknownBecause": {}
+     },
+     {
+      "kind": "site_ph",
+      "group": "site",
+      "state": "not_applicable",
+      "refs": [],
+      "memberId": "m2",
+      "areaM2": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 0
+      },
+      "note": "Soil pH: the plant states no such need; not compared",
+      "required": false,
+      "unknownBecause": {}
+     },
+     {
+      "kind": "site_combined",
+      "group": "site",
+      "state": "mixed",
+      "refs": [],
+      "memberId": "m2",
+      "areaM2": {
+       "supported": 149.5384,
+       "notSupported": 64.3432,
+       "unknown": 0
+      },
+      "note": "all comparable checks together: not supported if any known check fails, unknown if any required or applicable check is unknown"
+     },
+     {
+      "kind": "plant_resolved",
+      "group": "structure",
+      "state": "supported",
+      "refs": [],
+      "memberId": "m3",
+      "note": "Achillea millefolium"
+     },
+     {
+      "kind": "claim_refs",
+      "group": "structure",
+      "state": "supported",
+      "refs": [],
+      "memberId": "m3",
+      "note": "10 claim(s) resolve"
+     },
+     {
+      "kind": "radius",
+      "group": "parameters",
+      "state": "supported",
+      "refs": [
+       "achillea-millefolium:mature_spread:mobot01",
+       "achillea-millefolium:mature_spread:rhs01"
+      ],
+      "memberId": "m3",
+      "note": "0.25 m · claim_derived"
+     },
+     {
+      "kind": "height",
+      "group": "parameters",
+      "state": "supported",
+      "refs": [
+       "achillea-millefolium:mature_height:eflora01"
+      ],
+      "memberId": "m3",
+      "note": "0.55 m · claim_derived"
+     },
+     {
+      "kind": "spacing",
+      "group": "parameters",
+      "state": "supported",
+      "refs": [],
+      "memberId": "m3",
+      "note": "edge_gap_m 0.1 m · user_selected"
+     },
+     {
+      "kind": "region_evidence",
+      "group": "region",
+      "state": "supported",
+      "refs": [
+       "achillea-millefolium:exposure:eflora01",
+       "achillea-millefolium:mature_height:eflora01",
+       "achillea-millefolium:seasonal_interest:eflora01",
+       "achillea-millefolium:water_drainage:eflora01",
+       "achillea-millefolium:ecological_value:eflora01",
+       "achillea-millefolium:ecological_value:sv01",
+       "achillea-millefolium:ecological_value:sv03",
+       "achillea-millefolium:vancouver_context:inat01",
+       "achillea-millefolium:seasonal_interest:inat03",
+       "achillea-millefolium:behaviour_with_others:sv02",
+       "achillea-millefolium:landscape_use:sv03",
+       "achillea-millefolium:seasonal_interest:sv01",
+       "survey30:achillea-millefolium"
+      ],
+      "memberId": "m3",
+      "note": "description: described by a source for BC or the coastal Pacific Northwest"
+     },
+     {
+      "kind": "region_hardiness",
+      "group": "region",
+      "state": "unknown",
+      "refs": [
+       "achillea-millefolium:hardiness_zone:mobot01"
+      ],
+      "memberId": "m3",
+      "note": "plant: USDA 3–9; no zone is recorded for the site, so nothing is compared"
+     },
+     {
+      "kind": "no_listed_restriction",
+      "group": "region",
+      "state": "supported",
+      "refs": [
+       "achillea-millefolium:invasive_status:iscbc01"
+      ],
+      "memberId": "m3",
+      "note": "not listed in the source consulted on its date; not a legal clearance, and whether that list applies to the campus is not established"
+     },
+     {
+      "kind": "site_light",
+      "group": "site",
+      "state": "mixed",
+      "refs": [
+       "achillea-millefolium:exposure:eflora01"
+      ],
+      "memberId": "m3",
+      "areaM2": {
+       "supported": 180.2926,
+       "notSupported": 33.5889,
+       "unknown": 0
+      },
+      "note": "Light against the fragments of the scope",
+      "required": true,
+      "unknownBecause": {}
+     },
+     {
+      "kind": "site_moisture",
+      "group": "site",
+      "state": "supported",
+      "refs": [
+       "achillea-millefolium:water_drainage:eflora01",
+       "achillea-millefolium:resistances:usdaplants01"
+      ],
+      "memberId": "m3",
+      "areaM2": {
+       "supported": 213.8816,
+       "notSupported": 0,
+       "unknown": 0
+      },
+      "note": "Soil moisture against the fragments of the scope",
+      "required": true,
+      "unknownBecause": {}
+     },
+     {
+      "kind": "site_drainage",
+      "group": "site",
+      "state": "not_applicable",
+      "refs": [],
+      "memberId": "m3",
+      "areaM2": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 0
+      },
+      "note": "Drainage: the plant states no such need; not compared",
+      "required": false,
+      "unknownBecause": {}
+     },
+     {
+      "kind": "site_ph",
+      "group": "site",
+      "state": "supported",
+      "refs": [
+       "achillea-millefolium:soil_type:usdaplants01"
+      ],
+      "memberId": "m3",
+      "areaM2": {
+       "supported": 213.8816,
+       "notSupported": 0,
+       "unknown": 0
+      },
+      "note": "Soil pH against the fragments of the scope",
+      "required": false,
+      "unknownBecause": {}
+     },
+     {
+      "kind": "site_combined",
+      "group": "site",
+      "state": "mixed",
+      "refs": [],
+      "memberId": "m3",
+      "areaM2": {
+       "supported": 180.2926,
+       "notSupported": 33.5889,
+       "unknown": 0
+      },
+      "note": "all comparable checks together: not supported if any known check fails, unknown if any required or applicable check is unknown"
+     },
+     {
+      "kind": "plant_resolved",
+      "group": "structure",
+      "state": "supported",
+      "refs": [],
+      "memberId": "m4",
+      "note": "Rudbeckia fulgida var. sullivantii 'Goldsturm'"
+     },
+     {
+      "kind": "claim_refs",
+      "group": "structure",
+      "state": "supported",
+      "refs": [],
+      "memberId": "m4",
+      "note": "9 claim(s) resolve"
+     },
+     {
+      "kind": "radius",
+      "group": "parameters",
+      "state": "supported",
+      "refs": [
+       "rudbeckia-fulgida-goldsturm:mature_spread:gg01"
+      ],
+      "memberId": "m4",
+      "note": "0.275 m · claim_derived"
+     },
+     {
+      "kind": "height",
+      "group": "parameters",
+      "state": "supported",
+      "refs": [
+       "rudbeckia-fulgida-goldsturm:mature_height:gg01"
+      ],
+      "memberId": "m4",
+      "note": "0.7 m · claim_derived"
+     },
+     {
+      "kind": "spacing",
+      "group": "parameters",
+      "state": "supported",
+      "refs": [],
+      "memberId": "m4",
+      "note": "edge_gap_m 0.1 m · user_selected"
+     },
+     {
+      "kind": "region_evidence",
+      "group": "region",
+      "state": "supported",
+      "refs": [
+       "rudbeckia-fulgida-goldsturm:regional_selection:gg01",
+       "rudbeckia-fulgida-goldsturm:regional_selection:gpp01",
+       "rudbeckia-fulgida-goldsturm:ecological_value:gg01",
+       "rudbeckia-fulgida-goldsturm:exposure:gg01",
+       "rudbeckia-fulgida-goldsturm:exposure:gpp01",
+       "rudbeckia-fulgida-goldsturm:hardiness_zone:gg01",
+       "rudbeckia-fulgida-goldsturm:hardiness_zone:gpp01",
+       "rudbeckia-fulgida-goldsturm:landscape_use:gg01",
+       "rudbeckia-fulgida-goldsturm:mature_height:gg01",
+       "rudbeckia-fulgida-goldsturm:mature_height:gpp01",
+       "rudbeckia-fulgida-goldsturm:mature_spread:gg01",
+       "rudbeckia-fulgida-goldsturm:mature_spread:gpp01",
+       "rudbeckia-fulgida-goldsturm:seasonal_interest:gg01",
+       "rudbeckia-fulgida-goldsturm:seasonal_interest:gpp01",
+       "rudbeckia-fulgida-goldsturm:origin_status:gg01"
+      ],
+      "memberId": "m4",
+      "note": "selection: chosen by a regional programme for this region"
+     },
+     {
+      "kind": "region_hardiness",
+      "group": "region",
+      "state": "unknown",
+      "refs": [
+       "rudbeckia-fulgida-goldsturm:hardiness_zone:gpp01"
+      ],
+      "memberId": "m4",
+      "note": "plant: USDA 4–9; no zone is recorded for the site, so nothing is compared"
+     },
+     {
+      "kind": "no_listed_restriction",
+      "group": "region",
+      "state": "supported",
+      "refs": [
+       "rudbeckia-fulgida-goldsturm:invasive_status:iscbc01"
+      ],
+      "memberId": "m4",
+      "note": "not listed in the source consulted on its date; not a legal clearance, and whether that list applies to the campus is not established"
+     },
+     {
+      "kind": "site_light",
+      "group": "site",
+      "state": "mixed",
+      "refs": [
+       "rudbeckia-fulgida-goldsturm:exposure:gg01"
+      ],
+      "memberId": "m4",
+      "areaM2": {
+       "supported": 180.2926,
+       "notSupported": 33.5889,
+       "unknown": 0
+      },
+      "note": "Light against the fragments of the scope",
+      "required": true,
+      "unknownBecause": {}
+     },
+     {
+      "kind": "site_moisture",
+      "group": "site",
+      "state": "mixed",
+      "refs": [
+       "rudbeckia-fulgida-goldsturm:water_drainage:gg01"
+      ],
+      "memberId": "m4",
+      "areaM2": {
+       "supported": 150.4416,
+       "notSupported": 63.4399,
+       "unknown": 0
+      },
+      "note": "Soil moisture against the fragments of the scope",
+      "required": true,
+      "unknownBecause": {}
+     },
+     {
+      "kind": "site_drainage",
+      "group": "site",
+      "state": "not_applicable",
+      "refs": [],
+      "memberId": "m4",
+      "areaM2": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 0
+      },
+      "note": "Drainage: the plant states no such need; not compared",
+      "required": false,
+      "unknownBecause": {}
+     },
+     {
+      "kind": "site_ph",
+      "group": "site",
+      "state": "not_applicable",
+      "refs": [],
+      "memberId": "m4",
+      "areaM2": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 0
+      },
+      "note": "Soil pH: the plant states no such need; not compared",
+      "required": false,
+      "unknownBecause": {}
+     },
+     {
+      "kind": "site_combined",
+      "group": "site",
+      "state": "mixed",
+      "refs": [],
+      "memberId": "m4",
+      "areaM2": {
+       "supported": 149.5384,
+       "notSupported": 64.3432,
+       "unknown": 0
+      },
+      "note": "all comparable checks together: not supported if any known check fails, unknown if any required or applicable check is unknown"
+     },
+     {
+      "kind": "plant_resolved",
+      "group": "structure",
+      "state": "supported",
+      "refs": [],
+      "memberId": "m5",
+      "note": "Mahonia nervosa"
+     },
+     {
+      "kind": "claim_refs",
+      "group": "structure",
+      "state": "supported",
+      "refs": [],
+      "memberId": "m5",
+      "note": "10 claim(s) resolve"
+     },
+     {
+      "kind": "radius",
+      "group": "parameters",
+      "state": "supported",
+      "refs": [
+       "mahonia-nervosa:mature_spread:gg01"
+      ],
+      "memberId": "m5",
+      "note": "0.6 m · claim_derived"
+     },
+     {
+      "kind": "height",
+      "group": "parameters",
+      "state": "supported",
+      "refs": [
+       "mahonia-nervosa:mature_height:gg01"
+      ],
+      "memberId": "m5",
+      "note": "0.6 m · claim_derived"
+     },
+     {
+      "kind": "spacing",
+      "group": "parameters",
+      "state": "supported",
+      "refs": [],
+      "memberId": "m5",
+      "note": "edge_gap_m 0.1 m · user_selected"
+     },
+     {
+      "kind": "region_evidence",
+      "group": "region",
+      "state": "supported",
+      "refs": [
+       "mahonia-nervosa:regional_selection:gg01",
+       "mahonia-nervosa:regional_selection:gpp01",
+       "mahonia-nervosa:ecological_value:gg01",
+       "mahonia-nervosa:exposure:gg01",
+       "mahonia-nervosa:exposure:gpp01",
+       "mahonia-nervosa:hardiness_zone:gg01",
+       "mahonia-nervosa:hardiness_zone:gpp01",
+       "mahonia-nervosa:landscape_use:gg01",
+       "mahonia-nervosa:mature_height:gg01",
+       "mahonia-nervosa:mature_height:gpp01",
+       "mahonia-nervosa:mature_spread:gg01",
+       "mahonia-nervosa:mature_spread:gpp01",
+       "mahonia-nervosa:resistances:gg01",
+       "mahonia-nervosa:resistances:gpp01",
+       "mahonia-nervosa:origin_status:gg01"
+      ],
+      "memberId": "m5",
+      "note": "selection: chosen by a regional programme for this region"
+     },
+     {
+      "kind": "region_hardiness",
+      "group": "region",
+      "state": "unknown",
+      "refs": [
+       "mahonia-nervosa:hardiness_zone:gpp01"
+      ],
+      "memberId": "m5",
+      "note": "plant: USDA 6–9; no zone is recorded for the site, so nothing is compared"
+     },
+     {
+      "kind": "no_listed_restriction",
+      "group": "region",
+      "state": "supported",
+      "refs": [
+       "mahonia-nervosa:invasive_status:iscbc01"
+      ],
+      "memberId": "m5",
+      "note": "not listed in the source consulted on its date; not a legal clearance, and whether that list applies to the campus is not established"
+     },
+     {
+      "kind": "site_light",
+      "group": "site",
+      "state": "supported",
+      "refs": [
+       "mahonia-nervosa:exposure:gg01"
+      ],
+      "memberId": "m5",
+      "areaM2": {
+       "supported": 213.8816,
+       "notSupported": 0,
+       "unknown": 0
+      },
+      "note": "Light against the fragments of the scope",
+      "required": true,
+      "unknownBecause": {}
+     },
+     {
+      "kind": "site_moisture",
+      "group": "site",
+      "state": "mixed",
+      "refs": [
+       "mahonia-nervosa:water_drainage:gg01",
+       "mahonia-nervosa:resistances:gg01"
+      ],
+      "memberId": "m5",
+      "areaM2": {
+       "supported": 150.4416,
+       "notSupported": 63.4399,
+       "unknown": 0
+      },
+      "note": "Soil moisture against the fragments of the scope",
+      "required": true,
+      "unknownBecause": {}
+     },
+     {
+      "kind": "site_drainage",
+      "group": "site",
+      "state": "not_applicable",
+      "refs": [],
+      "memberId": "m5",
+      "areaM2": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 0
+      },
+      "note": "Drainage: the plant states no such need; not compared",
+      "required": false,
+      "unknownBecause": {}
+     },
+     {
+      "kind": "site_ph",
+      "group": "site",
+      "state": "not_applicable",
+      "refs": [],
+      "memberId": "m5",
+      "areaM2": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 0
+      },
+      "note": "Soil pH: the plant states no such need; not compared",
+      "required": false,
+      "unknownBecause": {}
+     },
+     {
+      "kind": "site_combined",
+      "group": "site",
+      "state": "mixed",
+      "refs": [],
+      "memberId": "m5",
+      "areaM2": {
+       "supported": 150.4416,
+       "notSupported": 63.4399,
+       "unknown": 0
+      },
+      "note": "all comparable checks together: not supported if any known check fails, unknown if any required or applicable check is unknown"
+     },
+     {
+      "kind": "plant_resolved",
+      "group": "structure",
+      "state": "supported",
+      "refs": [],
+      "memberId": "m6",
+      "note": "Arctostaphylos uva-ursi"
+     },
+     {
+      "kind": "claim_refs",
+      "group": "structure",
+      "state": "supported",
+      "refs": [],
+      "memberId": "m6",
+      "note": "12 claim(s) resolve"
+     },
+     {
+      "kind": "radius",
+      "group": "parameters",
+      "state": "supported",
+      "refs": [
+       "arctostaphylos-uva-ursi:mature_spread:mobot01",
+       "arctostaphylos-uva-ursi:mature_spread:rhs01"
+      ],
+      "memberId": "m6",
+      "note": "0.483 m · claim_derived"
+     },
+     {
+      "kind": "height",
+      "group": "parameters",
+      "state": "supported",
+      "refs": [
+       "arctostaphylos-uva-ursi:mature_height:eflora01",
+       "arctostaphylos-uva-ursi:mature_height:osu01"
+      ],
+      "memberId": "m6",
+      "note": "0.175 m · claim_derived"
+     },
+     {
+      "kind": "spacing",
+      "group": "parameters",
+      "state": "supported",
+      "refs": [],
+      "memberId": "m6",
+      "note": "edge_gap_m 0.1 m · user_selected"
+     },
+     {
+      "kind": "region_evidence",
+      "group": "region",
+      "state": "supported",
+      "refs": [
+       "arctostaphylos-uva-ursi:behaviour_with_others:eflora01",
+       "arctostaphylos-uva-ursi:behaviour_with_others:osu01",
+       "arctostaphylos-uva-ursi:exposure:eflora01",
+       "arctostaphylos-uva-ursi:exposure:osu01",
+       "arctostaphylos-uva-ursi:form:eflora01",
+       "arctostaphylos-uva-ursi:form:osu01",
+       "arctostaphylos-uva-ursi:hardiness_zone:osu01",
+       "arctostaphylos-uva-ursi:landscape_use:osu01",
+       "arctostaphylos-uva-ursi:mature_height:eflora01",
+       "arctostaphylos-uva-ursi:mature_height:osu01",
+       "arctostaphylos-uva-ursi:mature_height:osu02",
+       "arctostaphylos-uva-ursi:resistances:osu01",
+       "arctostaphylos-uva-ursi:ecological_value:eflora01",
+       "arctostaphylos-uva-ursi:ecological_value:osu01",
+       "arctostaphylos-uva-ursi:ecological_value:sv01",
+       "arctostaphylos-uva-ursi:vancouver_context:inat01",
+       "arctostaphylos-uva-ursi:seasonal_interest:inat03",
+       "arctostaphylos-uva-ursi:seasonal_interest:inat04",
+       "survey30:kinnikinnick",
+       "survey30:kinnikinnicks"
+      ],
+      "memberId": "m6",
+      "note": "description: described by a source for BC or the coastal Pacific Northwest"
+     },
+     {
+      "kind": "region_hardiness",
+      "group": "region",
+      "state": "unknown",
+      "refs": [
+       "arctostaphylos-uva-ursi:hardiness_zone:osu01"
+      ],
+      "memberId": "m6",
+      "note": "plant: USDA 2–?; no zone is recorded for the site, so nothing is compared"
+     },
+     {
+      "kind": "no_listed_restriction",
+      "group": "region",
+      "state": "supported",
+      "refs": [
+       "arctostaphylos-uva-ursi:invasive_status:iscbc01"
+      ],
+      "memberId": "m6",
+      "note": "not listed in the source consulted on its date; not a legal clearance, and whether that list applies to the campus is not established"
+     },
+     {
+      "kind": "site_light",
+      "group": "site",
+      "state": "mixed",
+      "refs": [
+       "arctostaphylos-uva-ursi:exposure:eflora01",
+       "arctostaphylos-uva-ursi:exposure:osu01"
+      ],
+      "memberId": "m6",
+      "areaM2": {
+       "supported": 180.2926,
+       "notSupported": 33.5889,
+       "unknown": 0
+      },
+      "note": "Light against the fragments of the scope",
+      "required": true,
+      "unknownBecause": {}
+     },
+     {
+      "kind": "site_moisture",
+      "group": "site",
+      "state": "not_supported",
+      "refs": [
+       "arctostaphylos-uva-ursi:water_drainage:usdaplants01"
+      ],
+      "memberId": "m6",
+      "areaM2": {
+       "supported": 0,
+       "notSupported": 213.8816,
+       "unknown": 0
+      },
+      "note": "Soil moisture against the fragments of the scope",
+      "required": true,
+      "unknownBecause": {}
+     },
+     {
+      "kind": "site_drainage",
+      "group": "site",
+      "state": "not_applicable",
+      "refs": [],
+      "memberId": "m6",
+      "areaM2": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 0
+      },
+      "note": "Drainage: the plant states no such need; not compared",
+      "required": false,
+      "unknownBecause": {}
+     },
+     {
+      "kind": "site_ph",
+      "group": "site",
+      "state": "supported",
+      "refs": [
+       "arctostaphylos-uva-ursi:soil_type:usdaplants01"
+      ],
+      "memberId": "m6",
+      "areaM2": {
+       "supported": 213.8816,
+       "notSupported": 0,
+       "unknown": 0
+      },
+      "note": "Soil pH against the fragments of the scope",
+      "required": false,
+      "unknownBecause": {}
+     },
+     {
+      "kind": "site_combined",
+      "group": "site",
+      "state": "not_supported",
+      "refs": [],
+      "memberId": "m6",
+      "areaM2": {
+       "supported": 0,
+       "notSupported": 213.8816,
+       "unknown": 0
+      },
+      "note": "all comparable checks together: not supported if any known check fails, unknown if any required or applicable check is unknown"
+     },
+     {
+      "kind": "mix_any_member",
+      "group": "site",
+      "state": "mixed",
+      "refs": [],
+      "areaM2": {
+       "supported": 181.1959,
+       "notSupported": 32.6857,
+       "unknown": 0
+      },
+      "note": "at least one member supported (union) — one suited plant does not make the mix suited"
+     },
+     {
+      "kind": "mix_all_members",
+      "group": "site",
+      "state": "not_supported",
+      "refs": [],
+      "areaM2": {
+       "supported": 0,
+       "notSupported": 213.8816,
+       "unknown": 0
+      },
+      "note": "every member supported (intersection)"
+     },
+     {
+      "kind": "mix_every_role",
+      "group": "site",
+      "state": "mixed",
+      "refs": [],
+      "areaM2": {
+       "supported": 149.5384,
+       "notSupported": 64.3432,
+       "unknown": 0
+      },
+      "note": "every role has a supported member (necessary, not sufficient)"
+     }
+    ],
+    "blockers": [],
+    "warnings": [],
+    "assumed": [],
+    "fit": {
+     "anyMember": {
+      "supported": 181.1959,
+      "notSupported": 32.6857,
+      "unknown": 0
+     },
+     "allMembers": {
+      "supported": 0,
+      "notSupported": 213.8816,
+      "unknown": 0
+     },
+     "everyRole": {
+      "supported": 149.5384,
+      "notSupported": 64.3432,
+      "unknown": 0
+     },
+     "areaM2": 213.8816,
+     "labels": {
+      "anyMember": "at least one member supported (union)",
+      "allMembers": "every member supported (intersection)",
+      "everyRole": "every role has a supported member (necessary, not sufficient)"
+     },
+     "established": false,
+     "note": "site fit is reported beside readiness and is not part of it; quantities, layers and long-term behaviour are not assessed"
+    },
+    "contextKey": "919f15a1",
+    "scopeOk": true,
+    "fingerprint": {
+     "siteData": "1.1.0",
+     "rule": "rule.ad3cbd47",
+     "scenario": "vancouver-demo#2",
+     "fields": "fld.winter_waterlogging:2",
+     "beds": {
+      "bed.001": 1,
+      "bed.002": 2,
+      "bed.003": 1
+     }
+    },
+    "scenario": {
+     "id": "vancouver-demo",
+     "revision": 2,
+     "kind": "demo",
+     "assumption": true
+    },
+    "hypothetical": [
+     {
+      "what": "beds",
+      "ids": [
+       "bed.001",
+       "bed.002",
+       "bed.003"
+      ],
+      "note": "sample beds drawn for demonstration; not an existing or proposed UBC design"
+     },
+     {
+      "what": "scenario",
+      "ids": [
+       "vancouver-demo"
+      ],
+      "note": "the soil values of this scenario are trial values or regional descriptions, not measurements of these lawns"
+     }
+    ],
+    "knowledgeRevision": "kb-bf9133b62040",
+    "meaning": "adapter inputs present; says nothing about site fit, placement feasibility or ecology"
+   },
+   "structureRef": {
+    "id": "struct:matrix-based",
+    "name": "Matrix based",
+    "source": {
+     "id": "course-gpas-2024",
+     "locator": "p. 34; pp. 35-36 for the order of building it"
+    },
+    "proposed": false
+   },
+   "claimPins": {
+    "carex-testacea:exposure:gg01": "ff183048",
+    "carex-testacea:water_drainage:gg01": "a11a2cd4",
+    "carex-testacea:mature_height:gg01": "0d7947fa",
+    "carex-testacea:mature_spread:gg01": "47f43c8b",
+    "carex-testacea:regional_selection:gg01": "a24e92f6",
+    "carex-testacea:hardiness_zone:gg01": "f986ffc8",
+    "carex-testacea:landscape_use:gg01": "b90b4878",
+    "sesleria-autumnalis:exposure:gpp01": "184bc4fe",
+    "sesleria-autumnalis:water_drainage:gpp01": "0309bf4a",
+    "sesleria-autumnalis:resistances:gpp01": "d28e62e5",
+    "sesleria-autumnalis:mature_height:gpp01": "db1d91cf",
+    "sesleria-autumnalis:mature_spread:gpp01": "2f092ab8",
+    "sesleria-autumnalis:regional_selection:gpp01": "ba851b4f",
+    "sesleria-autumnalis:hardiness_zone:gpp01": "d4163389",
+    "achillea-millefolium:exposure:eflora01": "03c2c9fe",
+    "achillea-millefolium:water_drainage:eflora01": "d7b40ee0",
+    "achillea-millefolium:resistances:usdaplants01": "ea0f8402",
+    "achillea-millefolium:soil_type:usdaplants01": "ddf4c25a",
+    "achillea-millefolium:mature_height:eflora01": "7025c298",
+    "achillea-millefolium:mature_spread:mobot01": "1f4774bc",
+    "achillea-millefolium:mature_spread:rhs01": "227ecd42",
+    "achillea-millefolium:seasonal_interest:eflora01": "aeb96331",
+    "achillea-millefolium:ecological_value:eflora01": "128f1a70",
+    "achillea-millefolium:ecological_value:sv01": "b615b61e",
+    "rudbeckia-fulgida-goldsturm:exposure:gg01": "8d0d51f5",
+    "rudbeckia-fulgida-goldsturm:water_drainage:gg01": "a11a2cd4",
+    "rudbeckia-fulgida-goldsturm:mature_height:gg01": "c3190117",
+    "rudbeckia-fulgida-goldsturm:mature_spread:gg01": "dda0711a",
+    "rudbeckia-fulgida-goldsturm:regional_selection:gg01": "aaecaaaa",
+    "rudbeckia-fulgida-goldsturm:regional_selection:gpp01": "0d04e955",
+    "rudbeckia-fulgida-goldsturm:ecological_value:gg01": "24f0a1cd",
+    "rudbeckia-fulgida-goldsturm:exposure:gpp01": "fdae529f",
+    "rudbeckia-fulgida-goldsturm:hardiness_zone:gg01": "86b3762e",
+    "mahonia-nervosa:exposure:gg01": "bbf4ba14",
+    "mahonia-nervosa:water_drainage:gg01": "f4ed1bdf",
+    "mahonia-nervosa:resistances:gg01": "cd9539ff",
+    "mahonia-nervosa:mature_height:gg01": "45de8dfa",
+    "mahonia-nervosa:mature_spread:gg01": "aaf6737e",
+    "mahonia-nervosa:regional_selection:gg01": "e30c2b57",
+    "mahonia-nervosa:regional_selection:gpp01": "df71732d",
+    "mahonia-nervosa:ecological_value:gg01": "f632d58e",
+    "mahonia-nervosa:exposure:gpp01": "f90dd171",
+    "mahonia-nervosa:hardiness_zone:gg01": "f986ffc8",
+    "arctostaphylos-uva-ursi:exposure:eflora01": "00c01f8b",
+    "arctostaphylos-uva-ursi:exposure:osu01": "39011f64",
+    "arctostaphylos-uva-ursi:water_drainage:usdaplants01": "0c078086",
+    "arctostaphylos-uva-ursi:soil_type:usdaplants01": "a9a9e0c8",
+    "arctostaphylos-uva-ursi:mature_height:eflora01": "ccb42c6b",
+    "arctostaphylos-uva-ursi:mature_height:osu01": "94685323",
+    "arctostaphylos-uva-ursi:mature_spread:mobot01": "69433720",
+    "arctostaphylos-uva-ursi:mature_spread:rhs01": "e54b2f84",
+    "arctostaphylos-uva-ursi:behaviour_with_others:eflora01": "27c62d5d",
+    "arctostaphylos-uva-ursi:behaviour_with_others:osu01": "91b41961",
+    "arctostaphylos-uva-ursi:form:eflora01": "3e58471a",
+    "arctostaphylos-uva-ursi:form:osu01": "7d9c5c88"
+   },
+   "keptAt": "2026-11-30T12:00:00Z",
+   "provenance": {
+    "method": "deterministic_prototype",
+    "label": "Deterministic prototype · not AI",
+    "proposal": {
+     "status": "partial",
+     "structureId": "struct:matrix-based",
+     "openRoles": [
+      {
+       "roleId": "filler",
+       "name": "Dynamic fillers",
+       "emphasis": "accent",
+       "reason": "the knowledge base holds no lifespan or self-seeding behaviour as a structured claim",
+       "lacks": [
+        "lifespan or self-seeding behaviour as a structured claim"
+       ],
+       "couldFillIfKnown": []
+      }
+     ],
+     "assumptions": [
+      "A-W1",
+      "A-W2"
+     ]
+    },
+    "history": [
+     {
+      "revision": 2,
+      "at": "2026-11-30T12:00:00Z",
+      "op": "set_parameter + set_parameter + set_parameter + set_parameter + set_parameter + set_parameter",
+      "changed": [
+       {
+        "memberId": "m1",
+        "what": "spacing",
+        "from": null,
+        "to": {
+         "kind": "edge_gap_m",
+         "valueM": 0.1
+        }
+       },
+       {
+        "memberId": "m2",
+        "what": "spacing",
+        "from": null,
+        "to": {
+         "kind": "edge_gap_m",
+         "valueM": 0.1
+        }
+       },
+       {
+        "memberId": "m3",
+        "what": "spacing",
+        "from": null,
+        "to": {
+         "kind": "edge_gap_m",
+         "valueM": 0.1
+        }
+       },
+       {
+        "memberId": "m4",
+        "what": "spacing",
+        "from": null,
+        "to": {
+         "kind": "edge_gap_m",
+         "valueM": 0.1
+        }
+       },
+       {
+        "memberId": "m5",
+        "what": "spacing",
+        "from": null,
+        "to": {
+         "kind": "edge_gap_m",
+         "valueM": 0.1
+        }
+       },
+       {
+        "memberId": "m6",
+        "what": "spacing",
+        "from": null,
+        "to": {
+         "kind": "edge_gap_m",
+         "valueM": 0.1
+        }
+       }
+      ]
+     },
+     {
+      "revision": 3,
+      "at": "2026-11-30T12:00:00Z",
+      "op": "confirm",
+      "changed": [
+       {
+        "memberId": "m1",
+        "what": "confirmed weight"
+       },
+       {
+        "memberId": "m2",
+        "what": "confirmed weight"
+       },
+       {
+        "memberId": "m3",
+        "what": "confirmed weight"
+       },
+       {
+        "memberId": "m4",
+        "what": "confirmed weight"
+       },
+       {
+        "memberId": "m5",
+        "what": "confirmed weight"
+       },
+       {
+        "memberId": "m6",
+        "what": "confirmed weight"
+       }
+      ]
+     }
+    ],
+    "memberSeq": null
+   }
+  },
+  {
+   "id": "mix.002",
+   "revision": 1,
+   "name": "Single-species row · Cercidiphyllum japonicum",
+   "method": "deterministic_prototype",
+   "intentRefs": [
+    "intent.8a6b8af7"
+   ],
+   "scope": {
+    "kind": "allBeds"
+   },
+   "weightBasis": "relative_count",
+   "members": [
+    {
+     "id": "m1",
+     "plantId": "cercidiphyllum-japonicum",
+     "plantName": "Cercidiphyllum japonicum",
+     "role": "Row plant",
+     "roleId": "row",
+     "weight": 100,
+     "radiusM": 7.62,
+     "heightM": 15.145,
+     "spacing": null,
+     "clusterRadiusM": null,
+     "claimRefs": [
+      "cercidiphyllum-japonicum:exposure:gpp01",
+      "cercidiphyllum-japonicum:exposure:osu01",
+      "cercidiphyllum-japonicum:water_drainage:gpp01",
+      "cercidiphyllum-japonicum:water_drainage:osu01",
+      "cercidiphyllum-japonicum:soil_type:gpp01",
+      "cercidiphyllum-japonicum:soil_type:osu01",
+      "cercidiphyllum-japonicum:mature_height:gpp01",
+      "cercidiphyllum-japonicum:mature_height:osu01",
+      "cercidiphyllum-japonicum:mature_spread:gpp01",
+      "cercidiphyllum-japonicum:vancouver_context:cov01",
+      "cercidiphyllum-japonicum:in_vancouver_street_tree_list:cov01",
+      "cercidiphyllum-japonicum:behaviour_with_others:gpp01",
+      "cercidiphyllum-japonicum:form:osu01"
+     ],
+     "parameterBasis": [
+      {
+       "field": "heightM",
+       "kind": "claim_derived",
+       "refs": [
+        "cercidiphyllum-japonicum:mature_height:gpp01",
+        "cercidiphyllum-japonicum:mature_height:osu01"
+       ],
+       "note": "midpoint of 12–18.29 m (regional claims); an operational height for this mix, not a plant fact"
+      },
+      {
+       "field": "radiusM",
+       "kind": "claim_derived",
+       "refs": [
+        "cercidiphyllum-japonicum:mature_spread:gpp01"
+       ],
+       "note": "half the midpoint of the spread 15.24–15.24 m (regional claims); an operational radius for this mix, not a plant fact"
+      },
+      {
+       "field": "spacing",
+       "kind": "unknown",
+       "refs": [],
+       "note": "not selected"
+      },
+      {
+       "field": "clusterRadiusM",
+       "kind": "unknown",
+       "refs": [],
+       "note": "not selected"
+      },
+      {
+       "field": "weight",
+       "kind": "design_assumption",
+       "refs": [
+        "struct:single-species-row"
+       ],
+       "note": "A-W1 cover share 100 % of the ground, A-W2 divided by the footprint of r = 7.62 m; relative count, scaled to 100"
+      }
+     ],
+     "nicheRules": [
+      {
+       "field": "sunHours",
+       "operator": "range",
+       "value": [
+        {
+         "min": 0,
+         "max": null
+        }
+       ],
+       "unit": "h/day of potential direct sun on the modelled day",
+       "claimRefs": [
+        "cercidiphyllum-japonicum:exposure:gpp01",
+        "cercidiphyllum-japonicum:exposure:osu01"
+       ],
+       "check": "light",
+       "assumption": "A-L1",
+       "tier": "regional"
+      },
+      {
+       "field": "soilMoisture",
+       "operator": "in",
+       "value": [
+        "moist"
+       ],
+       "unit": null,
+       "claimRefs": [
+        "cercidiphyllum-japonicum:water_drainage:gpp01",
+        "cercidiphyllum-japonicum:water_drainage:osu01"
+       ],
+       "check": "moisture",
+       "assumption": "A-M1",
+       "tier": "regional"
+      },
+      {
+       "field": "drainage",
+       "operator": "in",
+       "value": [
+        "moderate",
+        "well",
+        "rapid"
+       ],
+       "unit": null,
+       "claimRefs": [
+        "cercidiphyllum-japonicum:soil_type:gpp01",
+        "cercidiphyllum-japonicum:soil_type:osu01"
+       ],
+       "check": "drainage",
+       "assumption": "A-D1",
+       "tier": "regional"
+      }
+     ],
+     "targetCoverShare": 1,
+     "selection": {
+      "requests": [
+       "rq1"
+      ],
+      "regional": "inventory",
+      "fromPool": false,
+      "named": false
+     }
+    }
+   ],
+   "recipeRefs": [
+    "struct:single-species-row"
+   ],
+   "relationships": [],
+   "placementRules": {
+    "pattern": "row",
+    "packingRatio": null,
+    "seed": null,
+    "bufferM": null,
+    "layerSequence": [
+     "Row plant"
+    ],
+    "geometryRef": null
+   },
+   "validation": {
+    "readiness": "draft",
+    "checks": [
+     {
+      "kind": "weights",
+      "group": "structure",
+      "state": "supported",
+      "refs": [],
+      "note": "relative counts; 1 member(s) with a positive weight"
+     },
+     {
+      "kind": "pattern",
+      "group": "parameters",
+      "state": "unknown",
+      "refs": [],
+      "note": "a row needs a centre line; none is referenced"
+     },
+     {
+      "kind": "plant_resolved",
+      "group": "structure",
+      "state": "supported",
+      "refs": [],
+      "memberId": "m1",
+      "note": "Cercidiphyllum japonicum"
+     },
+     {
+      "kind": "claim_refs",
+      "group": "structure",
+      "state": "supported",
+      "refs": [],
+      "memberId": "m1",
+      "note": "13 claim(s) resolve"
+     },
+     {
+      "kind": "radius",
+      "group": "parameters",
+      "state": "supported",
+      "refs": [
+       "cercidiphyllum-japonicum:mature_spread:gpp01"
+      ],
+      "memberId": "m1",
+      "note": "7.62 m · claim_derived"
+     },
+     {
+      "kind": "height",
+      "group": "parameters",
+      "state": "supported",
+      "refs": [
+       "cercidiphyllum-japonicum:mature_height:gpp01",
+       "cercidiphyllum-japonicum:mature_height:osu01"
+      ],
+      "memberId": "m1",
+      "note": "15.145 m · claim_derived"
+     },
+     {
+      "kind": "spacing",
+      "group": "parameters",
+      "state": "unknown",
+      "refs": [],
+      "memberId": "m1",
+      "note": "not selected"
+     },
+     {
+      "kind": "region_evidence",
+      "group": "region",
+      "state": "supported",
+      "refs": [
+       "cercidiphyllum-japonicum:vancouver_context:cov01",
+       "cercidiphyllum-japonicum:in_vancouver_street_tree_list:cov01",
+       "cercidiphyllum-japonicum:behaviour_with_others:gpp01",
+       "cercidiphyllum-japonicum:exposure:gpp01",
+       "cercidiphyllum-japonicum:exposure:osu01",
+       "cercidiphyllum-japonicum:form:osu01",
+       "cercidiphyllum-japonicum:habit:osu01",
+       "cercidiphyllum-japonicum:hardiness_zone:gpp01",
+       "cercidiphyllum-japonicum:hardiness_zone:osu01",
+       "cercidiphyllum-japonicum:landscape_use:gpp01",
+       "cercidiphyllum-japonicum:local_mature_size:cov01",
+       "cercidiphyllum-japonicum:local_mature_size:cov02",
+       "cercidiphyllum-japonicum:local_mature_size:cov03",
+       "cercidiphyllum-japonicum:local_mature_size:cov04",
+       "cercidiphyllum-japonicum:vancouver_context:inat01",
+       "cercidiphyllum-japonicum:landscape_use:sv02",
+       "survey30:cercidiphyllum-japonicum",
+       "survey30:katsura"
+      ],
+      "memberId": "m1",
+      "note": "inventory: recorded in the public tree inventory of the region"
+     },
+     {
+      "kind": "region_hardiness",
+      "group": "region",
+      "state": "unknown",
+      "refs": [
+       "cercidiphyllum-japonicum:hardiness_zone:gpp01",
+       "cercidiphyllum-japonicum:hardiness_zone:osu01"
+      ],
+      "memberId": "m1",
+      "note": "plant: USDA 4–8; no zone is recorded for the site, so nothing is compared"
+     },
+     {
+      "kind": "no_listed_restriction",
+      "group": "region",
+      "state": "supported",
+      "refs": [
+       "cercidiphyllum-japonicum:invasive_status:iscbc01"
+      ],
+      "memberId": "m1",
+      "note": "not listed in the source consulted on its date; not a legal clearance, and whether that list applies to the campus is not established"
+     },
+     {
+      "kind": "site_light",
+      "group": "site",
+      "state": "supported",
+      "refs": [
+       "cercidiphyllum-japonicum:exposure:gpp01",
+       "cercidiphyllum-japonicum:exposure:osu01"
+      ],
+      "memberId": "m1",
+      "areaM2": {
+       "supported": 213.8816,
+       "notSupported": 0,
+       "unknown": 0
+      },
+      "note": "Light against the fragments of the scope",
+      "required": true,
+      "unknownBecause": {}
+     },
+     {
+      "kind": "site_moisture",
+      "group": "site",
+      "state": "mixed",
+      "refs": [
+       "cercidiphyllum-japonicum:water_drainage:gpp01",
+       "cercidiphyllum-japonicum:water_drainage:osu01"
+      ],
+      "memberId": "m1",
+      "areaM2": {
+       "supported": 150.4416,
+       "notSupported": 63.4399,
+       "unknown": 0
+      },
+      "note": "Soil moisture against the fragments of the scope",
+      "required": true,
+      "unknownBecause": {}
+     },
+     {
+      "kind": "site_drainage",
+      "group": "site",
+      "state": "unknown",
+      "refs": [
+       "cercidiphyllum-japonicum:soil_type:gpp01",
+       "cercidiphyllum-japonicum:soil_type:osu01"
+      ],
+      "memberId": "m1",
+      "areaM2": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 213.8816
+      },
+      "note": "Drainage against the fragments of the scope",
+      "required": false,
+      "unknownBecause": {
+       "site value unknown": 213.8816
+      }
+     },
+     {
+      "kind": "site_ph",
+      "group": "site",
+      "state": "not_applicable",
+      "refs": [],
+      "memberId": "m1",
+      "areaM2": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 0
+      },
+      "note": "Soil pH: the plant states no such need; not compared",
+      "required": false,
+      "unknownBecause": {}
+     },
+     {
+      "kind": "site_combined",
+      "group": "site",
+      "state": "mixed",
+      "refs": [],
+      "memberId": "m1",
+      "areaM2": {
+       "supported": 0,
+       "notSupported": 63.4399,
+       "unknown": 150.4416
+      },
+      "note": "all comparable checks together: not supported if any known check fails, unknown if any required or applicable check is unknown"
+     },
+     {
+      "kind": "mix_any_member",
+      "group": "site",
+      "state": "mixed",
+      "refs": [],
+      "areaM2": {
+       "supported": 0,
+       "notSupported": 63.4399,
+       "unknown": 150.4416
+      },
+      "note": "at least one member supported (union) — one suited plant does not make the mix suited"
+     },
+     {
+      "kind": "mix_all_members",
+      "group": "site",
+      "state": "mixed",
+      "refs": [],
+      "areaM2": {
+       "supported": 0,
+       "notSupported": 63.4399,
+       "unknown": 150.4416
+      },
+      "note": "every member supported (intersection)"
+     },
+     {
+      "kind": "mix_every_role",
+      "group": "site",
+      "state": "mixed",
+      "refs": [],
+      "areaM2": {
+       "supported": 0,
+       "notSupported": 63.4399,
+       "unknown": 150.4416
+      },
+      "note": "every role has a supported member (necessary, not sufficient)"
+     }
+    ],
+    "blockers": [
+     "a row has no centre line yet (placementRules.geometryRef)",
+     "m1 (Cercidiphyllum japonicum): spacing not selected"
+    ],
+    "warnings": [],
+    "assumed": [
+     "m1.weight"
+    ],
+    "fit": {
+     "anyMember": {
+      "supported": 0,
+      "notSupported": 63.4399,
+      "unknown": 150.4416
+     },
+     "allMembers": {
+      "supported": 0,
+      "notSupported": 63.4399,
+      "unknown": 150.4416
+     },
+     "everyRole": {
+      "supported": 0,
+      "notSupported": 63.4399,
+      "unknown": 150.4416
+     },
+     "areaM2": 213.8816,
+     "labels": {
+      "anyMember": "at least one member supported (union)",
+      "allMembers": "every member supported (intersection)",
+      "everyRole": "every role has a supported member (necessary, not sufficient)"
+     },
+     "established": false,
+     "note": "site fit is reported beside readiness and is not part of it; quantities, layers and long-term behaviour are not assessed"
+    },
+    "contextKey": "919f15a1",
+    "scopeOk": true,
+    "fingerprint": {
+     "siteData": "1.1.0",
+     "rule": "rule.ad3cbd47",
+     "scenario": "vancouver-demo#2",
+     "fields": "fld.winter_waterlogging:2",
+     "beds": {
+      "bed.001": 1,
+      "bed.002": 2,
+      "bed.003": 1
+     }
+    },
+    "scenario": {
+     "id": "vancouver-demo",
+     "revision": 2,
+     "kind": "demo",
+     "assumption": true
+    },
+    "hypothetical": [
+     {
+      "what": "beds",
+      "ids": [
+       "bed.001",
+       "bed.002",
+       "bed.003"
+      ],
+      "note": "sample beds drawn for demonstration; not an existing or proposed UBC design"
+     },
+     {
+      "what": "scenario",
+      "ids": [
+       "vancouver-demo"
+      ],
+      "note": "the soil values of this scenario are trial values or regional descriptions, not measurements of these lawns"
+     }
+    ],
+    "knowledgeRevision": "kb-bf9133b62040",
+    "meaning": "a placement step is missing something"
+   },
+   "structureRef": {
+    "id": "struct:single-species-row",
+    "name": "Single-species row",
+    "source": {
+     "id": "landkit-docs",
+     "locator": "Layout Plant Row: a curve, radii and spacing"
+    },
+    "proposed": false
+   },
+   "claimPins": {
+    "cercidiphyllum-japonicum:exposure:gpp01": "5c5676e8",
+    "cercidiphyllum-japonicum:exposure:osu01": "e9304715",
+    "cercidiphyllum-japonicum:water_drainage:gpp01": "ea77f4ed",
+    "cercidiphyllum-japonicum:water_drainage:osu01": "c569473e",
+    "cercidiphyllum-japonicum:soil_type:gpp01": "918a64e7",
+    "cercidiphyllum-japonicum:soil_type:osu01": "e62faaff",
+    "cercidiphyllum-japonicum:mature_height:gpp01": "91b5d222",
+    "cercidiphyllum-japonicum:mature_height:osu01": "7dfb973b",
+    "cercidiphyllum-japonicum:mature_spread:gpp01": "fcc7621f",
+    "cercidiphyllum-japonicum:vancouver_context:cov01": "2847b01d",
+    "cercidiphyllum-japonicum:in_vancouver_street_tree_list:cov01": "c1b1a4a4",
+    "cercidiphyllum-japonicum:behaviour_with_others:gpp01": "abdb101d",
+    "cercidiphyllum-japonicum:form:osu01": "2e7a84fe"
+   },
+   "keptAt": "2026-11-30T12:00:00Z",
+   "provenance": {
+    "method": "deterministic_prototype",
+    "label": "Deterministic prototype · not AI",
+    "proposal": {
+     "status": "complete",
+     "structureId": "struct:single-species-row",
+     "openRoles": [],
+     "assumptions": [
+      "A-W1",
+      "A-W2"
+     ]
+    },
+    "history": [],
+    "memberSeq": null
+   }
+  }
+ ],
+ "palette": [
+  "mix.001",
+  "mix.002"
+ ],
+ "sources": [
+  "cov_trees",
+  "eflora",
+  "gpp",
+  "growgreen",
+  "mobot",
+  "osu",
+  "rhs",
+  "survey-r05",
+  "usda_plants"
+ ],
+ "assumptions": {
+  "A-L1": {
+   "field": "light",
+   "text": "Exposure words are read against potential direct sun on the modelled day: full sun >= 6 h, part shade 3 to < 6 h, shade < 3 h. A horticultural convention and the limits Phase 02 already uses; the sun model is clear-sky geometry with about +/- 0.3 h granularity and one representative day."
+  },
+  "A-M1": {
+   "field": "moisture",
+   "text": "Water-need words are read against the three stated soil-moisture classes: dry->dry, average->moist, moist->moist, wet->wet, wide range->all three. A stated drought tolerance adds dry; a stated tolerance of wet soil or winter wet adds wet. Soil moisture exists only where the user stated it."
+  },
+  "A-D1": {
+   "field": "drainage",
+   "text": "A plant described as needing well-drained soil is compared with stated drainage: moderate, well and rapid pass; imperfect and poor fail, unless the plant is also described as tolerating wet or clay soil."
+  },
+  "A-P1": {
+   "field": "ph",
+   "text": "Only a pH range that a claim states in numbers (for example \"pH 5.8–7.5\") is compared with stated soil pH, both ends included. The words \"acidic\" and \"alkaline\" alone are too coarse to compare and are shown as description only."
+  },
+  "A-W1": {
+   "field": "weight",
+   "text": "Cover share per role from its emphasis (base 3 : companion 2 : accent 1), split evenly among the plants of a role. A design assumption of the prototype; no source gives proportions."
+  },
+  "A-W2": {
+   "field": "weight",
+   "text": "Relative count = cover share / (pi × operational radius²). Where a radius is unknown, the cover share itself is used."
+  }
+ },
+ "knowledgeDelta": null,
+ "notes": [
+  "weightBasis relative_count: target shares of the number of plants; actual numbers and cover come from placement.",
+  "readiness speaks about parameters only; site fit is reported under validation.fit and is not a suitability rating.",
+  "A check that reads \"unknown\" is unknown. It was not assumed to pass."
+ ]
+}

@@ -1,0 +1,330 @@
+{
+ "note": "Tool definitions prepared for a later live phase. NOT registered with tools/ai_backend and never sent to any model in this phase.",
+ "engine": {
+  "name": "mix-engine",
+  "version": "0.1.0",
+  "phase": "03.1",
+  "live": false,
+  "note": "offline: deterministic engine and labelled fixtures only; no model is called"
+ },
+ "tools": [
+  {
+   "name": "readMixContext",
+   "kind": "read",
+   "description": "Summary of the current scope: area, light as area per interval, soil where stated, unknown areas, what is hypothetical. Conditions, not suitability.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   }
+  },
+  {
+   "name": "searchKnowledge",
+   "kind": "read",
+   "description": "Literal word search over plant names and active claims of the knowledge base. Returns plant ids with the claim ids that matched. Discovery only.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "text"
+    ],
+    "properties": {
+     "text": {
+      "type": "string",
+      "maxLength": 200
+     }
+    }
+   }
+  },
+  {
+   "name": "readPlant",
+   "kind": "read",
+   "description": "What the knowledge base holds on one plant: typed facts with claim ids and the region each came from, regional evidence, gaps, the user's own observations.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "plant"
+    ],
+    "properties": {
+     "plant": {
+      "type": "string",
+      "description": "a plant id or a name"
+     }
+    }
+   }
+  },
+  {
+   "name": "readMix",
+   "kind": "read",
+   "description": "One mix: members, roles, relative counts, parameters with their basis, readiness, blockers.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "mixId"
+    ],
+    "properties": {
+     "mixId": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  {
+   "name": "readMixView",
+   "kind": "read",
+   "description": "One derived view of a mix: composition, relationships, season, conditions or sources.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "mixId",
+     "view"
+    ],
+    "properties": {
+     "mixId": {
+      "type": "string"
+     },
+     "view": {
+      "enum": [
+       "composition",
+       "relationships",
+       "season",
+       "conditions",
+       "sources"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "submitInterpretation",
+   "kind": "propose",
+   "description": "Hand in the user's words as explicit requests (prefer / require / exclude / open). Keep their wording in `text`. Do not add requests they did not make.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "text",
+     "interpretation"
+    ],
+    "properties": {
+     "text": {
+      "type": "string",
+      "maxLength": 2000
+     },
+     "interpretation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "requests"
+      ],
+      "properties": {
+       "requests": {
+        "type": "array",
+        "maxItems": 12,
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "text",
+          "kind"
+         ],
+         "properties": {
+          "text": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 300,
+           "description": "the part of the user's words this request stands for, as they said it"
+          },
+          "kind": {
+           "enum": [
+            "prefer",
+            "require",
+            "exclude",
+            "open"
+           ]
+          },
+          "facet": {
+           "type": "string",
+           "maxLength": 40,
+           "description": "free label: style, plant, function, season, colour, experience ..."
+          },
+          "query": {
+           "type": "object",
+           "description": "what to look for; open vocabulary, known keys: forms, traits, flowering, colors, heightM, plants, keywords"
+          },
+          "compose": {
+           "type": "object",
+           "description": "how to organise the mix; known keys: structure, pattern, perRole"
+          }
+         }
+        }
+       },
+       "scope": {
+        "enum": [
+         "project",
+         "mix",
+         "personal"
+        ]
+       },
+       "note": {
+        "type": "string",
+        "maxLength": 400
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "proposeMixes",
+   "kind": "propose",
+   "description": "Run retrieval and composition for the current intent and scope. Returns the proposals with their checks; nothing is kept until the user keeps it.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "perRole": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6
+     }
+    }
+   }
+  },
+  {
+   "name": "previewMixEdit",
+   "kind": "propose",
+   "description": "Preview one edit of a mix (replace, add or remove a member, role, weight, parameter, placement rule). Returns what would change, what is kept and what stays unknown. Does not apply.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "mixId",
+     "edit"
+    ],
+    "properties": {
+     "mixId": {
+      "type": "string"
+     },
+     "expectRevision": {
+      "type": "integer"
+     },
+     "edit": {
+      "type": "object",
+      "required": [
+       "type"
+      ],
+      "properties": {
+       "type": {
+        "enum": [
+         "replace_member",
+         "add_member",
+         "remove_member",
+         "set_role",
+         "set_weight",
+         "set_parameter",
+         "confirm",
+         "set_placement",
+         "rename",
+         "set_scope",
+         "batch"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "previewReplaceByName",
+   "kind": "propose",
+   "description": "Preview replacing one member by a plant given by name. A name the base does not hold becomes a provisional plant in the same turn, with nothing known about it.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "mixId",
+     "memberId",
+     "name"
+    ],
+    "properties": {
+     "mixId": {
+      "type": "string"
+     },
+     "memberId": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 120
+     }
+    }
+   }
+  },
+  {
+   "name": "previewObservation",
+   "kind": "propose",
+   "description": "Preview recording something the user reports from their own practice about one plant. Stored as their observation with its scope, never as a fact about the species.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "plant",
+     "text"
+    ],
+    "properties": {
+     "plant": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string",
+      "maxLength": 600
+     },
+     "scope": {
+      "enum": [
+       "personal",
+       "project"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "previewRememberPreference",
+   "kind": "propose",
+   "description": "Only when the user explicitly asks to remember something for later. Preview keeping a preference; it is never inferred from what they looked at or chose.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "text",
+     "kind",
+     "scope"
+    ],
+    "properties": {
+     "text": {
+      "type": "string",
+      "maxLength": 300
+     },
+     "kind": {
+      "enum": [
+       "prefer",
+       "require",
+       "exclude"
+      ]
+     },
+     "scope": {
+      "enum": [
+       "personal",
+       "project",
+       "mix"
+      ]
+     }
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,86 @@
+
+== 1. Workflow: project stages, Conditions and Beds in either order, the earlier Overlay routes
+PASS 1.1   open the page with nothing stored
+PASS 1.2   press Tab 70 times from the top of the page
+PASS 1.3   click 03 Intention & Knowledge, then 04 Planting Mix
+PASS 1.4   click 02 Spatial Design
+PASS 1.5   zoom with the wheel and pan with the right button, then click Beds, Conditions, Beds
+PASS 1.6   click 01 Site Setup, then 02 Spatial Design; then Conditions, Site Setup, Spatial Design again
+PASS 1.7   open an address of the earlier Overlay step (?step=overlay)
+PASS 1.8   Files › Import…: choose the design file exported by Phase 02.1 (docs/phase-02-1/demo/main-mall-demo-context.json)
+PASS 1.9   switch the view to Beds, go to Conditions, then call GP.design.ui.setStep('overlay') (the earlier programmatic route; a hook call, it is the thing tested)
+PASS 1.10  look for an Overlay step anywhere in the workflow
+
+== 2. Conditions context: point at a missing value, draft locally, keep, re-aim, dismiss; no request
+PASS 2.1   click Lawn 06 on the drawing
+PASS 2.2   click + Add on the Soil moisture row
+PASS 2.3   click the first suggestion
+PASS 2.4   type "dpbexwac[" with real keys (letters that are drawing shortcuts in Beds, and [ )
+PASS 2.5   press Enter
+PASS 2.6   edit the draft: select all (Cmd+A), type a new sentence
+PASS 2.7   click Keep note, then open the session notes
+PASS 2.8   start a new draft, then click Lawn 04 on the drawing
+PASS 2.9   click Use the current selection; click Lawn 06 again; click Clear draft
+PASS 2.10  click the suggestion I don't know
+PASS 2.11  click the × of the Lawn 06 chip
+
+== 3. Manual input, undo, and planting zones that follow without a step of their own
+PASS 3.1   Beds: Freehand, draw a loop on Lawn 06
+PASS 3.2   click Conditions, click Lawn 06, click + Add on Soil moisture, then Enter by hand in the command bar
+PASS 3.3   moisture = wet (the <select> is set through the DOM with a change event), Preview, Apply
+PASS 3.4   click Beds
+PASS 3.5   click Undo in the tools header
+PASS 3.6   Shift+Cmd+Z, then Cmd+Z (keyboard), then click Conditions
+
+== 4. Beds, planting zones and the working-area limit
+PASS 4.1   Polygon: four corners on Lawn 04, Enter (nothing is selected)
+PASS 4.2   click Lawn 04 beside the bed (it becomes the selection), then Freehand and a loop on the neighbouring Lawn 03
+PASS 4.3   Brush: one stroke on Lawn 06 (the camera is still the automatic fit of the page; it was not moved by hand)
+PASS 4.3b  zoom one notch with the wheel (the camera is now the user's), paint a second stroke beside the first, Done
+PASS 4.4   click the first bed on the drawing, Edit boundary, drag one corner with the mouse, Done; then Undo, then Redo
+PASS 4.5   with the bed selected, read the Inspector and the drawing
+PASS 4.6   switch the view to Zones (the Beds / Zones switch of the Inspector); click the first class row; click it again; switch back to Beds
+PASS 4.7   switch to Zones, then click all beds (no bed selected)
+PASS 4.8   compare the zone areas of every bed with the bed's area
+PASS 4.9   Esc (the selection is let go), Fit, zoom in with the wheel; Polygon: a small bed (1.2 m by 1.2 m) where the cells around are of one class
+PASS 4.10  Fit, click Lawn 01, Shift-click Lawn 02, zoom in and out with the wheel
+PASS 4.11  click Lawn 05, click Limit work here; then make the window 1440x900, 1024x768, 760x900 and 390x844
+PASS 4.12  Esc (the selection is let go; the limit stays), Fit; Freehand: a loop on Lawn 01 (outside the limit); then click Lift in the bar and draw the same loop again
+
+== 5. Offline AI and the static page
+PASS 5.1   open the page on the static server (no AI backend, no key anywhere); click the status of the command bar once; press Esc
+PASS 5.2   in Site Setup, Conditions and Beds: type a sentence, press Enter, click Send
+PASS 5.3   call GP.design.ai.attachFixture on this page (opened without ?harness=fixture)
+PASS 5.4   call GP.design.ai.send() directly with a draft present (a hook call: the page's own gate is the thing tested)
+
+== 6. TEST HARNESS, labelled fixtures (not AI): proposal preview, refine, apply, discard, stale, scope, atomic
+PASS 6.1   open the page as a harness (?harness=fixture); Polygon: a bed on Lawn 04; attach the widenBed fixture
+PASS 6.2   type "Widen this bed by 0.5 m" with real keys and press Enter
+PASS 6.3   attach the widenMore fixture; type "Make it 1 m instead" and press Enter (refine)
+PASS 6.4   click Apply; then Undo
+PASS 6.5   preview again, click Discard
+PASS 6.6   preview again, then try to change the bed by hand while the proposal waits: click Offset +0.5 in the tools; then Discard
+PASS 6.7   the same by another hand route: Offset +0.25 first, preview, then click Undo in the tools (the bed goes back one revision under the proposal)
+PASS 6.8   preview again, then click Lawn 06 on the drawing
+PASS 6.9   with Lawn 06 selected and no bed selected: a fixture (written in this harness) that widens the bed on Lawn 04
+PASS 6.10  clear the selection (× of the Lawn 06 chip); the bedsTwoOps fixture: edge bands on Lawn 06 and a bed on Lawn 04
+PASS 6.11  a fixture (written in this harness) of two operations whose second is not valid: a bed on Lawn 04, then buffer of bed.999
+PASS 6.12  Conditions, click Lawn 06; the conditionsRecord fixture: soil moisture wet on Lawn 06
+PASS 6.13  read what the fixtures were given, and the bar's label, at the end of the journey
+
+== 7. Window sizes
+PASS 7.1   1440x900, Beds: Polygon, a bed on Lawn 06; switch the view to Zones (this browser profile keeps the design for the next loads)
+PASS 7.2a  1440x900: open Beds with zones, select the bed in the Inspector, click Fit; click Axo, then Plan
+PASS 7.2b  1440x900: Conditions, click Lawn 06, click Fit
+PASS 7.3a  1280x800: open Beds with zones, select the bed in the Inspector, click Fit; click Axo, then Plan
+PASS 7.3b  1280x800: Conditions, click Lawn 06, click Fit
+PASS 7.4a  1024x768: open Beds with zones, select the bed in the Inspector, click Fit; click Axo, then Plan
+PASS 7.4b  1024x768: Conditions, click Lawn 06, click Fit
+PASS 7.5   760x900: open Beds with zones; click the bed on the drawing; open Tools, then Inspector, then close; go to Conditions and click Fit
+PASS 7.6   390x844: open Beds with zones; click the bed on the drawing; open Tools, then Inspector, then close; go to Conditions and click Fit
+PASS 5.5   add up what every page of this run counted (GP.design.ai.state() read before each page was left)
+PASS 5.6   read the network record of the whole run (all seven journeys)
+
+68/68 steps passed in 170.9 s; failed: []; per journey: {'1': '10/10', '2': '11/11', '3': '6/6', '4': '13/13', '5': '6/6', '6': '13/13', '7': '9/9'}
+network: 573 requests, hosts {'127.0.0.1': 573}, non-GET 0, /turn 0, api {'GET /api/ai/health': {'count': 13, 'status': [404]}}; AI requests 0; console errors: []
+exit 0

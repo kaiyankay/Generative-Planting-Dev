@@ -1,0 +1,53 @@
+test_a_disallowed_tool_call_is_reported_and_never_forwarded (test_backend.BoundedLoopWithFixtureTransport.test_a_disallowed_tool_call_is_reported_and_never_forwarded) ... ok
+test_a_provider_error_is_reported_once_and_not_retried (test_backend.BoundedLoopWithFixtureTransport.test_a_provider_error_is_reported_once_and_not_retried) ... ok
+test_an_injected_transport_does_not_open_the_gate (test_backend.BoundedLoopWithFixtureTransport.test_an_injected_transport_does_not_open_the_gate) ... ok
+test_read_then_write_then_end (test_backend.BoundedLoopWithFixtureTransport.test_read_then_write_then_end) ... ok
+test_refusal_and_max_tokens_are_passed_through_as_such (test_backend.BoundedLoopWithFixtureTransport.test_refusal_and_max_tokens_are_passed_through_as_such) ... ok
+test_round_limit (test_backend.BoundedLoopWithFixtureTransport.test_round_limit) ... ok
+test_session_and_total_caps (test_backend.BoundedLoopWithFixtureTransport.test_session_and_total_caps) ... ok
+test_site_step_declares_and_accepts_reading_tools_only (test_backend.BoundedLoopWithFixtureTransport.test_site_step_declares_and_accepts_reading_tools_only) ... ok
+test_the_page_cannot_choose_the_model_or_the_tools (test_backend.BoundedLoopWithFixtureTransport.test_the_page_cannot_choose_the_model_or_the_tools) ... ok
+test_turn_bookkeeping (test_backend.BoundedLoopWithFixtureTransport.test_turn_bookkeeping) ... ok
+test_01_no_env_and_no_key_is_offline (test_backend.ConfigurationAndGate.test_01_no_env_and_no_key_is_offline) ... ok
+test_02_a_key_never_overrides_a_false_flag (test_backend.ConfigurationAndGate.test_02_a_key_never_overrides_a_false_flag) ... ok
+test_02b_only_the_word_true_enables (test_backend.ConfigurationAndGate.test_02b_only_the_word_true_enables) ... ok
+test_03_live_flag_without_key_is_misconfigured (test_backend.ConfigurationAndGate.test_03_live_flag_without_key_is_misconfigured) ... ok
+test_03b_invalid_numbers_fail_closed (test_backend.ConfigurationAndGate.test_03b_invalid_numbers_fail_closed) ... ok
+test_03c_only_a_sonnet_model_can_be_configured (test_backend.ConfigurationAndGate.test_03c_only_a_sonnet_model_can_be_configured) ... ok
+test_03d_environment_wins_over_the_file_and_comments_are_ignored (test_backend.ConfigurationAndGate.test_03d_environment_wins_over_the_file_and_comments_are_ignored) ... ok
+test_08_no_background_activity (test_backend.ConfigurationAndGate.test_08_no_background_activity) ... ok
+test_the_guard_blocks_and_records (test_backend.GuardSelfTest.test_the_guard_blocks_and_records) ... ok
+test_env_example_is_safe_and_complete (test_backend.RepositoryChecks.test_env_example_is_safe_and_complete) ... ok
+test_gitignore_keeps_secrets_out_and_the_example_in (test_backend.RepositoryChecks.test_gitignore_keeps_secrets_out_and_the_example_in) ... ok
+test_no_key_like_string_in_the_files_of_this_change (test_backend.RepositoryChecks.test_no_key_like_string_in_the_files_of_this_change) ... ok
+test_the_deploy_script_refuses_secrets (test_backend.RepositoryChecks.test_the_deploy_script_refuses_secrets) ... ok
+test_the_vendor_address_lives_only_in_the_provider_module (test_backend.RepositoryChecks.test_the_vendor_address_lives_only_in_the_provider_module) ... ok
+test_bad_json (test_backend.RequestValidation.test_bad_json) ... ok
+test_body_too_large (test_backend.RequestValidation.test_body_too_large) ... ok
+test_content_type (test_backend.RequestValidation.test_content_type) ... ok
+test_ids_and_step (test_backend.RequestValidation.test_ids_and_step) ... ok
+test_origin_and_host (test_backend.RequestValidation.test_origin_and_host) ... ok
+test_other_api_paths_and_methods (test_backend.RequestValidation.test_other_api_paths_and_methods) ... ok
+test_text_and_context (test_backend.RequestValidation.test_text_and_context) ... ok
+test_the_announced_length_is_not_trusted (test_backend.RequestValidation.test_the_announced_length_is_not_trusted) ... ok
+test_the_log_has_codes_and_nothing_else (test_backend.RequestValidation.test_the_log_has_codes_and_nothing_else) ... ok
+test_tool_results_shape (test_backend.RequestValidation.test_tool_results_shape) ... ok
+test_unknown_and_forbidden_fields (test_backend.RequestValidation.test_unknown_and_forbidden_fields) ... ok
+test_dotfiles_are_never_served (test_backend.StaticSafety.test_dotfiles_are_never_served) ... ok
+test_static_headers_match_tools_serve (test_backend.StaticSafety.test_static_headers_match_tools_serve) ... ok
+test_the_repository_itself (test_backend.StaticSafety.test_the_repository_itself) ... ok
+test_a_schema_file_that_breaks_the_rules_is_refused (test_backend.ToolAllowlist.test_a_schema_file_that_breaks_the_rules_is_refused) ... ok
+test_site_offers_reading_tools_only (test_backend.ToolAllowlist.test_site_offers_reading_tools_only) ... ok
+test_steps_do_not_mix (test_backend.ToolAllowlist.test_steps_do_not_mix) ... ok
+test_the_real_schema_file_loads_and_obeys_the_step_rules (test_backend.ToolAllowlist.test_the_real_schema_file_loads_and_obeys_the_step_rules) ... ok
+test_untrusted_arguments (test_backend.ToolAllowlist.test_untrusted_arguments) ... ok
+test_send_is_refused_before_the_network_while_the_gate_is_closed (test_backend.VendorTransportGate.test_send_is_refused_before_the_network_while_the_gate_is_closed) ... ok
+test_the_request_is_built_from_server_configuration_only (test_backend.VendorTransportGate.test_the_request_is_built_from_server_configuration_only) ... ok
+test_the_server_binds_to_loopback_only (test_backend.VendorTransportGate.test_the_server_binds_to_loopback_only) ... ok
+
+----------------------------------------------------------------------
+Ran 46 tests in 3.794s
+
+OK
+wrote docs/phase-02-2/qa/backend_tests.json
+exit 0

@@ -1,0 +1,45 @@
+PASS [B] kernel: boolean operations give hand-computed areas, holes and separate parts
+PASS [B] kernel: validation names what is wrong (not closed, too few corners, crossing outline, no area, hole outside, non-numeric)
+PASS [B] kernel: stroke and offset buffers against their analytic areas; freehand trace becomes an editable ring
+PASS [A] fixture grid: same lattice as the sun analysis, stable ids, edge cells keep their clipped polygon and area
+PASS [A] fixture: cells read the site model at their sample point (same numbers as querySiteAt), unknown soil stays null
+PASS [A] rule: a value equal to a limit belongs to the upper group; missing values form their own group; the class key is canonical
+PASS [A] fixture classes: default rule gives two sun classes with exact areas; numbers do not depend on the working extent
+PASS [A] rule, date and canopy changes reclassify at once, give a new rule version, and returning restores the numbers
+PASS [A] demo scenario: off by default, switched on by hand, uniform (adds no spatial difference), and leaves the site document untouched
+PASS [A] manual condition: preview shows range, old and new values and coverage; only the stated field changes; removing returns to before
+PASS [A] overlapping records: a different value is a conflict that must be confirmed; the newer record then wins and the older is kept
+PASS [A] input validation: out-of-range, wrong unit, unknown fields, future dates and unmethodical "measurements" are refused with a reason
+PASS [A] CSV: a valid file gives area records and point samples; bad files are rejected line by line
+PASS [A] GeoJSON: polygons with a stated coordinate system are read; no CRS, unknown properties, lines and far-away coordinates are refused
+PASS [A] longitude / latitude to UTM 10N agrees with PROJ (pyproj 3, EPSG:4326 -> EPSG:26910) to a millimetre
+PASS [A] persistence: a design saved in the browser comes back after a reload; a design made for another geometry is not loaded
+PASS [B] createBed: a rectangle inside a lawn piece keeps its area; identity, revision and history are recorded
+PASS [B] a bed drawn across the path is one bed in two parts; the path is not filled and the cut-off part is reported
+PASS [B] whole piece, part of a piece, several beds in one piece, a hole, and an empty design all work
+PASS [B] overlap between beds is never silent: rejected by default, then trim-new, trim-existing or merge by explicit choice
+PASS [B] edit, add, subtract, erase, offset, split, clip, merge and simplify change real geometry; rename and delete are undoable
+PASS [B] undo and redo walk the whole history and return exactly the earlier beds
+PASS [B] edge band demo: bands along both long edges of a piece, the middle stays lawn; a wave keeps the area and makes the edge flow
+PASS [B] tool contract: named tools with JSON arguments return a proposal and write nothing; unknown tools and arguments are refused
+PASS [C] partial cells count with their real area: a 1.75 x 2 m bed over six cells is 0.5 + 1 + 0.25 per row = 3.5 m2
+PASS [C] one bed over two classes stays one bed; class areas follow the class boundary inside it
+PASS [C] holes, separate parts and the slanted lawn edge: fragments still add up to the bed, nothing lies on the path
+PASS [C] unknown conditions stay in the overlay as unknown area; changing conditions updates classes without touching the bed
+PASS [C] editing one bed recomputes only that bed; other beds keep their overlay
+PASS [C] design context: one JSON document, re-imported gives the same design; wrong schema, site, geometry or overlapping beds are refused whole
+PASS [A] Main Mall grid (site data 1.1.0): 2054 cells on the stored 1 m lattice; each lawn piece is covered exactly; full cells are whole squares
+PASS [A] Main Mall cells agree with the Phase 01 queries: querySiteAt at the sample point, and field() where the sample is the cell centre
+PASS [A] Main Mall classes in one piece, one section and all pieces: areas close on the extent, numbers are the same in every extent
+PASS [A] Main Mall demo scenario and a wet patch: only the scenario changes; the site model document, fields and base query stay as they were
+PASS [C] Main Mall: beds over several classes and pieces close on their area; changing conditions or a bed updates what it should
+PASS [C] Main Mall performance: grid, first classification, an overlay and a context export stay interactive
+PASS [D] Site data 1.1: the lawn that 1.0 dropped is plantable (two triangles at the diagonal path, two strips at the cairn); paving is not
+PASS [D] Site data 1.1: same piece ids, lawns and sections; every 1.0 piece lies inside its 1.1 piece; the framework is the whole central lawn minus paving
+PASS [D] Site data 1.1 cells: every 1.0 cell is kept with the same id; cells grow or appear only at the two seams and account for the added area; elsewhere sample points and classes are identical
+PASS [D] Site data 1.1 beds and overlay at the diagonal path: a whole-piece bed reaches the paving edge, a bed drawn across the path keeps the path clear, overlays close
+PASS [D] A design exported on site data 1.0 opens on 1.1: beds and records as drawn, cells and overlay recomputed, areas close; an unknown version is still refused
+PASS [D] A design saved in the browser on site data 1.0 is restored on 1.1 and says so; a design saved for an unknown geometry is left alone
+
+42/42 passed in 9.4 s; by gate {'A': '17/17', 'B': '11/11', 'C': '8/8', 'D': '6/6'}; console errors: []
+exit 0

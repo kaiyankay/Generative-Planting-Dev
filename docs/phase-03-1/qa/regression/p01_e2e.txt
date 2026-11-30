@@ -1,0 +1,31 @@
+01 pass [B/D] default-axo  
+02 pass [C] idle-does-not-render  
+03 pass [C] corner-readout  
+04 pass [C] click-one-lawn  
+05 pass [C] shift-click-adds  
+06 pass [C] selection-survives-views  
+07 pass [C] section-and-all-extents  
+08 pass [C] edge-hit-is-stable  
+09 pass [C] click-a-tree  
+10 pass [B/C] rotate-keeps-world-anchors  
+11 pass [B] zoom-and-pan  
+12 pass [C] fit-selection-and-reset  
+13 pass [C] hiding-buildings-does-not-change-sun  
+14 pass [C] layers-on-opacity-multi  
+15 pass [C] show-alone-and-back  
+16 pass [C] sun-day-is-explicit  
+17 pass [B/C] plan-is-true-top-view  
+18 pass [B/C] plan-orientation-is-camera-only  
+19 pass [C] analysis-scope-is-a-display-mask  
+20 pass [C] classes-on-the-drawing-match-the-legend  
+21 pass [C] elevation-contours-and-spot-levels  
+22 pass [B] planting-focus-and-existing-site  
+23 pass [B/C] section-follows-the-cut  
+24 pass [B/C] long-section-and-readout  
+25 pass [C] fast-switching-does-not-queue  
+26 pass [C] view-change-eases-then-stops  
+27 pass [B/D] whole-site-fits-at-three-sizes  
+28 pass [D] frame-time-while-orbiting  
+
+28/28 steps passed; console errors: []
+exit 0

@@ -33,7 +33,13 @@ export function normalize(c) {
   switch (c.field) {
     case 'exposure': { const light = uniq(arr(d).map((x) => LIGHT[x]).filter(Boolean)); return light.length ? { light, conditional: arr(d).includes('exposure:full_sun_only_if_soil_kept_moist') ? 'full sun only where the soil stays moist' : null } : null; }
     case 'water_drainage': { const water = uniq(arr(d).map(tail).filter((x) => ['dry', 'average', 'moist', 'wet', 'wide_range'].includes(x))); return water.length ? { water } : null; }
-    case 'soil_type': { const soil = uniq(arr(d).map(tail)); return soil.length ? { soil } : null; }
+    case 'soil_type': {
+      // "acidic" / "alkaline" are coarse tags (a source giving pH 6.0–8.0 was tagged alkaline): they are kept as description and
+      // never compared. A pH RANGE is read only where the claim's own statement gives two numbers after "pH".
+      const soil = uniq(arr(d).map(tail)), m = /\bpH\s*(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)/.exec(c.statement || ''), o = {}; if (soil.length) o.soil = soil;
+      if (m && Number(m[1]) < Number(m[2]) && Number(m[2]) <= 14) o.phRange = { min: Number(m[1]), max: Number(m[2]) };
+      return Object.keys(o).length ? o : null;
+    }
     case 'resistances': { const tolerates = uniq(arr(d).map(tail)); return tolerates.length ? { tolerates } : null; }
     case 'mature_height': { const r = range(d, ['height_m', 'typical_max_m']); return r ? { heightM: r } : null; }
     case 'mature_spread': { const r = range(d, ['spread_m']); return r ? { spreadM: r } : null; }
@@ -75,9 +81,9 @@ export function normalize(c) {
   }
 }
 
-const FACT_KEYS = ['light', 'water', 'soil', 'tolerates', 'heightM', 'spreadM', 'usda', 'floweringMonths', 'evergreen', 'winterInterest', 'fallColour', 'flowerColours', 'habit', 'form', 'uses', 'ecology', 'invasive', 'maintenance', 'growthRate', 'spreads'];
+const FACT_KEYS = ['light', 'water', 'soil', 'phRange', 'tolerates', 'heightM', 'spreadM', 'usda', 'floweringMonths', 'evergreen', 'winterInterest', 'fallColour', 'flowerColours', 'habit', 'form', 'uses', 'ecology', 'invasive', 'maintenance', 'growthRate', 'spreads'];
 const SET_KEYS = new Set(['light', 'water', 'soil', 'tolerates', 'flowerColours', 'habit', 'form', 'uses', 'ecology']);
-const FIELD_OF = { light: 'exposure', water: 'water_drainage', soil: 'soil_type', tolerates: 'resistances', heightM: 'mature_height', spreadM: 'mature_spread', usda: 'hardiness_zone', floweringMonths: 'seasonal_interest', evergreen: 'seasonal_interest', habit: 'habit', form: 'form', uses: 'landscape_use', ecology: 'ecological_value', invasive: 'invasive_status' };
+const FIELD_OF = { light: 'exposure', water: 'water_drainage', soil: 'soil_type', phRange: 'soil_type', tolerates: 'resistances', heightM: 'mature_height', spreadM: 'mature_spread', usda: 'hardiness_zone', floweringMonths: 'seasonal_interest', evergreen: 'seasonal_interest', habit: 'habit', form: 'form', uses: 'landscape_use', ecology: 'ecological_value', invasive: 'invasive_status' };
 // the facts an engine operation may need; a plant without one of them shows it as a gap
 export const CORE_FACTS = ['light', 'water', 'heightM', 'spreadM', 'floweringMonths', 'evergreen', 'usda'];
 
@@ -94,7 +100,7 @@ export function plantFacts(store, plantId, region) {
     F.all[k] = have.map((x) => ({ claimId: x.c.id, tier: x.tier, place: x.c.place, sourceId: x.c.source && x.c.source.id, cultivar: x.c.context ? x.c.context.cultivar : null, value: x.n[k] }));
     const u = { tier, claimIds: use.map((x) => x.c.id), cultivarOnly: !species.length, otherTiers: uniq(pool.filter((x) => x.tier !== tier).map((x) => x.tier)) };
     if (SET_KEYS.has(k)) { u.value = uniq(use.flatMap((x) => x.n[k])); u.disagreement = use.some((x) => x.n[k].length !== u.value.length); }
-    else if (k === 'heightM' || k === 'spreadM') { u.value = { min: Math.min(...use.map((x) => x.n[k].min)), max: Math.max(...use.map((x) => x.n[k].max)) }; u.disagreement = use.some((x) => x.n[k].min !== u.value.min || x.n[k].max !== u.value.max); }
+    else if (k === 'heightM' || k === 'spreadM' || k === 'phRange') { u.value = { min: Math.min(...use.map((x) => x.n[k].min)), max: Math.max(...use.map((x) => x.n[k].max)) }; u.disagreement = use.some((x) => x.n[k].min !== u.value.min || x.n[k].max !== u.value.max); }
     else if (k === 'usda') { const mins = use.map((x) => x.n[k].min).filter(isNum), maxs = use.map((x) => x.n[k].max).filter(isNum); u.value = { min: mins.length ? Math.min(...mins) : null, max: maxs.length ? Math.max(...maxs) : null }; u.disagreement = uniq(mins).length > 1 || uniq(maxs).length > 1; }
     else if (k === 'floweringMonths') { u.value = uniq(use.flatMap((x) => x.n[k])).sort((a, b) => a - b); u.disagreement = use.some((x) => x.n[k].length !== u.value.length); u.perClaim = use.map((x) => ({ claimId: x.c.id, place: x.c.place, months: x.n[k], resolution: x.n.floweringResolution || 'month' })); u.resolution = use.every((x) => x.n.floweringResolution === 'season') ? 'season' : use.some((x) => x.n.floweringResolution === 'season') ? 'mixed' : 'month'; }
     else if (k === 'evergreen') { const vals = uniq(use.map((x) => x.n[k])); u.value = vals.length === 1 ? vals[0] : null; u.disagreement = vals.length > 1; if (u.disagreement) u.note = 'sources of the same tier disagree; treated as unknown'; }

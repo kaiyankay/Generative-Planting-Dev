@@ -1,0 +1,23 @@
+PASS [X1] the target names step, scope and what was clicked in stable references; the selection is a focus and grants no write
+PASS [X1] identity and staleness: the key ignores versions; a bed edit, a new record, a rule change and a deleted bed are each told
+PASS [X2] guidance follows the target and offers only what the tools of the step can do; "I don't know" is an action, not a draft
+PASS [X3] state table: typing stays local; sending and refining need a live connection; a proposal ends applied or discarded; context change drops it
+PASS [X4] offline: send is refused before any I/O, on a static host and with a local server that is switched off, a key present or not; health is the only thing ever asked
+PASS [X4] a session with the provider offline refuses to send: no request, no history entry, no proposal, the workspace untouched
+PASS [X5] conditions: a read round, then a record proposal. The preview writes nothing; Apply is one undo step; Undo takes it back
+PASS [X5] beds: several operations are one proposal, applied whole as one undo step; the dry run does not consume ids
+PASS [X5] atomic: when one operation of several is invalid nothing is proposed as applicable and nothing is written; overlap and too many operations likewise
+PASS [X5] stale and re-aimed proposals are dropped, never redirected: a hand edit, a new record, a changed selection; a used proposal cannot be applied twice
+PASS [X5] scope: a proposal that reaches outside the lawns in focus, or changes a bed that was not the subject, needs the user's explicit word
+PASS [X5] permissions and untrusted input: Site Setup writes nothing; a tool of another step, an unknown tool and bad arguments are refused; a pH of 19 is an error, not a guess
+PASS [X5] bounded loop and honest endings: the round limit, a refusal, a truncated answer and a transport failure each end in an error with nothing changed; a refine replaces the proposal
+PASS [X6] readLawn, readBed and readClassRegion return the real outlines and areas; they write nothing and are offered in every step
+PASS [X7] a transaction is all or nothing: a dry run and a failure restore state, counters, histories and classification exactly; a commit is one undo entry; listeners and storage wait
+PASS [X8] the output is a versioned view of the real design: references resolve, zones and fragments close on the beds, unknowns are stated, nothing about plants
+PASS [X8] summaries by bed, by zone and by class group come from the exact fragments; a design change shows in the fingerprint; the Phase 02 export is unchanged and imports back
+PASS [X9] zones follow a bed edit, a new record and a rule change without any step; a bed in like conditions has one class; class numbers do not depend on the selection
+PASS [X10] tools/ai_backend/tool_schemas.json holds exactly the tools of the page, with the same step rules; Site Setup has no writing tool
+PASS [X11] no provider address, key or key header in the page sources; this test page fetched only this server's own files and sent nothing
+
+20/20 passed in 16.9 s; by gate {'X1': '2/2', 'X10': '1/1', 'X11': '1/1', 'X2': '1/1', 'X3': '1/1', 'X4': '2/2', 'X5': '7/7', 'X6': '1/1', 'X7': '1/1', 'X8': '2/2', 'X9': '1/1'}; console errors: []
+exit 0

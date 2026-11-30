@@ -15,7 +15,8 @@
 //                                                                                           tolerance adds dry; wet-soil tolerance adds wet
 //   DRAINAGE   drainage: poor ... rapid, stated              soil_type "well drained"  A-D1  needs moderate, well or rapid; a stated
 //                                                            (+ resistances)                tolerance of wet or clay soil lifts the need
-//   PH         soilPH, stated                                soil_type acidic/alkaline A-P1  acidic: pH < 7.0; alkaline: pH > 7.0
+//   PH         soilPH, stated                                soil_type with a numeric  A-P1  inside the stated range, ends included;
+//                                                            pH range in its statement       "acidic" / "alkaline" as words are not compared
 //
 // LIGHT and MOISTURE are REQUIRED for every plant: a plant with no light claim is unknown everywhere, not fine everywhere.
 // DRAINAGE and PH are checked only for a plant that states such a need; a plant that states none is "not_applicable" there
@@ -28,7 +29,7 @@ export const ASSUMPTIONS = {
   'A-L1': { field: 'light', text: 'Exposure words are read against potential direct sun on the modelled day: full sun >= 6 h, part shade 3 to < 6 h, shade < 3 h. A horticultural convention and the limits Phase 02 already uses; the sun model is clear-sky geometry with about +/- 0.3 h granularity and one representative day.' },
   'A-M1': { field: 'moisture', text: 'Water-need words are read against the three stated soil-moisture classes: dry->dry, average->moist, moist->moist, wet->wet, wide range->all three. A stated drought tolerance adds dry; a stated tolerance of wet soil or winter wet adds wet. Soil moisture exists only where the user stated it.' },
   'A-D1': { field: 'drainage', text: 'A plant described as needing well-drained soil is compared with stated drainage: moderate, well and rapid pass; imperfect and poor fail, unless the plant is also described as tolerating wet or clay soil.' },
-  'A-P1': { field: 'ph', text: 'A plant described for acidic soil is compared with stated pH < 7.0, one described for alkaline soil with pH > 7.0. Plants without such a description are not compared.' },
+  'A-P1': { field: 'ph', text: 'Only a pH range that a claim states in numbers (for example "pH 5.8–7.5") is compared with stated soil pH, both ends included. The words "acidic" and "alkaline" alone are too coarse to compare and are shown as description only.' },
 };
 export const NICHE_FIELDS = ['light', 'moisture', 'drainage', 'ph'];
 export const REQUIRED_FIELDS = ['light', 'moisture'];
@@ -51,7 +52,7 @@ export function nicheRules(F) {
     rules.push({ field: 'soilMoisture', check: 'moisture', operator: 'in', value: ['dry', 'moist', 'wet'].filter((k) => set.has(k)), unit: null, claimRefs: uniq(refs), tier: F.used.water.tier, assumption: 'A-M1', from: F.water.slice() });
   }
   if (F.soil && F.soil.includes('well_drained')) { const tol = F.tolerates || [], lifted = tol.includes('wet_soil') || tol.includes('clay_soil') || tol.includes('winter_wet'); rules.push({ field: 'drainage', check: 'drainage', operator: 'in', value: lifted ? ['poor', 'imperfect', 'moderate', 'well', 'rapid'] : ['moderate', 'well', 'rapid'], unit: null, claimRefs: uniq([...F.used.soil.claimIds, ...(lifted ? F.used.tolerates.claimIds : [])]), tier: F.used.soil.tier, assumption: 'A-D1', from: ['well_drained', ...(lifted ? ['tolerates wet or clay soil'] : [])] }); }
-  if (F.soil && (F.soil.includes('acidic') || F.soil.includes('alkaline'))) { const both = F.soil.includes('acidic') && F.soil.includes('alkaline'); rules.push({ field: 'soilPH', check: 'ph', operator: 'range', value: both ? [{ min: 0, max: 14 }] : F.soil.includes('acidic') ? [{ min: 0, max: 7 }] : [{ min: 7, max: 14 }], openAt: both ? null : 7, unit: 'pH', claimRefs: F.used.soil.claimIds.slice(), tier: F.used.soil.tier, assumption: 'A-P1', from: F.soil.filter((x) => x === 'acidic' || x === 'alkaline') }); }
+  if (F.phRange) rules.push({ field: 'soilPH', check: 'ph', operator: 'range', value: [{ min: F.phRange.min, max: F.phRange.max }], unit: 'pH', claimRefs: F.used.phRange.claimIds.slice(), tier: F.used.phRange.tier, assumption: 'A-P1', from: [`pH ${F.phRange.min}–${F.phRange.max}`] });
   return rules;
 }
 const isNull = (v) => v === null || v === undefined || v === '';
@@ -59,7 +60,7 @@ const isNull = (v) => v === null || v === undefined || v === '';
 export function testRule(rule, v) {
   if (isNull(v)) return 'unknown';
   if (rule.operator === 'in') return rule.value.includes(v) ? 'supported' : 'not_supported';
-  if (rule.operator === 'range') { for (const r of rule.value) { const lo = v >= r.min, hi = r.max === null ? true : rule.check === 'ph' ? (rule.openAt === 7 && r.max === 7 ? v < 7 : rule.openAt === 7 && r.min === 7 ? v > 7 : v <= r.max) : v < r.max; if ((rule.check === 'ph' && rule.openAt === 7 && r.min === 7 ? v > 7 : lo) && hi) return 'supported'; } return 'not_supported'; }
+  if (rule.operator === 'range') { for (const r of rule.value) if (v >= r.min && (r.max === null || (rule.check === 'ph' ? v <= r.max : v < r.max))) return 'supported'; return 'not_supported'; }   // light intervals are half-open (a value on a limit belongs to the upper band, as in Phase 02); a pH range includes both ends
   return 'unknown';
 }
 // one plant against one fragment -> { light, moisture, drainage, ph, combined }

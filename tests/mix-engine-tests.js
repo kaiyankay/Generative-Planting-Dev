@@ -269,6 +269,15 @@ await run('A6', 'a stated condition moves area from unknown to known, in the hyp
   return { bed, before: before.members.map((x) => ({ name: x.name, drainage: x.fields.drainage.area, combined: x.combined })), after: after.members.map((x) => ({ name: x.name, drainage: x.fields.drainage.area, combined: x.combined })), mixAfter: after.mix.allMembers.area };
 });
 
+await run('A6', 'soil pH is compared only against a numeric range a claim states; the words "acidic" and "alkaline" alone are never turned into a pass or a fail', () => {
+  const st = new X.KnowledgeStore(SEED, { clock: CLOCK }), rule = (id) => X.nicheRules(X.plantFacts(st, id, REGION)).find((r) => r.check === 'ph') || null;
+  const yarrow = rule('achillea-millefolium'); eq(yarrow.value, [{ min: 6, max: 8 }], 'USDA PLANTS states pH 6.0–8.0 for yarrow'); yes(/pH 6\.0–8\.0/.test(st.claim(yarrow.claimRefs[0]).statement), 'the range is the claim\'s own');
+  eq([X.testRule(yarrow, 6.5), X.testRule(yarrow, 6), X.testRule(yarrow, 8), X.testRule(yarrow, 5.9), X.testRule(yarrow, null)], ['supported', 'supported', 'supported', 'not_supported', 'unknown']);
+  yes(X.plantFacts(st, 'vaccinium-ovatum', REGION).all.soil.some((x) => x.value.includes('acidic')), 'a source describes it for acid soil'); eq(rule('vaccinium-ovatum'), null, 'tagged acidic, no numbers: described, not compared');
+  const c = S.context(), cov = X.coverage(X.nicheRules(X.plantFacts(st, 'vaccinium-ovatum', REGION)), c); eq(cov.fields.ph.state, 'not_applicable');
+  return { yarrow: { rule: yarrow.value, claim: yarrow.claimRefs[0], at6_5: 'supported' }, huckleberry: 'soil words only: not compared' };
+});
+
 // ============================================================ A7 relationships ============================================================
 await run('A7', 'recorded, derived and planned relations are kept apart; a co-listing is never called companionship', async () => {
   const e = await engine(W), s = e.session, mix = s.create({ name: 'A7 understorey', members: ['vaccinium-ovatum', 'gaultheria-shallon', 'polystichum-munitum', 'acer-palmatum'].map((id, i) => ({ plant: { id }, role: i < 3 ? 'ground' : 'canopy', weight: 1 })) }), R = s.views(mix.id).relationships;

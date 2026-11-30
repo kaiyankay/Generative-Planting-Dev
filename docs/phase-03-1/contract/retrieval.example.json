@@ -1,0 +1,1350 @@
+{
+ "_example": {
+  "note": "From a real run of the engine on the real Main Mall data 1.1 with the HYPOTHETICAL demo design (sample beds, assumed soil scenario) and the hand-written fixture F1 / F3 (not AI). Not a planting recommendation and not a UBC design. No plant position is in this file. Long lists are cut; the counts are the real ones."
+ },
+ "intentId": "intent.550b91df",
+ "contextKey": "919f15a1",
+ "regionId": "region:metro-vancouver",
+ "knowledgeRevision": "kb-bf9133b62040",
+ "method": "deterministic structured + literal-word retrieval; no model, no embeddings",
+ "matched": [
+  {
+   "plantId": "calamagrostis-x-acutiflora-karl-foerster",
+   "name": "Calamagrostis × acutiflora 'Karl Foerster'",
+   "growthForm": "grass",
+   "profile": "regional_supplement",
+   "status": "established",
+   "matched": [
+    {
+     "requestId": "rq1",
+     "kind": "prefer",
+     "text": "naturalistic grasses",
+     "how": [
+      {
+       "key": "forms",
+       "detail": "growth form grass (plant type as listed by the regional source (Great Plant Picks))",
+       "claimIds": []
+      }
+     ],
+     "by": "structured"
+    },
+    {
+     "requestId": "rq2",
+     "kind": "prefer",
+     "text": "flowers for a long time",
+     "how": [
+      {
+       "key": "flowering",
+       "detail": "flowering recorded over 3 month(s) (from season words: coarse)",
+       "claimIds": [
+        "calamagrostis-x-acutiflora-karl-foerster:seasonal_interest:gpp01"
+       ]
+      }
+     ],
+     "by": "structured"
+    },
+    {
+     "requestId": "rq3",
+     "kind": "prefer",
+     "text": "structure that still stands in winter",
+     "how": [
+      {
+       "key": "traits.winterPresence",
+       "detail": "winter interest: flower plumes stand from summer through winter",
+       "claimIds": [
+        "calamagrostis-x-acutiflora-karl-foerster:seasonal_interest:gpp01"
+       ]
+      }
+     ],
+     "by": "structured"
+    }
+   ],
+   "matchedRequestIds": [
+    "rq1",
+    "rq2",
+    "rq3"
+   ],
+   "named": null,
+   "regional": {
+    "level": "selection",
+    "supports": true,
+    "note": "chosen by a regional programme for this region",
+    "refs": [
+     "calamagrostis-x-acutiflora-karl-foerster:regional_selection:gpp01",
+     "calamagrostis-x-acutiflora-karl-foerster:exposure:gpp01",
+     "calamagrostis-x-acutiflora-karl-foerster:hardiness_zone:gpp01",
+     "calamagrostis-x-acutiflora-karl-foerster:mature_height:gpp01",
+     "calamagrostis-x-acutiflora-karl-foerster:mature_spread:gpp01",
+     "calamagrostis-x-acutiflora-karl-foerster:resistances:gpp02",
+     "calamagrostis-x-acutiflora-karl-foerster:seasonal_interest:gpp01",
+     "calamagrostis-x-acutiflora-karl-foerster:water_drainage:gpp01"
+    ],
+    "counts": {
+     "selection": 1,
+     "inventory": 0,
+     "description": 7,
+     "origin": 0,
+     "sightings": 0,
+     "mentions": 0
+    }
+   },
+   "tiersSeen": [
+    "regional"
+   ],
+   "claimCount": 9,
+   "gaps": [],
+   "origin": null,
+   "observations": []
+  },
+  {
+   "plantId": "carex-testacea",
+   "name": "Carex testacea",
+   "growthForm": "sedge",
+   "profile": "regional_supplement",
+   "status": "established",
+   "matched": [
+    {
+     "requestId": "rq1",
+     "kind": "prefer",
+     "text": "naturalistic grasses",
+     "how": [
+      {
+       "key": "forms",
+       "detail": "growth form sedge (genus Carex is a sedge (Cyperaceae); Grow Green Guide files it under 'Ornamental Grass')",
+       "claimIds": []
+      }
+     ],
+     "by": "structured"
+    },
+    {
+     "requestId": "rq2",
+     "kind": "prefer",
+     "text": "flowers for a long time",
+     "how": [
+      {
+       "key": "flowering",
+       "detail": "flowering recorded over 6 month(s) (from season words: coarse)",
+       "claimIds": [
+        "carex-testacea:seasonal_interest:gg01"
+       ]
+      }
+     ],
+     "by": "structured"
+    },
+    {
+     "requestId": "rq3",
+     "kind": "prefer",
+     "text": "structure that still stands in winter",
+     "how": [
+      {
+       "key": "traits.winterPresence",
+       "detail": "evergreen foliage",
+       "claimIds": [
+        "carex-testacea:seasonal_interest:gg01"
+       ]
+      }
+     ],
+     "by": "structured"
+    }
+   ],
+   "matchedRequestIds": [
+    "rq1",
+    "rq2",
+    "rq3"
+   ],
+   "named": null,
+   "regional": {
+    "level": "selection",
+    "supports": true,
+    "note": "chosen by a regional programme for this region",
+    "refs": [
+     "carex-testacea:regional_selection:gg01",
+     "carex-testacea:exposure:gg01",
+     "carex-testacea:hardiness_zone:gg01",
+     "carex-testacea:landscape_use:gg01",
+     "carex-testacea:mature_height:gg01",
+     "carex-testacea:mature_spread:gg01",
+     "carex-testacea:seasonal_interest:gg01",
+     "carex-testacea:water_drainage:gg01",
+     "carex-testacea:origin_status:gg01"
+    ],
+    "counts": {
+     "selection": 1,
+     "inventory": 0,
+     "description": 7,
+     "origin": 1,
+     "sightings": 0,
+     "mentions": 0
+    }
+   },
+   "tiersSeen": [
+    "direct",
+    "regional"
+   ],
+   "claimCount": 10,
+   "gaps": [
+    "usda"
+   ],
+   "origin": null,
+   "observations": []
+  },
+  {
+   "plantId": "achillea-millefolium",
+   "name": "Achillea millefolium",
+   "growthForm": "forb",
+   "profile": "profiled",
+   "status": "established",
+   "matched": [
+    {
+     "requestId": "rq2",
+     "kind": "prefer",
+     "text": "flowers for a long time",
+     "how": [
+      {
+       "key": "flowering",
+       "detail": "flowering recorded over 6 month(s)",
+       "claimIds": [
+        "achillea-millefolium:seasonal_interest:inat03"
+       ]
+      }
+     ],
+     "by": "structured"
+    },
+    {
+     "requestId": "rq3",
+     "kind": "prefer",
+     "text": "structure that still stands in winter",
+     "how": [
+      {
+       "key": "traits.winterPresence",
+       "detail": "winter interest: has been observed flowering in the Fraser Delta in December",
+       "claimIds": [
+        "achillea-millefolium:seasonal_interest:eflora01"
+       ]
+      }
+     ],
+     "by": "structured"
+    }
+   ],
+   "matchedRequestIds": [
+    "rq2",
+    "rq3"
+   ],
+   "named": null,
+   "regional": {
+    "level": "description",
+    "supports": true,
+    "note": "described by a source for BC or the coastal Pacific Northwest",
+    "refs": [
+     "achillea-millefolium:exposure:eflora01",
+     "achillea-millefolium:mature_height:eflora01",
+     "achillea-millefolium:seasonal_interest:eflora01",
+     "achillea-millefolium:water_drainage:eflora01",
+     "achillea-millefolium:ecological_value:eflora01",
+     "achillea-millefolium:ecological_value:sv01",
+     "achillea-millefolium:ecological_value:sv03",
+     "achillea-millefolium:vancouver_context:inat01",
+     "achillea-millefolium:seasonal_interest:inat03",
+     "achillea-millefolium:behaviour_with_others:sv02",
+     "achillea-millefolium:landscape_use:sv03",
+     "achillea-millefolium:seasonal_interest:sv01",
+     "survey30:achillea-millefolium"
+    ],
+    "counts": {
+     "selection": 0,
+     "inventory": 0,
+     "description": 4,
+     "origin": 4,
+     "sightings": 2,
+     "mentions": 5
+    }
+   },
+   "tiersSeen": [
+    "elsewhere",
+    "direct",
+    "broader",
+    "regional",
+    "none"
+   ],
+   "claimCount": 62,
+   "gaps": [],
+   "origin": {
+    "status": "native to BC west of the Cascades",
+    "basis": "planting-db entity (E-Flora BC / source review); an origin, not a suitability"
+   },
+   "observations": []
+  },
+  {
+   "plantId": "arctostaphylos-uva-ursi",
+   "name": "Arctostaphylos uva-ursi",
+   "growthForm": "shrub",
+   "profile": "profiled",
+   "status": "established",
+   "matched": [
+    {
+     "requestId": "rq2",
+     "kind": "prefer",
+     "text": "flowers for a long time",
+     "how": [
+      {
+       "key": "flowering",
+       "detail": "flowering recorded over 3 month(s)",
+       "claimIds": [
+        "arctostaphylos-uva-ursi:seasonal_interest:inat03"
+       ]
+      }
+     ],
+     "by": "structured"
+    },
+    {
+     "requestId": "rq3",
+     "kind": "prefer",
+     "text": "structure that still stands in winter",
+     "how": [
+      {
+       "key": "traits.winterPresence",
+       "detail": "evergreen foliage",
+       "claimIds": [
+        "arctostaphylos-uva-ursi:seasonal_interest:osu01"
+       ]
+      }
+     ],
+     "by": "structured"
+    }
+   ],
+   "matchedRequestIds": [
+    "rq2",
+    "rq3"
+   ],
+   "named": null,
+   "regional": {
+    "level": "description",
+    "supports": true,
+    "note": "described by a source for BC or the coastal Pacific Northwest",
+    "refs": [
+     "arctostaphylos-uva-ursi:behaviour_with_others:eflora01",
+     "arctostaphylos-uva-ursi:behaviour_with_others:osu01",
+     "arctostaphylos-uva-ursi:exposure:eflora01",
+     "arctostaphylos-uva-ursi:exposure:osu01",
+     "arctostaphylos-uva-ursi:form:eflora01",
+     "arctostaphylos-uva-ursi:form:osu01",
+     "arctostaphylos-uva-ursi:hardiness_zone:osu01",
+     "arctostaphylos-uva-ursi:landscape_use:osu01",
+     "arctostaphylos-uva-ursi:mature_height:eflora01",
+     "arctostaphylos-uva-ursi:mature_height:osu01",
+     "arctostaphylos-uva-ursi:mature_height:osu02",
+     "arctostaphylos-uva-ursi:resistances:osu01",
+     "arctostaphylos-uva-ursi:ecological_value:eflora01",
+     "arctostaphylos-uva-ursi:ecological_value:osu01",
+     "arctostaphylos-uva-ursi:ecological_value:sv01",
+     "arctostaphylos-uva-ursi:vancouver_context:inat01",
+     "arctostaphylos-uva-ursi:seasonal_interest:inat03",
+     "arctostaphylos-uva-ursi:seasonal_interest:inat04",
+     "survey30:kinnikinnick",
+     "survey30:kinnikinnicks"
+    ],
+    "counts": {
+     "selection": 0,
+     "inventory": 0,
+     "description": 15,
+     "origin": 4,
+     "sightings": 3,
+     "mentions": 2
+    }
+   },
+   "tiersSeen": [
+    "regional",
+    "elsewhere",
+    "broader",
+    "direct",
+    "none"
+   ],
+   "claimCount": 74,
+   "gaps": [],
+   "origin": {
+    "status": "native to BC west of the Cascades",
+    "basis": "planting-db entity (E-Flora BC / source review); an origin, not a suitability"
+   },
+   "observations": []
+  },
+  {
+   "plantId": "cornus-sericea",
+   "name": "Cornus sericea",
+   "growthForm": "shrub",
+   "profile": "profiled",
+   "status": "established",
+   "matched": [
+    {
+     "requestId": "rq2",
+     "kind": "prefer",
+     "text": "flowers for a long time",
+     "how": [
+      {
+       "key": "flowering",
+       "detail": "flowering recorded over 3 month(s)",
+       "claimIds": [
+        "cornus-sericea:seasonal_interest:inat03"
+       ]
+      }
+     ],
+     "by": "structured"
+    },
+    {
+     "requestId": "rq3",
+     "kind": "prefer",
+     "text": "structure that still stands in winter",
+     "how": [
+      {
+       "key": "traits.winterPresence",
+       "detail": "winter interest: colourful bark",
+       "claimIds": [
+        "cornus-sericea:seasonal_interest:sv02"
+       ]
+      }
+     ],
+     "by": "structured"
+    }
+   ],
+   "matchedRequestIds": [
+    "rq2",
+    "rq3"
+   ],
+   "named": null,
+   "regional": {
+    "level": "description",
+    "supports": true,
+    "note": "described by a source for BC or the coastal Pacific Northwest",
+    "refs": [
+     "cornus-sericea:behaviour_with_others:eflora01",
+     "cornus-sericea:ecological_value:gpp01",
+     "cornus-sericea:exposure:eflora01",
+     "cornus-sericea:exposure:gpp01",
+     "cornus-sericea:exposure:osu01",
+     "cornus-sericea:habit:osu01",
+     "cornus-sericea:hardiness_zone:gpp01",
+     "cornus-sericea:hardiness_zone:osu01",
+     "cornus-sericea:mature_height:eflora01",
+     "cornus-sericea:mature_height:gpp01",
+     "cornus-sericea:mature_height:osu01",
+     "cornus-sericea:mature_spread:gpp01",
+     "cornus-sericea:ecological_value:eflora01",
+     "cornus-sericea:ecological_value:osu01",
+     "cornus-sericea:ecological_value:sv01",
+     "cornus-sericea:vancouver_context:inat01",
+     "cornus-sericea:seasonal_interest:inat03",
+     "cornus-sericea:seasonal_interest:inat04",
+     "cornus-sericea:seasonal_interest:sv02",
+     "survey30:cornus-sericea"
+    ],
+    "counts": {
+     "selection": 0,
+     "inventory": 0,
+     "description": 20,
+     "origin": 4,
+     "sightings": 3,
+     "mentions": 2
+    }
+   },
+   "tiersSeen": [
+    "regional",
+    "elsewhere",
+    "broader",
+    "direct",
+    "none"
+   ],
+   "claimCount": 68,
+   "gaps": [],
+   "origin": {
+    "status": "native to BC west of the Cascades",
+    "basis": "planting-db entity (E-Flora BC / source review); an origin, not a suitability"
+   },
+   "observations": []
+  },
+  {
+   "plantId": "deschampsia-cespitosa",
+   "name": "Deschampsia cespitosa",
+   "growthForm": "grass",
+   "profile": "regional_supplement",
+   "status": "established",
+   "matched": [
+    {
+     "requestId": "rq1",
+     "kind": "prefer",
+     "text": "naturalistic grasses",
+     "how": [
+      {
+       "key": "forms",
+       "detail": "growth form grass (plant type as listed by the regional source (Grow Green Guide))",
+       "claimIds": []
+      }
+     ],
+     "by": "structured"
+    },
+    {
+     "requestId": "rq2",
+     "kind": "prefer",
+     "text": "flowers for a long time",
+     "how": [
+      {
+       "key": "flowering",
+       "detail": "flowering recorded over 6 month(s) (from season words: coarse)",
+       "claimIds": [
+        "deschampsia-cespitosa:seasonal_interest:gg01"
+       ]
+      }
+     ],
+     "by": "structured"
+    }
+   ],
+   "matchedRequestIds": [
+    "rq1",
+    "rq2"
+   ],
+   "named": null,
+   "regional": {
+    "level": "selection",
+    "supports": true,
+    "note": "chosen by a regional programme for this region",
+    "refs": [
+     "deschampsia-cespitosa:regional_selection:gg01",
+     "deschampsia-cespitosa:ecological_value:gg01",
+     "deschampsia-cespitosa:exposure:gg01",
+     "deschampsia-cespitosa:hardiness_zone:gg01",
+     "deschampsia-cespitosa:landscape_use:gg01",
+     "deschampsia-cespitosa:mature_height:gg01",
+     "deschampsia-cespitosa:mature_spread:gg01",
+     "deschampsia-cespitosa:seasonal_interest:gg01",
+     "deschampsia-cespitosa:water_drainage:gg01",
+     "deschampsia-cespitosa:origin_status:eflora01",
+     "deschampsia-cespitosa:origin_status:gg01"
+    ],
+    "counts": {
+     "selection": 1,
+     "inventory": 0,
+     "description": 8,
+     "origin": 2,
+     "sightings": 0,
+     "mentions": 0
+    }
+   },
+   "tiersSeen": [
+    "direct",
+    "regional"
+   ],
+   "claimCount": 12,
+   "gaps": [
+    "usda"
+   ],
+   "origin": null,
+   "observations": []
+  },
+  "… 16 more matched entries"
+ ],
+ "pool": [
+  {
+   "plantId": "acer-palmatum",
+   "name": "Acer palmatum",
+   "growthForm": "tree",
+   "profile": "profiled",
+   "status": "established",
+   "matched": [],
+   "matchedRequestIds": [],
+   "named": null,
+   "regional": {
+    "level": "inventory",
+    "supports": true,
+    "note": "recorded in the public tree inventory of the region",
+    "refs": [
+     "acer-palmatum:vancouver_context:cov01",
+     "acer-palmatum:in_vancouver_street_tree_list:cov01",
+     "acer-palmatum:exposure:gpp01",
+     "acer-palmatum:exposure:osu01",
+     "acer-palmatum:growth_rate:gpp01",
+     "acer-palmatum:hardiness_zone:gpp01",
+     "acer-palmatum:hardiness_zone:osu01",
+     "acer-palmatum:local_mature_size:cov01",
+     "acer-palmatum:local_mature_size:cov02",
+     "acer-palmatum:local_mature_size:cov03",
+     "acer-palmatum:local_mature_size:cov04",
+     "acer-palmatum:local_mature_size:cov05",
+     "acer-palmatum:local_mature_size:cov06",
+     "acer-palmatum:local_mature_size:cov07",
+     "acer-palmatum:vancouver_context:inat01",
+     "acer-palmatum:seasonal_interest:01",
+     "acer-palmatum:seasonal_interest:02",
+     "survey30:acer-palmatum",
+     "survey30:japanese-maple"
+    ],
+    "counts": {
+     "selection": 0,
+     "inventory": 2,
+     "description": 29,
+     "origin": 1,
+     "sightings": 1,
+     "mentions": 4
+    }
+   },
+   "tiersSeen": [
+    "regional",
+    "elsewhere",
+    "direct",
+    "broader",
+    "none"
+   ],
+   "claimCount": 67,
+   "gaps": [],
+   "origin": {
+    "status": "non-native",
+    "basis": "planting-db entity (E-Flora BC / source review); an origin, not a suitability"
+   },
+   "observations": []
+  },
+  {
+   "plantId": "cercidiphyllum-japonicum",
+   "name": "Cercidiphyllum japonicum",
+   "growthForm": "tree",
+   "profile": "profiled",
+   "status": "established",
+   "matched": [],
+   "matchedRequestIds": [],
+   "named": null,
+   "regional": {
+    "level": "inventory",
+    "supports": true,
+    "note": "recorded in the public tree inventory of the region",
+    "refs": [
+     "cercidiphyllum-japonicum:vancouver_context:cov01",
+     "cercidiphyllum-japonicum:in_vancouver_street_tree_list:cov01",
+     "cercidiphyllum-japonicum:behaviour_with_others:gpp01",
+     "cercidiphyllum-japonicum:exposure:gpp01",
+     "cercidiphyllum-japonicum:exposure:osu01",
+     "cercidiphyllum-japonicum:form:osu01",
+     "cercidiphyllum-japonicum:habit:osu01",
+     "cercidiphyllum-japonicum:hardiness_zone:gpp01",
+     "cercidiphyllum-japonicum:hardiness_zone:osu01",
+     "cercidiphyllum-japonicum:landscape_use:gpp01",
+     "cercidiphyllum-japonicum:local_mature_size:cov01",
+     "cercidiphyllum-japonicum:local_mature_size:cov02",
+     "cercidiphyllum-japonicum:local_mature_size:cov03",
+     "cercidiphyllum-japonicum:local_mature_size:cov04",
+     "cercidiphyllum-japonicum:vancouver_context:inat01",
+     "cercidiphyllum-japonicum:landscape_use:sv02",
+     "survey30:cercidiphyllum-japonicum",
+     "survey30:katsura"
+    ],
+    "counts": {
+     "selection": 0,
+     "inventory": 2,
+     "description": 28,
+     "origin": 1,
+     "sightings": 1,
+     "mentions": 3
+    }
+   },
+   "tiersSeen": [
+    "regional",
+    "elsewhere",
+    "direct",
+    "none"
+   ],
+   "claimCount": 66,
+   "gaps": [],
+   "origin": {
+    "status": "non-native",
+    "basis": "planting-db entity (E-Flora BC / source review); an origin, not a suitability"
+   },
+   "observations": []
+  },
+  {
+   "plantId": "cornus-nuttallii",
+   "name": "Cornus nuttallii",
+   "growthForm": "tree",
+   "profile": "profiled",
+   "status": "established",
+   "matched": [],
+   "matchedRequestIds": [],
+   "named": null,
+   "regional": {
+    "level": "inventory",
+    "supports": true,
+    "note": "recorded in the public tree inventory of the region",
+    "refs": [
+     "cornus-nuttallii:vancouver_context:cov01",
+     "cornus-nuttallii:in_vancouver_street_tree_list:cov01",
+     "cornus-nuttallii:exposure:eflora01",
+     "cornus-nuttallii:exposure:osu01",
+     "cornus-nuttallii:habit:osu01",
+     "cornus-nuttallii:hardiness_zone:osu01",
+     "cornus-nuttallii:local_mature_size:cov01",
+     "cornus-nuttallii:local_mature_size:cov02",
+     "cornus-nuttallii:local_mature_size:cov03",
+     "cornus-nuttallii:local_mature_size:cov04",
+     "cornus-nuttallii:local_mature_size:cov05",
+     "cornus-nuttallii:local_mature_size:cov06",
+     "cornus-nuttallii:long_term_performance:osu01",
+     "cornus-nuttallii:mature_height:eflora01",
+     "cornus-nuttallii:ecological_value:eflora01",
+     "cornus-nuttallii:ecological_value:osu01",
+     "cornus-nuttallii:vancouver_context:inat01",
+     "cornus-nuttallii:seasonal_interest:inat03",
+     "cornus-nuttallii:seasonal_interest:sv01",
+     "survey30:pacific-dogwood"
+    ],
+    "counts": {
+     "selection": 0,
+     "inventory": 2,
+     "description": 17,
+     "origin": 3,
+     "sightings": 2,
+     "mentions": 2
+    }
+   },
+   "tiersSeen": [
+    "broader",
+    "regional",
+    "elsewhere",
+    "direct",
+    "none"
+   ],
+   "claimCount": 75,
+   "gaps": [],
+   "origin": {
+    "status": "native to BC west of the Cascades",
+    "basis": "planting-db entity (E-Flora BC / source review); an origin, not a suitability"
+   },
+   "observations": []
+  },
+  {
+   "plantId": "gaillardia-aristata",
+   "name": "Gaillardia aristata",
+   "growthForm": "forb",
+   "profile": "profiled",
+   "status": "established",
+   "matched": [],
+   "matchedRequestIds": [],
+   "named": null,
+   "regional": {
+    "level": "description",
+    "supports": true,
+    "note": "described by a source for BC or the coastal Pacific Northwest",
+    "refs": [
+     "gaillardia-aristata:exposure:eflora01",
+     "gaillardia-aristata:mature_height:eflora01",
+     "gaillardia-aristata:seasonal_interest:eflora01",
+     "gaillardia-aristata:ecological_value:eflora01",
+     "gaillardia-aristata:vancouver_context:inat01",
+     "gaillardia-aristata:seasonal_interest:inat03",
+     "gaillardia-aristata:seasonal_interest:inat04",
+     "gaillardia-aristata:seasonal_interest:sv01",
+     "survey30:gaillardia-aristata"
+    ],
+    "counts": {
+     "selection": 0,
+     "inventory": 0,
+     "description": 3,
+     "origin": 2,
+     "sightings": 3,
+     "mentions": 2
+    }
+   },
+   "tiersSeen": [
+    "broader",
+    "regional",
+    "elsewhere",
+    "direct",
+    "none"
+   ],
+   "claimCount": 51,
+   "gaps": [],
+   "origin": {
+    "status": "native to North America",
+    "basis": "planting-db entity (E-Flora BC / source review); an origin, not a suitability"
+   },
+   "observations": []
+  }
+ ],
+ "outside": [
+  {
+   "plantId": "taxon:andropogon-gerardii",
+   "name": "Andropogon gerardii",
+   "growthForm": "grass",
+   "profile": "recipe_only",
+   "status": "established",
+   "matched": [
+    {
+     "requestId": "rq1",
+     "kind": "prefer",
+     "text": "naturalistic grasses",
+     "how": [
+      {
+       "key": "forms",
+       "detail": "growth form grass (Detroit spatial model species list (plantType is not marked inferred there))",
+       "claimIds": []
+      }
+     ],
+     "by": "structured"
+    }
+   ],
+   "matchedRequestIds": [
+    "rq1"
+   ],
+   "named": null,
+   "regional": {
+    "level": "none",
+    "supports": false,
+    "note": "no regional record; what is known was stated for another region or for none",
+    "refs": [],
+    "counts": {
+     "selection": 0,
+     "inventory": 0,
+     "description": 0,
+     "origin": 0,
+     "sightings": 0,
+     "mentions": 0
+    }
+   },
+   "tiersSeen": [],
+   "claimCount": 0,
+   "gaps": [
+    "light",
+    "water",
+    "heightM",
+    "spreadM",
+    "usda",
+    "floweringMonths",
+    "evergreen"
+   ],
+   "origin": null,
+   "observations": [],
+   "reason": "no regional record; what is known was stated for another region or for none"
+  },
+  {
+   "plantId": "taxon:andropogon-gerardii-dancing-wind",
+   "name": "Andropogon gerardii 'Dancing Wind'",
+   "growthForm": "grass",
+   "profile": "recipe_only",
+   "status": "established",
+   "matched": [
+    {
+     "requestId": "rq1",
+     "kind": "prefer",
+     "text": "naturalistic grasses",
+     "how": [
+      {
+       "key": "forms",
+       "detail": "growth form grass (Detroit spatial model species list (plantType is not marked inferred there))",
+       "claimIds": []
+      }
+     ],
+     "by": "structured"
+    }
+   ],
+   "matchedRequestIds": [
+    "rq1"
+   ],
+   "named": null,
+   "regional": {
+    "level": "none",
+    "supports": false,
+    "note": "no regional record; what is known was stated for another region or for none",
+    "refs": [],
+    "counts": {
+     "selection": 0,
+     "inventory": 0,
+     "description": 0,
+     "origin": 0,
+     "sightings": 0,
+     "mentions": 0
+    }
+   },
+   "tiersSeen": [],
+   "claimCount": 0,
+   "gaps": [
+    "light",
+    "water",
+    "heightM",
+    "spreadM",
+    "usda",
+    "floweringMonths",
+    "evergreen"
+   ],
+   "origin": null,
+   "observations": [],
+   "reason": "no regional record; what is known was stated for another region or for none"
+  },
+  {
+   "plantId": "taxon:andropogon-gerardii-red-october",
+   "name": "Andropogon gerardii 'Red October'",
+   "growthForm": "grass",
+   "profile": "recipe_only",
+   "status": "established",
+   "matched": [
+    {
+     "requestId": "rq1",
+     "kind": "prefer",
+     "text": "naturalistic grasses",
+     "how": [
+      {
+       "key": "forms",
+       "detail": "growth form grass (Detroit spatial model species list (plantType is not marked inferred there))",
+       "claimIds": []
+      }
+     ],
+     "by": "structured"
+    }
+   ],
+   "matchedRequestIds": [
+    "rq1"
+   ],
+   "named": null,
+   "regional": {
+    "level": "none",
+    "supports": false,
+    "note": "no regional record; what is known was stated for another region or for none",
+    "refs": [],
+    "counts": {
+     "selection": 0,
+     "inventory": 0,
+     "description": 0,
+     "origin": 0,
+     "sightings": 0,
+     "mentions": 0
+    }
+   },
+   "tiersSeen": [],
+   "claimCount": 0,
+   "gaps": [
+    "light",
+    "water",
+    "heightM",
+    "spreadM",
+    "usda",
+    "floweringMonths",
+    "evergreen"
+   ],
+   "origin": null,
+   "observations": [],
+   "reason": "no regional record; what is known was stated for another region or for none"
+  },
+  {
+   "plantId": "taxon:carex-bebbii",
+   "name": "Carex bebbii",
+   "growthForm": "grass",
+   "profile": "recipe_only",
+   "status": "established",
+   "matched": [
+    {
+     "requestId": "rq1",
+     "kind": "prefer",
+     "text": "naturalistic grasses",
+     "how": [
+      {
+       "key": "forms",
+       "detail": "growth form grass (Detroit spatial model species list (plantType is not marked inferred there))",
+       "claimIds": []
+      }
+     ],
+     "by": "structured"
+    }
+   ],
+   "matchedRequestIds": [
+    "rq1"
+   ],
+   "named": null,
+   "regional": {
+    "level": "none",
+    "supports": false,
+    "note": "no regional record; what is known was stated for another region or for none",
+    "refs": [],
+    "counts": {
+     "selection": 0,
+     "inventory": 0,
+     "description": 0,
+     "origin": 0,
+     "sightings": 0,
+     "mentions": 0
+    }
+   },
+   "tiersSeen": [],
+   "claimCount": 0,
+   "gaps": [
+    "light",
+    "water",
+    "heightM",
+    "spreadM",
+    "usda",
+    "floweringMonths",
+    "evergreen"
+   ],
+   "origin": null,
+   "observations": [],
+   "reason": "no regional record; what is known was stated for another region or for none"
+  },
+  {
+   "plantId": "taxon:carex-bromoides",
+   "name": "Carex bromoides",
+   "growthForm": "sedge",
+   "profile": "recipe_only",
+   "status": "established",
+   "matched": [
+    {
+     "requestId": "rq1",
+     "kind": "prefer",
+     "text": "naturalistic grasses",
+     "how": [
+      {
+       "key": "forms",
+       "detail": "growth form sedge (Detroit spatial model species list (plantType is not marked inferred there))",
+       "claimIds": []
+      }
+     ],
+     "by": "structured"
+    }
+   ],
+   "matchedRequestIds": [
+    "rq1"
+   ],
+   "named": null,
+   "regional": {
+    "level": "none",
+    "supports": false,
+    "note": "no regional record; what is known was stated for another region or for none",
+    "refs": [],
+    "counts": {
+     "selection": 0,
+     "inventory": 0,
+     "description": 0,
+     "origin": 0,
+     "sightings": 0,
+     "mentions": 0
+    }
+   },
+   "tiersSeen": [],
+   "claimCount": 0,
+   "gaps": [
+    "light",
+    "water",
+    "heightM",
+    "spreadM",
+    "usda",
+    "floweringMonths",
+    "evergreen"
+   ],
+   "origin": null,
+   "observations": [],
+   "reason": "no regional record; what is known was stated for another region or for none"
+  },
+  {
+   "plantId": "taxon:carex-comosa",
+   "name": "Carex comosa",
+   "growthForm": "sedge",
+   "profile": "recipe_only",
+   "status": "established",
+   "matched": [
+    {
+     "requestId": "rq1",
+     "kind": "prefer",
+     "text": "naturalistic grasses",
+     "how": [
+      {
+       "key": "forms",
+       "detail": "growth form sedge (Detroit spatial model species list (plantType is not marked inferred there))",
+       "claimIds": []
+      }
+     ],
+     "by": "structured"
+    }
+   ],
+   "matchedRequestIds": [
+    "rq1"
+   ],
+   "named": null,
+   "regional": {
+    "level": "none",
+    "supports": false,
+    "note": "no regional record; what is known was stated for another region or for none",
+    "refs": [],
+    "counts": {
+     "selection": 0,
+     "inventory": 0,
+     "description": 0,
+     "origin": 0,
+     "sightings": 0,
+     "mentions": 0
+    }
+   },
+   "tiersSeen": [],
+   "claimCount": 0,
+   "gaps": [
+    "light",
+    "water",
+    "heightM",
+    "spreadM",
+    "usda",
+    "floweringMonths",
+    "evergreen"
+   ],
+   "origin": null,
+   "observations": [],
+   "reason": "no regional record; what is known was stated for another region or for none"
+  },
+  "… 36 more outside entries"
+ ],
+ "excluded": [],
+ "failedRequire": [],
+ "missing": [],
+ "cut": [],
+ "structural": [],
+ "structures": [
+  {
+   "id": "struct:matrix-based",
+   "name": "Matrix based",
+   "pattern": "area_fill",
+   "roles": [
+    "Long-lived matrix",
+    "Emergent forbs",
+    "Groundcovers",
+    "Dynamic fillers"
+   ],
+   "source": {
+    "id": "course-gpas-2024",
+    "locator": "p. 34; pp. 35-36 for the order of building it"
+   },
+   "asked": false
+  },
+  {
+   "id": "struct:true-meadow",
+   "name": "True meadow",
+   "pattern": "area_fill",
+   "roles": [
+    "Cool season growers",
+    "Warm season growers",
+    "Nitrogen fixers",
+    "Dynamic fillers"
+   ],
+   "source": {
+    "id": "course-gpas-2024",
+    "locator": "p. 34"
+   },
+   "asked": false
+  },
+  {
+   "id": "struct:maximal-color",
+   "name": "Maximal color",
+   "pattern": "area_fill",
+   "roles": [
+    "Base blocks",
+    "Emergents",
+    "Ephemerals",
+    "Dynamic fillers"
+   ],
+   "source": {
+    "id": "course-gpas-2024",
+    "locator": "p. 34"
+   },
+   "asked": false
+  },
+  {
+   "id": "struct:under-trees",
+   "name": "Under trees",
+   "pattern": "area_fill",
+   "roles": [
+    "Clumping species",
+    "Clonal spreading species",
+    "Winter present species",
+    "Color theme plants",
+    "Ephemerals"
+   ],
+   "source": {
+    "id": "course-gpas-2024",
+    "locator": "p. 34; p. 32 for winter-green and clonal spreading groundcovers"
+   },
+   "asked": false
+  },
+  {
+   "id": "struct:single-species-row",
+   "name": "Single-species row",
+   "pattern": "row",
+   "roles": [
+    "Row plant"
+   ],
+   "source": {
+    "id": "landkit-docs",
+    "locator": "Layout Plant Row: a curve, radii and spacing"
+   },
+   "asked": false
+  }
+ ],
+ "recipes": [
+  {
+   "id": "system:mix.BIRD",
+   "name": "Bird Border hedgerow",
+   "kind": "recorded_recipe",
+   "place": "place:detroit",
+   "members": 9,
+   "roles": [
+    "hedgerow"
+   ],
+   "sharedPlants": [
+    "cornus-sericea"
+   ],
+   "roleHit": [],
+   "use": "composition evidence from another region: how roles were organised there; not evidence that its plants suit this site"
+  },
+  {
+   "id": "system:mix.ME",
+   "name": "East Meadow",
+   "kind": "recorded_recipe",
+   "place": "place:detroit",
+   "members": 75,
+   "roles": [
+    "meadow"
+   ],
+   "sharedPlants": [
+    "cornus-sericea"
+   ],
+   "roleHit": [],
+   "use": "composition evidence from another region: how roles were organised there; not evidence that its plants suit this site"
+  }
+ ],
+ "relations": [
+  {
+   "id": "rel:acer-palmatum:cornus-nuttallii:01",
+   "type": "co_listed",
+   "a": "acer-palmatum",
+   "b": "cornus-nuttallii",
+   "sourceId": "survey-r01",
+   "evidenceStatus": "verified"
+  },
+  {
+   "id": "rel:acer-palmatum:gaultheria-shallon:m1",
+   "type": "layered_under",
+   "a": "acer-palmatum",
+   "b": "gaultheria-shallon",
+   "sourceId": "model",
+   "evidenceStatus": "unverified"
+  },
+  {
+   "id": "rel:acer-palmatum:vaccinium-ovatum:m1",
+   "type": "layered_under",
+   "a": "acer-palmatum",
+   "b": "vaccinium-ovatum",
+   "sourceId": "model",
+   "evidenceStatus": "unverified"
+  },
+  {
+   "id": "rel:achillea-millefolium:polystichum-munitum:01",
+   "type": "co_listed",
+   "a": "achillea-millefolium",
+   "b": "polystichum-munitum",
+   "sourceId": "survey-r08",
+   "evidenceStatus": "verified"
+  },
+  {
+   "id": "rel:arctostaphylos-uva-ursi:cercidiphyllum-japonicum:01",
+   "type": "co_listed",
+   "a": "arctostaphylos-uva-ursi",
+   "b": "cercidiphyllum-japonicum",
+   "sourceId": "survey-r06",
+   "evidenceStatus": "verified"
+  },
+  {
+   "id": "rel:arctostaphylos-uva-ursi:cercidiphyllum-japonicum:02",
+   "type": "co_listed",
+   "a": "arctostaphylos-uva-ursi",
+   "b": "cercidiphyllum-japonicum",
+   "sourceId": "survey-r07",
+   "evidenceStatus": "verified"
+  },
+  "… 13 more relations"
+ ],
+ "observations": [],
+ "couldMatchIfKnown": [],
+ "gaps": {
+  "coreFacts": [
+   "light",
+   "water",
+   "heightM",
+   "spreadM",
+   "floweringMonths",
+   "evergreen",
+   "usda"
+  ],
+  "byPlant": {
+   "carex-testacea": [
+    "usda"
+   ],
+   "deschampsia-cespitosa": [
+    "usda"
+   ],
+   "lavandula-angustifolia": [
+    "usda"
+   ],
+   "sesleria-autumnalis": [
+    "floweringMonths"
+   ],
+   "hylotelephium-autumn-joy": [
+    "usda"
+   ],
+   "molinia-caerulea-variegata": [
+    "floweringMonths"
+   ],
+   "polystichum-munitum": [
+    "floweringMonths"
+   ],
+   "struthiopteris-spicant": [
+    "floweringMonths"
+   ],
+   "symphyotrichum-subspicatum": [
+    "spreadM",
+    "usda"
+   ]
+  }
+ },
+ "counts": {
+  "matched": 22,
+  "pool": 4,
+  "outside": 42,
+  "excluded": 0,
+  "missing": 0,
+  "cut": 0
+ },
+ "trace": [
+  {
+   "step": "scan",
+   "detail": "plant entities in the effective knowledge base",
+   "count": 301
+  },
+  {
+   "step": "structured",
+   "detail": "rq1 (prefer) \"naturalistic grasses\": forms",
+   "count": 47
+  },
+  {
+   "step": "structured",
+   "detail": "rq2 (prefer) \"flowers for a long time\": flowering",
+   "count": 17
+  },
+  {
+   "step": "structured",
+   "detail": "rq3 (prefer) \"structure that still stands in winter\": traits",
+   "count": 13
+  },
+  {
+   "step": "regional gate",
+   "detail": "request hits with a supporting regional record / without one",
+   "count": 22
+  },
+  {
+   "step": "outside the region",
+   "detail": "hits known only from elsewhere: shown, not offered",
+   "count": 42
+  },
+  {
+   "step": "pool",
+   "detail": "other regionally supported plants available to a composition",
+   "count": 4
+  }
+ ],
+ "note": "Discovery, not ranking: the order is by number of requests met and then alphabetical, only so that the result is repeatable."
+}

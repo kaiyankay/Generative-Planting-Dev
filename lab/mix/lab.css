@@ -37,4 +37,5 @@ pre { font: 11px/1.45 ui-monospace, Menlo, monospace; background: #F8F9F6; borde
 #right .q { font-size: 14px; font-weight: 500; margin: 2px 0 6px; } #right .ph { border: 1px dashed var(--hair); border-radius: 8px; padding: 6px 9px; color: var(--muted); font-size: 12px; }
 .prev { border: 1px solid var(--hair); border-radius: 8px; padding: 8px 10px; margin: 8px 0; font-size: 12px; } .prev.err { border-color: #E7B9AD; } .prev h3 { margin: 0 0 4px; }
 .log { font-size: 11px; color: var(--muted); list-style: none; padding: 0; margin: 4px 0; } .log li { padding: 1px 0; }
-@media (max-width: 1100px) { #lab { grid-template-columns: 250px minmax(0, 1fr); } #right { grid-column: 1 / 3; border-left: 0; border-top: 1px solid var(--hair); } }
+/* narrow window: one column that scrolls as a page (left, drawing and panes, right) */
+@media (max-width: 1100px) { html, body { height: auto; } body { display: block; } #lab { display: block; } #left, #right, #pane { overflow: visible; } #left { border-right: 0; border-bottom: 1px solid var(--hair); } #right { border-left: 0; border-top: 1px solid var(--hair); } #mid { display: block; } }
