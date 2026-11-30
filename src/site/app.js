@@ -23,6 +23,7 @@ const S = {                       // the whole view state; data never lives here
   scope: 'plantable',              // where analysis layers are drawn: 'site' | 'plantable' | 'selected'. Display mask only.
   step: 'site',                    // Phase 02 workflow: 'site' | 'conditions' | 'beds' | 'overlay'. The design itself lives in the design workspace, not here.
   dl: {},                          // design display layers switched by hand: { classes, grid, beds, overlay }; empty = as the step shows them
+  zones: false,                    // Beds: read the beds by the environmental classes inside them (Planting Zones, the derived overlay)
   viewUser: false,                 // the user chose the view by hand inside the design steps: a step change then leaves it alone
 };
 // ?nav=sections keeps the Phase 01 bar (S3 / S4 / S5 chips, piece-by-piece selection) as a reference navigation. The default bar selects physical lawns.
@@ -79,7 +80,7 @@ function applyAll(first) {
   const urlCam = first ? camFromUrl() : null;
   if (first) { scene.setCamera(urlCam || homeCamera()); if (urlCam) scene._userMoved = true; }
   applyOverlay(); applySelection(); scene.setCut(S.view === 'section' ? S.cut : null);
-  design.apply(); $('#title p').textContent = S.step === 'site' ? 'Sections 03 — 05 / Existing site' : 'Main Mall lawns / Working design';
+  design.apply(); $('#title p').textContent = S.step === 'site' ? 'UBC Main Mall · Existing site' : 'UBC Main Mall · Working design';
   renderLayers(); renderExtent(); renderInspector(); renderLegend(); drawSection(); writeUrl();
   // a page opened inside a design step: now that the panels are laid out, fit the selection (or the framework) into what they leave free
   if (first && !urlCam && S.step !== 'site' && S.view !== 'section') design.cam.fit(S.sel.length ? { kind: 'ids', ids: S.sel.slice() } : { kind: 'site' }, { animate: false });
@@ -94,7 +95,7 @@ function setView(v, byUser) {
   scene.flyTo(cams[v] && cams[v].moved ? cams[v] : homeCamera(v)); if (cams[S.view]) cams[S.view].moved = false;
   cams[Object.keys(cams).find((k) => k !== v) || v].moved = moved;
 }
-function resetAll() { design.cancelDraft(); if (design.proposal) design.cancelProposal(); design.mode = 'idle'; design.area = 'off'; design.selBed = null; design.session = null; design.msg = null; design.cam.target = null; design.cam.pending = null; S.viewUser = false; S.step = 'site'; S.dl = {}; S.base = { ...BASE_DEFAULT }; S.env = {}; S.solo = null; S.trees = 'veil'; S.sel = []; S.inspect = null; S.day = 'summer-solstice'; S.variant = 'seasonal'; S.target = 'path'; S.ve = 1; S.planNorth = false; S.focus = 'planting'; S.scope = 'plantable'; cams = {}; applyAll(); scene.flyTo(homeCamera()); }
+function resetAll() { design.cancelDraft(); if (design.proposal) design.cancelProposal(); design.mode = 'idle'; design.area = 'off'; design.selBed = null; design.session = null; design.msg = null; design.cam.target = null; design.cam.pending = null; S.viewUser = false; S.step = 'site'; S.zones = false; S.dl = {}; S.base = { ...BASE_DEFAULT }; S.env = {}; S.solo = null; S.trees = 'veil'; S.sel = []; S.inspect = null; S.day = 'summer-solstice'; S.variant = 'seasonal'; S.target = 'path'; S.ve = 1; S.planNorth = false; S.focus = 'planting'; S.scope = 'plantable'; cams = {}; applyAll(); scene.flyTo(homeCamera()); }
 function setPlanNorth(up) { if (S.planNorth === up) return; S.planNorth = up; applyAll(); if (S.view === 'plan') scene.flyTo(S.step !== 'site' ? design.cam.sameSpot('plan', planAz()) : homeCamera()); }
 // Fit: the selection, or the whole site. Everywhere the target goes into the part of the window that no panel covers (src/design/camera.js).
 function fit() { return design.focus(); }
@@ -462,7 +463,9 @@ function readUrl() {
   if (Q.get('obj')) S.inspect = { id: Q.get('obj') };
   if (Q.get('cut')) { const c = Q.get('cut').split(','); if (c.length === 4) { S.cut = c.map(Number); S.cutPreset = null; } else { const p = model.sectionPresets().find((q) => q.id === c[0]); if (p) { S.cut = p.cut; S.cutPreset = p.id; } } }
   if (Q.get('ve')) S.ve = +Q.get('ve'); if (Q.get('layers') === '1') S.layersOpen = true;
-  if (['conditions', 'beds', 'overlay'].includes(Q.get('step'))) S.step = Q.get('step');
+  if (['conditions', 'beds'].includes(Q.get('step'))) S.step = Q.get('step');
+  if (Q.get('step') === 'overlay') { S.step = 'beds'; S.zones = true; }      // an address of the earlier Overlay step opens Beds with the Zones view
+  if (Q.get('zones') === '1') S.zones = true;
   if (S.step !== 'site' && !Q.get('view')) S.view = 'plan';      // a page opened inside a design step starts in the plan unless its address says otherwise
   if (Q.get('dl')) for (const k of Q.get('dl').split(',')) { const off = k.startsWith('-'), id = off ? k.slice(1) : k; if (['classes', 'grid', 'beds', 'overlay'].includes(id)) S.dl[id] = !off; }
 }
@@ -477,9 +480,9 @@ function writeUrl() {
   if (S.inspect?.point) p.set('at', S.inspect.point.map((v) => v.toFixed(2)).join(',')); if (S.inspect?.id) p.set('obj', S.inspect.id);
   if (S.view === 'section') { p.set('cut', S.cutPreset || S.cut.map((v) => v.toFixed(2)).join(',')); if (S.ve !== 1) p.set('ve', S.ve); }
   if (S.layersOpen) p.set('layers', '1'); if (S.planNorth) p.set('north', 'up');
-  if (S.step !== 'site') p.set('step', S.step); if (Object.keys(S.dl).length) p.set('dl', Object.entries(S.dl).map(([k, v]) => (v ? k : '-' + k)).join(','));
+  if (S.step !== 'site') p.set('step', S.step); if (S.step === 'beds' && S.zones) p.set('zones', '1'); if (Object.keys(S.dl).length) p.set('dl', Object.entries(S.dl).map(([k, v]) => (v ? k : '-' + k)).join(','));
   if (scene._userMoved) { p.set('az', c.az.toFixed(1)); p.set('el', c.el.toFixed(1)); p.set('zoom', c.zoom.toFixed(3)); p.set('cx', c.x.toFixed(1)); p.set('cy', c.y.toFixed(1)); p.set('cz', c.z.toFixed(1)); }
-  for (const k of ['ui', 'motion', 'data', 'preserve', 'store', 'nav']) if (Q.has(k)) p.set(k, Q.get(k));
+  for (const k of ['ui', 'motion', 'data', 'preserve', 'store', 'nav', 'harness']) if (Q.has(k)) p.set(k, Q.get(k));
   const s = p.toString(); history.replaceState(null, '', location.pathname + (s ? '?' + s : ''));
 }
 

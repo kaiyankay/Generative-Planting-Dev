@@ -1,0 +1,735 @@
+{
+ "version": "02.2-2913b7e66516",
+ "generatedFrom": "src/design/assistant.js",
+ "generatedBy": "tools/phase02_2/export_tool_schemas.py",
+ "note": "Generated. The version is a digest of the definitions; regenerate after changing the tools of the page.",
+ "steps": {
+  "site": [
+   "getContext",
+   "queryAt",
+   "readLawn",
+   "readBed",
+   "readClassRegion"
+  ],
+  "conditions": [
+   "getContext",
+   "queryAt",
+   "readLawn",
+   "readBed",
+   "readClassRegion",
+   "readConditions",
+   "defineField",
+   "proposeConditionRecord",
+   "previewClassification"
+  ],
+  "beds": [
+   "getContext",
+   "queryAt",
+   "readLawn",
+   "readBed",
+   "readClassRegion",
+   "createBed",
+   "wholePiece",
+   "edgeBand",
+   "editBed",
+   "union",
+   "difference",
+   "erase",
+   "buffer",
+   "split",
+   "clip",
+   "merge",
+   "simplify",
+   "validate"
+  ]
+ },
+ "tools": [
+  {
+   "name": "getContext",
+   "description": "The current design context summary (step, focus, working area, active bed, conditions, classes, revisions).",
+   "input_schema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   },
+   "writes": false,
+   "step": "*"
+  },
+  {
+   "name": "queryAt",
+   "description": "Everything known at one point: site query, cell, class, bed.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "x": {
+      "type": "number"
+     },
+     "y": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "x",
+     "y"
+    ]
+   },
+   "writes": false,
+   "step": "*"
+  },
+  {
+   "name": "readLawn",
+   "description": "One physical lawn: its outline in local metres, area, extent along and across the mall axis, the beds on it and the environmental classes present on it. Reads only.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "lawnId": {
+      "type": "string",
+      "description": "a lawn id ('lawn.mm.03') or one of its framework piece ids ('cp.mm.04')"
+     }
+    },
+    "required": [
+     "lawnId"
+    ]
+   },
+   "writes": false,
+   "step": "*"
+  },
+  {
+   "name": "readBed",
+   "description": "One planting bed: its outline in local metres, revision, area, the lawns it lies on and its planting zones (area of each environmental class inside it, exact intersections). Reads only.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "bedId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "bedId"
+    ]
+   },
+   "writes": false,
+   "step": "*"
+  },
+  {
+   "name": "readClassRegion",
+   "description": "The outline of one environmental class in local metres: inside a bed (bedId), or inside lawns (extentIds), or on the whole site. Use it before proposing a shape that follows a class. A class is a group of like conditions, not a suitability and not a planting mix. Reads only.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "classId": {
+      "type": "string",
+      "description": "the class number as shown, for example '03'"
+     },
+     "bedId": {
+      "type": "string"
+     },
+     "extentIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "where it applies: lawn ids ('lawn.mm.03'), framework piece ids ('cp.mm.04') or 'all'"
+     }
+    },
+    "required": [
+     "classId"
+    ]
+   },
+   "writes": false,
+   "step": "*"
+  },
+  {
+   "name": "readConditions",
+   "description": "What is known and unknown about an area: coverage of every soil and user-defined condition, the records that state them, and the active classification. Reads only.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "extentIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "where it applies: lawn ids ('lawn.mm.03'), framework piece ids ('cp.mm.04') or 'all'"
+     }
+    },
+    "required": []
+   },
+   "writes": false,
+   "step": "conditions"
+  },
+  {
+   "name": "defineField",
+   "description": "Propose a new condition field (for example winter waterlogging). A definition holds no value; values need a record with a scope and evidence.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "label": {
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "number",
+       "category",
+       "boolean",
+       "text"
+      ]
+     },
+     "unit": {
+      "type": "string",
+      "description": "required for numbers"
+     },
+     "values": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "ordered values of a category"
+     },
+     "min": {
+      "type": "number"
+     },
+     "max": {
+      "type": "number"
+     },
+     "description": {
+      "type": "string"
+     },
+     "temporalContext": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "label",
+     "type"
+    ]
+   },
+   "writes": true,
+   "step": "conditions"
+  },
+  {
+   "name": "proposeConditionRecord",
+   "description": "Propose values of soil or user-defined conditions for an area, with their evidence. Returns the cells and area affected, old and new values and conflicts with earlier records. Never interpolates: a point sample is not an area.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "values": {
+      "type": "object",
+      "description": "condition -> value. Soil: soilMoisture (dry | moist | wet), soilPH (0–14), soilCharacteristics.texture / .drainage / .effectiveDepthM / .compaction / .organicMatterPct. User-defined: 'custom.<fieldId>'."
+     },
+     "evidence": {
+      "type": "object",
+      "description": "how the statement is known",
+      "properties": {
+       "kind": {
+        "enum": [
+         "observation",
+         "measurement",
+         "assumption"
+        ]
+       },
+       "date": {
+        "type": "string",
+        "description": "YYYY-MM-DD, not in the future"
+       },
+       "method": {
+        "type": "string",
+        "description": "required for a measurement"
+       },
+       "observedPeriod": {
+        "type": "string"
+       },
+       "source": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "kind",
+       "date"
+      ]
+     },
+     "extentIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "where it applies: lawn ids ('lawn.mm.03'), framework piece ids ('cp.mm.04') or 'all'"
+     },
+     "geometry": {
+      "type": "object",
+      "description": "GeoJSON Polygon or MultiPolygon in local metres (frame UBC-MM-LOCAL-2026), rings closed",
+      "properties": {
+       "type": {
+        "enum": [
+         "Polygon",
+         "MultiPolygon"
+        ]
+       },
+       "coordinates": {
+        "type": "array"
+       }
+      },
+      "required": [
+       "type",
+       "coordinates"
+      ]
+     },
+     "note": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "values",
+     "evidence"
+    ]
+   },
+   "writes": true,
+   "step": "conditions"
+  },
+  {
+   "name": "previewClassification",
+   "description": "What a classification scheme or a hand-made rule would give for an area: classes and their areas. Changes nothing.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "scheme": {
+      "enum": [
+       "phase02",
+       "light",
+       "habitat",
+       "spatial"
+      ]
+     },
+     "axes": {
+      "type": "array",
+      "description": "[{ field, breaks? }] for a hand-made rule"
+     },
+     "extentIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "where it applies: lawn ids ('lawn.mm.03'), framework piece ids ('cp.mm.04') or 'all'"
+     }
+    },
+    "required": []
+   },
+   "writes": false,
+   "step": "conditions"
+  },
+  {
+   "name": "createBed",
+   "description": "Propose a new planting bed from a closed outline. The outline is clipped to the plantable framework.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "geometry": {
+      "type": "object",
+      "description": "GeoJSON Polygon or MultiPolygon in local metres (frame UBC-MM-LOCAL-2026), rings closed",
+      "properties": {
+       "type": {
+        "enum": [
+         "Polygon",
+         "MultiPolygon"
+        ]
+       },
+       "coordinates": {
+        "type": "array"
+       }
+      },
+      "required": [
+       "type",
+       "coordinates"
+      ]
+     },
+     "name": {
+      "type": "string"
+     },
+     "extentIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "framework pieces the shape may occupy: candidate ids ('cp.mm.04'), lawn ids, section ids ('section.4') or 'all'. Default: all."
+     }
+    },
+    "required": [
+     "geometry"
+    ]
+   },
+   "writes": true,
+   "step": "beds"
+  },
+  {
+   "name": "wholePiece",
+   "description": "Propose a bed that takes whole framework pieces (lawn pieces) as they are.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "extentIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "framework pieces the shape may occupy: candidate ids ('cp.mm.04'), lawn ids, section ids ('section.4') or 'all'. Default: all."
+     },
+     "name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "extentIds"
+    ]
+   },
+   "writes": true,
+   "step": "beds"
+  },
+  {
+   "name": "edgeBand",
+   "description": "Propose a planting band along one or both long edges of one lawn piece, leaving the middle as lawn. Width in metres from the edge; an optional wave makes the inner edge flow.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "frameworkId": {
+      "type": "string"
+     },
+     "sides": {
+      "enum": [
+       "both",
+       "left",
+       "right"
+      ],
+      "description": "left / right when looking along the mall from Agricultural Road (v + / v −)"
+     },
+     "widthM": {
+      "type": "number",
+      "minimum": 0.3,
+      "maximum": 6
+     },
+     "waveAmplitudeM": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 3
+     },
+     "waveLengthM": {
+      "type": "number",
+      "minimum": 2,
+      "maximum": 80
+     },
+     "wavePhase": {
+      "type": "number"
+     },
+     "name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "frameworkId",
+     "widthM"
+    ]
+   },
+   "writes": true,
+   "step": "beds"
+  },
+  {
+   "name": "editBed",
+   "description": "Replace the geometry of a bed (moved or edited corners).",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "bedId": {
+      "type": "string"
+     },
+     "geometry": {
+      "type": "object",
+      "description": "GeoJSON Polygon or MultiPolygon in local metres (frame UBC-MM-LOCAL-2026), rings closed",
+      "properties": {
+       "type": {
+        "enum": [
+         "Polygon",
+         "MultiPolygon"
+        ]
+       },
+       "coordinates": {
+        "type": "array"
+       }
+      },
+      "required": [
+       "type",
+       "coordinates"
+      ]
+     }
+    },
+    "required": [
+     "bedId",
+     "geometry"
+    ]
+   },
+   "writes": true,
+   "step": "beds"
+  },
+  {
+   "name": "union",
+   "description": "Add a shape to a bed.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "bedId": {
+      "type": "string"
+     },
+     "geometry": {
+      "type": "object",
+      "description": "GeoJSON Polygon or MultiPolygon in local metres (frame UBC-MM-LOCAL-2026), rings closed",
+      "properties": {
+       "type": {
+        "enum": [
+         "Polygon",
+         "MultiPolygon"
+        ]
+       },
+       "coordinates": {
+        "type": "array"
+       }
+      },
+      "required": [
+       "type",
+       "coordinates"
+      ]
+     }
+    },
+    "required": [
+     "bedId",
+     "geometry"
+    ]
+   },
+   "writes": true,
+   "step": "beds"
+  },
+  {
+   "name": "difference",
+   "description": "Cut a shape out of a bed (a notch or a hole).",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "bedId": {
+      "type": "string"
+     },
+     "geometry": {
+      "type": "object",
+      "description": "GeoJSON Polygon or MultiPolygon in local metres (frame UBC-MM-LOCAL-2026), rings closed",
+      "properties": {
+       "type": {
+        "enum": [
+         "Polygon",
+         "MultiPolygon"
+        ]
+       },
+       "coordinates": {
+        "type": "array"
+       }
+      },
+      "required": [
+       "type",
+       "coordinates"
+      ]
+     }
+    },
+    "required": [
+     "bedId",
+     "geometry"
+    ]
+   },
+   "writes": true,
+   "step": "beds"
+  },
+  {
+   "name": "erase",
+   "description": "Cut a shape out of every bed it meets (or of the listed beds).",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "geometry": {
+      "type": "object",
+      "description": "GeoJSON Polygon or MultiPolygon in local metres (frame UBC-MM-LOCAL-2026), rings closed",
+      "properties": {
+       "type": {
+        "enum": [
+         "Polygon",
+         "MultiPolygon"
+        ]
+       },
+       "coordinates": {
+        "type": "array"
+       }
+      },
+      "required": [
+       "type",
+       "coordinates"
+      ]
+     },
+     "bedIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "geometry"
+    ]
+   },
+   "writes": true,
+   "step": "beds"
+  },
+  {
+   "name": "buffer",
+   "description": "Offset a bed outline by a distance in metres: positive grows, negative shrinks. Round corners.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "bedId": {
+      "type": "string"
+     },
+     "distanceM": {
+      "type": "number",
+      "minimum": -10,
+      "maximum": 10
+     }
+    },
+    "required": [
+     "bedId",
+     "distanceM"
+    ]
+   },
+   "writes": true,
+   "step": "beds"
+  },
+  {
+   "name": "split",
+   "description": "Cut a bed in two along the straight line through two points. The larger part keeps the bed id.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "bedId": {
+      "type": "string"
+     },
+     "line": {
+      "type": "array",
+      "description": "[[x, y], [x, y]]"
+     }
+    },
+    "required": [
+     "bedId",
+     "line"
+    ]
+   },
+   "writes": true,
+   "step": "beds"
+  },
+  {
+   "name": "clip",
+   "description": "Keep only the part of a bed inside the given framework pieces.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "bedId": {
+      "type": "string"
+     },
+     "extentIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "framework pieces the shape may occupy: candidate ids ('cp.mm.04'), lawn ids, section ids ('section.4') or 'all'. Default: all."
+     }
+    },
+    "required": [
+     "bedId",
+     "extentIds"
+    ]
+   },
+   "writes": true,
+   "step": "beds"
+  },
+  {
+   "name": "merge",
+   "description": "Join beds into the first one.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "bedIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 2
+     }
+    },
+    "required": [
+     "bedIds"
+    ]
+   },
+   "writes": true,
+   "step": "beds"
+  },
+  {
+   "name": "simplify",
+   "description": "Reduce the corners of a bed outline within a tolerance in metres.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "bedId": {
+      "type": "string"
+     },
+     "toleranceM": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 2
+     }
+    },
+    "required": [
+     "bedId",
+     "toleranceM"
+    ]
+   },
+   "writes": true,
+   "step": "beds"
+  },
+  {
+   "name": "validate",
+   "description": "Check a geometry without proposing anything: closure, self-intersection, holes, area.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "geometry": {
+      "type": "object",
+      "description": "GeoJSON Polygon or MultiPolygon in local metres (frame UBC-MM-LOCAL-2026), rings closed",
+      "properties": {
+       "type": {
+        "enum": [
+         "Polygon",
+         "MultiPolygon"
+        ]
+       },
+       "coordinates": {
+        "type": "array"
+       }
+      },
+      "required": [
+       "type",
+       "coordinates"
+      ]
+     }
+    },
+    "required": [
+     "geometry"
+    ]
+   },
+   "writes": false,
+   "step": "beds"
+  }
+ ]
+}

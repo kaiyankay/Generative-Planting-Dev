@@ -5,4 +5,8 @@ __pycache__/
 *.log
 tools/.cache/
 .claude/settings.local.json
+# local secrets: .env, .env.local, .env.production, .env.backup ... are never tracked, at any depth
 .env*
+*.env
+# the one exception: the example file, which holds no secret
+!.env.example

@@ -1,5 +1,6 @@
-// Phase 02.1 · the reserved connection for a language model (Claude). NOT CONNECTED in this phase: there is no
-// API access yet, no key, and no server to hold one. What is here is the real boundary a model will use later:
+// The tool boundary of a language model (Claude). Phase 02.1 reserved it; Phase 02.2 completes it for an OFFLINE setup:
+// no request to any model is made by this phase. The running page uses provider.js (ClaudeProvider) and session.js
+// (AssistantSession); AssistantProvider below is the Phase 02.1 adapter, kept unchanged for its tests. What is here:
 //
 //   AssistantProvider   where a request would go. Its state is read from configuration, never assumed:
 //                       notConfigured (now) · ready · busy · error. With no endpoint it refuses to send.
@@ -15,6 +16,7 @@ import { TOOL_SCHEMAS, proposalJSON } from './beds.js';
 import { SOIL_INPUTS } from './workspace.js';
 import { SCHEMES } from './cells.js';
 import { FIELD_TYPES } from './fields.js';
+import { toMP, fromMP, areaMP, intersection, union, vertexCount, bboxMP } from './geomops.js';
 
 export const ASSISTANT_STATES = ['notConfigured', 'ready', 'busy', 'error'];
 class AssistantError extends Error { constructor(code, message) { super(message); this.code = code; } }
@@ -85,16 +87,25 @@ export const BED_TOOLS = TOOL_SCHEMAS.filter((t) => BED_TOOL_NAMES.includes(t.na
 export const COMMON_TOOLS = [
   { name: 'getContext', step: '*', writes: false, description: 'The current design context summary (step, focus, working area, active bed, conditions, classes, revisions).', input_schema: { type: 'object', properties: {}, required: [] } },
   { name: 'queryAt', step: '*', writes: false, description: 'Everything known at one point: site query, cell, class, bed.', input_schema: { type: 'object', properties: { x: { type: 'number' }, y: { type: 'number' } }, required: ['x', 'y'] } },
+  // Phase 02.2 · reading tools that hand out real geometry, so that a model never has to guess a coordinate
+  { name: 'readLawn', step: '*', writes: false, description: 'One physical lawn: its outline in local metres, area, extent along and across the mall axis, the beds on it and the environmental classes present on it. Reads only.', input_schema: { type: 'object', properties: { lawnId: { type: 'string', description: "a lawn id ('lawn.mm.03') or one of its framework piece ids ('cp.mm.04')" } }, required: ['lawnId'] } },
+  { name: 'readBed', step: '*', writes: false, description: 'One planting bed: its outline in local metres, revision, area, the lawns it lies on and its planting zones (area of each environmental class inside it, exact intersections). Reads only.', input_schema: { type: 'object', properties: { bedId: { type: 'string' } }, required: ['bedId'] } },
+  { name: 'readClassRegion', step: '*', writes: false, description: 'The outline of one environmental class in local metres: inside a bed (bedId), or inside lawns (extentIds), or on the whole site. Use it before proposing a shape that follows a class. A class is a group of like conditions, not a suitability and not a planting mix. Reads only.', input_schema: { type: 'object', properties: { classId: { type: 'string', description: "the class number as shown, for example '03'" }, bedId: { type: 'string' }, extentIds: EXT }, required: ['classId'] } },
 ];
+export const READ_TOOL_MAX_VERTICES = 1500;      // a tool result larger than this is refused with a hint to narrow the extent
 const ALL = [...COMMON_TOOLS, ...CONDITION_TOOLS, ...BED_TOOLS];
 
 export class AssistantTools {
   constructor(ws, { ui = () => ({}) } = {}) { this.ws = ws; this.ui = ui; this.pending = new Map(); this.seq = 0; this.log = []; }
   // tools offered in a step (what a request would declare)
   list(step) { return ALL.filter((t) => t.step === '*' || t.step === step).map(({ step: s, writes, ...t }) => ({ ...t, writes })); }
+  // 'read' | 'write' for a tool that may be used in this step, otherwise the reason it may not (never throws)
+  kindOf(name, step) { const t = ALL.find((k) => k.name === name); if (!t) return 'NO_TOOL'; if (step && t.step !== '*' && t.step !== step) return 'WRONG_STEP'; if (step === 'site' && t.writes) return 'READ_ONLY_STEP'; return t.writes ? 'write' : 'read'; }
+  has(name, step) { const k = this.kindOf(name, step); return k === 'read' || k === 'write'; }
   _check(name, args, step) {
     const t = ALL.find((k) => k.name === name); if (!t) throw new AssistantError('NO_TOOL', `unknown tool ${name}`);
     if (step && t.step !== '*' && t.step !== step) throw new AssistantError('WRONG_STEP', `${name} belongs to the ${t.step} step; the user is in ${step}`);
+    if (step === 'site' && t.writes) throw new AssistantError('READ_ONLY_STEP', 'Site Setup is read only');
     if (!args || typeof args !== 'object' || Array.isArray(args)) throw new AssistantError('BAD_ARGUMENTS', 'arguments must be an object');
     const props = t.input_schema.properties || {}; for (const k of Object.keys(args)) if (!(k in props)) throw new AssistantError('BAD_ARGUMENTS', `${name} has no argument ${k}`);
     for (const k of t.input_schema.required || []) if (args[k] === undefined || args[k] === null) throw new AssistantError('BAD_ARGUMENTS', `${name} needs ${k}`);
@@ -107,6 +118,26 @@ export class AssistantTools {
     const t = this._check(name, args, step), ws = this.ws; this.log.push({ at: ws.now(), name, writes: t.writes });
     if (name === 'getContext') return assistantContext(ws, this.ui());
     if (name === 'queryAt') { const q = ws.queryAt(args.x, args.y); return { x: q.x, y: q.y, plantable: q.plantable, frameworkId: q.frameworkId, classId: q.classId, classLabel: q.classLabel, bed: q.bed, conditions: q.cell ? q.cell.conditions : null, custom: q.cell ? q.cell.custom || null : null }; }
+    if (name === 'readLawn') {
+      const lawn = ws.lawns.find((l) => l.lawnId === args.lawnId) || ws.lawnOf(args.lawnId); if (!lawn) throw new AssistantError('NO_LAWN', `no lawn ${args.lawnId}`);
+      const mp = union(...lawn.ids.map((id) => toMP(ws.model.byId.get(id).geometry))), bb = bboxMP(mp); let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+      for (const poly of mp) for (const q of poly[0]) { const [u, v] = ws.model.uv(q[0], q[1]); u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+      const lg = ws.getClassLegend(lawn.ids), r2 = (v) => Math.round(v * 100) / 100;
+      return { lawnId: lawn.lawnId, name: lawn.name, frameworkIds: lawn.ids, areaM2: lawn.areaM2, geometry: fromMP(mp), bbox: bb.map(r2), alongMallM: [r2(u0), r2(u1)], acrossMallM: [r2(v0), r2(v1)], frameNote: 'geometry and bbox are x, y in local metres; alongMallM / acrossMallM are the same extent measured along and across the mall axis',
+        beds: ws.beds.filter((b) => b.frameworkIds.some((i) => lawn.ids.includes(i))).map((b) => ({ bedId: b.bedId, name: b.name, revision: b.revision, areaM2: b.areaM2 })), classes: lg.classes.filter((c) => c.present).map((c) => ({ classId: c.classId, classKey: c.classKey, label: c.label, areaM2: c.areaM2, hasUnknown: c.hasUnknown })) };
+    }
+    if (name === 'readBed') {
+      const b = ws.beds.find((k) => k.bedId === args.bedId); if (!b) throw new AssistantError('NO_BED', `no bed ${args.bedId}`); const o = ws.getBedOverlay(b.bedId, { fragments: false });
+      return { bedId: b.bedId, name: b.name, revision: b.revision, areaM2: b.areaM2, frameworkIds: b.frameworkIds, geometry: b.geometry, zones: o.byClass.map((c) => ({ classId: c.classId, classKey: c.classKey, label: c.label, areaM2: c.areaM2, share: c.share, contiguousParts: c.contiguousParts, hasUnknown: c.hasUnknown })), closure: o.closure, ruleVersion: o.ruleVersion, scenarioId: o.scenarioId, note: 'zones are exact intersections of the bed with the 1 m environmental cells, grouped by class; they are derived and cannot be written' };
+    }
+    if (name === 'readClassRegion') {
+      ws._ensure(); const lg = ws.getClassLegend('all'), c = lg.classes.find((k) => k.classId === args.classId); if (!c) throw new AssistantError('NO_CLASS', `no class ${args.classId} under the current rule`);
+      let mpUV, scope;
+      if (args.bedId) { const b = ws.beds.find((k) => k.bedId === args.bedId); if (!b) throw new AssistantError('NO_BED', `no bed ${args.bedId}`); const reg = ws.bedRegions(b).get(c.classId); mpUV = reg ? reg.mpUV : []; scope = { bedId: b.bedId, name: b.name, revision: b.revision }; }
+      else { const ids = this._ids(args.extentIds), g = ws.grid, full = g.regions(ws._cells(ids), (k) => k.cls.id).get(c.classId); mpUV = full ? intersection(full, union(...ids.map((id) => g.frameworkUV.get(id)))) : []; scope = { extentIds: args.extentIds && args.extentIds.length ? ids : 'all' }; }
+      const mp = ws.grid.xyMP(mpUV), n = vertexCount(mp); if (n > READ_TOOL_MAX_VERTICES) throw new AssistantError('TOO_LARGE', `the outline of class ${c.classId} here has ${n} corners; ask for one lawn or one bed`);
+      return { classId: c.classId, classKey: c.classKey, label: c.label, hasUnknown: c.hasUnknown, scope, areaM2: Math.round(areaMP(mp) * 1e4) / 1e4, parts: mp.length, geometry: fromMP(mp), ruleVersion: lg.ruleVersion, scenarioId: lg.scenarioId, note: 'a class groups cells with like conditions under the current rule; it is not a suitability rating and not a planting mix' };
+    }
     if (name === 'readConditions') { const ids = this._ids(args.extentIds), c = assistantContext(ws, { ...this.ui(), focusIds: ids }); return { extent: c.focus, conditions: c.conditions, classification: c.classification }; }
     if (name === 'previewClassification') { if (!args.scheme && !args.axes) throw new AssistantError('BAD_ARGUMENTS', 'previewClassification needs scheme or axes'); return ws.previewRule(args.scheme || { axes: args.axes }, this._ids(args.extentIds)); }
     if (name === 'defineField') { const P = ws.previewField(args); if (!P.ok) return { ok: false, errors: P.errors, applied: false }; return this._hold('field', { def: args, basis: { fieldsRev: ws.fieldsRev } }, { ok: true, field: P.field }); }

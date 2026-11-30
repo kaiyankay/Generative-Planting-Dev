@@ -1,6 +1,6 @@
 {
  "preview": "development preview, not a release",
- "sourceBranch": "feature/phase-02-1-workspace",
- "sourceCommit": "d29d00ce330b2d07282b3fdc547033629c311f20",
- "deployed": "2026-11-29T21:35:04Z"
+ "sourceBranch": "feature/phase-02-2-claude-integration",
+ "sourceCommit": "f76a4f2864694eef286f89830231d2055d4898a9",
+ "deployed": "2026-11-30T04:18:46Z"
 }
