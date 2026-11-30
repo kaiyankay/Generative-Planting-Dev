@@ -3,9 +3,11 @@
 ```
 Baseline: Phase 03.1 R1 · feature/phase-03-1-mix-engine @ fb20205 (code 0394b5a)
 Branch / worktree: feature/phase-03-2-mix-workspace, main checkout ARCH540/Generative-Planting-Dev. LOCAL ONLY, a descendant of the
-                   private R1 branch: never push. release/phase-03-1-public is untouched (3023967).
+                   private R1 branch: never push. release/phase-03-1-public is untouched (3023967, local).
+                   Public copy: release/phase-03-2-public (on origin; made by tools/phase03_2/make_public_branch.sh), deployed to gh-pages.
 Last safe commit: see `git log --oneline -3` (the handoff commit is the tip)
-Stage: STOPPED AT THE LOCAL REVIEW CHECKPOINT. A, B, C done · D done as far as function goes (no separate design review) · E done
+Stage: A, B, C done · D done as far as function goes (no separate design review) · E done · PUBLISHED on 2026-11-30 at Kay's request,
+       through the clean branch release/phase-03-2-public only (see HANDOFF_03_2.md section 12 and PUBLIC_RELEASE.md)
 Completed (actual, tested in the real page with headless Chrome):
   A  stage 03 "Intention & Mix" is a real step of the workflow (04 "Composition" is named only) · no-bed guard with
      "Return to Spatial Design" · scope carried over from the bed selected in Beds, default all beds, switchable · region and
