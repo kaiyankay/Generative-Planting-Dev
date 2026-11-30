@@ -1,6 +1,8 @@
 # Phase 03.2 · Mix-centered Workspace · 交接报告
 
-2026-11-30 · 分支 `feature/phase-03-2-mix-workspace`（基于 Phase 03.1 R1 `fb20205`）· **只在本地：未推送、未合并、未部署、未进入 Phase 04** · 真实 Claude 请求 **0** 次，没有读取 API key，没有换模型，没有付费调用
+2026-11-30 · 分支 `feature/phase-03-2-mix-workspace`（基于 Phase 03.1 R1 `fb20205`）· 工作分支**只在本地、不推送**；未合并、未进入 Phase 04 · 真实 Claude 请求 **0** 次，没有读取 API key，没有换模型，没有付费调用
+
+> **更新（2026-11-30 晚）**：应要求，已用一个**干净的公开分支** `release/phase-03-2-public` 把这一版发布到原来的开发预览网址。工作分支本身仍未推送。详见第 12 节和 [PUBLIC_RELEASE.md](PUBLIC_RELEASE.md)。
 
 停在 Phase 03.2 本地审核节点。A、B、C 三个阶段的功能闭环已经在真实页面上跑通并有验收记录；D 完成了功能部分，没有做独立的视觉设计评审；E 的回归、后端白名单和安全检查已完成。第 8 节是还存在的限制，第 9 节是需要你决定的事项。
 
@@ -193,7 +195,29 @@ Phase 01 / 02 的数据和引擎文件没有改动；`src/design/` 里只加了�
 
 ## 11. 下一步（等你确认后）
 
+（第 12 节是之后追加的公开发布记录。）
+
 - 你审核界面与第 9 节的事项。
 - 如需公开预览：制作 03.2 的干净分支并检查。
 - 如需真实模型：由你在服务器环境里设置 key 与上限并明确授权；第一次只跑一个回合，先看工具调用是否符合预期。
 - Phase 04（Composition / 放置）未开始。
+
+## 12. 公开发布记录（2026-11-30）
+
+| | |
+|---|---|
+| 线上地址（不变）| <https://kaiyankay.github.io/Generative-Planting-Dev/> · 直接到阶段 03：`?step=mix` · 带离线演示：`?step=mix&demo=fixtures` |
+| 源码 | <https://github.com/kaiyankay/Generative-Planting-Dev/tree/release/phase-03-2-public> |
+| 线上对应的提交 | 见 <https://kaiyankay.github.io/Generative-Planting-Dev/preview.json> |
+| 审核截图 | [`review/`](review/)：20 张，由脚本在**线上页面**上真实点击后截取（公开种子数据），说明在 `review/shots.json` |
+
+做法与检查：
+
+- 公开分支从上一个已公开的提交（Phase 02.2，`b6caecd`）起，只有新的提交；本机两个工作分支及其含受限资料的旧提交都不是它的祖先，也没有被推送（`git branch -r --contains` 为空）。
+- 没有放进公开版本的文件及原因列在 [PUBLIC_RELEASE.md](PUBLIC_RELEASE.md) 第 3 节：都是带有许可未定来源的短数值、句子，或由它们算出的输出（包括 Phase 03.1 的引擎测试文件和开发截图）。**这是我在你尚未就“派生短数值能否公开”作决定的情况下取的保守做法**；你决定可以公开的部分，之后可以再加进去。
+- `tools/phase03_2/public_release.py` 对公开分支的文件树和将被推送的全部历史对象做了检查（对照本机私有层的 217 条记录 id、181 个句子等）：无命中。
+- 公开分支的检出副本（没有私有层）上：Phase 01 / 02 / 02.1 / 02.2 全部套件通过（含 02.2 旅程 68 / 68、后端 48 项）；阶段 03 验收 21 / 24（不同的 3 步需要本机知识层里的植物，与此前“只用公开种子”的结果一致）；Phase 03.1 引擎测试在公开副本上无法运行（测试文件未公开）。
+- 线上检查（`tools/phase02_2/check_live.py`）13 / 13：预览对应该提交；bar 显示 AI not enabled；页面的全部请求都是对预览自身主机的 GET，没有 API 路径；fixture 钩子在公开页面被拒绝；示例设计可加载；不提供 `.env`。记录在 `qa/live.json`。这个脚本的一条旧预期（“03 是 planned 占位”）已改为“03 是按钮、04 是占位”。
+- 线上页面读取 `data/knowledge/private/` 两个可选层得到 404（预期：层不存在即跳过），知识为公开种子 287 种；请求计数 `{model: 0, network: 0}`。
+- 没有合并到 `main`，没有 tag，没有启用 API，没有改动其它功能。
+

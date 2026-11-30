@@ -64,4 +64,6 @@ tools/deploy_preview.sh release/phase-03-2-public   # 发布到 gh-pages（不�
 
 ## 5. 审核用截图
 
-`docs/phase-03-2/review/`：从**线上公开页面**截取（公开种子数据），可以公开查看。
+`docs/phase-03-2/review/`：20 张，由 `tools/phase03_2/review_shots.py` 在**线上公开页面**上真实点击后截取（公开种子数据，287 种植物），可以公开查看；每张图显示什么、页面当时报告的状态（知识版本、请求计数等）在 `review/shots.json`。
+
+线上检查记录：`docs/phase-03-2/qa/live.json`（13 / 13）。
