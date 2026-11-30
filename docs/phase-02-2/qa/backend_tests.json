@@ -1,0 +1,202 @@
+{
+ "suite": "tools/ai_backend/tests",
+ "command": "python tools/ai_backend/run_tests.py",
+ "generatedAt": "2026-11-30T04:14:15Z",
+ "python": "3.13.5",
+ "ran": 46,
+ "failures": 0,
+ "errors": 0,
+ "skipped": 0,
+ "passed": true,
+ "externalNetworkAttempts": 0,
+ "vendorRequests": 0,
+ "guardSelfTest": "5 deliberate attempts to reserved test addresses (192.0.2.1, example.invalid) were blocked by the guard before anything was sent; they are not counted above",
+ "transport": "replies came from tools/ai_backend/tests/fake_transport.py: fixtures, not model output",
+ "liveRequests": "none: no request was made to any model provider, and no real key was read",
+ "tests": [
+  {
+   "name": "test_backend.BoundedLoopWithFixtureTransport.test_a_disallowed_tool_call_is_reported_and_never_forwarded",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.BoundedLoopWithFixtureTransport.test_a_provider_error_is_reported_once_and_not_retried",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.BoundedLoopWithFixtureTransport.test_an_injected_transport_does_not_open_the_gate",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.BoundedLoopWithFixtureTransport.test_read_then_write_then_end",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.BoundedLoopWithFixtureTransport.test_refusal_and_max_tokens_are_passed_through_as_such",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.BoundedLoopWithFixtureTransport.test_round_limit",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.BoundedLoopWithFixtureTransport.test_session_and_total_caps",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.BoundedLoopWithFixtureTransport.test_site_step_declares_and_accepts_reading_tools_only",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.BoundedLoopWithFixtureTransport.test_the_page_cannot_choose_the_model_or_the_tools",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.BoundedLoopWithFixtureTransport.test_turn_bookkeeping",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.ConfigurationAndGate.test_01_no_env_and_no_key_is_offline",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.ConfigurationAndGate.test_02_a_key_never_overrides_a_false_flag",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.ConfigurationAndGate.test_02b_only_the_word_true_enables",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.ConfigurationAndGate.test_03_live_flag_without_key_is_misconfigured",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.ConfigurationAndGate.test_03b_invalid_numbers_fail_closed",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.ConfigurationAndGate.test_03c_only_a_sonnet_model_can_be_configured",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.ConfigurationAndGate.test_03d_environment_wins_over_the_file_and_comments_are_ignored",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.ConfigurationAndGate.test_08_no_background_activity",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.GuardSelfTest.test_the_guard_blocks_and_records",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.RepositoryChecks.test_env_example_is_safe_and_complete",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.RepositoryChecks.test_gitignore_keeps_secrets_out_and_the_example_in",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.RepositoryChecks.test_no_key_like_string_in_the_files_of_this_change",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.RepositoryChecks.test_the_deploy_script_refuses_secrets",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.RepositoryChecks.test_the_vendor_address_lives_only_in_the_provider_module",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.RequestValidation.test_bad_json",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.RequestValidation.test_body_too_large",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.RequestValidation.test_content_type",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.RequestValidation.test_ids_and_step",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.RequestValidation.test_origin_and_host",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.RequestValidation.test_other_api_paths_and_methods",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.RequestValidation.test_text_and_context",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.RequestValidation.test_the_announced_length_is_not_trusted",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.RequestValidation.test_the_log_has_codes_and_nothing_else",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.RequestValidation.test_tool_results_shape",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.RequestValidation.test_unknown_and_forbidden_fields",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.StaticSafety.test_dotfiles_are_never_served",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.StaticSafety.test_static_headers_match_tools_serve",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.StaticSafety.test_the_repository_itself",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.ToolAllowlist.test_a_schema_file_that_breaks_the_rules_is_refused",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.ToolAllowlist.test_site_offers_reading_tools_only",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.ToolAllowlist.test_steps_do_not_mix",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.ToolAllowlist.test_the_real_schema_file_loads_and_obeys_the_step_rules",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.ToolAllowlist.test_untrusted_arguments",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.VendorTransportGate.test_send_is_refused_before_the_network_while_the_gate_is_closed",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.VendorTransportGate.test_the_request_is_built_from_server_configuration_only",
+   "outcome": "passed"
+  },
+  {
+   "name": "test_backend.VendorTransportGate.test_the_server_binds_to_loopback_only",
+   "outcome": "passed"
+  }
+ ]
+}

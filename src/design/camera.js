@@ -9,7 +9,8 @@
 // site, Fit). It never moves while a shape is being drawn, a corner dragged or a confirmation is open: a fit asked
 // for in that time waits until the operation ends.
 
-const PANELS = ['#title', '#flow', '#foot', '#work', '#views', '#tools', '#layers', '#inspector', '#legend', '#extent', '#orient', '#north', '#readout', '#propbar', '#hint', '#sectionPane'];
+const PANELS = ['#title', '#flow', '#modes', '#foot', '#work', '#dinspect', '#aibar', '#views', '#tools', '#layers', '#inspector', '#legend', '#extent', '#orient', '#north', '#readout', '#propbar', '#hint', '#sectionPane'];
+export const BAR_RESERVE = 150;                // px: the command bar is counted at the height it has when its question and suggestions are open
 export const FIT_MARGIN = 18;                 // px between the target and the edge of the free rectangle
 export const MAX_FIT_ZOOM = 30;               // px per metre: a small lawn is not blown up past a comfortable drawing scale
 
@@ -44,7 +45,7 @@ export class DesignCamera {
     const cr = this.ui.canvas.getBoundingClientRect(), out = [];
     for (const sel of PANELS) { const e = document.querySelector(sel); if (!e || e.hidden) continue; const st = getComputedStyle(e); if (st.display === 'none' || st.visibility === 'hidden') continue;
       const boxes = sel === '#legend' ? [...e.children].map((c) => c.getBoundingClientRect()) : [e.getBoundingClientRect()];
-      for (const r of boxes) if (r.width > 2 && r.height > 2) out.push({ sel, box: [r.left - cr.left, r.top - cr.top, r.right - cr.left, r.bottom - cr.top] }); }
+      for (const r of boxes) if (r.width > 2 && r.height > 2) out.push({ sel, box: [r.left - cr.left, sel === '#aibar' ? Math.min(r.top, r.bottom - BAR_RESERVE) - cr.top : r.top - cr.top, r.right - cr.left, r.bottom - cr.top] }); }
     return out;
   }
   // screen-space proportions of a set of local points [x, y, z] for a view direction (same construction as SiteScene.frame)

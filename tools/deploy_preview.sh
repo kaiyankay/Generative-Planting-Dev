@@ -36,6 +36,21 @@ if [ -n "$bad" ]; then
   echo "refusing to publish, private or raw files are tracked in $short:" >&2; echo "$bad" >&2; exit 1
 fi
 
+# never publish a local secrets file (.env, .env.local, .env.production ...); only the example, which holds no secret
+bad=$(git ls-tree -r --name-only "$sha" | grep -E '(^|/)\.env($|\.)' | grep -Ev '(^|/)\.env\.example$' || true)
+if [ -n "$bad" ]; then
+  echo "refusing to publish, a local secrets file is tracked in $short:" >&2; echo "$bad" >&2; exit 1
+fi
+
+# never publish anything that looks like an Anthropic API key: every tracked text file of the commit is searched,
+# nothing is excluded, and only file names are shown (git grep: 0 = found, 1 = clean, anything else = it could not run)
+bad=$(git grep -I -l -E 'sk-ant-[A-Za-z0-9_-]{20,}' "$sha") && scan=0 || scan=$?
+if [ "$scan" -eq 0 ]; then
+  echo "refusing to publish, these files in $short contain what looks like an Anthropic API key:" >&2; echo "$bad" | sed "s#^${sha}:##" >&2; exit 1
+elif [ "$scan" -ne 1 ]; then
+  echo "refusing to publish, the key scan of $short could not run (git grep exit $scan)" >&2; exit 1
+fi
+
 # build the tree in a throw-away index
 idx=$(mktemp -t gp-preview-index); rm -f "$idx"
 trap 'rm -f "$idx"' EXIT

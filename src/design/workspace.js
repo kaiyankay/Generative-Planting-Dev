@@ -47,7 +47,7 @@ export class DesignWorkspace {
   }
   now() { return this._clock ? this._clock() : new Date().toISOString(); }
   on(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
-  emit(type, detail = {}) { if (type === 'beds') for (const id of [...(detail.changed || []), ...(detail.removed || [])]) this._ov.delete(id); this._regions.clear(); this.changeSeq++; for (const fn of this.listeners) fn(type, detail); if (this.storage && this.autosave !== false) this.save(); }
+  emit(type, detail = {}) { if (type === 'beds') for (const id of [...(detail.changed || []), ...(detail.removed || [])]) this._ov.delete(id); this._regions.clear(); this.changeSeq++; if (this._tx) { this._tx.events.push(type); return; } for (const fn of this.listeners) fn(type, detail); if (this.storage && this.autosave !== false) this.save(); }
 
   _blank() {
     const all = this.model.resolveCandidateIds('all'), demoEv = (kind, extra) => ({ kind, status: EVIDENCE_KINDS[kind].status, date: '2026-11-28', ...extra });
@@ -452,6 +452,18 @@ export class DesignWorkspace {
     if (s.cls) { this.scheme = 'custom'; this.rule = normalizeRule({ ...s.cls.rule, day: this.day, variant: this.variant }, this._axisExtra()); this.registry = s.cls.registry || this.registry; this.ruleRevision++; }
     { const X = this._axisExtra(), axes = this.rule.axes.filter((a) => !a.field.startsWith('custom.') || X[a.field]); if (axes.length !== this.rule.axes.length) { this.rule = normalizeRule({ ...this.rule, axes: axes.length ? axes : DEFAULT_RULE.axes }, X); this.ruleRevision++; } } for (const [id, v] of Object.entries(s.sc)) { const cur = this.scenarios[id]; cur.records = [...cur.records.filter((r) => r.level === 'base'), ...v.records]; cur.points = v.points; cur.revision = v.revision; } this._ov.clear(); this.tools.pending.clear(); this._sync(); if (s.cls && SCHEMES[s.cls.scheme]) { this.scheme = s.cls.scheme; this._rescheme(); } }
   checkpoint(label, { withRule = false } = {}) { this.undoStack.push({ label, withRule, state: this._snap(withRule) }); if (this.undoStack.length > 80) this.undoStack.shift(); this.redoStack.length = 0; }
+  // Phase 02.2 · several writes as ONE step (a proposal of more than one operation). While fn runs, listeners and the autosave wait.
+  // If fn throws, or commit is false (a dry run that only wants to see the result), every change is put back exactly: beds, records,
+  // fields, working area, classification, id counters and both history stacks. With commit the whole of it is one undo entry.
+  transaction(label, fn, { commit = true } = {}) {
+    if (this._tx) throw new DesignError('NESTED_TRANSACTION', 'a transaction is already open');
+    const snap = this._snap(true), undoLen = this.undoStack.length, redo = this.redoStack.slice(); this._tx = { events: [] }; let out, err = null;
+    try { out = fn(); } catch (e) { err = e; }
+    const events = this._tx.events; this._tx = null;
+    if (err || !commit) { this._unsnap(snap); this.undoStack.length = undoLen; this.redoStack = redo; if (err) throw err; return out; }
+    this.undoStack.length = undoLen; this.undoStack.push({ label, withRule: true, state: snap }); if (this.undoStack.length > 80) this.undoStack.shift(); this.redoStack.length = 0;
+    this.emit('transaction', { label, events }); return out;
+  }
   undo() { const u = this.undoStack.pop(); if (!u) return null; this.redoStack.push({ label: u.label, withRule: u.withRule, state: this._snap(u.withRule) }); this._unsnap(u.state); this.emit('restore', { undo: u.label }); return u.label; }
   redo() { const u = this.redoStack.pop(); if (!u) return null; this.undoStack.push({ label: u.label, withRule: u.withRule, state: this._snap(u.withRule) }); this._unsnap(u.state); this.emit('restore', { redo: u.label }); return u.label; }
 

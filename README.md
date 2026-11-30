@@ -1,6 +1,19 @@
 # Generative Planting Dev
 
-Current milestone: **Phase 02.1 — Intelligent Spatial Design Workspace** (branch `feature/phase-02-1-workspace`, built on `feature/phase-02-spatial-overlay` @ `c75b87c`; not merged, not tagged, awaiting review).
+Current milestone: **Phase 02.2 — Contextual Spatial Workspace & AI-ready Interaction (offline)**, display name *Planting Intelligence* (branch `feature/phase-02-2-claude-integration`, built on `feature/phase-02-1-workspace` @ `d29d00c`; not merged, not tagged, awaiting review).
+Phase 02.2 regroups the same page: project stages on top (01 Site Setup, 02 Spatial Design; 03 and 04 are named as planned), two editing modes inside Spatial Design (Conditions, Beds), manual Tools on the left, an interactive Inspector on the right, and one command bar at the bottom that carries the context of whatever was clicked. The overlay is derived automatically and shown as an optional Planting Zones view of Beds. A local, gated backend and a proposal session for Claude are prepared and tested offline with labelled fixtures; **no request to any model has been made, and none is made by the page or the server as shipped** (`AI_LIVE_ENABLED=false`).
+
+| Read (Phase 02.2) | For |
+|---|---|
+| [docs/phase-02-2/HANDOFF.md](docs/phase-02-2/HANDOFF.md) | what changed, how to use it, limits, decisions awaiting review |
+| [docs/phase-02-2/SPATIAL_DESIGN_OUTPUT.md](docs/phase-02-2/SPATIAL_DESIGN_OUTPUT.md) | the versioned data contract handed to Phase 03 |
+| [docs/phase-02-2/API_SETUP.md](docs/phase-02-2/API_SETUP.md) | the local AI configuration, the two gates, how it would be switched on later |
+| [docs/phase-02-2/AI_ARCHITECTURE.md](docs/phase-02-2/AI_ARCHITECTURE.md) | shared context, tools, the turn protocol, proposal rules |
+| [docs/phase-02-2/UX_STATE_MACHINE.md](docs/phase-02-2/UX_STATE_MACHINE.md) | two-level workflow, the four places on screen, states of the command bar |
+| [docs/phase-02-2/CLASSIFICATION.md](docs/phase-02-2/CLASSIFICATION.md) | why the default reads "Habitat · Light + canopy" |
+| [docs/phase-02-2/TEST_REPORT.md](docs/phase-02-2/TEST_REPORT.md), [VISUAL_QA.md](docs/phase-02-2/VISUAL_QA.md) | offline tests, zero-request evidence, the design review and its fixes |
+
+Previous milestone: **Phase 02.1 — Intelligent Spatial Design Workspace** (branch `feature/phase-02-1-workspace`, built on `feature/phase-02-spatial-overlay` @ `c75b87c`; not merged, not tagged, awaiting review).
 Phase 02.1 keeps the model, the linework and the floating panels and changes how the workspace is used: any physical lawn or several can be selected (the selection is a focus, never a clipping limit), classes combine conditions (Light / Habitat / Spatial), the camera fits its target into the part of the window no panel covers, panels show what the current action needs, ordinary drawing always makes a new bed, users can define their own condition fields, and two reserved "Describe" entries state honestly that no language model is connected (**LLM live integration: not implemented, API pending**).
 
 | Read (Phase 02.1) | For |
