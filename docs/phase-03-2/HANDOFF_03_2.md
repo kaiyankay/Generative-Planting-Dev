@@ -176,7 +176,20 @@ Phase 01 / 02 的数据和引擎文件没有改动；`src/design/` 里只加了�
 
 ## 10. 分支与提交
 
-RESULT_COMMITS
+分支 `feature/phase-03-2-mix-workspace`，从 `feature/phase-03-1-mix-engine` 的 `fb20205` 切出（任务包要求从 R1 工作分支切）。全部只在本地。
+
+| 提交 | 内容 |
+|---|---|
+| `e2b5f6e` | 开工前的恢复记录（当时周额度用尽，未实现任何东西）|
+| `7e4a79a` | A：阶段 03 成为工作区里真实的一步（壳、scope、bar、相机保持）|
+| `609aac7` | B：proposal → explore → palette → export 在真实页面跑通 |
+| `7ed74b9` | C：编辑作为预览回合、知识闭环、撤销、刷新、导入、过期 |
+| `f5a9fcd` | 更新 Phase 02.2 旅程里“03 只是 planned”的旧预期 |
+| `e789a81` | 验收脚本，22 / 22 |
+| `58e4c23` | D / E：看图后的修整、后端白名单、预备的模型回路（只用 fixture）、树冠与公开种子验收、完整回归 |
+| 本文件所在的提交 | 交接报告（见 `git log -1`）|
+
+`release/phase-03-1-public` = `3023967`，未动。没有 tag，没有 PR，没有部署。`git branch -r --contains HEAD` 为空。
 
 ## 11. 下一步（等你确认后）
 
