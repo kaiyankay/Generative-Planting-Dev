@@ -56,7 +56,7 @@ T('X1', 'the target names step, scope and what was clicked in stable references;
   const w = fresh(), l6 = lawn(w, 'Lawn 06'), t0 = buildTarget(w, { step: 'site' }), t1 = buildTarget(w, { step: 'conditions', selIds: l6.ids, fieldId: 'soilMoisture' });
   eq([t0.step, t0.stage, t0.scope.kind, t0.scope.label, t0.refs, t0.permissions.writes], ['site', 'site', 'site', 'Whole site', [], []], 'Site Setup is read only');
   eq([t1.stage, t1.scope.kind, t1.scope.label, t1.scope.lawnIds, t1.refs.map((r) => [r.kind, r.id, r.label])], ['spatial', 'lawns', 'Lawn 06', [l6.lawnId], [['field', 'soilMoisture', 'Soil moisture']]]); near(t1.scope.areaM2, l6.areaM2, 0.01);
-  eq(t1.permissions.writes, ['conditionRecord', 'field']); eq(buildTarget(w, { step: 'beds' }).permissions.writes, ['bed']); eq(Object.keys(STEP_PERMISSIONS), ['site', 'conditions', 'beds']);
+  eq(t1.permissions.writes, ['conditionRecord', 'field']); eq(buildTarget(w, { step: 'beds' }).permissions.writes, ['bed']); eq(Object.keys(STEP_PERMISSIONS), ['site', 'conditions', 'beds', 'mix']); eq(STEP_PERMISSIONS.mix.writes, [], 'Phase 03.2: stage 03 is a step of the workflow and writes nothing of the spatial design');   // expectation changed in Phase 03.2 (was three steps)
   eq(chips(t1).map((c) => [c.kind, c.label, c.removable]), [['scope', 'Lawn 06', true], ['field', 'Soil moisture', true]]); eq(chips(t0)[0].removable, false, 'the whole site cannot be removed'); eq(chips(buildTarget(w, { step: 'conditions', fieldId: 'soilPH' })).map((c) => c.kind), ['field'], 'no "Whole site" chip beside a named thing');
   eq(buildTarget(w, { step: 'conditions', fieldId: 'no.such.field' }).refs, [], 'an unknown field is not a reference'); eq(buildTarget(w, { step: 'beds', fieldId: 'soilMoisture' }).refs, [], 'a field is a reference of Conditions only');
   yes(fieldCatalog(w).filter((f) => f.origin === 'model').every((f) => !f.editable) && fieldCatalog(w).filter((f) => f.origin === 'soil').length === 5, 'model fields are read only; five soil inputs');
@@ -246,7 +246,12 @@ T('X9', 'zones follow a bed edit, a new record and a rule change without any ste
 // ================================================================ X10 the server's allowlist is the page's tool list
 await TA('X10', 'tools/ai_backend/tool_schemas.json holds exactly the tools of the page, with the same step rules; Site Setup has no writing tool', async () => {
   const doc = await (await fetch('../tools/ai_backend/tool_schemas.json')).json(), page = [...COMMON_TOOLS, ...CONDITION_TOOLS, ...BED_TOOLS], A = new AssistantTools(fresh());
-  eq(doc.tools.map((t) => [t.name, t.step, t.writes]), page.map((t) => [t.name, t.step, !!t.writes])); eq(doc.tools.map((t) => t.input_schema), page.map((t) => JSON.parse(JSON.stringify(t.input_schema))), 'schemas');
+  // Phase 03.2: the file also holds the tools of the step "mix" (MODEL_TOOLS of src/mix/tools.js). The spatial part is compared
+  // exactly as before; the mix part against its own source; and neither side appears in the other's steps.
+  const spatial = doc.tools.filter((t) => t.step !== 'mix'), mixT = doc.tools.filter((t) => t.step === 'mix'), MT = (await import('../src/mix/tools.js')).MODEL_TOOLS;
+  eq(spatial.map((t) => [t.name, t.step, t.writes]), page.map((t) => [t.name, t.step, !!t.writes])); eq(spatial.map((t) => t.input_schema), page.map((t) => JSON.parse(JSON.stringify(t.input_schema))), 'schemas');
+  eq(mixT.map((t) => [t.name, t.writes]), MT.map((t) => [t.name, t.kind === 'propose']), 'mix tools'); eq(mixT.map((t) => t.input_schema), MT.map((t) => JSON.parse(JSON.stringify(t.input_schema))), 'mix schemas'); eq(doc.steps.mix, MT.map((t) => t.name), 'mix step');
+  yes(!doc.tools.some((t) => t.name === 'proposeMixes'), 'the offline prototype composer is not a model tool'); yes(['site', 'conditions', 'beds'].every((k) => doc.steps[k].every((n) => !mixT.some((t) => t.name === n))) && doc.steps.mix.every((n) => !spatial.some((t) => t.name === n)), 'spatial steps and the mix step share no tool');
   for (const s of ['site', 'conditions', 'beds']) eq(doc.steps[s], A.list(s).filter((t) => s !== 'site' || !t.writes).map((t) => t.name), s); yes(doc.steps.site.every((n) => !doc.tools.find((t) => t.name === n).writes), 'site: reading only'); yes(!doc.tools.some((t) => t.name === 'commit'), 'Apply is the user\'s, not a tool'); REC.tools = { version: doc.version, counts: Object.fromEntries(Object.entries(doc.steps).map(([k, v]) => [k, v.length])) };
 });
 

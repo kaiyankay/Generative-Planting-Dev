@@ -32,7 +32,7 @@ python3 -I tools/serve.py --port 8801              # 只看网页：http://127.0
 python3 -I tools/ai_backend/server.py --port 8801  # 网页 + 本地 AI 状态接口（离线；启动时打印 AI: offline）
 ```
 
-公开的 Development Preview：https://kaiyankay.github.io/Generative-Planting-Dev/ （`preview.json` 写明分支与提交）。它是静态页面：没有服务端，没有 key，命令条写 `AI not enabled`，其余功能照常。
+公开的 Development Preview：https://kaiyankay.github.io/Generative-Planting-Dev/ （`preview.json` 写明分支与提交）。它是静态页面：没有服务端，没有 key，命令条写 `AI not enabled`，其余功能照常。已发布的是代码提交 `f76a4f2`（gh-pages `e9d8e80`），发布后用 `tools/phase02_2/check_live.py` 在浏览器里核对过 13 / 13（`qa/live.json`、`qa/live-1440x900.png`）：界面在、命令条如实、公开页面没有任何 API 路径的请求也不探测服务端、fixture 入口被拒绝、旧的 Overlay 地址可用、演示设计的 Spatial Design output 自检通过。本文件所在的提交只多了这次核对的记录。
 
 ```
 .venv/bin/python tools/phase02_2/run_tests.py             # 20 项：上下文、建议、状态、闸门、提案、读工具、事务、合同、zones

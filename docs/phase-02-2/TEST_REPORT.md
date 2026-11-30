@@ -19,6 +19,7 @@
 | 回归 · Phase 01 Python | `python -m unittest discover -s tools/main_mall/tests` | **23 / 23** | 同上 |
 | 回归 · Phase 01 浏览器测试 | `tools/main_mall/run_browser_tests.py` | **45 / 45** | `qa/regression/phase-01-site_tests.json` |
 | 回归 · Phase 01 真实输入旅程（`?nav=sections`，数据 1.0）| `tools/main_mall/e2e.py` | **28 / 28** | `qa/regression/phase-01-e2e-nav-sections-data-1.0.json` |
+| 已发布的预览（GitHub Pages，提交 `f76a4f2`）| `tools/phase02_2/check_live.py <url> f76a4f2` | **13 / 13** | `qa/live.json` |
 | 演示设计的独立复核（Shapely）| `tools/phase02/verify_context.py` | 通过 | `qa/regression/run-log.txt` |
 
 `tests/site-tests.js`、`tests/design-tests.js`、`tests/workspace21-tests.js` 与两个站点数据版本的文件没有任何改动（`git diff` 为空）。

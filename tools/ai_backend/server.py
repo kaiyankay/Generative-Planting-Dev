@@ -79,7 +79,7 @@ def validate_turn_request(body, cfg):
             raise ApiError(400, "BAD_REQUEST", "%s must be a short identifier (letters, digits, dot, dash, underscore, colon)." % name)
     step = body.get("step")
     if not isinstance(step, str) or step not in tools_mod.STEPS:
-        raise ApiError(400, "BAD_STEP", "The step must be site, conditions or beds.")
+        raise ApiError(400, "BAD_STEP", "The step must be site, conditions, beds or mix.")
 
     has_text, has_results = "text" in body, "toolResults" in body
     if has_text == has_results:

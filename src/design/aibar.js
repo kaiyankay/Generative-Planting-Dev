@@ -16,7 +16,7 @@ import { barState } from './aistate.js';
 import { icon } from './panels.js';
 
 const put = (el, ...kids) => { for (const k of kids.flat()) if (k != null && k !== false) el.append(k); return el; };
-const STEP_NAME = { site: 'Site Setup', conditions: 'Conditions', beds: 'Beds' };
+const STEP_NAME = { site: 'Site Setup', conditions: 'Conditions', beds: 'Beds', mix: 'Intention & Mix' };
 const PLACEHOLDER = { site: 'Note something about this site…', conditions: 'Describe what you know…', beds: 'Describe your design intent…' };
 
 export function initAiBar(ui) {
@@ -60,6 +60,8 @@ export function renderAiBar(ui) {
   const A = ui.ai, el = A.el, h = ui.h, S = ui.S, step = S.step, ws = ui.ws; if (!el) return;
   if (S.view === 'section' || ui.legacyNav || ui.app.dataset.ui === '0') { el.hidden = true; return; }
   el.hidden = false;
+  if (step === 'mix') { ui.mix.renderBar(A, el); return; }      // Phase 03.2: the same bar, about the scope, the mix or the member
+  A.histBtn.hidden = false; A.input.disabled = false;
   const chat = ui.chat, P = chat.proposal, pv = ui.provider.describe(), live = ui.aiTarget(), d = A.drafts[step], pinned = d.text.trim() && d.target ? d.target : null, shown = P ? P.target : pinned || live, moved = !!pinned && !sameTarget(pinned, live);
   const state = barState(chat.phase, pv.live); el.dataset.state = state; el.dataset.step = step; el.dataset.live = String(pv.live); el.dataset.backend = pv.backend; el.dataset.target = shown.key;
   // status: the truth about the connection, one click for the detail

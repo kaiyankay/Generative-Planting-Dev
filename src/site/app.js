@@ -463,7 +463,7 @@ function readUrl() {
   if (Q.get('obj')) S.inspect = { id: Q.get('obj') };
   if (Q.get('cut')) { const c = Q.get('cut').split(','); if (c.length === 4) { S.cut = c.map(Number); S.cutPreset = null; } else { const p = model.sectionPresets().find((q) => q.id === c[0]); if (p) { S.cut = p.cut; S.cutPreset = p.id; } } }
   if (Q.get('ve')) S.ve = +Q.get('ve'); if (Q.get('layers') === '1') S.layersOpen = true;
-  if (['conditions', 'beds'].includes(Q.get('step'))) S.step = Q.get('step');
+  if (['conditions', 'beds', 'mix'].includes(Q.get('step'))) S.step = Q.get('step');
   if (Q.get('step') === 'overlay') { S.step = 'beds'; S.zones = true; }      // an address of the earlier Overlay step opens Beds with the Zones view
   if (Q.get('zones') === '1') S.zones = true;
   if (S.step !== 'site' && !Q.get('view')) S.view = 'plan';      // a page opened inside a design step starts in the plan unless its address says otherwise
