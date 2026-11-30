@@ -1,7 +1,7 @@
 """Phase 03.2 · acceptance run of "Intention & Mix" in the REAL workspace page (headless Chrome, 127.0.0.1 only).
 
     .venv/bin/python tools/phase03_2/e2e.py            # every journey
-    GP_ONLY=2 .venv/bin/python tools/phase03_2/e2e.py  # one journey (1 no beds · 2 main path · 3 two visits · 4 window sizes)
+    GP_ONLY=2 .venv/bin/python tools/phase03_2/e2e.py  # one journey (1 no beds · 2 main path · 3 two visits · 4 window sizes · 5 prepared model loop with a scripted fixture · 6 tree crowns)
 
 The steps are in tools/phase03_2/acceptance.js and act through the page: clicks on real controls, typed input, the real R1
 engine behind them, the real Main Mall site data with the three sample beds of the demo design. Where a step needs
@@ -11,6 +11,10 @@ Writes  docs/phase-03-2/qa-local/e2e.json + pictures   the full record; LOCAL ON
                                                         values of the private knowledge layers
         docs/phase-03-2/qa/e2e_summary.json            ids, titles and pass / fail only; safe to track
 No model is called; the last step of journey 2 reads the page's own network record and request counters.
+
+    GP_LAYERS=public .venv/bin/python tools/phase03_2/e2e.py   # the same steps on the tracked public seed alone (?layers=public)
+writes docs/phase-03-2/qa/e2e_public_summary.json and docs/phase-03-2/qa-local/e2e_public.json. Steps that need a plant or a
+value of the local layers are expected to differ there; the summary says which passed.
 """
 import json, os, sys, threading, time
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -18,7 +22,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools")); sys.path.insert(0, os.path.join
 import serve  # noqa: E402
 from cdp import Chrome  # noqa: E402
 
-PORT = 8883; ONLY = os.environ.get("GP_ONLY"); LOCAL = os.path.join(ROOT, "docs", "phase-03-2", "qa-local"); PUB = os.path.join(ROOT, "docs", "phase-03-2", "qa")
+PORT = 8883; ONLY = os.environ.get("GP_ONLY"); PUBLIC = os.environ.get("GP_LAYERS") == "public"; LOCAL = os.path.join(ROOT, "docs", "phase-03-2", "qa-local"); PUB = os.path.join(ROOT, "docs", "phase-03-2", "qa")
 ACC = open(os.path.join(ROOT, "tools", "phase03_2", "acceptance.js"), encoding="utf-8").read()
 READY = "document.querySelector('#app').dataset.ready === '1' && window.GP && GP.design && GP.design.mix && (GP.design.mix.ready() || GP.design.mix.error())"
 TITLES = {
@@ -28,6 +32,7 @@ TITLES = {
     "B01": "No preference yet: free text stays a draft (AI not enabled, 0 requests); a listed demo input gives mixes from the engine; the manual route works",
     "B02": "Two different inputs on the same scope give different structures, members and shares; nothing is ranked; nothing is called AI",
     "B03": "Known mismatch (assumed soil) and unknown soil (as documented) are shown as what they are",
+    "B05": "A bed with ground under tree crowns next to an open one: the area is shown; a mix meant for under trees says how much of the scope is such a place, and on the open bed says that there is none",
     "B04": "Selecting is not saving; keep, duplicate, remove; export and import; a reload brings everything back; contract 0.2.0, 0.1.0 still read",
     "C01": "Share, role, add, remove: preview, apply, discard, undo; the drawing follows; no plant fact is written",
     "C02": "Replace by Hakonechloa macra (not in the base): provisional name, gaps listed, knowledge previewed and confirmed, member read again",
@@ -39,11 +44,14 @@ TITLES = {
     "D02": "A row needs a line: the reader says so and produces no count and no position",
     "D03": "Window sizes: the board and the bar stay inside the window, typing does not trigger drawing keys, back to site keeps the camera",
     "E01page": "The page contacted only this machine; request counters are 0; the bar says AI not enabled",
+    "E02fix": "Prepared model loop with a SCRIPTED TEST FIXTURE (not AI): mixes handed in become labelled proposals, an edit becomes a preview, wrong tools and a stale revision are refused, the rounds are capped",
 }
 JOURNEYS = [
     ("1", "No beds", "store=0", (1440, 900), ["A01"]),
     ("2", "Main path on the demo design (offline demo inputs)", "step=beds&store=0&demo=fixtures", (1440, 900), ["A02", "A03", "B01", "B02", "B03", "C01", "C02", "C03", "C04", "C05", "D01", "D02", "E01page"]),
     ("3", "Two visits with storage on", "step=beds&demo=fixtures", (1440, 900), [("B04", 1), ("B04", 2), ("C06", 2)]),
+    ("5", "Prepared model loop in the local harness (scripted fixture, not AI)", "step=beds&store=0&harness=fixture", (1440, 900), ["E02fix"]),
+    ("6", "Tree crowns and an open bed (offline demo input)", "step=beds&store=0&demo=fixtures", (1440, 900), ["B05"]),
     ("4", "Window sizes", "step=beds&store=0&demo=fixtures", None, [("D03", (1440, 900)), ("D03", (1280, 800)), ("D03", (1024, 768)), ("D03", (760, 900)), ("D03", (390, 844))]),
 ]
 
@@ -54,7 +62,7 @@ def call(c, sid):
 
 
 def load(c, q):
-    c.goto(f"http://127.0.0.1:{PORT}/index.html?{q}"); c.wait_for(READY, timeout=60); time.sleep(0.5); c.eval(ACC)
+    c.goto(f"http://127.0.0.1:{PORT}/index.html?{q}" + ("&layers=public" if PUBLIC else "")); c.wait_for(READY, timeout=60); time.sleep(0.5); c.eval(ACC)
 
 
 def main():
@@ -62,7 +70,7 @@ def main():
     results, t0 = [], time.time()
 
     def rec(j, sid, r, c, tag=""):
-        name = f"{j}-{sid}{tag}"; pic = os.path.join(LOCAL, name + ".png")
+        name = ("public-" if PUBLIC else "") + f"{j}-{sid}{tag}"; pic = os.path.join(LOCAL, name + ".png")
         try: c.screenshot(pic)
         except Exception as e: pic = "no picture: " + str(e)[:80]
         results.append({"journey": j, "id": sid, "variant": tag.strip("-") or None, "title": TITLES[sid], "ok": bool(r.get("ok")), "evidence": r, "picture": os.path.relpath(pic, ROOT) if os.path.exists(pic) else pic, "consoleErrors": list(c.errors)})
@@ -85,12 +93,12 @@ def main():
             for sid in steps: rec(j, sid, call(c, sid), c)
     srv.shutdown()
     ok = sum(1 for r in results if r["ok"]); errs = sum(len(r["consoleErrors"]) for r in results)
-    doc = {"ran": time.strftime("%Y-%m-%d %H:%M:%S"), "seconds": round(time.time() - t0, 1), "runner": "headless Chrome over CDP, 127.0.0.1 only", "passed": ok, "total": len(results), "consoleErrors": errs,
+    doc = {"ran": time.strftime("%Y-%m-%d %H:%M:%S"), "seconds": round(time.time() - t0, 1), "runner": "headless Chrome over CDP, 127.0.0.1 only", "knowledge": "tracked public seed alone (?layers=public)" if PUBLIC else "public seed + the local knowledge layers of this machine", "passed": ok, "total": len(results), "consoleErrors": errs,
            "label": "Real page, real engine, real Main Mall data with the three sample beds. Proposals come from listed offline demo inputs (test input, NOT a live model). No model was called; no ecological performance was validated.", "results": results}
-    json.dump(doc, open(os.path.join(LOCAL, "e2e.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    json.dump(doc, open(os.path.join(LOCAL, "e2e_public.json" if PUBLIC else "e2e.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     if not ONLY:
-        json.dump({k: doc[k] for k in ("ran", "seconds", "runner", "passed", "total", "consoleErrors", "label")} | {"results": [{"journey": r["journey"], "id": r["id"], "variant": r["variant"], "title": r["title"], "ok": r["ok"]} for r in results], "note": "Pass / fail only. The evidence and the pictures are in docs/phase-03-2/qa-local/ (local, git-ignored), because they show values of the private knowledge layers."},
-                  open(os.path.join(PUB, "e2e_summary.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+        json.dump({k: doc[k] for k in ("ran", "seconds", "runner", "knowledge", "passed", "total", "consoleErrors", "label")} | {"results": [{"journey": r["journey"], "id": r["id"], "variant": r["variant"], "title": r["title"], "ok": r["ok"]} for r in results], "note": "Pass / fail only. The evidence and the pictures are in docs/phase-03-2/qa-local/ (local, git-ignored), because they show values of the private knowledge layers."},
+                  open(os.path.join(PUB, "e2e_public_summary.json" if PUBLIC else "e2e_summary.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     print(f"\n{ok}/{len(results)} steps passed in {doc['seconds']} s; console errors: {errs}"); sys.exit(0 if ok == len(results) and not errs else 1)
 
 

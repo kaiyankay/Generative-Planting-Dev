@@ -467,6 +467,27 @@ class ToolAllowlist(GuardedCase):
         self.assertTrue(self.registry.check_call("beds", "createBed", {"geometry": {"type": "Polygon"}, "name": "A"}))
         self.assertTrue(self.registry.check_call("conditions", "queryAt", {"x": 1, "y": 2.5}))
 
+    def test_the_mix_step_has_its_own_tools_and_no_spatial_tool(self):
+        # Phase 03.2: "Intention & Mix" changes nothing spatial, so it is given no tool of the spatial steps, not even a reading one
+        declared = self.registry.tools_for("mix")
+        self.assertEqual([t["name"] for t in declared], ["readMix", "submitMixProposal"])
+        for t in declared:
+            self.assertEqual(sorted(t), ["description", "input_schema", "name"])
+        self.assertFalse(self.registry.writes("readMix"))
+        self.assertTrue(self.registry.writes("submitMixProposal"))
+        for name, arguments in (("getContext", {}), ("queryAt", {"x": 1, "y": 2}), ("createBed", {"geometry": {}}), ("buffer", {"bedId": "b1", "distanceM": 1}),
+                                ("proposeConditionRecord", {"values": {}, "evidence": {}})):
+            self.assertEqual(self.rejected("mix", name, arguments), "WRONG_STEP")
+        for step in ("site", "conditions", "beds"):
+            self.assertNotIn("readMix", [t["name"] for t in self.registry.tools_for(step)])
+            self.assertEqual(self.rejected(step, "readMix", {"mixId": "mix.001"}), "WRONG_STEP")
+            self.assertEqual(self.rejected(step, "submitMixProposal", {"proposals": []}), "WRONG_STEP")
+        self.assertTrue(self.registry.check_call("mix", "submitMixProposal", {"proposals": [{}]}))
+        self.assertEqual(self.rejected("mix", "submitMixProposal", {}), "BAD_ARGUMENTS")                       # missing required
+        self.assertEqual(self.rejected("mix", "submitMixProposal", {"proposals": "all of them"}), "BAD_ARGUMENTS")   # wrong type
+        self.assertEqual(self.rejected("mix", "readMix", {"mixId": "mix.001", "model": "x"}), "BAD_ARGUMENTS")      # unknown argument
+        self.assertEqual(self.rejected("mix", "deleteEverything", {}), "NO_TOOL")
+
     def test_untrusted_arguments(self):
         self.assertEqual(self.rejected("beds", "deleteEverything", {}), "NO_TOOL")
         self.assertEqual(self.rejected("beds", None, {}), "NO_TOOL")
@@ -497,6 +518,13 @@ class ToolAllowlist(GuardedCase):
             for name, tool in real.tools.items():
                 if tool["step"] == other[step]:
                     self.assertNotIn(name, names[step])
+        self.assertTrue(names["mix"])                                                        # Phase 03.2: the tools of Intention & Mix
+        for name in names["mix"]:
+            self.assertEqual(real.tools[name]["step"], "mix")
+            for step in ("site", "conditions", "beds"):
+                self.assertNotIn(name, names[step])
+        self.assertIn("submitMixProposal", names["mix"])
+        self.assertNotIn("proposeMixes", real.tools)                                         # the offline prototype composer is not a model tool
         self.assertEqual([t["name"] for t in tools_mod.tools_for("site")], names["site"])      # module-level helpers use the real file
         with self.assertRaises(tools_mod.ToolRejected):
             tools_mod.check_call("site", "no-such-tool", {})
@@ -636,6 +664,21 @@ class BoundedLoopWithFixtureTransport(GuardedCase):
         self.assertEqual([t["name"] for t in fake.calls[0]["tools"]], ["getContext", "queryAt"])
         self.assertEqual([c["name"] for c in r["toolCalls"]], ["queryAt"])
         self.assertEqual(r["rejectedCalls"], [{"name": "createBed", "code": "WRONG_STEP"}])
+
+    def test_mix_step_declares_mix_tools_only_and_keeps_the_turn_in_its_step(self):
+        # Phase 03.2, fixture transport: what the server would declare and accept in "Intention & Mix". No model is involved.
+        fake = self.live([ft.tool_use_reply([("toolu_bed", "createBed", {"geometry": {}}), ("toolu_ctx", "getContext", {}),
+                                             ("toolu_read", "readMix", {"mixId": "mix.001"}), ("toolu_bad", "submitMixProposal", {"proposals": "many"})]),
+                          ft.end_reply()])
+        status, r = self.turn(step="mix", text="a grassy mix for this bed", context={"schema": "fixture-context", "step": "mix"})
+        self.assertEqual((status, r["stop"]), (200, "tool_use"))
+        self.assertEqual([t["name"] for t in fake.calls[0]["tools"]], ["readMix", "submitMixProposal"])
+        self.assertEqual([c["name"] for c in r["toolCalls"]], ["readMix"])
+        self.assertEqual(r["rejectedCalls"], [{"name": "createBed", "code": "WRONG_STEP"}, {"name": "getContext", "code": "WRONG_STEP"},
+                                              {"name": "submitMixProposal", "code": "BAD_ARGUMENTS"}])
+        # the tools of a turn never change: the same turn cannot go on in a spatial step
+        self.assertError(self.results("t1", [{"toolUseId": "toolu_read", "name": "readMix", "ok": True, "content": {}}], step="beds"), 409, "STEP_CHANGED")
+        self.assertEqual(len(fake.calls), 1)
 
     def test_refusal_and_max_tokens_are_passed_through_as_such(self):
         fake = self.live([ft.refusal_reply(), ft.max_tokens_reply()])

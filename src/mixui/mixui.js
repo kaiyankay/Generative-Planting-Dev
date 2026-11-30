@@ -14,6 +14,7 @@
 // interpretations and mix proposals) through the same engine path. A demo result is labelled as test input everywhere.
 import { createMixEngine, fixtureAdapter, plantFacts, regionalEvidence, MONTHS, MixError, PLACEMENT_STATE_LABEL, SITE_LIGHT_LABEL } from '../mix/index.js';
 import { sectionSvg, shareBar, relationSvg } from './glyphs.js';
+import { runMixTurn } from './live.js';
 import { icon } from '../design/panels.js';
 
 export const MIX_TABS = [['composition', 'Composition'], ['relationships', 'Relationships'], ['season', 'Season'], ['conditions', 'Conditions'], ['sources', 'Sources']];
@@ -22,6 +23,9 @@ const SUIT_WORD = { known_mismatch: 'Known mismatch', partial_mismatch: 'Fits pa
 const METHOD_WORD = { manual: 'Made by hand', deterministic_prototype: 'Offline prototype · test tool, not AI', test_fixture: 'Offline demo · test input, not AI', live_model: 'Proposed by a model, checked by the engine' };
 const FIELD_FORMS = { exposure: 'light', water_drainage: 'water', mature_spread: 'range', mature_height: 'range', hardiness_zone: 'zone', regional_selection: 'text', seasonal_interest: 'months' };
 const m2 = (v) => (Math.round(v * 10) / 10).toFixed(1);
+// the level of a regional record in plain words (the engine's words are identifiers)
+const LEVELS = { selection: 'a regional selection programme', inventory: 'the public inventory of the region', description: 'described for the region', user_record: 'your own record', origin_only: 'origin only', sightings: 'sightings only', mention_only: 'a mention only', none: 'none' };
+const lvl = (k) => LEVELS[k] || String(k || 'none').replace(/_/g, ' ');
 const pct = (v) => Math.round(v * 100) + ' %';
 const put = (el, ...kids) => { for (const k of kids.flat(3)) if (k != null && k !== false) el.append(k.nodeType ? k : document.createTextNode(k)); return el; };
 const svg = (str, cls = '') => { const d = document.createElement('div'); d.className = 'svgw ' + cls; d.innerHTML = str; return d; };
@@ -42,7 +46,8 @@ class MixUI {
   async _load() {
     try {
       let storage = null; try { storage = this.ui.Q.get('store') === '0' ? null : window.localStorage; } catch { storage = null; }
-      this.engine = await createMixEngine({ workspace: this.ui.ws, base: './', storage, provider: this.ui.provider });
+      // ?layers=public: the tracked public seed alone, without the local knowledge layers (what a public checkout has)
+      this.engine = await createMixEngine({ workspace: this.ui.ws, base: './', storage, provider: this.ui.provider, layers: this.ui.Q.get('layers') === 'public' ? false : undefined });
       if (this.demo) { this.FIX = await (await fetch('./tests/fixtures/mix-intent-fixtures.json')).json(); this.PFIX = await (await fetch('./tests/fixtures/mix-proposal-fixtures.json')).json(); }
       try { this.s.load(); } catch (e) { this.note = { kind: 'warn', text: 'The mixes saved in this browser could not be read and were left alone: ' + e.message }; }
       this.ready = true; if (this.ui.S.step === 'mix') this.enter(null); this.ui.refresh();
@@ -79,10 +84,29 @@ class MixUI {
   demoFixture(text) { return this.demo && this.FIX ? this.FIX.fixtures.find((f) => f.text.trim().toLowerCase() === String(text).trim().toLowerCase()) || null : null; }
   async send() {
     const A = this.ui.ai, text = A.drafts.mix.text.trim(); if (!text || !this.ready) return null;
-    if (this.ui.provider.describe().live) { A.note = 'A model is connected, but this stage does not send to it in this phase.'; A.noteKind = 'warn'; this.renderBar(A, A.el); return null; }
+    if (this.ui.provider.describe().live) return this.sendLive(text);
     const f = this.demoFixture(text);
     if (!f) { A.note = this.demo ? 'Not run: the offline demo only knows its listed test inputs. Your words stay here as a draft.' : 'Not sent: AI is not enabled. Your draft stays here; you can compose a mix by hand.'; A.noteKind = 'warn'; this.renderBar(A, A.el); return null; }
     return this.runDemo(f.id);
+  }
+  // PREPARED PATH (src/mixui/live.js): reached only when the provider is live. In this phase that is the labelled test fixture of
+  // the local harness; no model has been connected. Proposals appear on the board, one preview becomes the pending card, and
+  // nothing is kept, applied or accepted here.
+  async sendLive(text) {
+    const A = this.ui.ai, s = this.s, fx = this.ui.provider.describe().backend === 'fixture', tag = fx ? '[test fixture, not AI] ' : ''; if (this.busy) return null;
+    this.busy = true; A.note = null; this.renderBar(A, A.el); this.liveId = this.liveId || 'mix' + Math.random().toString(36).slice(2, 10); this.liveTurns = (this.liveTurns || 0) + 1;
+    if (!fx) { s.requests.network++; s.requests.model++; }
+    try {
+      const r = await runMixTurn({ provider: this.ui.provider, session: s, text, sessionId: this.liveId, turnId: 't' + this.liveTurns }); this.lastLive = r;
+      A.drafts.mix.text = ''; s.setDraft(''); if (r.proposalsTaken) { this.view = 'board'; this.pending = null; }
+      const said = [r.message, r.proposalsTaken ? 'Mixes were handed in and checked by the engine. They are proposals: nothing is in your palette.' : null, r.previews.length > 1 ? `${r.previews.length} changes were prepared; the first is shown.` : null,
+        r.rejected.length ? `${r.rejected.length} tool call(s) were refused (${[...new Set(r.rejected.map((x) => x.code))].join(', ')}).` : null].filter(Boolean).join(' ');
+      if (r.previews.length) this.propose(() => r.previews[0].turn);
+      A.note = tag + (said || 'No change was proposed.'); A.noteKind = 'info';
+    } catch (e) { const shown = !!(e.partial && e.partial.proposalsTaken); this.lastLive = { error: e.code || 'ERROR', message: e.message, proposalsTaken: shown, rounds: e.partial ? e.partial.rounds : 0 }; if (shown) { this.view = 'board'; this.pending = null; }
+      A.note = tag + e.message + (shown ? ' The mixes handed in before that are shown as proposals. Nothing in your palette was changed.' : ' Nothing in your palette was changed.'); A.noteKind = 'warn'; }
+    finally { this.busy = false; this.save(); this.ui.refresh(); }
+    return this.lastLive;
   }
   // OFFLINE DEMO: a listed test input goes through the same engine path a model's answer would take. Labelled everywhere.
   async runDemo(intentId, proposalId = null) {
@@ -121,9 +145,10 @@ class MixUI {
       h('select', { 'data-mix-scope': '', 'aria-label': 'Design scope', onchange: (e) => this.setScope(JSON.parse(e.target.value)) }, opts.map((o) => { const v = JSON.stringify(o.scope), op = h('option', { value: v }, `${o.label} · ${m2(o.areaM2)} m²`); if (v === cur) op.selected = true; return op; })),
       this.carried ? h('p', { class: 'note', 'data-mix-carried': '' }, this.carried) : null, h('p', { class: 'note' }, 'The scope is what you are talking about. It assigns nothing.'));
     // intention
-    const it = s.intent, reqs = it ? it.requests.filter((r) => r.from !== 'remembered_preference') : [], remembered = s.personal();
+    const open = s.openMixId ? s.mix(s.openMixId) : null, refs = open && open.intentRefs ? open.intentRefs : [], earlier = !s.intent && s.intents.length ? (s.intents.find((x) => refs.includes(x.id)) || s.intents[s.intents.length - 1]) : null;
+    const it = s.intent || earlier, reqs = it ? it.requests.filter((r) => r.from !== 'remembered_preference') : [], remembered = s.personal();
     put(body, h('h3', {}, 'Intention'), reqs.length ? h('div', { class: 'chips', 'data-mix-intent': '' }, reqs.map((r) => h('span', { class: 'chip k-' + r.kind, title: r.kind === 'open' ? 'Kept in your words; not interpreted, so not met by anything' : r.kind }, r.text))) : h('p', { class: 'note', 'data-mix-intent': 'empty' }, 'Not yet described.'),
-      it && it.label ? h('p', { class: 'note fixn' }, it.label) : null, h('p', { class: 'note', 'data-mix-prefs': '' }, remembered.length ? `${remembered.length} remembered preference(s) join every request.` : 'No preference profile. Nothing is remembered unless you ask.'));
+      it && it.label ? h('p', { class: 'note fixn' }, it.label) : null, earlier ? h('p', { class: 'note', 'data-mix-intent-earlier': '' }, open && refs.includes(earlier.id) ? 'The request this mix came from, kept with it.' : 'Your last request of an earlier visit, kept in this browser.') : null, h('p', { class: 'note', 'data-mix-prefs': '' }, remembered.length ? `${remembered.length} remembered preference(s) join every request.` : 'No preference profile. Nothing is remembered unless you ask.'));
     // my mixes
     const mine = s.palette.map((id) => s.mix(id)).filter(Boolean);
     put(body, h('h3', {}, 'My palette', h('small', {}, String(mine.length))), mine.length ? h('ul', { class: 'mixlist', 'data-mix-palette': '' }, mine.map((m) => { const v = m.validation, stale = v.readiness === 'stale';
@@ -139,9 +164,9 @@ class MixUI {
 
   // ================================================================ BOTTOM · the same command bar, about the scope, the mix or the member
   renderBar(A, el) {
-    const ui = this.ui, h = ui.h, pv = ui.provider.describe(), d = A.drafts.mix; el.dataset.step = 'mix'; el.dataset.live = String(pv.live); el.dataset.backend = pv.backend; el.dataset.state = 'offline';
-    A.status.replaceChildren(h('i', { class: 'dot ' + pv.state }), h('b', {}, 'Claude'), h('span', { 'data-ai-label': '' }, this.demo ? 'AI not enabled · offline demo' : pv.label)); A.status.setAttribute('aria-expanded', String(!!A.info)); A.status.title = pv.detail || pv.label;
-    A.infoEl.hidden = !A.info; if (A.info) A.infoEl.replaceChildren(h('p', { 'data-ai-detail': '' }, pv.detail || pv.label), h('p', { class: 'sm' }, this.demo ? 'Offline demo: listed test inputs only, run through the real engine. Nothing is sent anywhere and nothing here is AI output.' : 'Nothing you type, select or open is sent anywhere. Mixes can be composed and edited by hand.'));
+    const ui = this.ui, h = ui.h, pv = ui.provider.describe(), d = A.drafts.mix; el.dataset.step = 'mix'; el.dataset.live = String(pv.live); el.dataset.backend = pv.backend; el.dataset.state = pv.live ? (this.busy ? 'busy' : 'ready') : 'offline';
+    A.status.replaceChildren(h('i', { class: 'dot ' + pv.state }), h('b', {}, 'Claude'), h('span', { 'data-ai-label': '' }, this.demo && !pv.live ? 'AI not enabled · offline demo' : this.busy ? 'Working…' : pv.label)); A.status.setAttribute('aria-expanded', String(!!A.info)); A.status.title = pv.detail || pv.label;
+    A.infoEl.hidden = !A.info; if (A.info) A.infoEl.replaceChildren(h('p', { 'data-ai-detail': '' }, pv.detail || pv.label), h('p', { class: 'sm' }, pv.backend === 'fixture' ? 'Scripted test fixture of the local harness: no model is involved and nothing leaves this computer. What it hands in is checked by the engine like anything else.' : pv.live ? 'When you send, your words and a summary of the scope go to this project’s local server, which passes them to the model. What comes back is a proposal or a preview: nothing is kept or applied without you.' : this.demo ? 'Offline demo: listed test inputs only, run through the real engine. Nothing is sent anywhere and nothing here is AI output.' : 'Nothing you type, select or open is sent anywhere. Mixes can be composed and edited by hand.'));
     A.prop.hidden = true; A.pin.hidden = true; A.hist.hidden = true; A.histBtn.hidden = true;
     if (!this.ready) { A.chips.replaceChildren(h('span', { class: 'chip step', 'data-chip': 'step' }, 'Intention & Mix')); A.q.textContent = this.error ? 'The knowledge could not be loaded.' : 'Reading the knowledge…'; A.q.hidden = false; A.sugs.hidden = true; A.sendBtn.disabled = true; A.keepBtn.hidden = true; return; }
     const s = this.s, b = s.bar(), ds = s.draftState(), moved = !!(ds && d.text.trim() && !ds.onCurrentTarget);
@@ -158,8 +183,8 @@ class MixUI {
     A.sugs.replaceChildren(...hand.map(([t, fn]) => h('button', { class: 'sug hand', 'data-manual': t, onclick: fn }, t)), ...(hand.length && starts.length ? [h('span', { class: 'sep', 'aria-hidden': 'true' })] : []), ...starts.map((t) => h('button', { class: 'sug', 'data-suggest': t, title: 'Puts this into the box for you to edit. Nothing is sent.', onclick: () => { this.typed(t); ui.focusAi(); } }, t)));
     if (A.input.value !== d.text) A.input.value = d.text; A.input.disabled = false; A.input.placeholder = b.level === 'empty' ? 'Draw a bed in Spatial Design first' : b.level === 'site' ? 'Describe a style, plants you like, or your experience…' : b.placeholder;
     const has = !!d.text.trim(), fx = has ? this.demoFixture(d.text) : null;
-    A.sendBtn.textContent = this.demo ? 'Run demo input' : 'Send'; A.sendBtn.disabled = pv.live ? true : !(this.demo && fx); A.sendBtn.dataset.demo = String(!!(this.demo && fx));
-    A.sendBtn.title = this.demo ? (fx ? 'Runs this listed test input through the engine. Not AI.' : 'The offline demo only knows its listed test inputs.') : 'AI is not enabled. Nothing is sent; the text stays here as a draft.';
+    A.sendBtn.textContent = pv.live ? (pv.backend === 'fixture' ? 'Run fixture' : 'Send') : this.demo ? 'Run demo input' : 'Send'; A.sendBtn.disabled = pv.live ? (!has || !!this.busy) : !(this.demo && fx); A.sendBtn.dataset.demo = String(!pv.live && !!(this.demo && fx));
+    A.sendBtn.title = pv.live ? (pv.backend === 'fixture' ? 'Runs the scripted test fixture. Not AI.' : 'Sends your words and a summary of the scope to the local server.') : this.demo ? (fx ? 'Runs this listed test input through the engine. Not AI.' : 'The offline demo only knows its listed test inputs.') : 'AI is not enabled. Nothing is sent; the text stays here as a draft.';
     A.keepBtn.hidden = !has; A.msg.hidden = !A.note; A.msg.textContent = A.note || ''; A.msg.dataset.kind = A.noteKind || 'info';
   }
 
@@ -183,6 +208,8 @@ class MixUI {
       h('p', { class: 'cap' }, 'Schematic sample of the members · relative count share · not a layout'),
       h('ul', { class: 'roles' }, V.roles.map((r) => h('li', {}, h('b', {}, r.role + (r.required ? '' : ' (optional)')), ' ', r.members.map((id) => V.members.find((x) => x.id === id).name.replace(/ var\..*$/, '')).join(', ')))),
       V.completeness.requiredOpen.length ? h('p', { class: 'note warn' }, 'Required role without a member: ' + V.completeness.requiredOpen.map((r) => r.name).join(', ')) : null,
+      // the place a mix is meant for (under trees, six hours of sun ...): how much of the scope is such a place, said on the card
+      v.premise ? h('p', { class: 'note' + (v.premise.met === 'nowhere' ? ' warn' : ''), 'data-card-premise': v.premise.met }, v.premise.met === 'nowhere' ? `Meant for places ${v.premise.conditions.map((c) => c.label || c.field).join(' and ')}: there is no such place in this scope.` : `Meant for places ${v.premise.conditions.map((c) => c.label || c.field).join(' and ')}: ${m2(v.premise.areaM2.supported)} m² of this scope.`) : null,
       h('p', { class: 'states' }, h('span', { class: 'st ' + (stale ? 'stale' : v.placementState), 'data-placement': v.placementState, title: PLACEMENT_STATE_LABEL[v.placementState] + ': about placement parameters only' }, stale ? 'Out of date' : STATE_WORD[v.placementState]), h('span', { class: 'st fit ' + v.suitability.state, 'data-suitability': v.suitability.state, title: v.suitability.label + '. A statement about the comparable conditions, not a rating.' }, SUIT_WORD[v.suitability.state] + (v.suitability.personalDraft ? ' · personal draft' : ''))),
       f ? h('details', { class: 'fit' }, h('summary', {}, 'Scope and conditions'), h('table', { class: 'kv' }, h('tbody', {}, h('tr', {}, h('td', {}, 'Every member fits'), h('td', {}, `${m2(f.everyMember.supported)} m²`)), h('tr', {}, h('td', {}, 'Known not to fit'), h('td', {}, `${m2(f.everyMember.notSupported)} m²`)), h('tr', {}, h('td', {}, 'Unknown'), h('td', {}, `${m2(f.everyMember.unknown)} m²`)))), h('p', { class: 'cap' }, f.kind === 'area' ? `of ${m2(f.areaM2)} m² in the scope · “every member” is one of three readings; see Conditions` : 'placed on a line or points that do not exist yet: these areas describe the beds only')) : null,
       h('div', { class: 'acts' }, h('button', { class: 'btn', 'data-mix-open': m.id, onclick: () => this.open(m.id) }, 'Explore'),
@@ -207,8 +234,8 @@ class MixUI {
       h('div', { class: 'row' }, h('input', { type: 'text', 'data-manual-name': '', placeholder: 'Name of the mix', value: M.name, oninput: (e) => { M.name = e.target.value; } })),
       h('div', { class: 'row' }, h('input', { type: 'text', 'data-manual-find': '', placeholder: 'Find a plant by name…', value: F.q, oninput: (e) => { F.q = e.target.value; }, onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); F.rows = this.search(F.q); this.ui.refresh(); } } }), h('button', { class: 'btn', 'data-manual-search': '', onclick: () => { F.rows = this.search(F.q); this.ui.refresh(); } }, 'Find'),
         h('button', { class: 'btn', 'data-manual-pool': '', title: 'Plants with regional records, with how each stands on this scope', onclick: async () => { M.pool = await this.candidates(); this.ui.refresh(); } }, 'Plants with regional records')),
-      F.rows ? h('ul', { class: 'found', 'data-manual-results': '' }, F.rows.rows.length ? F.rows.rows.map((r) => h('li', {}, h('span', {}, r.name), h('small', {}, `${r.form || 'form unknown'} · regional record: ${r.supports ? r.regional : 'none (applicability unknown)'} · ${r.how}`), addBtn(r))) : h('li', {}, h('small', {}, F.rows.status === 'unknown' ? 'Not in the knowledge. A mix can still take it: add any plant first, then “Replace” that member by name.' : F.rows.note || 'Nothing found.'))) : null,
-      M.pool ? h('ul', { class: 'found pool', 'data-manual-pool-list': '' }, M.pool.map((r) => h('li', {}, h('span', {}, r.name), h('small', {}, `${r.form || '—'} · ${r.regional} · ${r.site || ''}`), addBtn(r)))) : null,
+      F.rows ? h('ul', { class: 'found', 'data-manual-results': '' }, F.rows.rows.length ? F.rows.rows.map((r) => h('li', {}, h('span', {}, r.name), h('small', {}, `${r.form || 'form unknown'} · regional record: ${r.supports ? lvl(r.regional) : 'none (applicability unknown)'} · ${r.how}`), addBtn(r))) : h('li', {}, h('small', {}, F.rows.status === 'unknown' ? 'Not in the knowledge. A mix can still take it: add any plant first, then “Replace” that member by name.' : F.rows.note || 'Nothing found.'))) : null,
+      M.pool ? h('ul', { class: 'found pool', 'data-manual-pool-list': '' }, M.pool.map((r) => h('li', {}, h('span', {}, r.name), h('small', {}, `${r.form || '—'} · ${lvl(r.regional)} · ${r.site || ''}`), addBtn(r)))) : null,
       M.members.length ? h('table', { class: 'mm' }, h('thead', {}, h('tr', {}, h('th', {}, 'Plant'), h('th', {}, 'Role (yours to name)'), h('th', {}, 'Share of the count'), h('th', {}))), h('tbody', {}, M.members.map((x, i) => h('tr', {}, h('td', {}, x.name), h('td', {}, h('input', { type: 'text', 'data-manual-role': String(i), value: x.role, placeholder: 'e.g. Ground layer', oninput: (e) => { x.role = e.target.value; } })), h('td', {}, h('input', { type: 'number', min: '0', step: 'any', 'data-manual-share': String(i), value: x.share, oninput: (e) => { x.share = e.target.value; } })), h('td', {}, h('button', { class: 'link del', onclick: () => { M.members.splice(i, 1); this.ui.refresh(); } }, 'Take out')))))) : h('p', { class: 'note' }, 'Add at least one plant.'),
       h('div', { class: 'acts' }, h('button', { class: 'btn pri', 'data-manual-create': '', disabled: !M.members.length, onclick: () => this.createManual() }, 'Make this mix'), h('button', { class: 'btn', onclick: () => { this.manual = null; this.ui.refresh(); } }, 'Cancel')));
   }
@@ -313,12 +340,12 @@ class MixUI {
     const h = this.ui.h, F = this.find, A = this.addM || (this.addM = { role: '', share: 1 });
     return h('div', { class: 'addm', 'data-mix-add': '' }, h('div', { class: 'row' }, h('input', { type: 'text', 'data-add-find': '', placeholder: 'Plant name…', value: F.q, oninput: (e) => { F.q = e.target.value; }, onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); F.rows = this.search(F.q); this.ui.refresh(); } } }), h('button', { class: 'btn', 'data-add-search': '', onclick: () => { F.rows = this.search(F.q); this.ui.refresh(); } }, 'Find')),
       h('div', { class: 'row' }, h('input', { type: 'text', 'data-add-role': '', placeholder: 'Role', value: A.role, oninput: (e) => { A.role = e.target.value; } }), h('input', { type: 'number', min: '0', step: 'any', 'data-add-share': '', value: A.share, title: 'Share of the number of plants', oninput: (e) => { A.share = e.target.value; } })),
-      F.rows ? h('ul', { class: 'found' }, F.rows.rows.length ? F.rows.rows.map((r) => h('li', {}, h('span', {}, r.name), h('small', {}, r.supports ? r.regional : 'regional applicability unknown'), h('button', { class: 'link', 'data-add-pick': r.plantId, disabled: m.members.some((x) => x.plantId === r.plantId), onclick: () => this.propose(() => ({ label: `add ${r.name}`, mixId: m.id, expectRevision: m.revision, edit: { type: 'add_member', plant: { id: r.plantId }, role: A.role || 'Added', weight: Number(A.share) > 0 ? Number(A.share) : 1 } })) }, 'Add'))) : h('li', {}, h('small', {}, F.rows.note || 'Nothing found.'))) : null);
+      F.rows ? h('ul', { class: 'found' }, F.rows.rows.length ? F.rows.rows.map((r) => h('li', {}, h('span', {}, r.name), h('small', {}, r.supports ? lvl(r.regional) : 'regional applicability unknown'), h('button', { class: 'link', 'data-add-pick': r.plantId, disabled: m.members.some((x) => x.plantId === r.plantId), onclick: () => this.propose(() => ({ label: `add ${r.name}`, mixId: m.id, expectRevision: m.revision, edit: { type: 'add_member', plant: { id: r.plantId }, role: A.role || 'Added', weight: Number(A.share) > 0 ? Number(A.share) : 1 } })) }, 'Add'))) : h('li', {}, h('small', {}, F.rows.note || 'Nothing found.'))) : null);
   }
   memberInspector(body, m) {
     const h = this.ui.h, s = this.s, x = m.members.find((k) => k.id === s.memberId), mid = m.id, rev = m.revision, T = (label, edit) => ({ label, mixId: mid, expectRevision: rev, edit }); if (!x) return;
     const info = m.validation.members[x.id] || {}, needs = s.knowledgeNeeds(mid, x.id), cover = x.proportion && x.proportion.intent === 'cover', basis = (f) => (x.parameterBasis.find((b) => b.field === f) || { kind: 'unknown' });
-    put(body, h('p', { class: 'lead', 'data-member-name': x.id }, x.plantName), h('p', { class: 'note' }, `${x.role} · ${info.regional === 'supported' ? 'regional record: ' + info.regionalLevel : 'regional applicability unknown (not a finding against the plant)'}`),
+    put(body, h('p', { class: 'lead', 'data-member-name': x.id }, x.plantName), h('p', { class: 'note' }, `${x.role} · ${info.regional === 'supported' ? 'regional record: ' + lvl(info.regionalLevel) : 'regional applicability unknown (not a finding against the plant)'}`),
       h('table', { class: 'kv', 'data-member-params': '' }, h('tbody', {}, h('tr', {}, h('td', {}, 'Radius'), h('td', { class: x.radiusM === null ? 'null' : '' }, x.radiusM === null ? 'unknown' : `${x.radiusM} m`, h('small', {}, ' ' + basis('radiusM').kind.replace(/_/g, ' ')))), h('tr', {}, h('td', {}, 'Height'), h('td', { class: x.heightM === null ? 'null' : '' }, x.heightM === null ? 'unknown' : `${x.heightM} m`, h('small', {}, ' ' + basis('heightM').kind.replace(/_/g, ' ')))),
         h('tr', {}, h('td', {}, 'Spacing'), h('td', { class: x.spacing ? '' : 'null' }, x.spacing ? `${x.spacing.kind === 'edge_gap_m' ? 'gap between plants' : 'centre to centre'} ${x.spacing.valueM} m` : 'not chosen', x.spacing ? h('small', {}, ' ' + basis('spacing').kind.replace(/_/g, ' ')) : null)))),
       x.sizeOptions ? Object.entries(x.sizeOptions).map(([f, opts]) => h('div', { class: 'opts', 'data-size-options': f }, h('p', { class: 'note warn' }, `The sources give different ${f === 'radiusM' ? 'spreads' : 'heights'}. None is taken for you; all stay on record. Choose one for this mix:`), opts.map((o) => h('button', { class: 'btn', 'data-size-pick': `${f}:${o.sourceId}`, onclick: () => this.propose(() => T(`use the ${f === 'radiusM' ? 'spread' : 'height'} recorded by ${o.sourceId}`, { type: 'set_parameter', memberId: x.id, field: f, value: o[f], refs: [o.claimId], note: `the value recorded by ${o.sourceId}` })) }, `${o.sourceId}: ${o.min === o.max ? o.min : o.min + '–' + o.max} m`)))) : null,
@@ -349,6 +376,6 @@ class MixUI {
       h('div', { class: 'acts' }, h('button', { class: 'btn pri', 'data-know-preview': '', onclick: () => this.propose(() => this.s.planEnrichment(x.plantId, build(), { by: 'user', mixId: m.id })) }, 'Preview'), h('button', { class: 'btn', onclick: () => { this.know = null; this.ui.refresh(); } }, 'Cancel')));
   }
   // what tests and the next stage can ask this stage (GP.design.mix)
-  api() { const self = this; return { ready: () => self.ready, error: () => self.error, demo: () => self.demo, session: () => self.s, engine: () => self.engine, state: () => (self.ready ? { view: self.view, tab: self.tab, scope: self.s.scope, level: self.s.target().level, openMixId: self.s.openMixId, memberId: self.s.memberId, proposals: self.s.proposals.map((m) => m.id), palette: self.s.palette.slice(), pending: !!self.pending, note: self.note, requests: self.s.requests, knowledgeRevision: self.store.revision, events: self.store.events.length, draft: self.ui.ai.drafts.mix.text, lastExport: self.lastExport || null } : { ready: false, error: self.error }),
+  api() { const self = this; return { ready: () => self.ready, error: () => self.error, demo: () => self.demo, session: () => self.s, engine: () => self.engine, state: () => (self.ready ? { view: self.view, tab: self.tab, scope: self.s.scope, level: self.s.target().level, openMixId: self.s.openMixId, memberId: self.s.memberId, proposals: self.s.proposals.map((m) => m.id), palette: self.s.palette.slice(), pending: !!self.pending, note: self.note, requests: self.s.requests, knowledgeRevision: self.store.revision, events: self.store.events.length, draft: self.ui.ai.drafts.mix.text, lastExport: self.lastExport || null, lastLive: self.lastLive || null } : { ready: false, error: self.error }),
     open: (id) => self.open(id), select: (id) => self.select(id), setScope: (sc) => self.setScope(sc), runDemo: (a, b) => self.runDemo(a, b), exportDoc: () => self.s.exportPalette(), placement: (id) => self.s.placementInput(id) }; }
 }

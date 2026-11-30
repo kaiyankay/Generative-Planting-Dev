@@ -65,3 +65,5 @@
 
 @media (max-width: 1179px) { #mixboard { left: calc(var(--side) + var(--left-w) + 14px); padding: 0 12px 14px; } .rels ul { columns: 1; } }
 @media (max-width: 899px) { #mixboard { left: 10px; right: 10px; top: var(--col-top); bottom: calc(var(--aibar-h, 86px) + 20px); z-index: 6; } #app[data-step="mix"][data-mixview="board"] #work, #app[data-step="mix"][data-mixview="focus"] #work { display: none; } #app[data-step="mix"][data-mixview="board"] #dinspect { display: none; } #mixboard .cards { grid-template-columns: 1fr; } #mixboard table.seas td:nth-last-child(-n+3), #mixboard table.seas th:nth-last-child(-n+3) { display: none; } }
+/* the bar's own rule gives its icon buttons a display, which defeats [hidden]: session notes belong to Spatial Design */
+#aibar .ib[hidden] { display: none; }

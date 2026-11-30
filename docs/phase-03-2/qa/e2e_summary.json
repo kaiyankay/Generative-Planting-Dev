@@ -1,9 +1,10 @@
 {
- "ran": "2026-11-30 12:55:37",
- "seconds": 162.6,
+ "ran": "2026-11-30 13:43:35",
+ "seconds": 183.7,
  "runner": "headless Chrome over CDP, 127.0.0.1 only",
- "passed": 22,
- "total": 22,
+ "knowledge": "public seed + the local knowledge layers of this machine",
+ "passed": 24,
+ "total": 24,
  "consoleErrors": 0,
  "label": "Real page, real engine, real Main Mall data with the three sample beds. Proposals come from listed offline demo inputs (test input, NOT a live model). No model was called; no ecological performance was validated.",
  "results": [
@@ -124,6 +125,20 @@
    "id": "C06",
    "variant": "visit2",
    "title": "Back in Spatial Design: a selection change makes nothing stale; a bed edit makes the mix stale, keeps it, and it can be re-checked",
+   "ok": true
+  },
+  {
+   "journey": "5",
+   "id": "E02fix",
+   "variant": null,
+   "title": "Prepared model loop with a SCRIPTED TEST FIXTURE (not AI): mixes handed in become labelled proposals, an edit becomes a preview, wrong tools and a stale revision are refused, the rounds are capped",
+   "ok": true
+  },
+  {
+   "journey": "6",
+   "id": "B05",
+   "variant": null,
+   "title": "A bed with ground under tree crowns next to an open one: the area is shown; a mix meant for under trees says how much of the scope is such a place, and on the open bed says that there is none",
    "ok": true
   },
   {
