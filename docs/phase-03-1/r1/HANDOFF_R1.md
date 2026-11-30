@@ -2,6 +2,8 @@
 
 2026-11-30 · 分支 `feature/phase-03-1-mix-engine`（基于 `34cb341`）· **只在本地：未推送、未合并、未部署、未开始 Phase 03.2** · 真实 Claude 调用 **0** 次，没有读取 API key
 
+代码提交 `0394b5a`（工作分支，含旧历史，**不可推送**）。另有本地分支 `release/phase-03-1-public`：同一份文件树、从公开基线 `b6caecd` 起只有一个提交、历史里没有受限数据，已由脚本逐 blob 检查；同样**没有推送**，将来公开时推它（见 [DATA_LICENSING.md](DATA_LICENSING.md)）。
+
 停在审核节点。先看 [R0_R1_COMPARISON.md](R0_R1_COMPARISON.md)（真实输出的前后对比），再看本页第 4 节（仍然存在的限制）。
 
 ## 1. 一条命令
