@@ -1,0 +1,397 @@
+{
+ "taken": "2026-11-30 14:37:59",
+ "from": "https://kaiyankay.github.io/Generative-Planting-Dev/",
+ "seconds": 67.2,
+ "note": "Real page, real clicks. No model is involved. Offline demo inputs are listed test inputs, not AI and not recommendations.",
+ "consoleErrors": [],
+ "shots": [
+  {
+   "file": "01-site-setup.png",
+   "shows": "The address as it always was: Site Setup. The workflow now reads 01 Site Setup, 02 Spatial Design, 03 Intention & Mix, 04 Composition (planned).",
+   "page": {
+    "step": "site",
+    "view": "site",
+    "label": "AI not enabled",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 0,
+    "proposals": 0,
+    "palette": 0,
+    "requests": {
+     "model": 0,
+     "network": 0
+    }
+   }
+  },
+  {
+   "file": "02-no-bed-guard.png",
+   "shows": "Stage 03 with no bed drawn: nothing is generated; the way back to Spatial Design is offered.",
+   "page": {
+    "step": "mix",
+    "view": "site",
+    "label": "AI not enabled · offline demo",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 0,
+    "proposals": 0,
+    "palette": 0,
+    "requests": {
+     "model": 0,
+     "network": 0
+    }
+   }
+  },
+  {
+   "file": "03-spatial-design-example.png",
+   "shows": "Back in Spatial Design, Beds: the example design is loaded with the page's own button (three sample beds, marked hypothetical).",
+   "page": {
+    "step": "beds",
+    "view": "site",
+    "label": "AI not enabled",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 0,
+    "palette": 0,
+    "requests": {
+     "model": 0,
+     "network": 0
+    }
+   }
+  },
+  {
+   "file": "04-mix-entry.png",
+   "shows": "Stage 03 on the same site and camera: design scope, site context read from the site, the command bar says AI not enabled and offers the route by hand.",
+   "page": {
+    "step": "mix",
+    "view": "site",
+    "label": "AI not enabled · offline demo",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 0,
+    "palette": 0,
+    "requests": {
+     "model": 0,
+     "network": 0
+    }
+   }
+  },
+  {
+   "file": "05-compose-by-hand.png",
+   "shows": "Compose by hand: plants found in the public knowledge, a role and a share each.",
+   "page": {
+    "step": "mix",
+    "view": "board",
+    "label": "AI not enabled · offline demo",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 0,
+    "palette": 0,
+    "requests": {
+     "model": 0,
+     "network": 0
+    }
+   }
+  },
+  {
+   "file": "06-hand-made-mix-in-palette.png",
+   "shows": "The hand-made mix is created and is in the palette: a schematic section sample and share bars, three separate statements (placement parameters, fit, completeness).",
+   "page": {
+    "step": "mix",
+    "view": "focus",
+    "label": "AI not enabled · offline demo",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 0,
+    "palette": 1,
+    "requests": {
+     "model": 0,
+     "network": 0
+    }
+   }
+  },
+  {
+   "file": "07-offline-demo-proposals.png",
+   "shows": "Offline demo (only with ?demo=fixtures): a listed test input run through the real engine gives mixes side by side, labelled as test input, not AI, not ranked.",
+   "page": {
+    "step": "mix",
+    "view": "board",
+    "label": "AI not enabled · offline demo",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 2,
+    "palette": 1,
+    "requests": {
+     "model": 0,
+     "network": 0
+    }
+   }
+  },
+  {
+   "file": "08-mix-composition.png",
+   "shows": "Explore one mix: Composition. Members with role, share of the ground, count share, radius and height where the knowledge has them; unknown sizes are drawn dashed.",
+   "page": {
+    "step": "mix",
+    "view": "focus",
+    "label": "AI not enabled · offline demo",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 2,
+    "palette": 1,
+    "requests": {
+     "model": 0,
+     "network": 0
+    }
+   }
+  },
+  {
+   "file": "09-mix-relationships.png",
+   "shows": "Relationships of this mix only: recorded, derived and proposed relations are told apart; an edge opens its basis.",
+   "page": {
+    "step": "mix",
+    "view": "focus",
+    "label": "AI not enabled · offline demo",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 2,
+    "palette": 1,
+    "requests": {
+     "model": 0,
+     "network": 0
+    }
+   }
+  },
+  {
+   "file": "10-mix-season.png",
+   "shows": "Season: season words stay season words; an empty cell means no record, not zero.",
+   "page": {
+    "step": "mix",
+    "view": "focus",
+    "label": "AI not enabled · offline demo",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 2,
+    "palette": 1,
+    "requests": {
+     "model": 0,
+     "network": 0
+    }
+   }
+  },
+  {
+   "file": "11-mix-conditions.png",
+   "shows": "Conditions: per member, the area of the real scope that was compared and fits, is known not to fit, or is unknown, with the reason.",
+   "page": {
+    "step": "mix",
+    "view": "focus",
+    "label": "AI not enabled · offline demo",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 2,
+    "palette": 1,
+    "requests": {
+     "model": 0,
+     "network": 0
+    }
+   }
+  },
+  {
+   "file": "12-mix-sources.png",
+   "shows": "Sources: every record the mix uses, with its source, region and status.",
+   "page": {
+    "step": "mix",
+    "view": "focus",
+    "label": "AI not enabled · offline demo",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 2,
+    "palette": 1,
+    "requests": {
+     "model": 0,
+     "network": 0
+    }
+   }
+  },
+  {
+   "file": "13-edit-preview.png",
+   "shows": "Editing is a previewed turn: after Add to palette, a new share of the ground for one member is shown as a pending change with Apply and Discard.",
+   "page": {
+    "step": "mix",
+    "view": "focus",
+    "label": "AI not enabled · offline demo",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 2,
+    "palette": 2,
+    "requests": {
+     "model": 0,
+     "network": 0
+    }
+   }
+  },
+  {
+   "file": "14-edit-applied-undo.png",
+   "shows": "Applied: the mix has a new revision and the bars follow; Undo and Redo are at the top of the left panel.",
+   "page": {
+    "step": "mix",
+    "view": "focus",
+    "label": "AI not enabled · offline demo",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 2,
+    "palette": 2,
+    "requests": {
+     "model": 0,
+     "network": 0
+    }
+   }
+  },
+  {
+   "file": "15-unknown-plant.png",
+   "shows": "Replace by a plant the public knowledge does not hold (Hakonechloa macra): a provisional entry and the mix change in one preview; nothing is invented about it.",
+   "page": {
+    "step": "mix",
+    "view": "focus",
+    "label": "AI not enabled · offline demo",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 2,
+    "palette": 2,
+    "requests": {
+     "model": 0,
+     "network": 0
+    }
+   }
+  },
+  {
+   "file": "16-knowledge-needs.png",
+   "shows": "After Apply: the member is selected and the inspector lists what this mix would need to know about it, with the form to add what you know.",
+   "page": {
+    "step": "mix",
+    "view": "focus",
+    "label": "AI not enabled · offline demo",
+    "knowledge": "kb-7a960ebedad7+1e:012e7b58",
+    "plants": 288,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 2,
+    "palette": 2,
+    "requests": {
+     "model": 0,
+     "network": 0
+    }
+   }
+  },
+  {
+   "file": "17-palette-and-export.png",
+   "shows": "All mixes: proposals and the palette side by side; Export palette writes the mix-palette 0.2.0 file (no bed assignment, no positions).",
+   "page": {
+    "step": "mix",
+    "view": "board",
+    "label": "AI not enabled · offline demo",
+    "knowledge": "kb-7a960ebedad7+1e:012e7b58",
+    "plants": 288,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 2,
+    "palette": 2,
+    "requests": {
+     "model": 0,
+     "network": 0
+    },
+    "exported": {
+     "schema": "planting-intelligence/mix-palette",
+     "version": "0.2.0",
+     "mixes": 2,
+     "hasBedAssignment": false
+    }
+   }
+  },
+  {
+   "file": "18-default-no-demo.png",
+   "shows": "The default page (no ?demo): no offline demo anywhere; free text stays a local draft, Send is disabled, AI not enabled.",
+   "page": {
+    "step": "mix",
+    "view": "site",
+    "label": "AI not enabled",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 0,
+    "palette": 0,
+    "requests": {
+     "model": 0,
+     "network": 0
+    },
+    "sendDisabled": true,
+    "demoEntry": false
+   }
+  },
+  {
+   "file": "19-mix-1024x768.png",
+   "shows": "The mix view in a 1024 x 768 window.",
+   "page": {
+    "step": "mix",
+    "view": "focus",
+    "label": "AI not enabled · offline demo",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 2,
+    "palette": 0,
+    "requests": {
+     "model": 0,
+     "network": 0
+    }
+   }
+  },
+  {
+   "file": "19-mix-390x844.png",
+   "shows": "The mix view in a 390 x 844 window.",
+   "page": {
+    "step": "mix",
+    "view": "focus",
+    "label": "AI not enabled · offline demo",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 2,
+    "palette": 0,
+    "requests": {
+     "model": 0,
+     "network": 0
+    }
+   }
+  }
+ ]
+}
