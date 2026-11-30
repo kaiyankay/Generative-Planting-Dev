@@ -51,6 +51,17 @@ API 没有启用，页面仍显示 “AI not enabled”，自由输入只是本�
 
 这改变了一个之前留给你决定的默认值：以前离线演示只在 `?demo=fixtures` 下出现，现在起点默认可见（开发用的测试输入仍然只在 `?demo=fixtures` 下出现）。如果不希望默认出现，去掉 `starters.json` 的读取即可。
 
+## 四个状态的截图（线上页面）
+
+| 状态 | 截图 |
+|---|---|
+| 1 Intention | [`review/01-intention.png`](review/01-intention.png) |
+| 2 Discover | [`review/02-discover.png`](review/02-discover.png) |
+| 3 Customize | [`review/03-customize.png`](review/03-customize.png) · [Season](review/03b-customize-season.png) · [修改预览](review/03c-customize-edit-preview.png) |
+| 4 My Palette | [`review/04-my-palette.png`](review/04-my-palette.png) |
+
+另有无 bed 时的提示、1024 × 768 和 390 × 844 下的 Discover；每张图的说明和页面状态见 [`review/shots.json`](review/shots.json)。
+
 ## 5. 测试
 
 | | 结果 |
@@ -58,7 +69,7 @@ API 没有启用，页面仍显示 “AI not enabled”，自由输入只是本�
 | 阶段 03 验收（本机，含私有层）| 24 / 24 |
 | 阶段 03 验收（仅公开种子）| 21 / 24（未过的 B01、B02、E02fix 与上一轮相同：都要用到本机知识层里的植物） |
 | 之前各阶段回归 | 全部通过：Phase 01 45/45 · 28/28 · 23 项；Phase 02 42/42 · 13 项；02.1 23/23；02.2 20/20 · 68/68；后端 48 项；Engine 89/89（仅公开种子 49/89，按设计如此） |
-| 线上检查 | REPLACE_LIVE |
+| 线上检查 | 13 / 13（提交 `2170bd4`，`qa/live.json`）；9 张截图全部从线上页面截取，控制台无报错，请求计数为 0 |
 
 验收脚本只改了一步：Duplicate / Remove 现在在 My Palette 里，B04 先进入该视图再点击。
 
