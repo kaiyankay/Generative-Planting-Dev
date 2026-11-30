@@ -18,7 +18,7 @@ python3 -I tools/serve.py --port 8801
 | `…&store=0` | 不读写浏览器本地存储（干净状态）|
 | `…&layers=public` | 只用仓库里公开的种子知识，不加载本机私有层（公开 checkout 能看到的样子）|
 
-场地里还没有 bed 时，阶段 03 不生成任何东西，只给出“Return to Spatial Design”。要直接看有内容的状态：先在 Spatial Design → Beds 的 Options 里加载示例设计（三个示例 bed），再点顶部 `03 Intention & Mix`。
+场地里还没有 bed 时，阶段 03 不生成任何东西，只给出“Return to Spatial Design”。要直接看有内容的状态：先在 Spatial Design → Beds 左栏的 Files 里点 `Load demo design`（三个示例 bed），再点顶部 `03 Intention & Mix`。
 
 ## 2. 现在能做什么（实际操作流程）
 

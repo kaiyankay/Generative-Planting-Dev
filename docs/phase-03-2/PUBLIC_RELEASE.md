@@ -17,7 +17,7 @@
 | 阶段 03 + 离线演示输入（标注为 test input，不是 AI）| `…/Generative-Planting-Dev/?step=mix&demo=fixtures` |
 | 不读写浏览器本地存储 | 加 `&store=0` |
 
-阶段 03 需要至少一个 bed。最快的办法：`02 Spatial Design` → `Beds` → 左栏 `Options` → 加载示例设计（三个示例 bed，标明是假设），再点 `03 Intention & Mix`。
+阶段 03 需要至少一个 bed。最快的办法：`02 Spatial Design` → `Beds` → 左栏 `Files` → `Load demo design`（三个示例 bed，标明是假设），再点 `03 Intention & Mix`。
 
 **AI 没有启用。** 这是静态页面：没有服务端，没有 key，页面显示 “AI not enabled”，不向任何模型发送请求。输入框里的文字只是本地草稿。
 
