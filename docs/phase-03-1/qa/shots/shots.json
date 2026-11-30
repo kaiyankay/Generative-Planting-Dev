@@ -1,0 +1,653 @@
+{
+ "label": "Screenshots of the development lab after real input in headless Chrome. Fixtures are hand-written interpretations, NOT AI; these are not pictures of a Claude run and not the product interface.",
+ "ran": "2026-11-30 02:41:13",
+ "shots": [
+  {
+   "file": "01-no-beds.png",
+   "what": "An empty design: explicit empty state, way back to Spatial Design, nothing generated",
+   "state": {
+    "tab": "context",
+    "badges": [
+     "Model requests: 0",
+     "AI not enabled",
+     "Network: 11 static GET",
+     "Knowledge kb-7a960ebedad7+kl-3f9ba2c",
+     "UBC Main Mall, Sections 3-5 · data 1.1.0",
+     "No beds",
+     "Soil: as documented (unknown)"
+    ],
+    "question": "Draw a planting bed first.",
+    "chips": [
+     "No beds yet"
+    ],
+    "cards": 0,
+    "palette": [],
+    "open": null,
+    "member": null,
+    "events": 0,
+    "net": 0,
+    "modelRequests": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "file": "02-first-entry-context.png",
+   "what": "First entry on the real site with the sample beds; soil as documented (unknown); region from the site preset",
+   "state": {
+    "tab": "context",
+    "badges": [
+     "Model requests: 0",
+     "AI not enabled",
+     "Network: 11 static GET",
+     "Knowledge kb-7a960ebedad7+kl-3f9ba2c",
+     "UBC Main Mall, Sections 3-5 · data 1.1.0",
+     "Sample beds · hypothetical",
+     "Soil: as documented (unknown)"
+    ],
+    "question": "What kind of planting would you like?",
+    "chips": [
+     "All planting beds"
+    ],
+    "cards": 0,
+    "palette": [],
+    "open": null,
+    "member": null,
+    "events": 0,
+    "net": 0,
+    "modelRequests": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "file": "03-proposals-observed-soil.png",
+   "what": "Fixture F1: mix proposals side by side on unknown real soil (nothing reads as supported)",
+   "state": {
+    "tab": "proposals",
+    "badges": [
+     "Model requests: 0",
+     "AI not enabled",
+     "Network: 11 static GET",
+     "Knowledge kb-7a960ebedad7+kl-3f9ba2c",
+     "UBC Main Mall, Sections 3-5 · data 1.1.0",
+     "Sample beds · hypothetical",
+     "Soil: as documented (unknown)",
+     "Interpretation: test fixture · not AI"
+    ],
+    "question": "Explore, select or refine a mix.",
+    "chips": [
+     "All planting beds",
+     "Mix proposals · 3"
+    ],
+    "cards": 3,
+    "palette": [],
+    "open": null,
+    "member": null,
+    "events": 0,
+    "net": 0,
+    "modelRequests": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "file": "04-retrieval-trace.png",
+   "what": "Retrieval trace: matched with regional records, pool, hits known only from elsewhere, missing",
+   "state": {
+    "tab": "retrieval",
+    "badges": [
+     "Model requests: 0",
+     "AI not enabled",
+     "Network: 11 static GET",
+     "Knowledge kb-7a960ebedad7+kl-3f9ba2c",
+     "UBC Main Mall, Sections 3-5 · data 1.1.0",
+     "Sample beds · hypothetical",
+     "Soil: as documented (unknown)",
+     "Interpretation: test fixture · not AI"
+    ],
+    "question": "Explore, select or refine a mix.",
+    "chips": [
+     "All planting beds",
+     "Mix proposals · 3"
+    ],
+    "cards": 0,
+    "palette": [],
+    "open": null,
+    "member": null,
+    "events": 0,
+    "net": 0,
+    "modelRequests": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "file": "05-proposals-hypothetical-soil.png",
+   "what": "Same fixture with the hypothetical demo soil scenario (marked)",
+   "state": {
+    "tab": "proposals",
+    "badges": [
+     "Model requests: 0",
+     "AI not enabled",
+     "Network: 11 static GET",
+     "Knowledge kb-7a960ebedad7+kl-3f9ba2c",
+     "UBC Main Mall, Sections 3-5 · data 1.1.0",
+     "Sample beds · hypothetical",
+     "Soil scenario · hypothetical",
+     "Interpretation: test fixture · not AI"
+    ],
+    "question": "Explore, select or refine a mix.",
+    "chips": [
+     "All planting beds",
+     "Mix proposals · 3"
+    ],
+    "cards": 3,
+    "palette": [],
+    "open": null,
+    "member": null,
+    "events": 0,
+    "net": 0,
+    "modelRequests": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "file": "06-mix-composition.png",
+   "what": "A kept mix opened: composition with weights, shares, parameters and their basis",
+   "state": {
+    "tab": "mix",
+    "badges": [
+     "Model requests: 0",
+     "AI not enabled",
+     "Network: 11 static GET",
+     "Knowledge kb-7a960ebedad7+kl-3f9ba2c",
+     "UBC Main Mall, Sections 3-5 · data 1.1.0",
+     "Sample beds · hypothetical",
+     "Soil scenario · hypothetical",
+     "Interpretation: test fixture · not AI"
+    ],
+    "question": "Replace a plant, change a ratio, add experience.",
+    "chips": [
+     "Matrix based · Sesleria autumnalis + Deschampsia cespitosa"
+    ],
+    "cards": 0,
+    "palette": [
+     "mix.001"
+    ],
+    "open": "mix.001",
+    "member": null,
+    "events": 0,
+    "net": 0,
+    "modelRequests": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "file": "07-member-selected-plan.png",
+   "what": "A member selected: the plan shows where it is supported / not / unknown on the real fragments",
+   "state": {
+    "tab": "mix",
+    "badges": [
+     "Model requests: 0",
+     "AI not enabled",
+     "Network: 11 static GET",
+     "Knowledge kb-7a960ebedad7+kl-3f9ba2c",
+     "UBC Main Mall, Sections 3-5 · data 1.1.0",
+     "Sample beds · hypothetical",
+     "Soil scenario · hypothetical",
+     "Interpretation: test fixture · not AI"
+    ],
+    "question": "Replace a plant, change a ratio, add experience.",
+    "chips": [
+     "Matrix based · Sesleria autumnalis + Deschampsia cespitosa",
+     "Long-lived matrix · Deschampsia cespitosa"
+    ],
+    "cards": 0,
+    "palette": [
+     "mix.001"
+    ],
+    "open": "mix.001",
+    "member": "m2",
+    "events": 0,
+    "net": 0,
+    "modelRequests": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "file": "08-relationships.png",
+   "what": "Relationships: recorded, derived and planned edges with their evidence",
+   "state": {
+    "tab": "mix",
+    "badges": [
+     "Model requests: 0",
+     "AI not enabled",
+     "Network: 11 static GET",
+     "Knowledge kb-7a960ebedad7+kl-3f9ba2c",
+     "UBC Main Mall, Sections 3-5 · data 1.1.0",
+     "Sample beds · hypothetical",
+     "Soil scenario · hypothetical",
+     "Interpretation: test fixture · not AI"
+    ],
+    "question": "Replace a plant, change a ratio, add experience.",
+    "chips": [
+     "Matrix based · Sesleria autumnalis + Deschampsia cespitosa",
+     "Long-lived matrix · Deschampsia cespitosa"
+    ],
+    "cards": 0,
+    "palette": [
+     "mix.001"
+    ],
+    "open": "mix.001",
+    "member": "m2",
+    "events": 0,
+    "net": 0,
+    "modelRequests": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "file": "09-season.png",
+   "what": "Season: recorded flowering months per member and per source",
+   "state": {
+    "tab": "mix",
+    "badges": [
+     "Model requests: 0",
+     "AI not enabled",
+     "Network: 11 static GET",
+     "Knowledge kb-7a960ebedad7+kl-3f9ba2c",
+     "UBC Main Mall, Sections 3-5 · data 1.1.0",
+     "Sample beds · hypothetical",
+     "Soil scenario · hypothetical",
+     "Interpretation: test fixture · not AI"
+    ],
+    "question": "Replace a plant, change a ratio, add experience.",
+    "chips": [
+     "Matrix based · Sesleria autumnalis + Deschampsia cespitosa",
+     "Long-lived matrix · Deschampsia cespitosa"
+    ],
+    "cards": 0,
+    "palette": [
+     "mix.001"
+    ],
+    "open": "mix.001",
+    "member": "m2",
+    "events": 0,
+    "net": 0,
+    "modelRequests": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "file": "10-conditions-coverage.png",
+   "what": "Conditions: area per member and field; union, intersection and every-role for the mix",
+   "state": {
+    "tab": "mix",
+    "badges": [
+     "Model requests: 0",
+     "AI not enabled",
+     "Network: 11 static GET",
+     "Knowledge kb-7a960ebedad7+kl-3f9ba2c",
+     "UBC Main Mall, Sections 3-5 · data 1.1.0",
+     "Sample beds · hypothetical",
+     "Soil scenario · hypothetical",
+     "Interpretation: test fixture · not AI"
+    ],
+    "question": "Replace a plant, change a ratio, add experience.",
+    "chips": [
+     "Matrix based · Sesleria autumnalis + Deschampsia cespitosa",
+     "Long-lived matrix · Deschampsia cespitosa"
+    ],
+    "cards": 0,
+    "palette": [
+     "mix.001"
+    ],
+    "open": "mix.001",
+    "member": "m2",
+    "events": 0,
+    "net": 0,
+    "modelRequests": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "file": "11-sources.png",
+   "what": "Sources: the claims behind the mix with place, source and status",
+   "state": {
+    "tab": "mix",
+    "badges": [
+     "Model requests: 0",
+     "AI not enabled",
+     "Network: 11 static GET",
+     "Knowledge kb-7a960ebedad7+kl-3f9ba2c",
+     "UBC Main Mall, Sections 3-5 · data 1.1.0",
+     "Sample beds · hypothetical",
+     "Soil scenario · hypothetical",
+     "Interpretation: test fixture · not AI"
+    ],
+    "question": "Replace a plant, change a ratio, add experience.",
+    "chips": [
+     "Matrix based · Sesleria autumnalis + Deschampsia cespitosa",
+     "Long-lived matrix · Deschampsia cespitosa"
+    ],
+    "cards": 0,
+    "palette": [
+     "mix.001"
+    ],
+    "open": "mix.001",
+    "member": "m2",
+    "events": 0,
+    "net": 0,
+    "modelRequests": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "file": "12-replace-preview.png",
+   "what": "Replace a member with a plant the base does not hold: preview of the mix change and the knowledge addition",
+   "state": {
+    "tab": "mix",
+    "badges": [
+     "Model requests: 0",
+     "AI not enabled",
+     "Network: 11 static GET",
+     "Knowledge kb-7a960ebedad7+kl-3f9ba2c",
+     "UBC Main Mall, Sections 3-5 · data 1.1.0",
+     "Sample beds · hypothetical",
+     "Soil scenario · hypothetical",
+     "Interpretation: test fixture · not AI"
+    ],
+    "question": "Replace a plant, change a ratio, add experience.",
+    "chips": [
+     "Matrix based · Sesleria autumnalis + Deschampsia cespitosa",
+     "Long-lived matrix · Deschampsia cespitosa"
+    ],
+    "cards": 0,
+    "palette": [
+     "mix.001"
+    ],
+    "open": "mix.001",
+    "member": "m2",
+    "events": 0,
+    "net": 0,
+    "modelRequests": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "file": "13-replace-applied.png",
+   "what": "Applied: provisional plant, unknown parameters stay unknown, mix is a draft",
+   "state": {
+    "tab": "mix",
+    "badges": [
+     "Model requests: 0",
+     "AI not enabled",
+     "Network: 11 static GET",
+     "Knowledge kb-7a960ebedad7+kl-3f9ba2c",
+     "UBC Main Mall, Sections 3-5 · data 1.1.0",
+     "Sample beds · hypothetical",
+     "Soil scenario · hypothetical",
+     "Interpretation: test fixture · not AI"
+    ],
+    "question": "Replace a plant, change a ratio, add experience.",
+    "chips": [
+     "Matrix based · Sesleria autumnalis + Deschampsia cespitosa",
+     "Long-lived matrix · Hakonechloa macra"
+    ],
+    "cards": 0,
+    "palette": [
+     "mix.001"
+    ],
+    "open": "mix.001",
+    "member": "m2",
+    "events": 1,
+    "net": 0,
+    "modelRequests": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "file": "14-observation-saved.png",
+   "what": "A user-reported observation saved to the knowledge delta, shown with the mix; the seed is untouched",
+   "state": {
+    "tab": "mix",
+    "badges": [
+     "Model requests: 0",
+     "AI not enabled",
+     "Network: 11 static GET",
+     "Knowledge kb-7a960ebedad7+kl-3f9ba2c",
+     "UBC Main Mall, Sections 3-5 · data 1.1.0",
+     "Sample beds · hypothetical",
+     "Soil scenario · hypothetical",
+     "Interpretation: test fixture · not AI"
+    ],
+    "question": "Replace a plant, change a ratio, add experience.",
+    "chips": [
+     "Matrix based · Sesleria autumnalis + Deschampsia cespitosa",
+     "Long-lived matrix · Sesleria autumnalis"
+    ],
+    "cards": 0,
+    "palette": [
+     "mix.001"
+    ],
+    "open": "mix.001",
+    "member": "m1",
+    "events": 2,
+    "net": 0,
+    "modelRequests": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "file": "15-contract-concept.png",
+   "what": "After spacing and confirmation: the palette contract is valid, and the reader says the mix is still a concept, because two members have no agreed radius (their recorded spreads are apart). Nothing is filled in; no positions",
+   "state": {
+    "tab": "contract",
+    "badges": [
+     "Model requests: 0",
+     "AI not enabled",
+     "Network: 11 static GET",
+     "Knowledge kb-7a960ebedad7+kl-3f9ba2c",
+     "UBC Main Mall, Sections 3-5 · data 1.1.0",
+     "Sample beds · hypothetical",
+     "Soil scenario · hypothetical",
+     "Interpretation: test fixture · not AI"
+    ],
+    "question": "Replace a plant, change a ratio, add experience.",
+    "chips": [
+     "Matrix based · Sesleria autumnalis + Deschampsia cespitosa",
+     "Long-lived matrix · Deschampsia cespitosa"
+    ],
+    "cards": 0,
+    "palette": [
+     "mix.001"
+    ],
+    "open": "mix.001",
+    "member": "m2",
+    "events": 0,
+    "net": 0,
+    "modelRequests": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "file": "16-tree-row.png",
+   "what": "Fixture F3: a single-species row, no matrix roles; draft until a centre line exists",
+   "state": {
+    "tab": "proposals",
+    "badges": [
+     "Model requests: 0",
+     "AI not enabled",
+     "Network: 11 static GET",
+     "Knowledge kb-7a960ebedad7+kl-3f9ba2c",
+     "UBC Main Mall, Sections 3-5 · data 1.1.0",
+     "Sample beds · hypothetical",
+     "Soil scenario · hypothetical",
+     "Interpretation: test fixture · not AI"
+    ],
+    "question": "Explore, select or refine a mix.",
+    "chips": [
+     "All planting beds",
+     "Mix proposals · 3"
+    ],
+    "cards": 3,
+    "palette": [],
+    "open": null,
+    "member": null,
+    "events": 0,
+    "net": 0,
+    "modelRequests": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "file": "17-shade-mix.png",
+   "what": "Fixture F4: a different intent on the same site gives different members",
+   "state": {
+    "tab": "proposals",
+    "badges": [
+     "Model requests: 0",
+     "AI not enabled",
+     "Network: 11 static GET",
+     "Knowledge kb-7a960ebedad7+kl-3f9ba2c",
+     "UBC Main Mall, Sections 3-5 · data 1.1.0",
+     "Sample beds · hypothetical",
+     "Soil scenario · hypothetical",
+     "Interpretation: test fixture · not AI"
+    ],
+    "question": "Explore, select or refine a mix.",
+    "chips": [
+     "All planting beds",
+     "Mix proposals · 1"
+    ],
+    "cards": 1,
+    "palette": [],
+    "open": null,
+    "member": null,
+    "events": 0,
+    "net": 0,
+    "modelRequests": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "file": "19-proposal-fixture.png",
+   "what": "R1 design path: a complete mix proposal (test fixture, not a live model) validated by the engine: its own roles, concept state, suitability statement",
+   "state": {
+    "tab": "proposals",
+    "badges": [
+     "Model requests: 0",
+     "AI not enabled",
+     "Network: 11 static GET",
+     "Knowledge kb-7a960ebedad7+kl-3f9ba2c",
+     "UBC Main Mall, Sections 3-5 · data 1.1.0",
+     "Sample beds · hypothetical",
+     "Soil scenario · hypothetical",
+     "Interpretation: test fixture · not AI"
+    ],
+    "question": "Explore, select or refine a mix.",
+    "chips": [
+     "All planting beds",
+     "Mix proposals · 1"
+    ],
+    "cards": 1,
+    "palette": [],
+    "open": null,
+    "member": null,
+    "events": 0,
+    "net": 0,
+    "modelRequests": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "file": "20-provisional-preview.png",
+   "what": "Preview of provisional spacing (rule P-S1) for every member that has a radius",
+   "state": {
+    "tab": "mix",
+    "badges": [
+     "Model requests: 0",
+     "AI not enabled",
+     "Network: 11 static GET",
+     "Knowledge kb-7a960ebedad7+kl-3f9ba2c",
+     "UBC Main Mall, Sections 3-5 · data 1.1.0",
+     "Sample beds · hypothetical",
+     "Soil scenario · hypothetical",
+     "Interpretation: test fixture · not AI"
+    ],
+    "question": "Replace a plant, change a ratio, add experience.",
+    "chips": [
+     "Sun plane: sedge and moor grass with yarrow"
+    ],
+    "cards": 0,
+    "palette": [
+     "mix.001"
+    ],
+    "open": "mix.001",
+    "member": null,
+    "events": 0,
+    "net": 0,
+    "modelRequests": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "file": "21-validated-input.png",
+   "what": "After one confirmation for the whole mix: validated placement input; suitability is reported beside it and is not part of it; no positions",
+   "state": {
+    "tab": "contract",
+    "badges": [
+     "Model requests: 0",
+     "AI not enabled",
+     "Network: 11 static GET",
+     "Knowledge kb-7a960ebedad7+kl-3f9ba2c",
+     "UBC Main Mall, Sections 3-5 · data 1.1.0",
+     "Sample beds · hypothetical",
+     "Soil scenario · hypothetical",
+     "Interpretation: test fixture · not AI"
+    ],
+    "question": "Replace a plant, change a ratio, add experience.",
+    "chips": [
+     "Sun plane: sedge and moor grass with yarrow"
+    ],
+    "cards": 0,
+    "palette": [
+     "mix.001"
+    ],
+    "open": "mix.001",
+    "member": null,
+    "events": 0,
+    "net": 0,
+    "modelRequests": 0
+   },
+   "consoleErrors": []
+  },
+  {
+   "file": "18-uninterpreted.png",
+   "what": "Free text offline: kept as the user's words, literal word search only, labelled as not interpreted",
+   "state": {
+    "tab": "retrieval",
+    "badges": [
+     "Model requests: 0",
+     "AI not enabled",
+     "Network: 11 static GET",
+     "Knowledge kb-7a960ebedad7+kl-3f9ba2c",
+     "UBC Main Mall, Sections 3-5 · data 1.1.0",
+     "Sample beds · hypothetical",
+     "Soil scenario · hypothetical"
+    ],
+    "question": "Replace a plant, change a ratio, add experience.",
+    "chips": [
+     "Sun plane: sedge and moor grass with yarrow"
+    ],
+    "cards": 0,
+    "palette": [
+     "mix.001"
+    ],
+    "open": "mix.001",
+    "member": null,
+    "events": 0,
+    "net": 0,
+    "modelRequests": 0
+   },
+   "consoleErrors": []
+  }
+ ]
+}

@@ -1,0 +1,48 @@
+PASS fixture: elevation of a plane is exact between cell centres
+PASS fixture: outside the grid elevation is null, never 0
+PASS fixture: slope and aspect of the plane
+PASS fixture: a flat plane has slope 0 and null aspect
+PASS fixture: distance to the path edge, inside = 0
+PASS fixture: distance to the building and to the tree trunk and crown
+PASS fixture: a removed tree is not a distance target
+PASS fixture: no target of a kind returns null, not 0 or Infinity
+PASS fixture: surfaces and candidate flags
+PASS fixture: under a building slope and sun are null and elevation is marked estimated
+PASS fixture: sun value, window and bounds come from the stored planes
+PASS fixture: soil is unknown with null values
+PASS fixture: mall-axis frame round trip
+PASS fixture: design extent by piece, lawn, section and all
+PASS fixture: region summary is area weighted and matches the plane
+PASS fixture: an override adds a value with its own evidence and leaves the source unknown
+PASS fixture: a later override wins where two overlap; the earlier one stays listed
+PASS fixture: malformed overrides are rejected
+PASS fixture: section profile meets ground, lawn, path, building and tree
+PASS fixture: numeric fields report no-data as NaN and export it as null
+PASS main mall: model identity and frame
+PASS main mall: query inside a lawn (candidate piece of Section 4)
+PASS main mall: query on the path between two lawn panels
+PASS main mall: query beside an oak and beside a building
+PASS main mall: no path cell is ever candidate (1 m lattice over the context)
+PASS main mall: every candidate piece is existing lawn inside its section
+PASS main mall: two different regions, repeatable summaries
+PASS main mall: selection never changes the site
+PASS main mall: sun bounds are ordered at every candidate sample, all four days
+PASS main mall: elevation query equals the tree ground levels stored by the pipeline (grid registration)
+PASS main mall: real sections along and across the mall
+PASS main mall: unknown layers stay unknown in the status report
+PASS main mall: no planting design data exists in this phase
+PASS drawing: a value falls in exactly one class; limits belong to the upper class; no data has no class
+PASS drawing: zero hours of sun is its own class, apart from small values and from no data
+PASS drawing: each distance target has its own limits; inside a target is 0 m and trunks have no inside
+PASS drawing: elevation bands are 0.5 m wide and their limits are the contour levels
+PASS drawing: an isoline of a plane lies where the plane has that value
+PASS drawing: cells without a value interrupt an isoline instead of bridging it
+PASS drawing: clipping keeps the inside part of a segment up to the edge
+PASS drawing: the distance transform is exact on the raster
+PASS drawing: a painted pixel has the colour of the class of the value under it
+PASS main mall drawing: the displayed distance agrees with the exact query for every target
+PASS main mall drawing: the elevation drawing follows the terrain; smoothing moves it by centimetres on the lawns
+PASS main mall drawing: zero hours and no value are counted apart, and nothing about the drawing changes a field or a query
+
+45/45 passed in 8.0 s; console errors: []
+exit 0

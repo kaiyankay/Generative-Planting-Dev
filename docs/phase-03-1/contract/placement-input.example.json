@@ -1,0 +1,611 @@
+{
+ "_example": {
+  "note": "From a real run of the engine on the real Main Mall data 1.1 with the HYPOTHETICAL demo design (sample beds, assumed soil scenario), the intent fixtures F1 / F3 and the proposal fixture P-S4 (written offline for testing; not a live model response). Not a planting recommendation and not a UBC design. No plant position is in this file."
+ },
+ "mix.001": {
+  "ready": true,
+  "validated": true,
+  "state": "validated_input",
+  "stateLabel": "Validated placement input",
+  "blockers": [],
+  "provisional": [],
+  "warnings": [],
+  "input": {
+   "mixId": "mix.001",
+   "revision": 3,
+   "name": "Sun plane: sedge and moor grass with yarrow",
+   "method": "test_fixture",
+   "state": "validated_input",
+   "pattern": "area_fill",
+   "spatialInput": "area",
+   "spatialInputNote": "placed by filling an area: the scope's bed × cell fragments are the spatial input, and site fit is read as area",
+   "provisional": [],
+   "roles": [
+    {
+     "id": "plane",
+     "name": "Evergreen plane",
+     "required": true,
+     "knowledgeRefs": []
+    },
+    {
+     "id": "drift",
+     "name": "Drift",
+     "required": true,
+     "knowledgeRefs": []
+    },
+    {
+     "id": "punctuation",
+     "name": "Late punctuation",
+     "required": false,
+     "knowledgeRefs": []
+    }
+   ],
+   "suitability": {
+    "state": "provisional_concept",
+    "personalDraft": false
+   },
+   "geometryRef": null,
+   "packingRatio": null,
+   "bufferM": null,
+   "seed": null,
+   "layerSequence": [
+    "Late punctuation",
+    "Drift",
+    "Evergreen plane"
+   ],
+   "unset": [
+    "packingRatio",
+    "bufferM",
+    "seed"
+   ],
+   "unsetNote": "unset rules are for the placement step to choose and to record; no default is supplied here",
+   "plants": [
+    {
+     "memberId": "m1",
+     "plantId": "carex-testacea",
+     "name": "Carex testacea",
+     "role": "Evergreen plane",
+     "roleId": "plane",
+     "proportion": {
+      "of": "cover",
+      "share": 0.35,
+      "confirmed": true
+     },
+     "targetCountShare": 0.4929,
+     "radiusM": 0.2,
+     "heightM": 0.35,
+     "selfEdgeGapM": 0,
+     "selfCenterDistanceM": 0.4,
+     "clusterRadiusM": null,
+     "niche": [
+      {
+       "field": "sunHours",
+       "check": "light",
+       "operator": "light_class",
+       "value": [
+        "full_sun"
+       ],
+       "disputed": [],
+       "unit": "site light condition, from h/day of potential direct sun on the modelled day and the recorded tree crowns",
+       "claimRefs": [
+        "carex-testacea:exposure:gg01"
+       ]
+      },
+      {
+       "field": "soilMoisture",
+       "check": "moisture",
+       "operator": "in",
+       "value": [
+        "moist"
+       ],
+       "disputed": [],
+       "unit": null,
+       "claimRefs": [
+        "carex-testacea:water_drainage:gg01"
+       ]
+      }
+     ],
+     "basis": {
+      "heightM": "claim_derived",
+      "radiusM": "claim_derived",
+      "spacing": "user_selected",
+      "clusterRadiusM": "unknown",
+      "weight": "size_derived"
+     },
+     "claimRefs": [
+      "carex-testacea:exposure:gg01",
+      "carex-testacea:water_drainage:gg01",
+      "carex-testacea:mature_height:gg01",
+      "carex-testacea:mature_spread:gg01",
+      "carex-testacea:regional_selection:gg01",
+      "carex-testacea:hardiness_zone:gg01",
+      "carex-testacea:landscape_use:gg01"
+     ]
+    },
+    {
+     "memberId": "m2",
+     "plantId": "sesleria-autumnalis",
+     "name": "Sesleria autumnalis",
+     "role": "Evergreen plane",
+     "roleId": "plane",
+     "proportion": {
+      "of": "cover",
+      "share": 0.3,
+      "confirmed": true
+     },
+     "targetCountShare": 0.2407,
+     "radiusM": 0.265,
+     "heightM": 0.53,
+     "selfEdgeGapM": 0,
+     "selfCenterDistanceM": 0.53,
+     "clusterRadiusM": null,
+     "niche": [
+      {
+       "field": "sunHours",
+       "check": "light",
+       "operator": "light_class",
+       "value": [
+        "full_sun",
+        "part_shade"
+       ],
+       "disputed": [],
+       "unit": "site light condition, from h/day of potential direct sun on the modelled day and the recorded tree crowns",
+       "claimRefs": [
+        "sesleria-autumnalis:exposure:gpp01"
+       ]
+      },
+      {
+       "field": "soilMoisture",
+       "check": "moisture",
+       "operator": "in",
+       "value": [
+        "dry",
+        "moist"
+       ],
+       "disputed": [],
+       "unit": null,
+       "claimRefs": [
+        "sesleria-autumnalis:water_drainage:gpp01",
+        "sesleria-autumnalis:resistances:gpp01"
+       ]
+      }
+     ],
+     "basis": {
+      "heightM": "claim_derived",
+      "radiusM": "claim_derived",
+      "spacing": "user_selected",
+      "clusterRadiusM": "unknown",
+      "weight": "size_derived"
+     },
+     "claimRefs": [
+      "sesleria-autumnalis:exposure:gpp01",
+      "sesleria-autumnalis:water_drainage:gpp01",
+      "sesleria-autumnalis:resistances:gpp01",
+      "sesleria-autumnalis:mature_height:gpp01",
+      "sesleria-autumnalis:mature_spread:gpp01",
+      "sesleria-autumnalis:regional_selection:gpp01",
+      "sesleria-autumnalis:hardiness_zone:gpp01"
+     ]
+    },
+    {
+     "memberId": "m3",
+     "plantId": "achillea-millefolium",
+     "name": "Achillea millefolium",
+     "role": "Drift",
+     "roleId": "drift",
+     "proportion": {
+      "of": "cover",
+      "share": 0.25,
+      "confirmed": true
+     },
+     "targetCountShare": 0.1862,
+     "radiusM": 0.275,
+     "heightM": 0.9,
+     "selfEdgeGapM": 0,
+     "selfCenterDistanceM": 0.55,
+     "clusterRadiusM": null,
+     "niche": [
+      {
+       "field": "sunHours",
+       "check": "light",
+       "operator": "light_class",
+       "value": [
+        "full_sun",
+        "part_shade"
+       ],
+       "disputed": [],
+       "unit": "site light condition, from h/day of potential direct sun on the modelled day and the recorded tree crowns",
+       "claimRefs": [
+        "achillea-millefolium:exposure:eflora01"
+       ]
+      },
+      {
+       "field": "soilMoisture",
+       "check": "moisture",
+       "operator": "in",
+       "value": [
+        "dry",
+        "moist",
+        "wet"
+       ],
+       "disputed": [],
+       "unit": null,
+       "claimRefs": [
+        "achillea-millefolium:water_drainage:eflora01",
+        "achillea-millefolium:resistances:mobot01",
+        "achillea-millefolium:resistances:rhs01",
+        "achillea-millefolium:resistances:usdaplants01"
+       ]
+      },
+      {
+       "field": "drainage",
+       "check": "drainage",
+       "operator": "in",
+       "value": [
+        "moderate",
+        "well",
+        "rapid"
+       ],
+       "disputed": [],
+       "unit": null,
+       "claimRefs": [
+        "achillea-millefolium:soil_type:mobot01",
+        "achillea-millefolium:soil_type:rhs01",
+        "achillea-millefolium:soil_type:usdaplants01"
+       ]
+      },
+      {
+       "field": "soilPH",
+       "check": "ph",
+       "operator": "range",
+       "value": [
+        {
+         "min": 6,
+         "max": 8
+        }
+       ],
+       "disputed": [],
+       "unit": "pH",
+       "claimRefs": [
+        "achillea-millefolium:soil_type:usdaplants01"
+       ]
+      }
+     ],
+     "basis": {
+      "heightM": "claim_derived",
+      "radiusM": "claim_derived",
+      "spacing": "user_selected",
+      "clusterRadiusM": "unknown",
+      "weight": "size_derived"
+     },
+     "claimRefs": [
+      "achillea-millefolium:exposure:eflora01",
+      "achillea-millefolium:water_drainage:eflora01",
+      "achillea-millefolium:resistances:mobot01",
+      "achillea-millefolium:resistances:rhs01",
+      "achillea-millefolium:resistances:usdaplants01",
+      "achillea-millefolium:soil_type:mobot01",
+      "achillea-millefolium:soil_type:rhs01",
+      "achillea-millefolium:soil_type:usdaplants01",
+      "achillea-millefolium:mature_height:eflora01",
+      "achillea-millefolium:mature_height:mobot01",
+      "achillea-millefolium:mature_height:rhs01",
+      "achillea-millefolium:mature_height:usdaplants01",
+      "achillea-millefolium:mature_spread:mobot01",
+      "achillea-millefolium:mature_spread:rhs01",
+      "achillea-millefolium:seasonal_interest:eflora01",
+      "achillea-millefolium:ecological_value:eflora01",
+      "achillea-millefolium:ecological_value:sv01"
+     ]
+    },
+    {
+     "memberId": "m4",
+     "plantId": "aster-x-frikartii-monch",
+     "name": "Aster × frikartii 'Mönch'",
+     "role": "Late punctuation",
+     "roleId": "punctuation",
+     "proportion": {
+      "of": "cover",
+      "share": 0.1,
+      "confirmed": true
+     },
+     "targetCountShare": 0.0802,
+     "radiusM": 0.265,
+     "heightM": 0.91,
+     "selfEdgeGapM": 0,
+     "selfCenterDistanceM": 0.53,
+     "clusterRadiusM": null,
+     "niche": [
+      {
+       "field": "sunHours",
+       "check": "light",
+       "operator": "light_class",
+       "value": [
+        "full_sun"
+       ],
+       "disputed": [],
+       "unit": "site light condition, from h/day of potential direct sun on the modelled day and the recorded tree crowns",
+       "claimRefs": [
+        "aster-x-frikartii-monch:exposure:gpp01"
+       ]
+      },
+      {
+       "field": "soilMoisture",
+       "check": "moisture",
+       "operator": "in",
+       "value": [
+        "moist"
+       ],
+       "disputed": [],
+       "unit": null,
+       "claimRefs": [
+        "aster-x-frikartii-monch:water_drainage:gpp01"
+       ]
+      }
+     ],
+     "basis": {
+      "heightM": "claim_derived",
+      "radiusM": "claim_derived",
+      "spacing": "user_selected",
+      "clusterRadiusM": "unknown",
+      "weight": "size_derived"
+     },
+     "claimRefs": [
+      "aster-x-frikartii-monch:exposure:gpp01",
+      "aster-x-frikartii-monch:water_drainage:gpp01",
+      "aster-x-frikartii-monch:mature_height:gpp01",
+      "aster-x-frikartii-monch:mature_spread:gpp01",
+      "aster-x-frikartii-monch:regional_selection:gpp01",
+      "aster-x-frikartii-monch:hardiness_zone:gpp01",
+      "aster-x-frikartii-monch:seasonal_interest:gpp01"
+     ]
+    }
+   ],
+   "scope": {
+    "kind": "classGroup",
+    "classKey": "sunExposure:b2|underCrown:open|soilMoisture:moist|soilPH:b1|custom.fld.winter_waterlogging:unknown@rule.ad3cbd47"
+   },
+   "targets": [
+    {
+     "kind": "zone",
+     "zoneId": "bed.001/sunExposure:b2|underCrown:open|soilMoisture:moist|soilPH:b1|custom.fld.winter_waterlogging:unknown@rule.ad3cbd47",
+     "areaM2": 9.4269
+    },
+    {
+     "kind": "zone",
+     "zoneId": "bed.003/sunExposure:b2|underCrown:open|soilMoisture:moist|soilPH:b1|custom.fld.winter_waterlogging:unknown@rule.ad3cbd47",
+     "areaM2": 26.3337
+    }
+   ],
+   "weightBasis": "relative_count: target shares of the number of plants; real counts and cover result from placement",
+   "spacingRule": "same member: centre = 2 r + edge gap; different members: centre = rA + rB + max(edge gaps)",
+   "fit": {
+    "kind": "area",
+    "allMembers": {
+     "supported": 0,
+     "notSupported": 0,
+     "unknown": 35.7606
+    },
+    "anyMember": {
+     "supported": 35.7606,
+     "notSupported": 0,
+     "unknown": 0
+    },
+    "everyRole": {
+     "supported": 0,
+     "notSupported": 0,
+     "unknown": 35.7606
+    },
+    "established": false,
+    "note": null
+   },
+   "notProvided": [
+    "plant positions",
+    "numbers of plants",
+    "cover or density achieved",
+    "bed assignment",
+    "ecological performance"
+   ]
+  },
+  "draftInput": null,
+  "readiness": "parameter_ready",
+  "contractVersion": "0.2.0",
+  "note": "parameters complete and confirmed for a placement step; nothing has been placed"
+ },
+ "mix.002": {
+  "ready": false,
+  "validated": false,
+  "state": "concept",
+  "stateLabel": "Concept mix available",
+  "blockers": [
+   "a row without a centre line cannot be placed",
+   "m1 (Acer palmatum): no spacing selected"
+  ],
+  "provisional": [
+   "m1.proportion (placeholder, by the prototype)"
+  ],
+  "warnings": [],
+  "input": null,
+  "draftInput": {
+   "mixId": "mix.002",
+   "revision": 1,
+   "name": "Single-species row · Acer palmatum",
+   "method": "deterministic_prototype",
+   "state": "concept",
+   "pattern": "row",
+   "spatialInput": "line",
+   "spatialInputNote": "placed along a line: the spatial input is a centre line that Phase 04 will hold. No line exists yet; the area figures of the scope describe the beds the line would run through, they are NOT a fit of the row",
+   "provisional": [
+    "m1.proportion (placeholder, by the prototype)"
+   ],
+   "roles": [
+    {
+     "id": "row",
+     "name": "Row plant",
+     "required": true,
+     "knowledgeRefs": [
+      "struct:single-species-row#row"
+     ],
+     "basis": "one species repeated along a line; any recorded growth form (R1, finding A6: sedge and bulb were missing from this list by oversight)"
+    }
+   ],
+   "suitability": {
+    "state": "partial_mismatch",
+    "personalDraft": false
+   },
+   "geometryRef": null,
+   "packingRatio": null,
+   "bufferM": null,
+   "seed": null,
+   "layerSequence": [
+    "Row plant"
+   ],
+   "unset": [
+    "packingRatio",
+    "bufferM",
+    "seed"
+   ],
+   "unsetNote": "unset rules are for the placement step to choose and to record; no default is supplied here",
+   "plants": [
+    {
+     "memberId": "m1",
+     "plantId": "acer-palmatum",
+     "name": "Acer palmatum",
+     "role": "Row plant",
+     "roleId": "row",
+     "proportion": {
+      "of": "cover",
+      "share": 1,
+      "confirmed": false
+     },
+     "targetCountShare": 1,
+     "radiusM": 2.9,
+     "heightM": 6.05,
+     "selfEdgeGapM": null,
+     "selfCenterDistanceM": null,
+     "clusterRadiusM": null,
+     "niche": [
+      {
+       "field": "sunHours",
+       "check": "light",
+       "operator": "light_class",
+       "value": [
+        "full_sun",
+        "part_shade"
+       ],
+       "disputed": [],
+       "unit": "site light condition, from h/day of potential direct sun on the modelled day and the recorded tree crowns",
+       "claimRefs": [
+        "acer-palmatum:exposure:osu01"
+       ]
+      },
+      {
+       "field": "soilMoisture",
+       "check": "moisture",
+       "operator": "in",
+       "value": [
+        "moist"
+       ],
+       "disputed": [],
+       "unit": null,
+       "claimRefs": [
+        "acer-palmatum:water_drainage:mobot01",
+        "acer-palmatum:water_drainage:rhs01"
+       ]
+      },
+      {
+       "field": "drainage",
+       "check": "drainage",
+       "operator": "in",
+       "value": [
+        "moderate",
+        "well",
+        "rapid"
+       ],
+       "disputed": [],
+       "unit": null,
+       "claimRefs": [
+        "acer-palmatum:soil_type:osu01"
+       ]
+      }
+     ],
+     "basis": {
+      "heightM": "claim_derived",
+      "radiusM": "claim_derived",
+      "spacing": "unknown",
+      "clusterRadiusM": "unknown",
+      "weight": "size_derived"
+     },
+     "claimRefs": [
+      "acer-palmatum:exposure:osu01",
+      "acer-palmatum:water_drainage:mobot01",
+      "acer-palmatum:water_drainage:rhs01",
+      "acer-palmatum:soil_type:osu01",
+      "acer-palmatum:mature_height:mobot01",
+      "acer-palmatum:mature_height:osu01",
+      "acer-palmatum:mature_height:rhs01",
+      "acer-palmatum:mature_spread:mobot01",
+      "acer-palmatum:mature_spread:rhs01",
+      "acer-palmatum:vancouver_context:cov01",
+      "acer-palmatum:in_vancouver_street_tree_list:cov01",
+      "acer-palmatum:exposure:gpp01",
+      "acer-palmatum:growth_rate:gpp01",
+      "acer-palmatum:hardiness_zone:gpp01"
+     ]
+    }
+   ],
+   "scope": {
+    "kind": "allBeds"
+   },
+   "targets": [
+    {
+     "kind": "bed",
+     "bedId": "bed.001",
+     "areaM2": 68.9606
+    },
+    {
+     "kind": "bed",
+     "bedId": "bed.002",
+     "areaM2": 75.3441
+    },
+    {
+     "kind": "bed",
+     "bedId": "bed.003",
+     "areaM2": 69.5769
+    }
+   ],
+   "weightBasis": "relative_count: target shares of the number of plants; real counts and cover result from placement",
+   "spacingRule": "same member: centre = 2 r + edge gap; different members: centre = rA + rB + max(edge gaps)",
+   "fit": {
+    "kind": "context_only",
+    "allMembers": {
+     "supported": 0,
+     "notSupported": 64.3432,
+     "unknown": 149.5384
+    },
+    "anyMember": {
+     "supported": 0,
+     "notSupported": 64.3432,
+     "unknown": 149.5384
+    },
+    "everyRole": {
+     "supported": 0,
+     "notSupported": 64.3432,
+     "unknown": 149.5384
+    },
+    "established": null,
+    "note": "these areas describe the beds of the scope; they are not a fit of the row"
+   },
+   "notProvided": [
+    "plant positions",
+    "numbers of plants",
+    "cover or density achieved",
+    "bed assignment",
+    "ecological performance"
+   ]
+  },
+  "readiness": "draft",
+  "contractVersion": "0.2.0",
+  "note": "a concept mix: see blockers. The partial input is given for inspection only."
+ }
+}

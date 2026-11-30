@@ -1,0 +1,190 @@
+{
+ "_example": {
+  "note": "One submission in the shape of submitMixProposal: fixture P-S1, written offline for testing. NOT a live model response and not a planting recommendation."
+ },
+ "note": "The bed has a sunny part and a part with 3 to 6 h. One mix for each; they are not ranked.",
+ "proposals": [
+  {
+   "name": "Moor-grass field with late asters",
+   "rationale": "A low evergreen grass field that reads as one surface, with late-flowering forbs set into it and one tall grass that stands into winter. For the part of the bed with six hours of sun or more.",
+   "intendedFor": [
+    {
+     "field": "sunHours",
+     "min": 6,
+     "label": "six hours of direct sun or more on the modelled day"
+    }
+   ],
+   "knowledgeRefs": [
+    "struct:matrix-based"
+   ],
+   "roles": [
+    {
+     "id": "field",
+     "name": "Evergreen grass field",
+     "required": true,
+     "description": "holds the ground all year",
+     "knowledgeRefs": [
+      "struct:matrix-based#matrix"
+     ]
+    },
+    {
+     "id": "late-forbs",
+     "name": "Late flowering forbs",
+     "required": true,
+     "knowledgeRefs": [
+      "struct:matrix-based#emergent"
+     ]
+    },
+    {
+     "id": "winter-line",
+     "name": "Winter silhouette",
+     "required": false,
+     "description": "one tall grass left standing"
+    }
+   ],
+   "members": [
+    {
+     "ref": "A",
+     "plantId": "sesleria-autumnalis",
+     "role": "field",
+     "proportion": {
+      "share": 0.55,
+      "of": "cover",
+      "basis": "the field should read as the surface: a little over half of the ground"
+     },
+     "knowledgeRefs": [
+      "sesleria-autumnalis:seasonal_interest:gpp01"
+     ]
+    },
+    {
+     "ref": "B",
+     "plantId": "aster-x-frikartii-monch",
+     "role": "late-forbs",
+     "proportion": {
+      "share": 0.15,
+      "of": "cover"
+     },
+     "knowledgeRefs": [
+      "aster-x-frikartii-monch:seasonal_interest:gpp01"
+     ]
+    },
+    {
+     "ref": "C",
+     "plantId": "echinacea-purpurea-magnus",
+     "role": "late-forbs",
+     "proportion": {
+      "share": 0.15,
+      "of": "cover"
+     }
+    },
+    {
+     "ref": "D",
+     "plantId": "calamagrostis-x-acutiflora-karl-foerster",
+     "role": "winter-line",
+     "proportion": {
+      "share": 0.15,
+      "of": "cover",
+      "basis": "few, as vertical marks"
+     },
+     "knowledgeRefs": [
+      "calamagrostis-x-acutiflora-karl-foerster:seasonal_interest:gpp01"
+     ]
+    }
+   ],
+   "relationships": [
+    {
+     "kind": "set_into",
+     "between": [
+      "B",
+      "A"
+     ],
+     "note": "asters set into the grass field in loose groups"
+    },
+    {
+     "kind": "stands_above",
+     "between": [
+      "D",
+      "A"
+     ]
+    }
+   ],
+   "placement": {
+    "pattern": "area_fill",
+    "members": [
+     {
+      "ref": "D",
+      "clusterRadiusM": 0.6,
+      "note": "in groups of three to five"
+     }
+    ]
+   },
+   "knowledgeNeeds": [
+    {
+     "plant": "aster-x-frikartii-monch",
+     "what": "flowering months",
+     "why": "only season words are recorded; the length of the display is the point of this role"
+    }
+   ]
+  },
+  {
+   "name": "Hair-grass drift with barrenwort",
+   "rationale": "For the part of the bed with three to six hours: tufted hair grass as a loose drift, with an evergreen ground weave under it.",
+   "intendedFor": [
+    {
+     "field": "sunHours",
+     "min": 3,
+     "max": 6,
+     "label": "three to under six hours of direct sun"
+    }
+   ],
+   "roles": [
+    {
+     "id": "drift",
+     "name": "Grass drift",
+     "required": true
+    },
+    {
+     "id": "weave",
+     "name": "Evergreen ground weave",
+     "required": false
+    }
+   ],
+   "members": [
+    {
+     "ref": "A",
+     "plantId": "deschampsia-cespitosa",
+     "role": "drift",
+     "proportion": {
+      "share": 0.7,
+      "of": "cover"
+     }
+    },
+    {
+     "ref": "B",
+     "plantId": "epimedium-x-perralchicum-frohnleiten",
+     "role": "weave",
+     "proportion": {
+      "share": 0.3,
+      "of": "cover"
+     },
+     "knowledgeRefs": [
+      "epimedium-x-perralchicum-frohnleiten:mature_spread:gpp01"
+     ]
+    }
+   ],
+   "placement": {
+    "pattern": "area_fill",
+    "members": [
+     {
+      "ref": "B",
+      "radiusM": 0.76,
+      "knowledgeRefs": [
+       "epimedium-x-perralchicum-frohnleiten:mature_spread:gpp01"
+      ],
+      "note": "the two recorded spreads are apart (1.52 m and 3 m); the smaller, ten-year figure is taken for spacing young plants"
+     }
+    ]
+   }
+  }
+ ]
+}

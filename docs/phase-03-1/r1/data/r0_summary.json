@@ -1,0 +1,1760 @@
+{
+ "S1": {
+  "counts": {
+   "matched": 22,
+   "pool": 4,
+   "outside": 42,
+   "excluded": 0,
+   "missing": 0,
+   "cut": 0
+  },
+  "matched": [
+   {
+    "name": "Calamagrostis × acutiflora 'Karl Foerster'",
+    "requests": [
+     "rq1",
+     "rq2",
+     "rq3"
+    ]
+   },
+   {
+    "name": "Carex testacea",
+    "requests": [
+     "rq1",
+     "rq2",
+     "rq3"
+    ]
+   },
+   {
+    "name": "Achillea millefolium",
+    "requests": [
+     "rq2",
+     "rq3"
+    ]
+   },
+   {
+    "name": "Arctostaphylos uva-ursi",
+    "requests": [
+     "rq2",
+     "rq3"
+    ]
+   },
+   {
+    "name": "Cornus sericea",
+    "requests": [
+     "rq2",
+     "rq3"
+    ]
+   },
+   {
+    "name": "Deschampsia cespitosa",
+    "requests": [
+     "rq1",
+     "rq2"
+    ]
+   },
+   {
+    "name": "Epimedium × perralchicum 'Fröhnleiten'",
+    "requests": [
+     "rq2",
+     "rq3"
+    ]
+   },
+   {
+    "name": "Gaultheria shallon",
+    "requests": [
+     "rq2",
+     "rq3"
+    ]
+   },
+   {
+    "name": "Lavandula angustifolia",
+    "requests": [
+     "rq2",
+     "rq3"
+    ]
+   },
+   {
+    "name": "Mahonia nervosa",
+    "requests": [
+     "rq2",
+     "rq3"
+    ]
+   },
+   {
+    "name": "Sesleria autumnalis",
+    "requests": [
+     "rq1",
+     "rq3"
+    ]
+   },
+   {
+    "name": "Aster × frikartii 'Mönch'",
+    "requests": [
+     "rq2"
+    ]
+   },
+   {
+    "name": "Echinacea purpurea 'Magnus'",
+    "requests": [
+     "rq2"
+    ]
+   },
+   {
+    "name": "Geranium 'Gerwat' ROZANNE",
+    "requests": [
+     "rq2"
+    ]
+   },
+   {
+    "name": "Hylotelephium 'Herbstfreude' (Autumn Joy)",
+    "requests": [
+     "rq2"
+    ]
+   },
+   {
+    "name": "Molinia caerulea 'Variegata'",
+    "requests": [
+     "rq1"
+    ]
+   },
+   {
+    "name": "Nepeta racemosa 'Walker's Low'",
+    "requests": [
+     "rq2"
+    ]
+   },
+   {
+    "name": "Polystichum munitum",
+    "requests": [
+     "rq3"
+    ]
+   },
+   {
+    "name": "Rudbeckia fulgida var. sullivantii 'Goldsturm'",
+    "requests": [
+     "rq2"
+    ]
+   },
+   {
+    "name": "Struthiopteris spicant",
+    "requests": [
+     "rq3"
+    ]
+   },
+   {
+    "name": "Symphyotrichum subspicatum",
+    "requests": [
+     "rq2"
+    ]
+   },
+   {
+    "name": "Vaccinium ovatum",
+    "requests": [
+     "rq3"
+    ]
+   }
+  ],
+  "leftOut": [],
+  "notProposed": [
+   "True meadow"
+  ],
+  "mixes": [
+   {
+    "name": "Matrix based · Carex testacea + Sesleria autumnalis",
+    "status": "partial",
+    "readiness": "draft",
+    "structure": "Matrix based",
+    "openRoles": [
+     "Dynamic fillers"
+    ],
+    "allMembers": {
+     "supported": 0,
+     "notSupported": 43.2432,
+     "unknown": 26.3337
+    },
+    "everyRole": {
+     "supported": 0,
+     "notSupported": 0,
+     "unknown": 69.5769
+    },
+    "members": [
+     {
+      "name": "Carex testacea",
+      "role": "Long-lived matrix",
+      "weight": 39.41,
+      "groundShare": 0.2142,
+      "radiusM": 0.2,
+      "combined": {
+       "supported": 0,
+       "notSupported": 43.2432,
+       "unknown": 26.3337
+      },
+      "requestsMet": [
+       "naturalistic grasses",
+       "flowers for a long time",
+       "structure that still stands in winter"
+      ]
+     },
+     {
+      "name": "Sesleria autumnalis",
+      "role": "Long-lived matrix",
+      "weight": 22.45,
+      "groundShare": 0.2142,
+      "radiusM": 0.265,
+      "combined": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 69.5769
+      },
+      "requestsMet": [
+       "naturalistic grasses",
+       "structure that still stands in winter"
+      ]
+     },
+     {
+      "name": "Achillea millefolium",
+      "role": "Emergent forbs",
+      "weight": 16.82,
+      "groundShare": 0.1429,
+      "radiusM": 0.25,
+      "combined": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 69.5769
+      },
+      "requestsMet": [
+       "flowers for a long time",
+       "structure that still stands in winter"
+      ]
+     },
+     {
+      "name": "Rudbeckia fulgida var. sullivantii 'Goldsturm'",
+      "role": "Emergent forbs",
+      "weight": 13.9,
+      "groundShare": 0.1428,
+      "radiusM": 0.275,
+      "combined": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 69.5769
+      },
+      "requestsMet": [
+       "flowers for a long time"
+      ]
+     },
+     {
+      "name": "Arctostaphylos uva-ursi",
+      "role": "Groundcovers",
+      "weight": 4.51,
+      "groundShare": 0.143,
+      "radiusM": 0.483,
+      "combined": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 69.5769
+      },
+      "requestsMet": [
+       "flowers for a long time",
+       "structure that still stands in winter"
+      ]
+     },
+     {
+      "name": "Mahonia nervosa",
+      "role": "Groundcovers",
+      "weight": 2.92,
+      "groundShare": 0.1429,
+      "radiusM": 0.6,
+      "combined": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 69.5769
+      },
+      "requestsMet": [
+       "flowers for a long time",
+       "structure that still stands in winter"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Maximal color · Achillea millefolium + Arctostaphylos uva-ursi",
+    "status": "partial",
+    "readiness": "draft",
+    "structure": "Maximal color",
+    "openRoles": [
+     "Ephemerals",
+     "Dynamic fillers"
+    ],
+    "allMembers": {
+     "supported": 0,
+     "notSupported": 69.5769,
+     "unknown": 0
+    },
+    "everyRole": {
+     "supported": 0,
+     "notSupported": 0,
+     "unknown": 69.5769
+    },
+    "members": [
+     {
+      "name": "Achillea millefolium",
+      "role": "Base blocks",
+      "weight": 39.39,
+      "groundShare": 0.3,
+      "radiusM": 0.25,
+      "combined": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 69.5769
+      },
+      "requestsMet": [
+       "flowers for a long time",
+       "structure that still stands in winter"
+      ]
+     },
+     {
+      "name": "Arctostaphylos uva-ursi",
+      "role": "Base blocks",
+      "weight": 10.55,
+      "groundShare": 0.3,
+      "radiusM": 0.483,
+      "combined": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 69.5769
+      },
+      "requestsMet": [
+       "flowers for a long time",
+       "structure that still stands in winter"
+      ]
+     },
+     {
+      "name": "Calamagrostis × acutiflora 'Karl Foerster'",
+      "role": "Emergents",
+      "weight": 17.64,
+      "groundShare": 0.2,
+      "radiusM": 0.305,
+      "combined": {
+       "supported": 0,
+       "notSupported": 43.2432,
+       "unknown": 26.3337
+      },
+      "requestsMet": [
+       "naturalistic grasses",
+       "flowers for a long time",
+       "structure that still stands in winter"
+      ]
+     },
+     {
+      "name": "Deschampsia cespitosa",
+      "role": "Emergents",
+      "weight": 32.42,
+      "groundShare": 0.2,
+      "radiusM": 0.225,
+      "combined": {
+       "supported": 0,
+       "notSupported": 26.3337,
+       "unknown": 43.2432
+      },
+      "requestsMet": [
+       "naturalistic grasses",
+       "flowers for a long time"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Under trees · Polystichum munitum + Achillea millefolium",
+    "status": "partial",
+    "readiness": "draft",
+    "structure": "Under trees",
+    "openRoles": [
+     "Ephemerals"
+    ],
+    "allMembers": {
+     "supported": 0,
+     "notSupported": 26.3337,
+     "unknown": 43.2432
+    },
+    "everyRole": {
+     "supported": 0,
+     "notSupported": 26.3337,
+     "unknown": 43.2432
+    },
+    "members": [
+     {
+      "name": "Polystichum munitum",
+      "role": "Clumping species",
+      "weight": 13.22,
+      "groundShare": 0.3335,
+      "radiusM": 0.625,
+      "combined": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 69.5769
+      },
+      "requestsMet": [
+       "structure that still stands in winter"
+      ]
+     },
+     {
+      "name": "Achillea millefolium",
+      "role": "Clonal spreading species",
+      "weight": 41.31,
+      "groundShare": 0.1667,
+      "radiusM": 0.25,
+      "combined": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 69.5769
+      },
+      "requestsMet": [
+       "flowers for a long time",
+       "structure that still stands in winter"
+      ]
+     },
+     {
+      "name": "Arctostaphylos uva-ursi",
+      "role": "Clonal spreading species",
+      "weight": 11.07,
+      "groundShare": 0.1668,
+      "radiusM": 0.483,
+      "combined": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 69.5769
+      },
+      "requestsMet": [
+       "flowers for a long time",
+       "structure that still stands in winter"
+      ]
+     },
+     {
+      "name": "Gaultheria shallon",
+      "role": "Winter present species",
+      "weight": 12.24,
+      "groundShare": 0.1111,
+      "radiusM": 0.375,
+      "combined": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 69.5769
+      },
+      "requestsMet": [
+       "flowers for a long time",
+       "structure that still stands in winter"
+      ]
+     },
+     {
+      "name": "Mahonia nervosa",
+      "role": "Winter present species",
+      "weight": 4.78,
+      "groundShare": 0.1111,
+      "radiusM": 0.6,
+      "combined": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 69.5769
+      },
+      "requestsMet": [
+       "flowers for a long time",
+       "structure that still stands in winter"
+      ]
+     },
+     {
+      "name": "Deschampsia cespitosa",
+      "role": "Color theme plants",
+      "weight": 17,
+      "groundShare": 0.0556,
+      "radiusM": 0.225,
+      "combined": {
+       "supported": 0,
+       "notSupported": 26.3337,
+       "unknown": 43.2432
+      },
+      "requestsMet": [
+       "naturalistic grasses",
+       "flowers for a long time"
+      ]
+     },
+     {
+      "name": "Epimedium × perralchicum 'Fröhnleiten'",
+      "role": "Color theme plants",
+      "weight": 0.38,
+      "groundShare": 0.0552,
+      "radiusM": 1.5,
+      "combined": {
+       "supported": 0,
+       "notSupported": 26.3337,
+       "unknown": 43.2432
+      },
+      "requestsMet": [
+       "flowers for a long time",
+       "structure that still stands in winter"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "S2": {
+  "counts": {
+   "matched": 13,
+   "pool": 13,
+   "outside": 0,
+   "excluded": 0,
+   "missing": 0,
+   "cut": 0
+  },
+  "matched": [
+   {
+    "name": "Gaultheria shallon",
+    "requests": [
+     "rq1",
+     "rq2"
+    ]
+   },
+   {
+    "name": "Mahonia nervosa",
+    "requests": [
+     "rq1",
+     "rq2"
+    ]
+   },
+   {
+    "name": "Polystichum munitum",
+    "requests": [
+     "rq1",
+     "rq2"
+    ]
+   },
+   {
+    "name": "Struthiopteris spicant",
+    "requests": [
+     "rq1",
+     "rq2"
+    ]
+   },
+   {
+    "name": "Vaccinium ovatum",
+    "requests": [
+     "rq1",
+     "rq2"
+    ]
+   },
+   {
+    "name": "Arctostaphylos uva-ursi",
+    "requests": [
+     "rq2"
+    ]
+   },
+   {
+    "name": "Carex testacea",
+    "requests": [
+     "rq2"
+    ]
+   },
+   {
+    "name": "Cercidiphyllum japonicum",
+    "requests": [
+     "rq1"
+    ]
+   },
+   {
+    "name": "Cornus nuttallii",
+    "requests": [
+     "rq1"
+    ]
+   },
+   {
+    "name": "Cornus sericea",
+    "requests": [
+     "rq1"
+    ]
+   },
+   {
+    "name": "Epimedium × perralchicum 'Fröhnleiten'",
+    "requests": [
+     "rq2"
+    ]
+   },
+   {
+    "name": "Lavandula angustifolia",
+    "requests": [
+     "rq2"
+    ]
+   },
+   {
+    "name": "Sesleria autumnalis",
+    "requests": [
+     "rq2"
+    ]
+   }
+  ],
+  "leftOut": [],
+  "notProposed": [],
+  "mixes": [
+   {
+    "name": "Under trees · Polystichum munitum + Gaultheria shallon",
+    "status": "partial",
+    "readiness": "draft",
+    "structure": "Under trees",
+    "openRoles": [
+     "Ephemerals"
+    ],
+    "allMembers": {
+     "supported": 0,
+     "notSupported": 14.1808,
+     "unknown": 54.7798
+    },
+    "everyRole": {
+     "supported": 0,
+     "notSupported": 14.1808,
+     "unknown": 54.7798
+    },
+    "members": [
+     {
+      "name": "Polystichum munitum",
+      "role": "Clumping species",
+      "weight": 19.45,
+      "groundShare": 0.3334,
+      "radiusM": 0.625,
+      "combined": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 68.9606
+      },
+      "requestsMet": [
+       "a shade mix under the trees",
+       "stays green in winter"
+      ]
+     },
+     {
+      "name": "Gaultheria shallon",
+      "role": "Clonal spreading species",
+      "weight": 27.01,
+      "groundShare": 0.1667,
+      "radiusM": 0.375,
+      "combined": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 68.9606
+      },
+      "requestsMet": [
+       "a shade mix under the trees",
+       "stays green in winter"
+      ]
+     },
+     {
+      "name": "Arctostaphylos uva-ursi",
+      "role": "Clonal spreading species",
+      "weight": 16.28,
+      "groundShare": 0.1667,
+      "radiusM": 0.483,
+      "combined": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 68.9606
+      },
+      "requestsMet": [
+       "stays green in winter"
+      ]
+     },
+     {
+      "name": "Mahonia nervosa",
+      "role": "Winter present species",
+      "weight": 7.04,
+      "groundShare": 0.1112,
+      "radiusM": 0.6,
+      "combined": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 68.9606
+      },
+      "requestsMet": [
+       "a shade mix under the trees",
+       "stays green in winter"
+      ]
+     },
+     {
+      "name": "Struthiopteris spicant",
+      "role": "Winter present species",
+      "weight": 28.14,
+      "groundShare": 0.1112,
+      "radiusM": 0.3,
+      "combined": {
+       "supported": 0,
+       "notSupported": 14.1808,
+       "unknown": 54.7798
+      },
+      "requestsMet": [
+       "a shade mix under the trees",
+       "stays green in winter"
+      ]
+     },
+     {
+      "name": "Vaccinium ovatum",
+      "role": "Color theme plants",
+      "weight": 1.51,
+      "groundShare": 0.0555,
+      "radiusM": 0.915,
+      "combined": {
+       "supported": 0,
+       "notSupported": 14.1808,
+       "unknown": 54.7798
+      },
+      "requestsMet": [
+       "a shade mix under the trees",
+       "stays green in winter"
+      ]
+     },
+     {
+      "name": "Epimedium × perralchicum 'Fröhnleiten'",
+      "role": "Color theme plants",
+      "weight": 0.56,
+      "groundShare": 0.0553,
+      "radiusM": 1.5,
+      "combined": {
+       "supported": 0,
+       "notSupported": 14.1808,
+       "unknown": 54.7798
+      },
+      "requestsMet": [
+       "stays green in winter"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "S3": {
+  "counts": {
+   "matched": 15,
+   "pool": 11,
+   "outside": 0,
+   "excluded": 0,
+   "missing": 0,
+   "cut": 0
+  },
+  "matched": [
+   {
+    "name": "Cornus sericea",
+    "requests": [
+     "rq2",
+     "rq3"
+    ]
+   },
+   {
+    "name": "Echinacea purpurea 'Magnus'",
+    "requests": [
+     "rq1",
+     "rq3"
+    ]
+   },
+   {
+    "name": "Hylotelephium 'Herbstfreude' (Autumn Joy)",
+    "requests": [
+     "rq1",
+     "rq3"
+    ]
+   },
+   {
+    "name": "Lavandula angustifolia",
+    "requests": [
+     "rq1",
+     "rq3"
+    ]
+   },
+   {
+    "name": "Symphyotrichum subspicatum",
+    "requests": [
+     "rq1",
+     "rq3"
+    ]
+   },
+   {
+    "name": "Arctostaphylos uva-ursi",
+    "requests": [
+     "rq3"
+    ]
+   },
+   {
+    "name": "Aster × frikartii 'Mönch'",
+    "requests": [
+     "rq3"
+    ]
+   },
+   {
+    "name": "Cornus nuttallii",
+    "requests": [
+     "rq3"
+    ]
+   },
+   {
+    "name": "Deschampsia cespitosa",
+    "requests": [
+     "rq3"
+    ]
+   },
+   {
+    "name": "Gaultheria shallon",
+    "requests": [
+     "rq3"
+    ]
+   },
+   {
+    "name": "Geranium 'Gerwat' ROZANNE",
+    "requests": [
+     "rq3"
+    ]
+   },
+   {
+    "name": "Mahonia nervosa",
+    "requests": [
+     "rq1"
+    ]
+   },
+   {
+    "name": "Nepeta racemosa 'Walker's Low'",
+    "requests": [
+     "rq3"
+    ]
+   },
+   {
+    "name": "Rudbeckia fulgida var. sullivantii 'Goldsturm'",
+    "requests": [
+     "rq1"
+    ]
+   },
+   {
+    "name": "Vaccinium ovatum",
+    "requests": [
+     "rq3"
+    ]
+   }
+  ],
+  "leftOut": [
+   "Echinacea purpurea 'Magnus'",
+   "Hylotelephium 'Herbstfreude' (Autumn Joy)",
+   "Lavandula angustifolia",
+   "Aster × frikartii 'Mönch'",
+   "Geranium 'Gerwat' ROZANNE",
+   "Nepeta racemosa 'Walker's Low'",
+   "Calamagrostis × acutiflora 'Karl Foerster'",
+   "Carex testacea",
+   "Gaillardia aristata",
+   "Molinia caerulea 'Variegata'"
+  ],
+  "notProposed": [
+   "True meadow"
+  ],
+  "mixes": [
+   {
+    "name": "Matrix based · Deschampsia cespitosa + Sesleria autumnalis",
+    "status": "partial",
+    "readiness": "draft",
+    "structure": "Matrix based",
+    "openRoles": [
+     "Emergent forbs",
+     "Dynamic fillers"
+    ],
+    "allMembers": {
+     "supported": 0,
+     "notSupported": 75.3441,
+     "unknown": 0
+    },
+    "everyRole": {
+     "supported": 11.0009,
+     "notSupported": 64.3432,
+     "unknown": 0
+    },
+    "members": [
+     {
+      "name": "Deschampsia cespitosa",
+      "role": "Long-lived matrix",
+      "weight": 51.04,
+      "groundShare": 0.3001,
+      "radiusM": 0.225,
+      "combined": {
+       "supported": 11.0009,
+       "notSupported": 64.3432,
+       "unknown": 0
+      },
+      "requestsMet": [
+       "calm colours"
+      ]
+     },
+     {
+      "name": "Sesleria autumnalis",
+      "role": "Long-lived matrix",
+      "weight": 36.79,
+      "groundShare": 0.3001,
+      "radiusM": 0.265,
+      "combined": {
+       "supported": 11.0009,
+       "notSupported": 64.3432,
+       "unknown": 0
+      },
+      "requestsMet": []
+     },
+     {
+      "name": "Mahonia nervosa",
+      "role": "Groundcovers",
+      "weight": 4.78,
+      "groundShare": 0.1999,
+      "radiusM": 0.6,
+      "combined": {
+       "supported": 11.9041,
+       "notSupported": 63.4399,
+       "unknown": 0
+      },
+      "requestsMet": [
+       "good for pollinators"
+      ]
+     },
+     {
+      "name": "Arctostaphylos uva-ursi",
+      "role": "Groundcovers",
+      "weight": 7.38,
+      "groundShare": 0.2,
+      "radiusM": 0.483,
+      "combined": {
+       "supported": 0,
+       "notSupported": 75.3441,
+       "unknown": 0
+      },
+      "requestsMet": [
+       "calm colours"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Maximal color · Symphyotrichum subspicatum + Mahonia nervosa",
+    "status": "partial",
+    "readiness": "draft",
+    "structure": "Maximal color",
+    "openRoles": [
+     "Emergents",
+     "Ephemerals",
+     "Dynamic fillers"
+    ],
+    "allMembers": {
+     "supported": 11.0009,
+     "notSupported": 64.3432,
+     "unknown": 0
+    },
+    "everyRole": {
+     "supported": 42.6584,
+     "notSupported": 32.6857,
+     "unknown": 0
+    },
+    "members": [
+     {
+      "name": "Symphyotrichum subspicatum",
+      "role": "Base blocks",
+      "weight": 50,
+      "groundShare": null,
+      "radiusM": null,
+      "combined": {
+       "supported": 41.7552,
+       "notSupported": 33.5889,
+       "unknown": 0
+      },
+      "requestsMet": [
+       "good for pollinators",
+       "calm colours"
+      ]
+     },
+     {
+      "name": "Mahonia nervosa",
+      "role": "Base blocks",
+      "weight": 50,
+      "groundShare": null,
+      "radiusM": 0.6,
+      "combined": {
+       "supported": 11.9041,
+       "notSupported": 63.4399,
+       "unknown": 0
+      },
+      "requestsMet": [
+       "good for pollinators"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Under trees · Polystichum munitum + Gaultheria shallon",
+    "status": "partial",
+    "readiness": "draft",
+    "structure": "Under trees",
+    "openRoles": [
+     "Ephemerals"
+    ],
+    "allMembers": {
+     "supported": 0,
+     "notSupported": 75.3441,
+     "unknown": 0
+    },
+    "everyRole": {
+     "supported": 0,
+     "notSupported": 64.3432,
+     "unknown": 11.0009
+    },
+    "members": [
+     {
+      "name": "Polystichum munitum",
+      "role": "Clumping species",
+      "weight": 33.33,
+      "groundShare": null,
+      "radiusM": 0.625,
+      "combined": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 75.3441
+      },
+      "requestsMet": []
+     },
+     {
+      "name": "Gaultheria shallon",
+      "role": "Clonal spreading species",
+      "weight": 16.67,
+      "groundShare": null,
+      "radiusM": 0.375,
+      "combined": {
+       "supported": 11.9041,
+       "notSupported": 63.4399,
+       "unknown": 0
+      },
+      "requestsMet": [
+       "calm colours"
+      ]
+     },
+     {
+      "name": "Arctostaphylos uva-ursi",
+      "role": "Clonal spreading species",
+      "weight": 16.67,
+      "groundShare": null,
+      "radiusM": 0.483,
+      "combined": {
+       "supported": 0,
+       "notSupported": 75.3441,
+       "unknown": 0
+      },
+      "requestsMet": [
+       "calm colours"
+      ]
+     },
+     {
+      "name": "Mahonia nervosa",
+      "role": "Winter present species",
+      "weight": 11.11,
+      "groundShare": null,
+      "radiusM": 0.6,
+      "combined": {
+       "supported": 11.9041,
+       "notSupported": 63.4399,
+       "unknown": 0
+      },
+      "requestsMet": [
+       "good for pollinators"
+      ]
+     },
+     {
+      "name": "Vaccinium ovatum",
+      "role": "Winter present species",
+      "weight": 11.11,
+      "groundShare": null,
+      "radiusM": 0.915,
+      "combined": {
+       "supported": 0,
+       "notSupported": 63.4399,
+       "unknown": 11.9041
+      },
+      "requestsMet": [
+       "calm colours"
+      ]
+     },
+     {
+      "name": "Symphyotrichum subspicatum",
+      "role": "Color theme plants",
+      "weight": 5.56,
+      "groundShare": null,
+      "radiusM": null,
+      "combined": {
+       "supported": 41.7552,
+       "notSupported": 33.5889,
+       "unknown": 0
+      },
+      "requestsMet": [
+       "good for pollinators",
+       "calm colours"
+      ]
+     },
+     {
+      "name": "Deschampsia cespitosa",
+      "role": "Color theme plants",
+      "weight": 5.56,
+      "groundShare": null,
+      "radiusM": 0.225,
+      "combined": {
+       "supported": 11.0009,
+       "notSupported": 64.3432,
+       "unknown": 0
+      },
+      "requestsMet": [
+       "calm colours"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "S4": {
+  "counts": {
+   "matched": 22,
+   "pool": 4,
+   "outside": 42,
+   "excluded": 0,
+   "missing": 0,
+   "cut": 0
+  },
+  "matched": [
+   {
+    "name": "Calamagrostis × acutiflora 'Karl Foerster'",
+    "requests": [
+     "rq1",
+     "rq2",
+     "rq3"
+    ]
+   },
+   {
+    "name": "Carex testacea",
+    "requests": [
+     "rq1",
+     "rq2",
+     "rq3"
+    ]
+   },
+   {
+    "name": "Achillea millefolium",
+    "requests": [
+     "rq2",
+     "rq3"
+    ]
+   },
+   {
+    "name": "Arctostaphylos uva-ursi",
+    "requests": [
+     "rq2",
+     "rq3"
+    ]
+   },
+   {
+    "name": "Cornus sericea",
+    "requests": [
+     "rq2",
+     "rq3"
+    ]
+   },
+   {
+    "name": "Deschampsia cespitosa",
+    "requests": [
+     "rq1",
+     "rq2"
+    ]
+   },
+   {
+    "name": "Epimedium × perralchicum 'Fröhnleiten'",
+    "requests": [
+     "rq2",
+     "rq3"
+    ]
+   },
+   {
+    "name": "Gaultheria shallon",
+    "requests": [
+     "rq2",
+     "rq3"
+    ]
+   },
+   {
+    "name": "Lavandula angustifolia",
+    "requests": [
+     "rq2",
+     "rq3"
+    ]
+   },
+   {
+    "name": "Mahonia nervosa",
+    "requests": [
+     "rq2",
+     "rq3"
+    ]
+   },
+   {
+    "name": "Sesleria autumnalis",
+    "requests": [
+     "rq1",
+     "rq3"
+    ]
+   },
+   {
+    "name": "Aster × frikartii 'Mönch'",
+    "requests": [
+     "rq2"
+    ]
+   },
+   {
+    "name": "Echinacea purpurea 'Magnus'",
+    "requests": [
+     "rq2"
+    ]
+   },
+   {
+    "name": "Geranium 'Gerwat' ROZANNE",
+    "requests": [
+     "rq2"
+    ]
+   },
+   {
+    "name": "Hylotelephium 'Herbstfreude' (Autumn Joy)",
+    "requests": [
+     "rq2"
+    ]
+   },
+   {
+    "name": "Molinia caerulea 'Variegata'",
+    "requests": [
+     "rq1"
+    ]
+   },
+   {
+    "name": "Nepeta racemosa 'Walker's Low'",
+    "requests": [
+     "rq2"
+    ]
+   },
+   {
+    "name": "Polystichum munitum",
+    "requests": [
+     "rq3"
+    ]
+   },
+   {
+    "name": "Rudbeckia fulgida var. sullivantii 'Goldsturm'",
+    "requests": [
+     "rq2"
+    ]
+   },
+   {
+    "name": "Struthiopteris spicant",
+    "requests": [
+     "rq3"
+    ]
+   },
+   {
+    "name": "Symphyotrichum subspicatum",
+    "requests": [
+     "rq2"
+    ]
+   },
+   {
+    "name": "Vaccinium ovatum",
+    "requests": [
+     "rq3"
+    ]
+   }
+  ],
+  "leftOut": [
+   "Deschampsia cespitosa",
+   "Epimedium × perralchicum 'Fröhnleiten'",
+   "Struthiopteris spicant",
+   "Symphyotrichum subspicatum",
+   "Vaccinium ovatum",
+   "Cornus nuttallii"
+  ],
+  "notProposed": [
+   "True meadow"
+  ],
+  "mixes": [
+   {
+    "name": "Matrix based · Carex testacea + Sesleria autumnalis",
+    "status": "partial",
+    "readiness": "draft",
+    "structure": "Matrix based",
+    "openRoles": [
+     "Dynamic fillers"
+    ],
+    "allMembers": {
+     "supported": 0,
+     "notSupported": 35.7606,
+     "unknown": 0
+    },
+    "everyRole": {
+     "supported": 35.7606,
+     "notSupported": 0,
+     "unknown": 0
+    },
+    "members": [
+     {
+      "name": "Carex testacea",
+      "role": "Long-lived matrix",
+      "weight": 39,
+      "groundShare": 0.2143,
+      "radiusM": 0.2,
+      "combined": {
+       "supported": 35.7606,
+       "notSupported": 0,
+       "unknown": 0
+      },
+      "requestsMet": [
+       "naturalistic grasses",
+       "flowers for a long time",
+       "structure that still stands in winter"
+      ]
+     },
+     {
+      "name": "Sesleria autumnalis",
+      "role": "Long-lived matrix",
+      "weight": 22.21,
+      "groundShare": 0.2142,
+      "radiusM": 0.265,
+      "combined": {
+       "supported": 35.7606,
+       "notSupported": 0,
+       "unknown": 0
+      },
+      "requestsMet": [
+       "naturalistic grasses",
+       "structure that still stands in winter"
+      ]
+     },
+     {
+      "name": "Achillea millefolium",
+      "role": "Emergent forbs",
+      "weight": 16.64,
+      "groundShare": 0.1428,
+      "radiusM": 0.25,
+      "combined": {
+       "supported": 35.7606,
+       "notSupported": 0,
+       "unknown": 0
+      },
+      "requestsMet": [
+       "flowers for a long time",
+       "structure that still stands in winter"
+      ]
+     },
+     {
+      "name": "Aster × frikartii 'Mönch'",
+      "role": "Emergent forbs",
+      "weight": 14.81,
+      "groundShare": 0.1428,
+      "radiusM": 0.265,
+      "combined": {
+       "supported": 35.7606,
+       "notSupported": 0,
+       "unknown": 0
+      },
+      "requestsMet": [
+       "flowers for a long time"
+      ]
+     },
+     {
+      "name": "Arctostaphylos uva-ursi",
+      "role": "Groundcovers",
+      "weight": 4.46,
+      "groundShare": 0.1429,
+      "radiusM": 0.483,
+      "combined": {
+       "supported": 0,
+       "notSupported": 35.7606,
+       "unknown": 0
+      },
+      "requestsMet": [
+       "flowers for a long time",
+       "structure that still stands in winter"
+      ]
+     },
+     {
+      "name": "Mahonia nervosa",
+      "role": "Groundcovers",
+      "weight": 2.89,
+      "groundShare": 0.1429,
+      "radiusM": 0.6,
+      "combined": {
+       "supported": 35.7606,
+       "notSupported": 0,
+       "unknown": 0
+      },
+      "requestsMet": [
+       "flowers for a long time",
+       "structure that still stands in winter"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Maximal color · Achillea millefolium + Arctostaphylos uva-ursi",
+    "status": "partial",
+    "readiness": "draft",
+    "structure": "Maximal color",
+    "openRoles": [
+     "Ephemerals",
+     "Dynamic fillers"
+    ],
+    "allMembers": {
+     "supported": 0,
+     "notSupported": 35.7606,
+     "unknown": 0
+    },
+    "everyRole": {
+     "supported": 35.7606,
+     "notSupported": 0,
+     "unknown": 0
+    },
+    "members": [
+     {
+      "name": "Achillea millefolium",
+      "role": "Base blocks",
+      "weight": 43.31,
+      "groundShare": 0.3,
+      "radiusM": 0.25,
+      "combined": {
+       "supported": 35.7606,
+       "notSupported": 0,
+       "unknown": 0
+      },
+      "requestsMet": [
+       "flowers for a long time",
+       "structure that still stands in winter"
+      ]
+     },
+     {
+      "name": "Arctostaphylos uva-ursi",
+      "role": "Base blocks",
+      "weight": 11.6,
+      "groundShare": 0.3,
+      "radiusM": 0.483,
+      "combined": {
+       "supported": 0,
+       "notSupported": 35.7606,
+       "unknown": 0
+      },
+      "requestsMet": [
+       "flowers for a long time",
+       "structure that still stands in winter"
+      ]
+     },
+     {
+      "name": "Calamagrostis × acutiflora 'Karl Foerster'",
+      "role": "Emergents",
+      "weight": 19.4,
+      "groundShare": 0.2,
+      "radiusM": 0.305,
+      "combined": {
+       "supported": 35.7606,
+       "notSupported": 0,
+       "unknown": 0
+      },
+      "requestsMet": [
+       "naturalistic grasses",
+       "flowers for a long time",
+       "structure that still stands in winter"
+      ]
+     },
+     {
+      "name": "Aster × frikartii 'Mönch'",
+      "role": "Emergents",
+      "weight": 25.69,
+      "groundShare": 0.2,
+      "radiusM": 0.265,
+      "combined": {
+       "supported": 35.7606,
+       "notSupported": 0,
+       "unknown": 0
+      },
+      "requestsMet": [
+       "flowers for a long time"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Under trees · Polystichum munitum + Achillea millefolium",
+    "status": "partial",
+    "readiness": "draft",
+    "structure": "Under trees",
+    "openRoles": [
+     "Ephemerals"
+    ],
+    "allMembers": {
+     "supported": 0,
+     "notSupported": 35.7606,
+     "unknown": 0
+    },
+    "everyRole": {
+     "supported": 0,
+     "notSupported": 0,
+     "unknown": 35.7606
+    },
+    "members": [
+     {
+      "name": "Polystichum munitum",
+      "role": "Clumping species",
+      "weight": 12.54,
+      "groundShare": 0.3332,
+      "radiusM": 0.625,
+      "combined": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 35.7606
+      },
+      "requestsMet": [
+       "structure that still stands in winter"
+      ]
+     },
+     {
+      "name": "Achillea millefolium",
+      "role": "Clonal spreading species",
+      "weight": 39.2,
+      "groundShare": 0.1667,
+      "radiusM": 0.25,
+      "combined": {
+       "supported": 35.7606,
+       "notSupported": 0,
+       "unknown": 0
+      },
+      "requestsMet": [
+       "flowers for a long time",
+       "structure that still stands in winter"
+      ]
+     },
+     {
+      "name": "Arctostaphylos uva-ursi",
+      "role": "Clonal spreading species",
+      "weight": 10.5,
+      "groundShare": 0.1666,
+      "radiusM": 0.483,
+      "combined": {
+       "supported": 0,
+       "notSupported": 35.7606,
+       "unknown": 0
+      },
+      "requestsMet": [
+       "flowers for a long time",
+       "structure that still stands in winter"
+      ]
+     },
+     {
+      "name": "Gaultheria shallon",
+      "role": "Winter present species",
+      "weight": 11.62,
+      "groundShare": 0.1112,
+      "radiusM": 0.375,
+      "combined": {
+       "supported": 35.7606,
+       "notSupported": 0,
+       "unknown": 0
+      },
+      "requestsMet": [
+       "flowers for a long time",
+       "structure that still stands in winter"
+      ]
+     },
+     {
+      "name": "Mahonia nervosa",
+      "role": "Winter present species",
+      "weight": 4.54,
+      "groundShare": 0.1112,
+      "radiusM": 0.6,
+      "combined": {
+       "supported": 35.7606,
+       "notSupported": 0,
+       "unknown": 0
+      },
+      "requestsMet": [
+       "flowers for a long time",
+       "structure that still stands in winter"
+      ]
+     },
+     {
+      "name": "Rudbeckia fulgida var. sullivantii 'Goldsturm'",
+      "role": "Color theme plants",
+      "weight": 21.6,
+      "groundShare": 0.1111,
+      "radiusM": 0.275,
+      "combined": {
+       "supported": 35.7606,
+       "notSupported": 0,
+       "unknown": 0
+      },
+      "requestsMet": [
+       "flowers for a long time"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "S5": {
+  "counts": {
+   "matched": 3,
+   "pool": 0,
+   "outside": 6,
+   "excluded": 0,
+   "missing": 0,
+   "cut": 0
+  },
+  "matched": [
+   {
+    "name": "Acer palmatum",
+    "requests": [
+     "rq1"
+    ]
+   },
+   {
+    "name": "Cercidiphyllum japonicum",
+    "requests": [
+     "rq1"
+    ]
+   },
+   {
+    "name": "Cornus nuttallii",
+    "requests": [
+     "rq1"
+    ]
+   }
+  ],
+  "leftOut": [],
+  "notProposed": [],
+  "mixes": [
+   {
+    "name": "Single-species row · Cercidiphyllum japonicum",
+    "status": "complete",
+    "readiness": "draft",
+    "structure": "Single-species row",
+    "openRoles": [],
+    "allMembers": {
+     "supported": 0,
+     "notSupported": 0,
+     "unknown": 213.8816
+    },
+    "everyRole": {
+     "supported": 0,
+     "notSupported": 0,
+     "unknown": 213.8816
+    },
+    "members": [
+     {
+      "name": "Cercidiphyllum japonicum",
+      "role": "Row plant",
+      "weight": 100,
+      "groundShare": 1,
+      "radiusM": 7.62,
+      "combined": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 213.8816
+      },
+      "requestsMet": [
+       "a line of trees"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Single-species row · Acer palmatum",
+    "status": "complete",
+    "readiness": "draft",
+    "structure": "Single-species row",
+    "openRoles": [],
+    "allMembers": {
+     "supported": 0,
+     "notSupported": 33.5889,
+     "unknown": 180.2926
+    },
+    "everyRole": {
+     "supported": 0,
+     "notSupported": 33.5889,
+     "unknown": 180.2926
+    },
+    "members": [
+     {
+      "name": "Acer palmatum",
+      "role": "Row plant",
+      "weight": 100,
+      "groundShare": 1,
+      "radiusM": 2.75,
+      "combined": {
+       "supported": 0,
+       "notSupported": 33.5889,
+       "unknown": 180.2926
+      },
+      "requestsMet": [
+       "a line of trees"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Single-species row · Cornus nuttallii",
+    "status": "complete",
+    "readiness": "draft",
+    "structure": "Single-species row",
+    "openRoles": [],
+    "allMembers": {
+     "supported": 0,
+     "notSupported": 40.5145,
+     "unknown": 173.367
+    },
+    "everyRole": {
+     "supported": 0,
+     "notSupported": 40.5145,
+     "unknown": 173.367
+    },
+    "members": [
+     {
+      "name": "Cornus nuttallii",
+      "role": "Row plant",
+      "weight": 100,
+      "groundShare": 1,
+      "radiusM": 2.75,
+      "combined": {
+       "supported": 0,
+       "notSupported": 40.5145,
+       "unknown": 173.367
+      },
+      "requestsMet": [
+       "a line of trees"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "_names": {
+  "ambiguousSpeciesNames": [
+   "Acer palmatum",
+   "Achillea millefolium",
+   "Arctostaphylos uva-ursi",
+   "Camassia leichtlinii",
+   "Cercidiphyllum japonicum",
+   "Cornus nuttallii",
+   "Cornus sericea",
+   "Deschampsia cespitosa",
+   "Stewartia pseudocamellia",
+   "Andropogon gerardii",
+   "Carex muskingumensis",
+   "Echinacea purpurea",
+   "Ilex verticillata",
+   "Liatris spicata",
+   "Rudbeckia subtomentosa",
+   "Schizachyrium scoparium",
+   "Stewartia pseudocamellia",
+   "Veronicastrum virginicum"
+  ]
+ }
+}
