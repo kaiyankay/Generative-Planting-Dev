@@ -20,6 +20,7 @@ export const STEP_PERMISSIONS = {
   site: { stage: 'site', reads: true, writes: [], note: 'Site Setup is read only: the site model is never changed from here.' },
   conditions: { stage: 'spatial', reads: true, writes: ['conditionRecord', 'field'], note: 'Conditions writes condition records and field definitions, each after a preview.' },
   beds: { stage: 'spatial', reads: true, writes: ['bed'], note: 'Beds writes bed geometry, each after a preview. Zones are derived and cannot be written.' },
+  mix: { stage: 'mix', reads: true, writes: [], note: 'Intention & Mix never writes the spatial design: it reads the Spatial Design output. Mixes and knowledge are written by its own session (src/mix), each after a preview.' },
 };
 
 // Conditions the site model already holds (read only here), by the group the Inspector shows them in.

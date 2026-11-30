@@ -285,29 +285,30 @@ def main():
         def _():
             load("store=0"); record()
 
-            @step("1.1", "open the page with nothing stored", "Site Setup; the stage navigation names four stages; 03 and 04 are plain text marked aria-disabled (no button, no link, not in the tab order); no mode tabs in Site Setup")
+            # Phase 03.2 changed the expectation of steps 1.1–1.3: stage 03 (Intention & Mix) now exists and is a button; only 04 (Composition) is still named without being a link.
+            @step("1.1", "open the page with nothing stored", "Site Setup; the stage navigation names four stages; 01–03 are buttons, 04 is plain text marked aria-disabled (no button, no link, not in the tab order); no mode tabs in Site Setup")
             def _():
                 snap(); pic = shot("1-01-site-setup"); u = ui()
                 flow = J("[...document.querySelectorAll('#flow > *')].map((e) => ({ tag: e.tagName, stage: e.dataset.stage, ariaDisabled: e.getAttribute('aria-disabled'), tabIndex: e.tabIndex, current: e.getAttribute('aria-current'), text: e.innerText.replace(/\\s+/g, ' ').trim() }))")
-                ok = (u["step"] == "site" and [f["stage"] for f in flow] == ["site", "spatial", "knowledge", "mix"] and all(f["tag"] == "BUTTON" for f in flow[:2]) and all(f["tag"] == "SPAN" and f["ariaDisabled"] == "true" and f["tabIndex"] == -1 for f in flow[2:])
+                ok = (u["step"] == "site" and [f["stage"] for f in flow] == ["site", "spatial", "mix", "composition"] and all(f["tag"] == "BUTTON" for f in flow[:3]) and all(f["tag"] == "SPAN" and f["ariaDisabled"] == "true" and f["tabIndex"] == -1 for f in flow[3:])
                       and flow[0]["current"] == "step" and not visible("#modes") and not visible("#work") and not visible("#dinspect"))
                 return {"ok": ok, "step": u["step"], "stages": flow, "modeTabsShown": visible("#modes"), "picture": pic}
 
-            @step("1.2", "press Tab 70 times from the top of the page", "the keyboard reaches Site Setup and Spatial Design and never the two planned stages")
+            @step("1.2", "press Tab 70 times from the top of the page", "the keyboard reaches Site Setup, Spatial Design and Intention & Mix, and never the planned stage 04")
             def _():
                 c.eval("document.activeElement && document.activeElement.blur && document.activeElement.blur()"); seen = []
                 for _i in range(70):
                     c.key("Tab", "Tab", 9); seen.append(J("(() => { const e = document.activeElement; return !e || e === document.body ? 'body' : e.dataset.stage ? 'stage:' + e.dataset.stage : e.id ? '#' + e.id : e.tagName.toLowerCase(); })()"))
                 c.eval("document.activeElement && document.activeElement.blur && document.activeElement.blur()"); st = [s for s in seen if s.startswith("stage:")]
-                return {"ok": "stage:site" in st and "stage:spatial" in st and "stage:knowledge" not in st and "stage:mix" not in st, "stagesFocused": sorted(set(st)), "distinctStops": len(set(seen))}
+                return {"ok": "stage:site" in st and "stage:spatial" in st and "stage:mix" in st and "stage:composition" not in st, "stagesFocused": sorted(set(st)), "distinctStops": len(set(seen))}
 
-            @step("1.3", "click 03 Intention & Knowledge, then 04 Planting Mix", "nothing changes: same step, same view, nothing opens, the focus does not move to them")
+            @step("1.3", "click 04 Composition", "nothing changes: same step, same view, nothing opens, the focus does not move to it (stage 03 is exercised by tools/phase03_2/e2e.py)")
             def _():
                 sig = lambda: J("[GP.design.ui.state().step, GP.view.state().view, document.querySelectorAll('#app > *:not([hidden])').length, document.querySelectorAll('dialog[open], [role=dialog]:not([hidden])').length]")  # noqa: E731
                 a = sig(); foc = []
-                for st in ("knowledge", "mix"):
+                for st in ("composition",):
                     r = rect(f'#flow [data-stage="{st}"]'); c.click(r[0], r[1]); settle(0.25); snap(); foc.append(J("document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.stage || null : null"))
-                b = sig(); return {"ok": a == b and foc == [None, None] and b[0] == "site", "before": a, "after": b, "focusAfterEachClick": foc}
+                b = sig(); return {"ok": a == b and foc == [None] and b[0] == "site", "before": a, "after": b, "focusAfterEachClick": foc}
 
             @step("1.4", "click 02 Spatial Design", "Conditions opens in plan view; the whole plantable framework is fitted into the part of the window that no panel covers; the two mode tabs appear, Conditions selected")
             def _():
@@ -569,6 +570,7 @@ def main():
                 a = ai(); lab = text("#aibar [data-ai-label]"); n = bar_tap("#aibar [data-ai-status]", lambda: has("#aibar [data-ai-detail]")); det = text("#aibar [data-ai-detail]"); info = text("#aibar #aiinfo"); pic = shot("5-01-ai-not-enabled"); esc(); closed = not visible("#aibar [data-ai-detail]")
                 return {"ok": n == 1 and closed and attr("#aibar", "data-live") == "false" and attr("#aibar", "data-backend") == "none" and attr("#aibar", "data-state") == "offline" and "AI not enabled" in (lab or "") and "nothing is sent" in (det or "").lower() and a["live"] is False and a["requests"] == 0, "clicksNeededOnTheStatus": n, "closedByEscape": closed, "label": lab, "detail": det, "more": info, "live": a["live"], "backend": a["backend"], "healthProbes": a["probes"], "picture": pic}
 
+            # Phase 03.2 changed one expectation of 5.2: the drafts now include the (empty) draft of stage 03; nothing typed in these three steps reaches it.
             @step("5.2", "in Site Setup, Conditions and Beds: type a sentence, press Enter, click Send", "Send is disabled in every step; nothing is sent (request count 0); each step keeps its own draft")
             def _():
                 out = []
@@ -578,7 +580,7 @@ def main():
                     words = f"note in {stp}"; tap("#aibar textarea[data-ai-input]", 0.1); type_keys(words); dis = prop("#aibar [data-ai-send]", "disabled"); enter(); note = text("#aibar .aimsg"); r = rect("#aibar [data-ai-send]"); c.click(r[0], r[1]); settle(0.25); snap(); a = ai()
                     out.append({"step": a["step"], "sendDisabled": dis, "note": note, "requests": a["requests"], "draft": a["draft"], "live": attr("#aibar", "data-live"), "label": text("#aibar [data-ai-label]"), "state": attr("#aibar", "data-state")})
                 d = ai()["drafts"]; pic = shot("5-02-send-disabled")
-                return {"ok": [o["step"] for o in out] == ["site", "conditions", "beds"] and all(o["sendDisabled"] is True and o["requests"] == 0 and o["live"] == "false" and "AI not enabled" in o["label"] and (o["note"] or "").startswith("Not sent") and o["draft"] == f"note in {o['step']}" for o in out) and d == {"site": "note in site", "conditions": "note in conditions", "beds": "note in beds"}, "steps": out, "draftsKeptPerStep": d, "picture": pic}
+                return {"ok": [o["step"] for o in out] == ["site", "conditions", "beds"] and all(o["sendDisabled"] is True and o["requests"] == 0 and o["live"] == "false" and "AI not enabled" in o["label"] and (o["note"] or "").startswith("Not sent") and o["draft"] == f"note in {o['step']}" for o in out) and d == {"site": "note in site", "conditions": "note in conditions", "beds": "note in beds", "mix": ""}, "steps": out, "draftsKeptPerStep": d, "picture": pic}
 
             @step("5.3", "call GP.design.ai.attachFixture on this page (opened without ?harness=fixture)", "refused with FIXTURE_NOT_ALLOWED; the bar stays offline")
             def _():
