@@ -4,15 +4,17 @@
 Baseline: Phase 03.1 R1 · feature/phase-03-1-mix-engine @ fb20205 (code 0394b5a)
 Branch / worktree: feature/phase-03-2-mix-workspace, main checkout ARCH540/Generative-Planting-Dev. LOCAL ONLY, a descendant of the
                    private R1 branch: never push. release/phase-03-1-public is untouched.
-Stage: A done · B and C written, being tested (see below)
+Stage: A done · B vertical slice works · C written, not yet tested
 Completed (actual, tested in the real page with headless Chrome):
   A  stage 03 "Intention & Mix" is a real step of the workflow (04 "Composition" is named only) · no-bed guard with
      "Return to Spatial Design" · scope carried over from the bed selected in Beds, default all beds, switchable · region and
      site context from the engine (hypothetical beds / scenario flagged, hardiness on record) · the same command bar with the
      question, scope chip and a draft per stage; "AI not enabled", send disabled, 0 requests · camera identical across
      Spatial Design <-> stage 03 · way back returns to the mode that was open
-In progress: B (proposal -> inspect -> palette -> export) and C (editing, knowledge loop, four views) are written in
-             src/mixui/mixui.js and not yet tested end to end.
+  B  (probe, real page, ?demo=fixtures) listed test input -> Run demo input -> 3 mixes from the real engine side by side,
+     labelled as offline prototype / not AI -> Explore -> five tabs render from the same mix revision -> Add to palette ->
+     export: mix-palette 0.2.0, file check ok, placement reader reads it (concept), no positions. 0 model requests.
+In progress: C (editing, knowledge loop) is written in src/mixui/mixui.js and not yet tested; reload / import not yet tested.
 Files: src/mixui/{mixui.js,glyphs.js,mixui.css} (new) · hooks in src/design/{ui,panels,inspector,aibar,context,camera}.js,
        src/site/app.js, index.html · tools/phase03_2/page.py (headless page probe)
 Tests run + exact result: Phase 02 design 42/42 · 02.1 23/23 · 02.2 unit 20/20 (one expectation changed: STEP_PERMISSIONS now has

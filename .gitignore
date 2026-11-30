@@ -13,3 +13,6 @@ tools/.cache/
 
 # Phase 03.1 R1: knowledge whose licence is not settled stays local (see docs/phase-03-1/r1/DATA_LICENSING.md)
 data/knowledge/private/
+
+# Phase 03.2: local QA output (pictures and run records can show values of the private knowledge layers)
+docs/phase-03-2/qa-local/
