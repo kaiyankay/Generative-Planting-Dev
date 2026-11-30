@@ -7,7 +7,7 @@
 #     git checkout -- docs/phase-02 docs/phase-02-1 docs/phase-02-2
 # No model is called by any of these; the backend tests fail if anything tries to leave this computer.
 cd "$(dirname "$0")/../.." || exit 1
-R=docs/phase-03-2/qa-local/regression; S="${1:-${TMPDIR:-/tmp}/gp-qa-scratch}"; mkdir -p "$R" "$S"; PY=.venv/bin/python
+R=docs/phase-03-2/qa-local/regression; S="${1:-${TMPDIR:-/tmp}/gp-qa-scratch}"; mkdir -p "$R" "$S"; PY="${PY:-.venv/bin/python}"   # PY=<path> to run a checkout that has no .venv of its own
 run() { local name="$1"; shift; "$@" > "$R/$name.txt" 2>&1; echo "exit $?" >> "$R/$name.txt"; }
 run p01_pipeline   $PY -m unittest discover -s tools/main_mall/tests
 run p01_browser    env GP_QA_OUT="$S" $PY tools/main_mall/run_browser_tests.py
