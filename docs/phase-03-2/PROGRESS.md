@@ -1,25 +1,31 @@
 # Phase 03.2 · PROGRESS
 
-Written 2026-11-30 before any Phase 03.2 code. **Nothing of Phase 03.2 is implemented yet.**
-
 ```
-Baseline: Phase 03.1 R1 · tree of feature/phase-03-1-mix-engine @ fb20205 (code 0394b5a)
-Branch / worktree: feature/phase-03-2-mix-workspace, in the main checkout ARCH540/Generative-Planting-Dev (local only)
-                   cut from release/phase-03-1-public @ 3023967: the same tree as fb20205, with a history that holds no
-                   licence-unclear data. feature/phase-03-1-mix-engine is left untouched and must never be pushed.
-Last safe commit: the commit that adds this file
-Stage: not started (before A)
-Completed (actual): branch created; this record. Of the task package only CHECKPOINT_PROTOCOL.md has been read.
-In progress: nothing
-Uncommitted files + purpose: none
-Tests run + exact result: none in this phase. Carried over from R1 (run on fb20205): engine 89/89; Phase 01 23 + 45/45 + 28/28;
-                          Phase 02 13 + 42/42; 02.1 23/23; 02.2 20/20 + 46 + 68/68
-Not run / failed + blocker: everything of Phase 03.2. Blocker: the weekly Fable limit read 100 % used at the first check of this
-                            task (2026-11-30), so no work block was opened, as instructed.
-Start command / URL: none yet for 03.2. Engine lab of 03.1: python3 -I tools/phase03_1/lab.py -> http://127.0.0.1:8803/lab/mix/
-Data layers: public seed (tracked) + two private layers under data/knowledge/private/ (git-ignored, present on this machine)
-API: live flag false; vendor attempts count = 0 (no model call was made, no key was read)
-Next 1–3 concrete steps: see NEXT.md
-Decisions / deviations: the 03.2 branch starts from the clean-history branch instead of the R1 working branch, so that this
-                        phase never carries the restricted commits. The trees are identical; to be confirmed by the user.
+Baseline: Phase 03.1 R1 · feature/phase-03-1-mix-engine @ fb20205 (code 0394b5a)
+Branch / worktree: feature/phase-03-2-mix-workspace, main checkout ARCH540/Generative-Planting-Dev. LOCAL ONLY, a descendant of the
+                   private R1 branch: never push. release/phase-03-1-public is untouched.
+Stage: A done · B and C written, being tested (see below)
+Completed (actual, tested in the real page with headless Chrome):
+  A  stage 03 "Intention & Mix" is a real step of the workflow (04 "Composition" is named only) · no-bed guard with
+     "Return to Spatial Design" · scope carried over from the bed selected in Beds, default all beds, switchable · region and
+     site context from the engine (hypothetical beds / scenario flagged, hardiness on record) · the same command bar with the
+     question, scope chip and a draft per stage; "AI not enabled", send disabled, 0 requests · camera identical across
+     Spatial Design <-> stage 03 · way back returns to the mode that was open
+In progress: B (proposal -> inspect -> palette -> export) and C (editing, knowledge loop, four views) are written in
+             src/mixui/mixui.js and not yet tested end to end.
+Files: src/mixui/{mixui.js,glyphs.js,mixui.css} (new) · hooks in src/design/{ui,panels,inspector,aibar,context,camera}.js,
+       src/site/app.js, index.html · tools/phase03_2/page.py (headless page probe)
+Tests run + exact result: Phase 02 design 42/42 · 02.1 23/23 · 02.2 unit 20/20 (one expectation changed: STEP_PERMISSIONS now has
+                          four steps) · manual headless probes of A (scratch scripts, to become tools/phase03_2/e2e.py)
+Not run yet: R1 engine 89, Phase 01 suites, Phase 02.2 e2e (its steps 1.1–1.3 assert that stage 03 is "planned": to be updated),
+             backend tests, everything of B–E
+Start command / URL: python3 -I tools/serve.py --port 8801 -> http://127.0.0.1:8801/index.html?step=mix
+                     offline demo (labelled test inputs): add &demo=fixtures · without stored data: &store=0
+Data layers: public seed + two private layers under data/knowledge/private/ (git-ignored, present on this machine)
+API: live flag false; vendor attempts = 0 (the stage sends nothing; session.requests.model = 0)
+Decisions / deviations:
+  - Branch cut from the R1 working branch as the package says (first cut from the clean branch, then rebased; trees identical).
+  - Mix "preview" is a schematic SECTION sample and share bars drawn from the real members, not a dot plan: a scatter of dots
+    would read as a planting layout, which this stage does not compute.
+  - Offline demo only with ?demo=fixtures; the default page offers the manual route and says AI is not enabled.
 ```
