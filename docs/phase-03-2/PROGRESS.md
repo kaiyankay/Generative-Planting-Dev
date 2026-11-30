@@ -4,7 +4,7 @@
 Baseline: Phase 03.1 R1 · feature/phase-03-1-mix-engine @ fb20205 (code 0394b5a)
 Branch / worktree: feature/phase-03-2-mix-workspace, main checkout ARCH540/Generative-Planting-Dev. LOCAL ONLY, a descendant of the
                    private R1 branch: never push. release/phase-03-1-public is untouched.
-Stage: A, B, C done as working paths with probe evidence · D and E not started
+Stage: A, B, C done and covered by the acceptance run · D partly (three states, size options, provisional spacing, confirm, window sizes pass; no design review of the look yet) · E: regressions and handoff still to do
 Completed (actual, tested in the real page with headless Chrome):
   A  stage 03 "Intention & Mix" is a real step of the workflow (04 "Composition" is named only) · no-bed guard with
      "Return to Spatial Design" · scope carried over from the bed selected in Beds, default all beds, switchable · region and
@@ -22,6 +22,10 @@ Completed (actual, tested in the real page with headless Chrome):
      the knowledge delta come back · export + import (merge) · a 0.1.0 file is read · selection change makes nothing stale ·
      a real bed edit makes the mixes scoped to it stale, composition kept, Re-check works. 0 model requests throughout.
   Fixed on the way: a ground-share edit showed the old count instead of the old share (src/mix/edit.js); R1 engine 89/89 after it.
+  ACCEPTANCE RUN (tools/phase03_2/e2e.py, real page, real engine, 127.0.0.1): 22/22 steps, 0 console errors on 2026-11-30:
+     A01 A02 A03 · B01 B02 B03 B04 (two visits with a reload) · C01 C02 C03 C04 C05 C06 · D01 D02 · D03 at 1440x900, 1280x800,
+     1024x768, 760x900, 390x844 · E01page (only this machine contacted, request counters 0).
+     Full record and pictures: docs/phase-03-2/qa-local/ (git-ignored). Pass / fail list: docs/phase-03-2/qa/e2e_summary.json.
 In progress: nothing half-done.
 Files: src/mixui/{mixui.js,glyphs.js,mixui.css} (new) · hooks in src/design/{ui,panels,inspector,aibar,context,camera}.js,
        src/site/app.js, index.html · tools/phase03_2/page.py (headless page probe)
