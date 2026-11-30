@@ -4,7 +4,7 @@
 Baseline: Phase 03.1 R1 · feature/phase-03-1-mix-engine @ fb20205 (code 0394b5a)
 Branch / worktree: feature/phase-03-2-mix-workspace, main checkout ARCH540/Generative-Planting-Dev. LOCAL ONLY, a descendant of the
                    private R1 branch: never push. release/phase-03-1-public is untouched.
-Stage: A done · B vertical slice works · C written, not yet tested
+Stage: A, B, C done as working paths with probe evidence · D and E not started
 Completed (actual, tested in the real page with headless Chrome):
   A  stage 03 "Intention & Mix" is a real step of the workflow (04 "Composition" is named only) · no-bed guard with
      "Return to Spatial Design" · scope carried over from the bed selected in Beds, default all beds, switchable · region and
@@ -14,12 +14,20 @@ Completed (actual, tested in the real page with headless Chrome):
   B  (probe, real page, ?demo=fixtures) listed test input -> Run demo input -> 3 mixes from the real engine side by side,
      labelled as offline prototype / not AI -> Explore -> five tabs render from the same mix revision -> Add to palette ->
      export: mix-palette 0.2.0, file check ok, placement reader reads it (concept), no positions. 0 model requests.
-In progress: C (editing, knowledge loop) is written in src/mixui/mixui.js and not yet tested; reload / import not yet tested.
+  C  (probes, real page) a proposal is changed only after "Add to palette" · share / role / replace / add / remove each as a
+     previewed turn: Apply, Discard, Undo, Redo · "Replace with Hakonechloa macra": provisional name + mix change in one turn,
+     other members untouched, needs listed · "Add what I know" form (value + optional source) -> cited / user-reported claim,
+     mix not rewritten -> "Read again from the knowledge" -> radius, light rule, count arrive · observation saved as the user's;
+     no preference recorded unless asked · duplicate / remove / undo in the palette · RELOAD: palette, revisions, shares and
+     the knowledge delta come back · export + import (merge) · a 0.1.0 file is read · selection change makes nothing stale ·
+     a real bed edit makes the mixes scoped to it stale, composition kept, Re-check works. 0 model requests throughout.
+  Fixed on the way: a ground-share edit showed the old count instead of the old share (src/mix/edit.js); R1 engine 89/89 after it.
+In progress: nothing half-done.
 Files: src/mixui/{mixui.js,glyphs.js,mixui.css} (new) · hooks in src/design/{ui,panels,inspector,aibar,context,camera}.js,
        src/site/app.js, index.html · tools/phase03_2/page.py (headless page probe)
 Tests run + exact result: Phase 02 design 42/42 · 02.1 23/23 · 02.2 unit 20/20 (one expectation changed: STEP_PERMISSIONS now has
                           four steps) · manual headless probes of A (scratch scripts, to become tools/phase03_2/e2e.py)
-Not run yet: R1 engine 89, Phase 01 suites, Phase 02.2 e2e (its steps 1.1–1.3 assert that stage 03 is "planned": to be updated),
+R1 engine 89/89 (2026-11-30, after the edit.js fix). Not run yet: Phase 01 suites, Phase 02.2 e2e (its steps 1.1–1.3 assert that stage 03 is "planned": to be updated),
              backend tests, everything of B–E
 Start command / URL: python3 -I tools/serve.py --port 8801 -> http://127.0.0.1:8801/index.html?step=mix
                      offline demo (labelled test inputs): add &demo=fixtures · without stored data: &store=0
