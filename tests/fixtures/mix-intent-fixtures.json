@@ -8,7 +8,7 @@
       "text": "I'd like naturalistic grasses, something that flowers for a long time, and structure that still stands in winter.",
       "interpretation": { "requests": [
         { "text": "naturalistic grasses", "kind": "prefer", "facet": "style / form", "query": { "forms": ["grass", "sedge"] } },
-        { "text": "flowers for a long time", "kind": "prefer", "facet": "season", "query": { "flowering": { "minMonths": 3 } } },
+        { "text": "flowers for a long time", "kind": "prefer", "facet": "season", "query": { "flowering": { "minMonths": 3, "display": "flower" } } },
         { "text": "structure that still stands in winter", "kind": "prefer", "facet": "season", "query": { "traits": [{ "fact": "winterPresence" }] } }
       ] }
     },

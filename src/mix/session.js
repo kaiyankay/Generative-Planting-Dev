@@ -10,6 +10,11 @@
 //   words ─▶ intent ─▶ retrieval ─▶ proposals ─▶ (keep) ─▶ palette ─▶ contract ─▶ placement input
 //                                        ▲ edit · knowledge patch · undo/redo
 //
+// R1 · THE DESIGN PATH is: what the user said + the scope + the knowledge -> a complete Mix Proposal (submitProposals) ->
+// validation -> editable mixes. `propose()` runs the offline prototype composer instead: a test tool that stands in for the
+// proposer when there is no model, labelled as such on every mix it makes. The knowledge loop is: a new plant ->
+// knowledgeNeeds -> planEnrichment -> planRefresh -> the mix is validated again.
+//
 // NOTHING HERE CONTACTS A MODEL. `adapter` is the seam where an interpretation arrives; offline it is a labelled fixture or a
 // structure a person authored. Clicking, opening and switching never start a request of any kind.
 // One "turn" may carry an edit of a mix, additions to the knowledge, or both. It is previewed first, applied whole or not at
@@ -18,7 +23,11 @@
 import { buildContext, summaryForModel, scopeLabel, checkScope } from './context.js';
 import { interpret } from './intent.js';
 import { retrieve } from './retrieve.js';
-import { proposeMixes } from './compose.js';
+import { proposeMixes, PROTOTYPE_LABEL } from './compose.js';
+import { checkMixProposals, buildProposedMix, PROPOSAL_METHODS } from './proposal.js';
+import { knowledgeNeeds, enrichmentEvents } from './enrich.js';
+import { KnowledgeStore } from './store.js';
+import { PLACEMENT_STATE_LABEL } from './validate.js';
 import { validateMix, pinClaims } from './validate.js';
 import { deriveViews, deriveRelationships, relationshipsForContract } from './views.js';
 import { applyEdit } from './edit.js';
@@ -88,18 +97,47 @@ export class MixSession {
     const ctx = this.context(); if (!ctx.ok) return { blocked: { reason: ctx.reason, message: ctx.message }, proposals: [], notProposed: [], leftOut: [] };
     if (!this.intent) throw new MixError('NO_INTENT', 'nothing has been asked yet');
     const R = this.retrieveNow(opts.retrieval), P = proposeMixes(this.intent, R, ctx, this.store, { ...opts, idStart: this.mixSeq + 1 });
-    this.proposals = P.proposals.map((m) => this._derive(m)); this.proposalInfo = { notProposed: P.notProposed, leftOut: P.leftOut, method: P.method, label: P.label, order: P.order, note: P.note, structuresTried: P.structuresTried, assumptions: P.assumptions, intentId: this.intent.id, contextKey: ctx.key };
+    this.proposals = P.proposals.map((m) => this._derive(m)); this.proposalInfo = { notProposed: P.notProposed, leftOut: P.leftOut, method: P.method, label: P.label, role: P.role, order: P.order, note: P.note, structuresTried: P.structuresTried, assumptions: P.assumptions, intentId: this.intent.id, contextKey: ctx.key };
     this._emit('proposals'); return { ...this.proposalInfo, proposals: this.proposals, retrieval: R };
+  }
+  // ---- the design path: complete mix proposals ------------------------------------------------------------------------
+  // Check a submission without taking it: every error and warning, and (when nothing has to be added to the knowledge first)
+  // what each mix would be after validation. Nothing in the session changes.
+  previewProposals(doc, { method = 'test_fixture' } = {}) {
+    const ctx = this.context(); if (!ctx.ok) return { ok: false, blocked: { reason: ctx.reason, message: ctx.message }, errors: [], warnings: [], cards: [] };
+    const chk = checkMixProposals(doc, { store: this.store, out: this.out, scope: this.scope, intent: this.intent }), needs = chk.newPlants.map((name) => ({ type: 'add_plant', plant: { name } }));
+    if (!chk.ok || needs.length) return { ok: chk.ok, stage: chk.stage, errors: chk.errors, warnings: chk.warnings, newPlants: chk.newPlants, needsKnowledge: needs, cards: [], note: chk.ok ? 'the submission names plants the knowledge base does not hold; they must be added (as provisional names, on the user\'s confirmation) before the mixes can be built' : 'refused whole: correct the errors and submit again' };
+    const mixes = this._buildProposals(chk, method, null, null, this.mixSeq + 1);
+    return { ok: true, stage: 'ok', errors: [], warnings: chk.warnings, newPlants: [], needsKnowledge: [], cards: mixes.map((m) => this._card(m)), mixes };
+  }
+  _buildProposals(chk, method, label, source, idStart) { const by = method === 'manual' ? 'user' : 'model';
+    return chk.proposals.map((R, i) => this._derive(buildProposedMix(R, { store: this.store, region: this.region, id: 'mix.' + String(idStart + i).padStart(3, '0'), method, intentId: this.intent ? this.intent.id : null, scope: this.scope, by, label, source, warnings: chk.warnings.filter((w) => w.proposal === i) }))); }
+  // Take a submission: one or several independent mixes, all or none. `addPlants: true` is the user's confirmation that names
+  // the base does not hold may be added as provisional plants (a knowledge change, recorded and undone on its own).
+  submitProposals(doc, { method = 'test_fixture', label = null, source = null, addPlants = false } = {}) {
+    if (!PROPOSAL_METHODS[method]) throw new MixError('BAD_PROPOSAL', `a proposal is one of: ${Object.keys(PROPOSAL_METHODS).join(', ')}`);
+    if (method === 'live_model' && !(this.provider && this.provider.describe().live)) throw new MixError('NOT_LIVE', 'no model is connected: a submission cannot be labelled as coming from a live model. Offline it is a test fixture or a proposal typed by a person.');
+    const ctx = this.context(); if (!ctx.ok) throw new MixError(ctx.reason, ctx.message);
+    const chk = checkMixProposals(doc, { store: this.store, out: this.out, scope: this.scope, intent: this.intent });
+    if (!chk.ok) { const e = new MixError('BAD_PROPOSAL', `the submission was refused whole (${chk.errors.length} error(s)): ${chk.errors.slice(0, 3).map((x) => `${x.path} ${x.message}`).join(' · ')}`, { errors: chk.errors, warnings: chk.warnings }); throw e; }
+    let knowledge = null;
+    if (chk.newPlants.length) { if (!addPlants) throw new MixError('NEEDS_KNOWLEDGE', `the submission names ${chk.newPlants.length} plant(s) the knowledge base does not hold: ${chk.newPlants.join(', ')}. Adding them is a knowledge change the user confirms (addPlants: true).`, { newPlants: chk.newPlants });
+      const ev = chk.newPlants.map((name) => ({ type: 'add_plant', plant: { name } })); this._checkpoint('add ' + chk.newPlants.join(', '), 1); this.store.apply(ev.length === 1 ? ev[0] : { type: 'batch', events: ev }); knowledge = chk.newPlants.slice(); }
+    const mixes = this._buildProposals(chk, method, label, source, this.mixSeq + 1);
+    this.proposals = mixes; this.proposalInfo = { notProposed: [], leftOut: [], method, label: label || PROPOSAL_METHODS[method], role: 'the design path: a complete mix proposal, validated by the engine', order: 'not_ranked', note: 'Independent mixes side by side. Not ranked, not scored.', submission: { note: doc.note || null, warnings: chk.warnings, source }, intentId: this.intent ? this.intent.id : null, contextKey: ctx.key, knowledgeAdded: knowledge };
+    this._emit('proposals'); return { ...this.proposalInfo, proposals: mixes, warnings: chk.warnings };
   }
   _derive(mix) { const ctx = this.context(mix.scope); mix.validation = validateMix(mix, ctx, this.store, { cache: this.cache }); mix.relationships = ctx.ok ? relationshipsForContract(deriveRelationships(mix, ctx, this.store)) : []; if (!mix.claimPins) mix.claimPins = pinClaims(mix, this.store); return mix; }
   mix(id) { return this.mixes.find((m) => m.id === id) || this.proposals.find((m) => m.id === id) || null; }
   _need(id) { const m = this.mix(id); if (!m) throw new MixError('NO_MIX', `no mix ${id}`); return m; }
   views(id) { const m = this._need(id); return deriveViews(m, this.context(m.scope), this.store, { cache: this.cache }); }
   // what a proposal card shows before any detail is opened: members by role, and four short readings
-  card(id) { const m = this._need(id), v = m.validation, f = v.fit;
-    return { id: m.id, name: m.name, method: m.method, label: m.method === 'deterministic_prototype' ? 'Deterministic prototype · not AI' : m.method === 'test_fixture' ? 'Test fixture · not AI' : m.method, status: m.proposal ? m.proposal.status : 'saved', inPalette: this.palette.includes(m.id), readiness: v.readiness,
-      members: m.members.map((x) => ({ id: x.id, name: x.plantName, role: x.role, weight: x.weight })), openRoles: m.proposal ? m.proposal.openRoles.map((r) => r.name) : [],
-      coverage: f ? { areaM2: f.areaM2, everyMember: f.allMembers, anyMember: f.anyMember } : null, regionEvidence: v.checks.filter((c) => c.kind === 'region_evidence').map((c) => ({ memberId: c.memberId, state: c.state })),
+  card(id) { return this._card(this._need(id)); }
+  _card(m) { const v = m.validation, f = v.fit;
+    return { id: m.id, name: m.name, method: m.method, label: m.method === 'deterministic_prototype' ? PROTOTYPE_LABEL : (m.proposal && m.proposal.label) || PROPOSAL_METHODS[m.method] || m.method, status: m.proposal ? m.proposal.status : v.completeness.status, inPalette: this.palette.includes(m.id), readiness: v.readiness, placementState: v.placementState, placementStateLabel: PLACEMENT_STATE_LABEL[v.placementState],
+      suitability: { state: v.suitability.state, label: v.suitability.label, personalDraft: v.suitability.personalDraft, maySayFits: v.suitability.maySayFits }, rationale: m.rationale ? m.rationale.text : null,
+      members: m.members.map((x) => ({ id: x.id, name: x.plantName, role: x.role, weight: x.weight, proportion: x.proportion ? { of: x.proportion.intent, share: x.proportion.value, basis: x.proportion.basis } : null, requested: !!x.requested })), roles: v.completeness.required, openRoles: v.completeness.requiredOpen.map((r) => r.name), optionalOpen: v.completeness.optionalOpen.map((r) => r.name),
+      coverage: f ? { areaM2: f.areaM2, everyMember: f.allMembers, anyMember: f.anyMember, kind: f.kind } : null, regionEvidence: v.checks.filter((c) => c.kind === 'region_evidence').map((c) => ({ memberId: c.memberId, state: c.state })),
       light: v.checks.filter((c) => c.kind === 'site_light').map((c) => ({ memberId: c.memberId, state: c.state, areaM2: c.areaM2 })), unknownSoil: v.checks.filter((c) => c.kind === 'site_moisture').map((c) => ({ memberId: c.memberId, state: c.state, unknownM2: c.areaM2 ? c.areaM2.unknown : null })), rank: null }; }
 
   // ---- my palette ----------------------------------------------------------------------------------------------------------
@@ -113,9 +151,9 @@ export class MixSession {
   // a mix made by hand, without a proposal: the manual route, available with no model and no proposal at all
   create({ name, members, pattern = 'area_fill', scope = this.scope }) {
     if (!Array.isArray(members) || !members.length) throw new MixError('BAD_EDIT', 'a mix needs at least one member');
-    const id = 'mix.' + String(++this.mixSeq).padStart(3, '0'); let mix = { id, revision: 1, name: String(name || 'New mix').slice(0, 80), method: 'manual', intentRefs: [], scope: clone(scope), weightBasis: 'relative_count', members: [], recipeRefs: [], relationships: [], placementRules: { pattern, packingRatio: null, seed: null, bufferM: null, layerSequence: [], geometryRef: null }, validation: null, structureRef: null, proposal: null, history: [] };
+    const id = 'mix.' + String(++this.mixSeq).padStart(3, '0'); let mix = { id, revision: 1, name: String(name || 'New mix').slice(0, 80), method: 'manual', intentRefs: [], scope: clone(scope), weightBasis: 'relative_count', members: [], recipeRefs: [], relationships: [], placementRules: { pattern, spatialInput: pattern === 'row' ? 'line' : pattern === 'points' ? 'points' : pattern === 'area_fill' ? 'area' : 'unknown', packingRatio: null, seed: null, bufferM: null, layerSequence: [], geometryRef: null }, validation: null, structureRef: null, proposal: null, history: [] };
     const first = members[0], shell = { ...mix, members: [{ id: 'm0', plantId: '-', role: '-', weight: 1, parameterBasis: [], claimRefs: [] }] };
-    let r = applyEdit(shell, { type: 'batch', ops: members.map((x) => ({ type: 'add_member', plant: x.plant, role: x.role, weight: x.weight ?? 1 })) }, { store: this.store, region: this.region, at: this.now() }); void first;
+    let r = applyEdit(shell, { type: 'batch', ops: members.map((x) => ({ type: 'add_member', plant: x.plant, role: x.role, ...(x.coverShare !== undefined ? { coverShare: x.coverShare } : { weight: x.weight ?? 1 }) })) }, { store: this.store, region: this.region, at: this.now() }); void first;
     mix = r.mix; mix.members = mix.members.filter((x) => x.id !== 'm0'); mix.revision = 1; mix.history = [];
     this._checkpoint('create ' + mix.name); this._derive(mix); mix.claimPins = pinClaims(mix, this.store); this.mixes.push(mix); this.palette.push(mix.id); this._emit('palette'); return mix;
   }
@@ -173,8 +211,11 @@ export class MixSession {
         if (isSaved) this.mixes[this.mixes.indexOf(cur)] = mix; else this.proposals[this.proposals.indexOf(cur)] = mix;
         if (this.memberId && !mix.members.some((x) => x.id === this.memberId)) this.memberId = null; }
       else if (events.length) for (const m of this.mixes) this._flagKnowledge(m);
+      // which members the new knowledge is about: the ones to refresh (planRefresh). Nothing is refreshed by itself.
+      const touched = events.length ? KnowledgeStore.plantsTouched(this.store.events[this.store.events.length - 1]) : [];
+      const affects = touched.length ? [...this.mixes, ...this.proposals].map((m) => ({ mixId: m.id, memberIds: m.members.filter((x) => touched.includes(x.plantId)).map((x) => x.id) })).filter((a) => a.memberIds.length) : [];
       this._emit('apply'); this.note('apply', turn.label || (turn.edit ? turn.edit.type : 'knowledge'));
-      return { applied: true, mix, knowledge: pre.knowledge, changed: pre.mix ? pre.mix.changed : [], recomputed: { coverageComputed: (this.cache.misses || 0) - m0, coverageReused: (this.cache.hits || 0) - h0 }, knowledgeRevision: this.store.revision, undo: cp.label };
+      return { applied: true, mix, knowledge: pre.knowledge, affects, refreshHint: affects.length && !turn.edit ? 'knowledge about member plants changed; the mixes were not rewritten. Use planRefresh(mixId, memberId) to read these members again.' : null, changed: pre.mix ? pre.mix.changed : [], recomputed: { coverageComputed: (this.cache.misses || 0) - m0, coverageReused: (this.cache.hits || 0) - h0 }, knowledgeRevision: this.store.revision, undo: cp.label };
     } catch (e) { this._restore(cp.state); this.undoStack.pop(); if (cp.knowledge && this.store.events.length) { /* the knowledge event was taken before the edit failed: take it back */ this.store.undo(); this.store.redoStack.length = 0; } throw e; }
   }
   // knowledge moved on under a saved mix: say so, change nothing in the mix (a knowledge-only edit never rewrites a mix)
@@ -186,8 +227,8 @@ export class MixSession {
   // "Replace B with <name>": resolve the name; an unknown plant becomes a provisional entity in the same turn. No preference is recorded.
   planReplace(mixId, memberId, name) {
     const m = this._need(mixId), r = this.store.resolve(name), turn = { label: `replace ${memberId} with ${name}`, mixId, expectRevision: m.revision, resolution: { status: r.status, note: r.note || null, matches: r.matches, related: r.related || [] } };
-    if (r.status === 'ambiguous') throw new MixError('AMBIGUOUS_PLANT', `"${name}" stands for several entities: ${r.matches.join(', ')}`, { choices: r.matches });
-    if (r.status === 'unknown') { turn.knowledge = [{ type: 'add_plant', plant: { name } }]; turn.edit = { type: 'replace_member', memberId, plant: { id: 'my:' + slug(name) } }; turn.needs = ['size (height, spread)', 'light and water tolerance', 'a regional record']; turn.resolution.note = 'not in the knowledge base: it will be added as a provisional name with nothing known about it; the claims a placement needs are listed in `needs`'; }
+    if (r.status === 'ambiguous') throw new MixError('AMBIGUOUS_PLANT', `"${name}": ${r.note} (${r.matches.join(', ')})`, { choices: r.matches, reason: r.reason, canAdd: !!r.canAdd });
+    if (r.status === 'unknown') { turn.knowledge = [{ type: 'add_plant', plant: { name } }]; turn.edit = { type: 'replace_member', memberId, plant: { id: 'my:' + slug(name) } }; turn.needs = ['spread (for the operational radius)', 'light exposure and soil moisture tolerance (for the site comparison)', 'a regional record (regional applicability is unknown until then)']; turn.next = 'after applying: knowledgeNeeds(mixId, memberId) lists exactly what this mix lacks; planEnrichment adds it; planRefresh reads the member again'; turn.resolution.note = 'not in the knowledge base: it will be added as a provisional name with nothing known about it; the claims a placement needs are listed in `needs`'; }
     else turn.edit = { type: 'replace_member', memberId, plant: { id: r.matches[0] } };
     return turn;
   }
@@ -195,6 +236,27 @@ export class MixSession {
   planObservation(text, { plantId, mixId = null, scope = 'personal', place = null, conditions = [], time = [] } = {}) { return { label: 'record an observation', knowledge: [{ type: 'add_observation', claim: { subjects: [plantId], statement: text, original: text, place, context: { scope, conditions, time }, mixRef: mixId, extraction: { method: 'not_run', note: 'kept as written; no model structured it' } } }] }; }
   // only on an explicit "remember this"
   planRemember(text, { kind = 'prefer', scope = 'personal', query = null, plantIds = [], mixId = null } = {}) { return { label: 'remember a preference', knowledge: [{ type: 'add_preference', preference: { text, kind, scope, query, plantIds, mixId, projectId: scope === 'project' ? this.region.siteId : null, consent: true } }] }; }
+
+  // ---- the knowledge loop (R1): needs -> enrichment -> refresh -> the mix is validated again ------------------------------------
+  // what THIS mix would need to know about its members; nothing a mix does not use is asked for
+  knowledgeNeeds(mixId, memberId = null) { return knowledgeNeeds(this._need(mixId), this.store, this.region, { memberId }); }
+  // claims on one plant, from the user (used at once, shown as theirs) or from a model (pending until the user accepts them)
+  planEnrichment(plantId, items, { by = 'user', mixId = null, label = null } = {}) { const id = this.store.plantId(plantId); if (!id) throw new MixError('UNKNOWN_PLANT', `no plant ${plantId} in the knowledge base`); return { label: label || `add knowledge on ${this.store.plant(id).name} (${by === 'model' ? 'model statements: pending until accepted' : 'from the user'})`, knowledge: enrichmentEvents(this.store, id, items, { by, mixRef: mixId }) }; }
+  // the user decides to work with model statements. Accepting is not verifying: the claims stay marked as unverified
+  planAccept(claimIds) { const ids = [].concat(claimIds); return { label: `accept ${ids.length} model statement(s) to work with`, knowledge: ids.map((target) => ({ type: 'accept_claim', target })) }; }
+  // read one member (or every member the knowledge now says more about) again from the knowledge; role, proportion and the user's choices stay
+  planRefresh(mixId, memberId = null) { const m = this._need(mixId); return { label: memberId ? `refresh ${memberId} from the knowledge` : 'refresh the members from the knowledge', mixId, expectRevision: m.revision, edit: { type: 'refresh_member', ...(memberId ? { memberId } : {}) } }; }
+  // ---- placement parameters (R1): provisional values where there is a basis, confirmed in one step ---------------------------
+  // Rule P-S1: where a member has an operational radius, a spacing of "edge gap 0" (plants of the member touch at that radius;
+  // centre distance 2 r) is proposed as PROVISIONAL. A design parameter with a stated rule, not a plant fact. A member without
+  // a radius gets nothing: its parameter stays empty and the mix stays a concept. No cluster radius is proposed: nothing
+  // recorded gives a basis for one.
+  planProvisionalParameters(mixId) { const m = this._need(mixId), ops = [], skipped = [];
+    for (const x of m.members) { if (x.spacing) continue; if (typeof x.radiusM === 'number' && x.radiusM > 0) ops.push({ type: 'set_parameter', memberId: x.id, field: 'spacing', value: { kind: 'edge_gap_m', valueM: 0 }, basis: 'provisional', note: `P-S1: plants of this member touch at the operational radius (centre distance ${Math.round(2 * x.radiusM * 1000) / 1000} m); provisional, proposed by the engine from the radius; not a plant fact` }); else skipped.push({ memberId: x.id, name: x.plantName, why: x.sizeOptions && x.sizeOptions.radiusM ? 'no agreed radius: the sources are apart; choose one of the recorded values first' : 'no radius: no spread is recorded' }); }
+    if (!ops.length) throw new MixError('NO_CHANGE', skipped.length ? 'no member has both a radius and no spacing; nothing can be proposed' : 'every member has a spacing already');
+    return { label: 'propose provisional spacing (rule P-S1)', mixId, expectRevision: m.revision, edit: { type: 'batch', ops }, skipped, rule: 'P-S1', note: 'cluster radius is not proposed: nothing recorded gives a basis for one' }; }
+  // everything provisional in the mix becomes the user's choice, in one step
+  planConfirm(mixId, memberId = null) { const m = this._need(mixId); return { label: memberId ? `confirm the parameters of ${memberId}` : 'confirm all provisional parameters of the mix', mixId, expectRevision: m.revision, edit: { type: 'confirm', ...(memberId ? { memberId } : {}) } }; }
 
   // ---- files, re-checking, hand-over ---------------------------------------------------------------------------------------
   exportPalette(opts = {}) { return exportPalette({ mixes: this.mixes, palette: this.palette, intents: this.intents, region: this.region, out: this.out, store: this.store, now: this.now(), ...opts }); }

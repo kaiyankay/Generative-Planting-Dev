@@ -1,6 +1,6 @@
 {
- "ok": 63,
- "total": 63,
+ "ok": 89,
+ "total": 89,
  "results": [
   {
    "gate": "A1",
@@ -56,7 +56,7 @@
      "the soil values of this scenario are trial values or regional descriptions, not measurements of these lawns"
     ]
    },
-   "ms": 8
+   "ms": 4
   },
   {
    "gate": "A1",
@@ -110,7 +110,7 @@
      "areaM2": 138.5375
     }
    ],
-   "ms": 9
+   "ms": 6
   },
   {
    "gate": "A1",
@@ -121,7 +121,7 @@
     "scopesRead": 21,
     "undoStepsAddedToTheDesign": 0
    },
-   "ms": 1745
+   "ms": 1121
   },
   {
    "gate": "A1",
@@ -131,7 +131,7 @@
    "evidence": {
     "message": "No planting bed has been drawn yet. A mix needs a bed to refer to: draw one in Spatial Design (a selected lawn is not a bed). Nothing is generated for an empty site."
    },
-   "ms": 865
+   "ms": 795
   },
   {
    "gate": "A1",
@@ -151,7 +151,7 @@
     "summaryBytes": 1336,
     "fullSpatialOutputBytes": 3099933
    },
-   "ms": 85
+   "ms": 56
   },
   {
    "gate": "A1",
@@ -163,14 +163,29 @@
   },
   {
    "gate": "A2",
-   "name": "the region comes from the site preset: no address is asked, none is passed in",
+   "name": "the region comes from the site preset: no address is asked, none is passed in; hardiness is recorded per system, with its source",
    "ok": true,
    "detail": "",
    "evidence": {
     "label": "UBC Vancouver campus · Metro Vancouver · coastal Pacific Northwest",
     "origin": "site preset: read from this file by site id; never asked from the user and never written into a prompt by hand",
     "climateSource": "eccc-normals-1981-2010",
-    "hardiness": "No plant hardiness zone was fetched from a source for this site in Phase 01. Until one is recorded here with its scale and source, a plant's hardiness range cannot be compared and the regional hardiness check reads unknown. Scales (USDA, Canadian, RHS) are never converted into each other."
+    "usda": {
+     "period": "1981-2010",
+     "zone": "8b",
+     "number": 8,
+     "why": "the newest period with a readable value; plant records give whole USDA zones, so the whole zone number is compared and the half zone is kept for the record"
+    },
+    "canadian": {
+     "period": "1991-2020",
+     "zone": "9a",
+     "number": 9,
+     "why": "the newest period published; no plant record in the knowledge base is on the Canadian scale yet, so nothing is compared with it"
+    },
+    "notFound": [
+     "a row for UBC, the University Endowment Lands or Electoral Area A in the municipality table",
+     "an official statement of a USDA zone for the campus by UBC Botanical Garden"
+    ]
    },
    "ms": 0
   },
@@ -199,15 +214,15 @@
    "ok": true,
    "detail": "",
    "evidence": {
-    "metByRequest": 64,
-    "offered": 22,
-    "setAsideAsOutsideTheRegion": 42,
+    "metByRequest": 57,
+    "offered": 15,
+    "regionalApplicabilityUnknown": 42,
     "example": {
      "plant": "Sporobolus heterolepis",
      "reason": "no regional record; what is known was stated for another region or for none"
     }
    },
-   "ms": 65
+   "ms": 102
   },
   {
    "gate": "A2",
@@ -217,76 +232,84 @@
    "evidence": {
     "fuchsia": "only named by survey respondents; a mention is not a suitability",
     "camas": "only an origin status is recorded; native or exotic says nothing about fit",
-    "katsura": "recorded in the public tree inventory of the region"
+    "katsura": "planted and recorded in the public tree inventory of the region"
    },
    "ms": 2
   },
   {
    "gate": "A2",
-   "name": "regional records are shown with their sources; hardiness is not compared without a site zone; a listing is not a clearance",
+   "name": "regional records are shown with their sources; hardiness is compared only within one system; a listing is not a clearance",
    "ok": true,
    "detail": "",
-   "evidence": [
-    {
-     "member": "Carex testacea",
-     "level": "selection",
-     "sources": [
-      "growgreen"
-     ],
-     "url": "https://growgreenguide.ca/plants/orange-new-zealand-sedge"
-    },
-    {
-     "member": "Sesleria autumnalis",
-     "level": "selection",
-     "sources": [
-      "gpp"
-     ],
-     "url": "https://www.greatplantpicks.org/plantlists/view/1476"
-    },
-    {
-     "member": "Achillea millefolium",
-     "level": "description",
-     "sources": [
-      "eflora",
-      "survey-r05",
-      "inat",
-      "survey-r08",
-      "survey"
-     ],
-     "url": "https://linnet.geog.ubc.ca/Atlas/Atlas.aspx?sciname=Achillea%20millefolium"
-    },
-    {
-     "member": "Rudbeckia fulgida var. sullivantii 'Goldsturm'",
-     "level": "selection",
-     "sources": [
-      "growgreen",
-      "gpp"
-     ],
-     "url": "https://growgreenguide.ca/plants/goldstum-black-eyed-susan"
-    },
-    {
-     "member": "Mahonia nervosa",
-     "level": "selection",
-     "sources": [
-      "growgreen",
-      "gpp"
-     ],
-     "url": "https://growgreenguide.ca/plants/dull-oregon-grape"
-    },
-    {
-     "member": "Arctostaphylos uva-ursi",
-     "level": "description",
-     "sources": [
-      "eflora",
-      "osu",
-      "survey-r07",
-      "inat",
-      "survey"
-     ],
-     "url": "https://linnet.geog.ubc.ca/Atlas/Atlas.aspx?sciname=Arctostaphylos%20uva-ursi"
-    }
-   ],
-   "ms": 23
+   "evidence": {
+    "rows": [
+     {
+      "member": "Sesleria autumnalis",
+      "level": "selection",
+      "sources": [
+       "gpp"
+      ],
+      "url": "https://www.greatplantpicks.org/plantlists/view/1476"
+     },
+     {
+      "member": "Deschampsia cespitosa",
+      "level": "selection",
+      "sources": [
+       "growgreen",
+       "eflora"
+      ],
+      "url": "https://growgreenguide.ca/plants/tufted-hair-grass"
+     },
+     {
+      "member": "Achillea millefolium",
+      "level": "description",
+      "sources": [
+       "eflora",
+       "survey-r05",
+       "inat",
+       "survey-r08",
+       "survey"
+      ],
+      "url": "https://linnet.geog.ubc.ca/Atlas/Atlas.aspx?sciname=Achillea%20millefolium"
+     },
+     {
+      "member": "Aster × frikartii 'Mönch'",
+      "level": "selection",
+      "sources": [
+       "gpp"
+      ],
+      "url": "https://www.greatplantpicks.org/plantlists/view/189"
+     },
+     {
+      "member": "Arctostaphylos uva-ursi",
+      "level": "description",
+      "sources": [
+       "eflora",
+       "osu",
+       "survey-r07",
+       "inat",
+       "survey"
+      ],
+      "url": "https://linnet.geog.ubc.ca/Atlas/Atlas.aspx?sciname=Arctostaphylos%20uva-ursi"
+     },
+     {
+      "member": "Epimedium × perralchicum 'Fröhnleiten'",
+      "level": "selection",
+      "sources": [
+       "growgreen",
+       "gpp"
+      ],
+      "url": "https://growgreenguide.ca/plants/frohnleiten-barrenwort"
+     }
+    ],
+    "usda": [
+     "supported: plant USDA 5–8 against site zone 8b (1981-2010)",
+     "unknown: the site is USDA zone 8b (1981-2010); no claim gives this plant's hardiness on the USDA scale, and scales are not converted",
+     "supported: plant USDA 3–9 against site zone 8b (1981-2010)"
+    ],
+    "canadian": "the site is Canadian zone 9a (1991-2020); no claim gives this plant's hardiness on the Canadian scale, and scales are not converted"
+   },
+   "ms": 54
   },
   {
    "gate": "A2",
@@ -303,7 +326,7 @@
      "part_shade"
     ]
    },
-   "ms": 33
+   "ms": 26
   },
   {
    "gate": "A3",
@@ -312,25 +335,25 @@
    "detail": "",
    "evidence": {
     "F1-grasses": [
-     "Matrix based · Carex testacea + Sesleria autumnalis: Carex testacea, Sesleria autumnalis, Achillea millefolium, Rudbeckia fulgida, Mahonia nervosa, Arctostaphylos uva-ursi",
-     "Maximal color · Mahonia nervosa + Achillea millefolium: Mahonia nervosa, Achillea millefolium, Calamagrostis ×, Deschampsia cespitosa",
-     "Under trees · Polystichum munitum + Gaultheria shallon: Polystichum munitum, Gaultheria shallon, Achillea millefolium, Mahonia nervosa, Arctostaphylos uva-ursi, Deschampsia cespitosa, Epimedium ×"
+     "Matrix based · Sesleria autumnalis + Deschampsia cespitosa: Sesleria autumnalis, Deschampsia cespitosa, Achillea millefolium, Aster ×, Arctostaphylos uva-ursi, Epimedium ×",
+     "Maximal color · Achillea millefolium + Arctostaphylos uva-ursi: Achillea millefolium, Arctostaphylos uva-ursi, Calamagrostis ×, Molinia caerulea",
+     "Under trees · Polystichum munitum + Achillea millefolium: Polystichum munitum, Achillea millefolium, Arctostaphylos uva-ursi, Gaultheria shallon, Sesleria autumnalis, Mahonia nervosa, Rudbeckia fulgida"
     ],
     "F2-pollinators": [
-     "Matrix based · Deschampsia cespitosa + Sesleria autumnalis: Deschampsia cespitosa, Sesleria autumnalis, Echinacea purpurea, Aster ×, Mahonia nervosa, Arctostaphylos uva-ursi",
-     "Maximal color · Symphyotrichum subspicatum + Echinacea purpurea: Symphyotrichum subspicatum, Echinacea purpurea, Aster ×, Calamagrostis ×",
-     "Under trees · Polystichum munitum + Gaultheria shallon: Polystichum munitum, Gaultheria shallon, Arctostaphylos uva-ursi, Mahonia nervosa, Vaccinium ovatum, Symphyotrichum subspicatum, Rudbeckia fulgida"
+     "Matrix based · Sesleria autumnalis + Deschampsia cespitosa: Sesleria autumnalis, Deschampsia cespitosa, Achillea millefolium, Echinacea purpurea, Arctostaphylos uva-ursi, Epimedium ×",
+     "Maximal color · Achillea millefolium + Symphyotrichum subspicatum: Achillea millefolium, Symphyotrichum subspicatum, Echinacea purpurea, Aster ×",
+     "Under trees · Polystichum munitum + Achillea millefolium: Polystichum munitum, Achillea millefolium, Arctostaphylos uva-ursi, Gaultheria shallon, Mahonia nervosa, Symphyotrichum subspicatum, Rudbeckia fulgida"
     ],
     "F4-shade": [
-     "Under trees · Polystichum munitum + Gaultheria shallon: Polystichum munitum, Gaultheria shallon, Arctostaphylos uva-ursi, Mahonia nervosa, Struthiopteris spicant, Vaccinium ovatum, Epimedium ×"
+     "Under trees · Polystichum munitum + Achillea millefolium: Polystichum munitum, Achillea millefolium, Gaultheria shallon, Mahonia nervosa, Arctostaphylos uva-ursi, Rudbeckia fulgida, Symphyotrichum subspicatum"
     ],
     "F3-tree-line": [
-     "Single-species row · Cercidiphyllum japonicum: Cercidiphyllum japonicum",
      "Single-species row · Acer palmatum: Acer palmatum",
+     "Single-species row · Cercidiphyllum japonicum: Cercidiphyllum japonicum",
      "Single-species row · Cornus nuttallii: Cornus nuttallii"
     ]
    },
-   "ms": 563
+   "ms": 453
   },
   {
    "gate": "A3",
@@ -346,10 +369,10 @@
    "ok": true,
    "detail": "",
    "evidence": {
-    "trace": "\"Something that feels like a west coast forest edge.\": not interpreted; literal search for something, feels, west, coast, forest, edge",
-    "hits": 10
+    "trace": "\"Something that feels like a west coast forest edge.\": not interpreted; literal search for something, feels, west, coast, forest, edge gives leads only",
+    "hits": 0
    },
-   "ms": 106
+   "ms": 94
   },
   {
    "gate": "A3",
@@ -359,11 +382,11 @@
    "evidence": {
     "proposalsFromThePool": [
      "Matrix based · Sesleria autumnalis + Deschampsia cespitosa",
-     "Maximal color · Mahonia nervosa + Achillea millefolium",
-     "Under trees · Polystichum munitum + Gaultheria shallon"
+     "Maximal color · Achillea millefolium + Arctostaphylos uva-ursi",
+     "Under trees · Polystichum munitum + Achillea millefolium"
     ]
    },
-   "ms": 113
+   "ms": 99
   },
   {
    "gate": "A3",
@@ -379,12 +402,12 @@
    "ok": true,
    "detail": "",
    "evidence": {
-    "claimRefsChecked": 30,
+    "claimRefsChecked": 29,
     "trace": [
      {
       "step": "scan",
       "detail": "plant entities in the effective knowledge base",
-      "count": 301
+      "count": 300
      },
      {
       "step": "structured",
@@ -394,39 +417,43 @@
      {
       "step": "structured",
       "detail": "rq2 (prefer) \"flowers for a long time\": flowering",
-      "count": 17
+      "count": 4
      },
      {
       "step": "structured",
       "detail": "rq3 (prefer) \"structure that still stands in winter\": traits",
-      "count": 13
+      "count": 12
      },
      {
-      "step": "regional gate",
-      "detail": "request hits with a supporting regional record / without one",
-      "count": 22
+      "step": "regional records",
+      "detail": "request hits with a supporting regional record",
+      "count": 15
      },
      {
-      "step": "outside the region",
-      "detail": "hits known only from elsewhere: shown, not offered",
+      "step": "regional applicability unknown",
+      "detail": "hits with no regional record: candidates that need regional knowledge, not exclusions",
       "count": 42
      },
      {
       "step": "pool",
       "detail": "other regionally supported plants available to a composition",
-      "count": 4
+      "count": 11
+     },
+     {
+      "step": "leads",
+      "detail": "plants reached only through a literal word: places to look, not met requests",
+      "count": 0
      }
     ],
     "example": {
      "plant": "Calamagrostis × acutiflora 'Karl Foerster'",
      "how": [
       "naturalistic grasses: growth form grass (plant type as listed by the regional source (Great Plant Picks))",
-      "flowers for a long time: flowering recorded over 3 month(s) (from season words: coarse)",
-      "structure that still stands in winter: winter interest: flower plumes stand from summer through winter"
+      "structure that still stands in winter: winter structure: persistent inflorescence (flower plumes stand from summer through winter)"
      ]
     }
    },
-   "ms": 3
+   "ms": 27
   },
   {
    "gate": "A4",
@@ -435,19 +462,23 @@
    "detail": "",
    "evidence": {
     "onlyInGrasses": [
-     "calamagrostis-x-acutiflora-karl-foerster",
-     "carex-testacea",
+     "polystichum-munitum",
      "achillea-millefolium",
+     "sesleria-autumnalis",
      "epimedium-x-perralchicum-frohnleiten",
-     "sesleria-autumnalis"
+     "struthiopteris-spicant"
     ],
     "onlyInPollinators": [
-     "cornus-nuttallii"
+     "symphyotrichum-subspicatum",
+     "rudbeckia-fulgida-goldsturm",
+     "cornus-nuttallii",
+     "echinacea-purpurea-magnus",
+     "hylotelephium-autumn-joy"
     ],
     "notHeld": [
      "nitrogen fixers: no plant in the knowledge base has records that meet this request"
     ],
-    "bulbsOutsideTheRegion": 30,
+    "bulbsWithUnknownRegionalApplicability": 30,
     "notProposed": [
      "Matrix based: no role of this structure can be filled from the records held",
      "True meadow: no role of this structure can be filled from the records held",
@@ -455,7 +486,7 @@
      "Under trees: no role of this structure can be filled from the records held"
     ]
    },
-   "ms": 23
+   "ms": 77
   },
   {
    "gate": "A4",
@@ -463,15 +494,18 @@
    "ok": true,
    "detail": "",
    "evidence": null,
-   "ms": 12
+   "ms": 36
   },
   {
    "gate": "A4",
    "name": "the result is capped for a later model call, and a cut is listed, not hidden",
    "ok": true,
    "detail": "",
-   "evidence": null,
-   "ms": 6
+   "evidence": {
+    "fullResultBytes": 120819,
+    "forModelBytes": 16854
+   },
+   "ms": 55
   },
   {
    "gate": "A5",
@@ -480,47 +514,47 @@
    "detail": "",
    "evidence": [
     {
-     "name": "Matrix based · Carex testacea + Sesleria autumnalis",
+     "name": "Matrix based · Sesleria autumnalis + Deschampsia cespitosa",
      "structure": "struct:matrix-based",
      "source": "p. 34; pp. 35-36 for the order of building it",
      "pattern": "area_fill",
-     "status": "partial",
+     "status": "complete",
      "members": [
-      "Long-lived matrix: Carex testacea (w 39.41)",
-      "Long-lived matrix: Sesleria autumnalis (w 22.45)",
-      "Emergent forbs: Achillea millefolium (w 16.82)",
-      "Emergent forbs: Rudbeckia fulgida var. sullivantii 'Goldsturm' (w 13.9)",
-      "Groundcovers: Mahonia nervosa (w 2.92)",
-      "Groundcovers: Arctostaphylos uva-ursi (w 4.51)"
+      "Long-lived matrix: Sesleria autumnalis (w 0.756)",
+      "Long-lived matrix: Deschampsia cespitosa (w 1.048)",
+      "Emergent forbs: Achillea millefolium (w 0.702)",
+      "Emergent forbs: Aster × frikartii 'Mönch' (w 0.756)",
+      "Groundcovers: Arctostaphylos uva-ursi (w null)",
+      "Groundcovers: Epimedium × perralchicum 'Fröhnleiten' (w null)"
      ]
     },
     {
-     "name": "Maximal color · Mahonia nervosa + Achillea millefolium",
+     "name": "Maximal color · Achillea millefolium + Arctostaphylos uva-ursi",
      "structure": "struct:maximal-color",
      "source": "p. 34",
      "pattern": "area_fill",
-     "status": "partial",
+     "status": "complete",
      "members": [
-      "Base blocks: Mahonia nervosa (w 7.1)",
-      "Base blocks: Achillea millefolium (w 40.91)",
-      "Emergents: Calamagrostis × acutiflora 'Karl Foerster' (w 18.32)",
-      "Emergents: Deschampsia cespitosa (w 33.67)"
+      "Base blocks: Achillea millefolium (w 1.052)",
+      "Base blocks: Arctostaphylos uva-ursi (w null)",
+      "Emergents: Calamagrostis × acutiflora 'Karl Foerster' (w 0.855)",
+      "Emergents: Molinia caerulea 'Variegata' (w 0.388)"
      ]
     },
     {
-     "name": "Under trees · Polystichum munitum + Gaultheria shallon",
+     "name": "Under trees · Polystichum munitum + Achillea millefolium",
      "structure": "struct:under-trees",
      "source": "p. 34; p. 32 for winter-green and clonal spreading groundcovers",
      "pattern": "area_fill",
-     "status": "partial",
+     "status": "complete",
      "members": [
-      "Clumping species: Polystichum munitum (w 12.91)",
-      "Clonal spreading species: Gaultheria shallon (w 17.92)",
-      "Clonal spreading species: Achillea millefolium (w 40.33)",
-      "Winter present species: Mahonia nervosa (w 4.67)",
-      "Winter present species: Arctostaphylos uva-ursi (w 7.2)",
-      "Color theme plants: Deschampsia cespitosa (w 16.6)",
-      "Color theme plants: Epimedium × perralchicum 'Fröhnleiten' (w 0.37)"
+      "Clumping species: Polystichum munitum (w 0.116)",
+      "Clonal spreading species: Achillea millefolium (w 0.601)",
+      "Clonal spreading species: Arctostaphylos uva-ursi (w null)",
+      "Winter present species: Gaultheria shallon (w 0.323)",
+      "Winter present species: Sesleria autumnalis (w 0.648)",
+      "Color theme plants: Mahonia nervosa (w 0.124)",
+      "Color theme plants: Rudbeckia fulgida var. sullivantii 'Goldsturm' (w 0.495)"
      ]
     }
    ],
@@ -528,18 +562,19 @@
   },
   {
    "gate": "A5",
-   "name": "a role nobody can fill stays open with what is missing; a structure with no data is not proposed",
+   "name": "a role nobody can fill stays open with what is missing; completeness follows the mix's own required roles; a structure with no data is not proposed",
    "ok": true,
    "detail": "",
    "evidence": {
-    "open": [
+    "optionalOpen": [
      "Dynamic fillers: the knowledge base holds no lifespan or self-seeding behaviour as a structured claim"
     ],
+    "ifDeclaredRequired": "incomplete",
     "notProposed": [
      "True meadow: no role of this structure can be filled from the records held"
     ]
    },
-   "ms": 0
+   "ms": 4
   },
   {
    "gate": "A5",
@@ -547,68 +582,69 @@
    "ok": true,
    "detail": "",
    "evidence": [
-    "Cercidiphyllum japonicum: a row has no centre line yet (placementRules.geometryRef); m1 (Cercidiphyllum japonicum): spacing not selected",
     "Acer palmatum: a row has no centre line yet (placementRules.geometryRef); m1 (Acer palmatum): spacing not selected",
+    "Cercidiphyllum japonicum: m1 (Cercidiphyllum japonicum): a cover share was chosen; its count cannot be derived until the member has an operational radius; a row has no centre line yet (placementRules.geometryRef); m1 (Cercidiphyllum japonicum): operational radius unknown (the sources are apart; 3 recorded values to choose from); m1 (Cercidiphyllum japonicum): spacing not selected",
     "Cornus nuttallii: a row has no centre line yet (placementRules.geometryRef); m1 (Cornus nuttallii): spacing not selected"
    ],
    "ms": 0
   },
   {
    "gate": "A5",
-   "name": "weights follow the stated assumptions A-W1 and A-W2, and fall back openly when a radius is unknown",
+   "name": "no formal ratio: the prototype gives an equal placeholder share of the ground; counts follow from footprints; without a radius the count is empty",
    "ok": true,
    "detail": "",
    "evidence": {
-    "matrix": [
-     {
-      "plant": "Carex testacea",
-      "role": "Long-lived matrix",
-      "coverShare": 0.214,
-      "radiusM": 0.2,
-      "weight": 39.41
-     },
+    "members": [
      {
       "plant": "Sesleria autumnalis",
       "role": "Long-lived matrix",
-      "coverShare": 0.214,
+      "groundShare": 0.1667,
       "radiusM": 0.265,
-      "weight": 22.45
+      "count": 0.756
+     },
+     {
+      "plant": "Deschampsia cespitosa",
+      "role": "Long-lived matrix",
+      "groundShare": 0.1667,
+      "radiusM": 0.225,
+      "count": 1.048
      },
      {
       "plant": "Achillea millefolium",
       "role": "Emergent forbs",
-      "coverShare": 0.143,
-      "radiusM": 0.25,
-      "weight": 16.82
-     },
-     {
-      "plant": "Rudbeckia fulgida var. sullivantii 'Goldsturm'",
-      "role": "Emergent forbs",
-      "coverShare": 0.143,
+      "groundShare": 0.1667,
       "radiusM": 0.275,
-      "weight": 13.9
+      "count": 0.702
      },
      {
-      "plant": "Mahonia nervosa",
-      "role": "Groundcovers",
-      "coverShare": 0.143,
-      "radiusM": 0.6,
-      "weight": 2.92
+      "plant": "Aster × frikartii 'Mönch'",
+      "role": "Emergent forbs",
+      "groundShare": 0.1667,
+      "radiusM": 0.265,
+      "count": 0.756
      },
      {
       "plant": "Arctostaphylos uva-ursi",
       "role": "Groundcovers",
-      "coverShare": 0.143,
-      "radiusM": 0.483,
-      "weight": 4.51
+      "groundShare": 0.1667,
+      "radiusM": null,
+      "count": null
+     },
+     {
+      "plant": "Epimedium × perralchicum 'Fröhnleiten'",
+      "role": "Groundcovers",
+      "groundShare": 0.1667,
+      "radiusM": null,
+      "count": null
      }
     ],
-    "fallback": [
-     "Symphyotrichum subspicatum: r null -> w 30",
-     "Echinacea purpurea 'Magnus': r 0.25 -> w 30",
-     "Aster × frikartii 'Mönch': r 0.265 -> w 20",
-     "Calamagrostis × acutiflora 'Karl Foerster': r 0.305 -> w 20"
-    ]
+    "apart": {
+     "plant": "Arctostaphylos uva-ursi",
+     "recorded": [
+      "mobot: 0.91–1.83 m",
+      "rhs: 0.1–0.5 m"
+     ]
+    }
    },
    "ms": 1
   },
@@ -618,12 +654,12 @@
    "ok": true,
    "detail": "",
    "evidence": [
-    "Evergreen carpet: Mahonia nervosa",
     "Evergreen carpet: Arctostaphylos uva-ursi",
-    "Tall flowering accents: Cercidiphyllum japonicum",
-    "Tall flowering accents: Cornus sericea"
+    "Evergreen carpet: Mahonia nervosa",
+    "Tall flowering accents: Achillea millefolium",
+    "Tall flowering accents: Acer palmatum"
    ],
-   "ms": 16
+   "ms": 33
   },
   {
    "gate": "A5",
@@ -631,18 +667,17 @@
    "ok": true,
    "detail": "",
    "evidence": {
-    "member": "Carex testacea",
+    "member": "Sesleria autumnalis",
     "role": "Long-lived matrix",
     "because": [
-     "growth form sedge",
-     "operational height 0.35 m <= 1 m"
+     "growth form grass",
+     "operational height 0.53 m <= 1 m"
     ],
     "requestsMet": [
      "naturalistic grasses",
-     "flowers for a long time",
      "structure that still stands in winter"
     ],
-    "regional": "chosen by a regional programme for this region"
+    "regional": "recommended by a regional programme for this region"
    },
    "ms": 0
   },
@@ -677,7 +712,7 @@
      }
     ],
     "fullSunMember": {
-     "name": "Carex testacea",
+     "name": "Aster × frikartii 'Mönch'",
      "light": {
       "supported": 40.5145,
       "notSupported": 173.367,
@@ -686,24 +721,6 @@
      "answerFromTheMeanAlone": "not supported anywhere"
     },
     "rows": [
-     {
-      "member": "Carex testacea",
-      "light": {
-       "supported": 40.5145,
-       "notSupported": 173.367,
-       "unknown": 0
-      },
-      "moisture": {
-       "supported": 150.4416,
-       "notSupported": 63.4399,
-       "unknown": 0
-      },
-      "combined": {
-       "supported": 40.5145,
-       "notSupported": 173.367,
-       "unknown": 0
-      }
-     },
      {
       "member": "Sesleria autumnalis",
       "light": {
@@ -723,6 +740,24 @@
       }
      },
      {
+      "member": "Deschampsia cespitosa",
+      "light": {
+       "supported": 139.7781,
+       "notSupported": 74.1035,
+       "unknown": 0
+      },
+      "moisture": {
+       "supported": 150.4416,
+       "notSupported": 63.4399,
+       "unknown": 0
+      },
+      "combined": {
+       "supported": 109.0238,
+       "notSupported": 104.8577,
+       "unknown": 0
+      }
+     },
+     {
       "member": "Achillea millefolium",
       "light": {
        "supported": 180.2926,
@@ -735,16 +770,16 @@
        "unknown": 0
       },
       "combined": {
-       "supported": 180.2926,
+       "supported": 0,
        "notSupported": 33.5889,
-       "unknown": 0
+       "unknown": 180.2926
       }
      },
      {
-      "member": "Rudbeckia fulgida var. sullivantii 'Goldsturm'",
+      "member": "Aster × frikartii 'Mönch'",
       "light": {
-       "supported": 180.2926,
-       "notSupported": 33.5889,
+       "supported": 40.5145,
+       "notSupported": 173.367,
        "unknown": 0
       },
       "moisture": {
@@ -753,26 +788,8 @@
        "unknown": 0
       },
       "combined": {
-       "supported": 149.5384,
-       "notSupported": 64.3432,
-       "unknown": 0
-      }
-     },
-     {
-      "member": "Mahonia nervosa",
-      "light": {
-       "supported": 213.8816,
-       "notSupported": 0,
-       "unknown": 0
-      },
-      "moisture": {
-       "supported": 150.4416,
-       "notSupported": 63.4399,
-       "unknown": 0
-      },
-      "combined": {
-       "supported": 150.4416,
-       "notSupported": 63.4399,
+       "supported": 40.5145,
+       "notSupported": 173.367,
        "unknown": 0
       }
      },
@@ -785,18 +802,36 @@
       },
       "moisture": {
        "supported": 0,
-       "notSupported": 213.8816,
-       "unknown": 0
+       "notSupported": 63.4399,
+       "unknown": 150.4416
       },
       "combined": {
        "supported": 0,
-       "notSupported": 213.8816,
+       "notSupported": 64.3432,
+       "unknown": 149.5384
+      }
+     },
+     {
+      "member": "Epimedium × perralchicum 'Fröhnleiten'",
+      "light": {
+       "supported": 139.7781,
+       "notSupported": 40.5145,
+       "unknown": 33.5889
+      },
+      "moisture": {
+       "supported": 150.4416,
+       "notSupported": 63.4399,
        "unknown": 0
+      },
+      "combined": {
+       "supported": 109.0238,
+       "notSupported": 103.9545,
+       "unknown": 0.9032
       }
      }
     ]
    },
-   "ms": 2
+   "ms": 3
   },
   {
    "gate": "A6",
@@ -806,24 +841,6 @@
    "evidence": {
     "scenario": "observed",
     "members": [
-     {
-      "name": "Carex testacea",
-      "light": {
-       "supported": 40.5145,
-       "notSupported": 173.367,
-       "unknown": 0
-      },
-      "moisture": {
-       "supported": 0,
-       "notSupported": 0,
-       "unknown": 213.8816
-      },
-      "combined": {
-       "supported": 0,
-       "notSupported": 173.367,
-       "unknown": 40.5145
-      }
-     },
      {
       "name": "Sesleria autumnalis",
       "light": {
@@ -840,6 +857,24 @@
        "supported": 0,
        "notSupported": 33.5889,
        "unknown": 180.2926
+      }
+     },
+     {
+      "name": "Deschampsia cespitosa",
+      "light": {
+       "supported": 139.7781,
+       "notSupported": 74.1035,
+       "unknown": 0
+      },
+      "moisture": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 213.8816
+      },
+      "combined": {
+       "supported": 0,
+       "notSupported": 74.1035,
+       "unknown": 139.7781
       }
      },
      {
@@ -861,10 +896,10 @@
       }
      },
      {
-      "name": "Rudbeckia fulgida var. sullivantii 'Goldsturm'",
+      "name": "Aster × frikartii 'Mönch'",
       "light": {
-       "supported": 180.2926,
-       "notSupported": 33.5889,
+       "supported": 40.5145,
+       "notSupported": 173.367,
        "unknown": 0
       },
       "moisture": {
@@ -874,26 +909,8 @@
       },
       "combined": {
        "supported": 0,
-       "notSupported": 33.5889,
-       "unknown": 180.2926
-      }
-     },
-     {
-      "name": "Mahonia nervosa",
-      "light": {
-       "supported": 213.8816,
-       "notSupported": 0,
-       "unknown": 0
-      },
-      "moisture": {
-       "supported": 0,
-       "notSupported": 0,
-       "unknown": 213.8816
-      },
-      "combined": {
-       "supported": 0,
-       "notSupported": 0,
-       "unknown": 213.8816
+       "notSupported": 173.367,
+       "unknown": 40.5145
       }
      },
      {
@@ -913,6 +930,24 @@
        "notSupported": 33.5889,
        "unknown": 180.2926
       }
+     },
+     {
+      "name": "Epimedium × perralchicum 'Fröhnleiten'",
+      "light": {
+       "supported": 139.7781,
+       "notSupported": 40.5145,
+       "unknown": 33.5889
+      },
+      "moisture": {
+       "supported": 0,
+       "notSupported": 0,
+       "unknown": 213.8816
+      },
+      "combined": {
+       "supported": 0,
+       "notSupported": 40.5145,
+       "unknown": 173.367
+      }
      }
     ],
     "mix": {
@@ -928,10 +963,10 @@
      "allMembers": {
       "area": {
        "supported": 0,
-       "notSupported": 173.367,
-       "unknown": 40.5145
+       "notSupported": 213.8816,
+       "unknown": 0
       },
-      "state": "mixed",
+      "state": "not_supported",
       "label": "every member supported (intersection)"
      },
      "everyRole": {
@@ -941,11 +976,11 @@
        "unknown": 180.2926
       },
       "state": "mixed",
-      "label": "every role has a supported member (necessary, not sufficient)"
+      "label": "every required role has a supported member (necessary, not sufficient)"
      }
     }
    },
-   "ms": 38
+   "ms": 69
   },
   {
    "gate": "A6",
@@ -955,9 +990,9 @@
    "evidence": {
     "areaM2": 213.8816,
     "anyMember": {
-     "supported": 181.1959,
+     "supported": 149.5384,
      "notSupported": 32.6857,
-     "unknown": 0
+     "unknown": 31.6575
     },
     "everyRole": {
      "supported": 149.5384,
@@ -980,12 +1015,12 @@
    "evidence": {
     "classId": "05",
     "mixesOnThatClass": [
-     "Matrix based · Deschampsia cespitosa + Sesleria autumnalis",
-     "Maximal color · Achillea millefolium + Arctostaphylos uva-ursi"
+     "Matrix based · Sesleria autumnalis + Deschampsia cespitosa",
+     "Maximal color · Arctostaphylos uva-ursi + Achillea millefolium"
     ],
     "classesUnderOneMix": 7
    },
-   "ms": 131
+   "ms": 97
   },
   {
    "gate": "A6",
@@ -1016,9 +1051,9 @@
        "unknown": 0
       },
       "combined": {
-       "supported": 68.9606,
+       "supported": 54.7798,
        "notSupported": 0,
-       "unknown": 0
+       "unknown": 14.1808
       }
      }
     ],
@@ -1031,9 +1066,9 @@
        "unknown": 0
       },
       "combined": {
-       "supported": 68.9606,
+       "supported": 54.7798,
        "notSupported": 0,
-       "unknown": 0
+       "unknown": 14.1808
       }
      },
      {
@@ -1044,19 +1079,19 @@
        "unknown": 0
       },
       "combined": {
-       "supported": 68.9606,
+       "supported": 54.7798,
        "notSupported": 0,
-       "unknown": 0
+       "unknown": 14.1808
       }
      }
     ],
     "mixAfter": {
-     "supported": 68.9606,
+     "supported": 54.7798,
      "notSupported": 0,
-     "unknown": 0
+     "unknown": 14.1808
     }
    },
-   "ms": 1168
+   "ms": 955
   },
   {
    "gate": "A6",
@@ -1076,7 +1111,7 @@
     },
     "huckleberry": "soil words only: not compared"
    },
-   "ms": 87
+   "ms": 19
   },
   {
    "gate": "A7",
@@ -1086,7 +1121,7 @@
    "evidence": {
     "counts": {
      "recorded": 5,
-     "derived": 12,
+     "derived": 10,
      "design_proposal": 3,
      "unverifiedAssertions": 3
     },
@@ -1129,19 +1164,41 @@
      "Their recorded tolerances overlap in light, soil moisture, drainage."
     ]
    },
-   "ms": 131
+   "ms": 59
   },
   {
    "gate": "A7",
-   "name": "niche overlap and flowering sequence are computed from comparable, known fields only, with the claims used",
+   "name": "niche overlap and flowering sequence are computed from comparable, known fields only, with the claims used; season words make no flowering edge",
    "ok": true,
    "detail": "",
    "evidence": {
     "nicheDiffers": "Their recorded tolerances do not overlap in light: on the records held, no single fragment supports both.",
-    "floweringSequence": "Together their recorded flowering covers 9 month(s) (Mar Apr May Jun Jul Aug Sep Oct Nov); 3 in common.",
-    "coarse": true
+    "flowering": "Together their recorded flowering covers 7 month(s) (May Jun Jul Aug Sep Oct Nov); 2 in common.",
+    "seasonWordsOnly": [
+     {
+      "id": "m1",
+      "seasons": [
+       "spring",
+       "summer"
+      ]
+     },
+     {
+      "id": "m2",
+      "seasons": [
+       "summer",
+       "fall"
+      ]
+     },
+     {
+      "id": "m4",
+      "seasons": [
+       "summer",
+       "fall"
+      ]
+     }
+    ]
    },
-   "ms": 148
+   "ms": 60
   },
   {
    "gate": "A7",
@@ -1156,7 +1213,7 @@
     "edge": "Both are members of \"B beds — Matrix plan\".",
     "caution": "both appear in one recorded plan; evidence of how that plan was organised in its place, not that the two suit this site or each other"
    },
-   "ms": 81
+   "ms": 63
   },
   {
    "gate": "A7",
@@ -1166,25 +1223,18 @@
    "evidence": {
     "rows": [
      {
-      "name": "Carex testacea",
-      "months": [
-       3,
-       4,
-       5,
-       6,
-       7,
-       8
-      ],
-      "resolution": "season",
-      "tier": "direct",
-      "evergreen": true
-     },
-     {
       "name": "Sesleria autumnalis",
       "months": null,
       "resolution": null,
       "tier": null,
       "evergreen": true
+     },
+     {
+      "name": "Deschampsia cespitosa",
+      "months": null,
+      "resolution": "season",
+      "tier": "direct",
+      "evergreen": false
      },
      {
       "name": "Achillea millefolium",
@@ -1201,29 +1251,11 @@
       "evergreen": false
      },
      {
-      "name": "Rudbeckia fulgida var. sullivantii 'Goldsturm'",
-      "months": [
-       6,
-       7,
-       8,
-       9,
-       10,
-       11
-      ],
+      "name": "Aster × frikartii 'Mönch'",
+      "months": null,
       "resolution": "season",
-      "tier": "direct",
+      "tier": "regional",
       "evergreen": false
-     },
-     {
-      "name": "Mahonia nervosa",
-      "months": [
-       3,
-       4,
-       5
-      ],
-      "resolution": "season",
-      "tier": "direct",
-      "evergreen": true
      },
      {
       "name": "Arctostaphylos uva-ursi",
@@ -1235,10 +1267,16 @@
       "resolution": "month",
       "tier": "direct",
       "evergreen": true
+     },
+     {
+      "name": "Epimedium × perralchicum 'Fröhnleiten'",
+      "months": null,
+      "resolution": "season",
+      "tier": "direct",
+      "evergreen": true
      }
     ],
     "monthsWithFlowering": [
-     3,
      4,
      5,
      6,
@@ -1249,7 +1287,7 @@
      11
     ],
     "unknownFor": [
-     "m2"
+     "m1"
     ]
    },
    "ms": 2
@@ -1260,21 +1298,23 @@
    "ok": true,
    "detail": "",
    "evidence": {
-    "replaced": "Sesleria autumnalis -> Deschampsia cespitosa",
+    "replaced": "Deschampsia cespitosa -> Carex testacea",
     "kept": [
      {
       "memberId": "m2",
       "kept": [
        "id",
        "role",
-       "weight"
+       "proportion (cover share 0.1667)"
       ],
       "rebuilt": [
        "radiusM",
        "heightM",
        "nicheRules",
-       "claimRefs"
-      ]
+       "claimRefs",
+       "weight (derived from the ground share)"
+      ],
+      "proportion": "ground share 0.1667 kept; relative count recomputed for the new radius: 1.048 -> 1.327"
      }
     ],
     "history": [
@@ -1286,7 +1326,7 @@
      "r7: add_member"
     ]
    },
-   "ms": 117
+   "ms": 174
   },
   {
    "gate": "A8",
@@ -1308,7 +1348,7 @@
      "edit for revision 1 of a mix at revision 2: STALE_REVISION"
     ]
    },
-   "ms": 150
+   "ms": 152
   },
   {
    "gate": "A8",
@@ -1318,9 +1358,9 @@
    "evidence": {
     "resolution": "not in the knowledge base: it will be added as a provisional name with nothing known about it; the claims a placement needs are listed in `needs`",
     "needs": [
-     "size (height, spread)",
-     "light and water tolerance",
-     "a regional record"
+     "spread (for the operational radius)",
+     "light exposure and soil moisture tolerance (for the site comparison)",
+     "a regional record (regional applicability is unknown until then)"
     ],
     "afterReplace": {
      "member": "m2",
@@ -1332,16 +1372,14 @@
     "afterUserClaims": {
      "radiusM": 0.375,
      "light": [
-      {
-       "min": 0,
-       "max": 6
-      }
+      "part_shade",
+      "shade_under_canopy"
      ],
      "heightM": null,
      "evidenceStatus": "user_reported"
     }
    },
-   "ms": 270
+   "ms": 178
   },
   {
    "gate": "A9",
@@ -1350,7 +1388,7 @@
    "detail": "",
    "evidence": {
     "observation": {
-     "id": "my:obs:carex-testacea:observation:13a142ac",
+     "id": "my:obs:sesleria-autumnalis:observation:13a142ac",
      "kind": "observation",
      "scope": "personal",
      "status": "user_reported"
@@ -1373,10 +1411,10 @@
      "statedBy": "user",
      "origin": "user"
     },
-    "revision": "kb-bf9133b62040+2e:7f75251a",
-    "seed": "kb-bf9133b62040"
+    "revision": "kb-7a960ebedad7+kl-3f9ba2cada28+kl-b9990c354064+2e:a28bbf85",
+    "seed": "kb-7a960ebedad7+kl-3f9ba2cada28+kl-b9990c354064"
    },
-   "ms": 363
+   "ms": 186
   },
   {
    "gate": "A9",
@@ -1384,7 +1422,7 @@
    "ok": true,
    "detail": "",
    "evidence": null,
-   "ms": 25
+   "ms": 26
   },
   {
    "gate": "A9",
@@ -1392,7 +1430,7 @@
    "ok": true,
    "detail": "",
    "evidence": {
-    "revision": "kb-bf9133b62040+3e:038b425a",
+    "revision": "kb-7a960ebedad7+kl-3f9ba2cada28+kl-b9990c354064+3e:9915d2dc",
     "events": [
      "add_plant",
      "add_observation",
@@ -1400,7 +1438,7 @@
     ],
     "storageKeys": 2
    },
-   "ms": 2615
+   "ms": 1915
   },
   {
    "gate": "A9",
@@ -1408,7 +1446,7 @@
    "ok": true,
    "detail": "",
    "evidence": null,
-   "ms": 125
+   "ms": 115
   },
   {
    "gate": "A10",
@@ -1416,10 +1454,10 @@
    "ok": true,
    "detail": "",
    "evidence": {
-    "bytes": 66121,
+    "bytes": 97579,
     "mixes": [
-     "mix.001 Matrix based · Carex testacea + Sesleria autumnalis: draft",
-     "mix.002 Single-species row · Cercidiphyllum japonicum: draft"
+     "mix.001 Matrix based · Sesleria autumnalis + Deschampsia cespitosa: draft",
+     "mix.002 Single-species row · Acer palmatum: draft"
     ],
     "sources": [
      "cov_trees",
@@ -1433,7 +1471,7 @@
      "usda_plants"
     ]
    },
-   "ms": 167
+   "ms": 164
   },
   {
    "gate": "A10",
@@ -1441,73 +1479,77 @@
    "ok": true,
    "detail": "",
    "evidence": {
-    "pinned": 55,
+    "pinned": 69,
     "example": {
-     "claim": "carex-testacea:exposure:gg01",
-     "rev": "ff183048",
-     "source": "growgreen"
+     "claim": "sesleria-autumnalis:exposure:gpp01",
+     "rev": "184bc4fe",
+     "source": "gpp"
     }
    },
-   "ms": 122
+   "ms": 79
   },
   {
    "gate": "A10",
-   "name": "the placement reader gives clear blockers, then placement-ready input once the user has chosen what was missing; no position is produced",
+   "name": "the placement reader: concept, then provisional, then validated input; each step says what is missing; no position is produced",
    "ok": true,
    "detail": "",
    "evidence": {
     "before": [
-     "m1 (Carex testacea): no spacing selected",
-     "m2 (Sesleria autumnalis): no spacing selected",
+     "m1 (Sesleria autumnalis): no spacing selected",
+     "m2 (Deschampsia cespitosa): no spacing selected",
      "m3 (Achillea millefolium): no spacing selected",
-     "m4 (Rudbeckia fulgida var. sullivantii 'Goldsturm'): no spacing selected",
-     "m5 (Mahonia nervosa): no spacing selected",
-     "m6 (Arctostaphylos uva-ursi): no spacing selected"
+     "m4 (Aster × frikartii 'Mönch'): no spacing selected",
+     "m5 (Arctostaphylos uva-ursi): a ground share was chosen; its count cannot be derived without a radius",
+     "m5 (Arctostaphylos uva-ursi): no operational radius (the sources are apart: choose one of the recorded values)",
+     "m5 (Arctostaphylos uva-ursi): no spacing selected",
+     "m6 (Epimedium × perralchicum 'Fröhnleiten'): a ground share was chosen; its count cannot be derived without a radius",
+     "m6 (Epimedium × perralchicum 'Fröhnleiten'): no operational radius (the sources are apart: choose one of the recorded values)",
+     "m6 (Epimedium × perralchicum 'Fröhnleiten'): no spacing selected"
     ],
     "after": {
-     "ready": true,
+     "state": "validated_input",
      "plants": [
       {
-       "name": "Carex testacea",
-       "share": 0.3941,
-       "radiusM": 0.2,
-       "heightM": 0.35,
-       "centreDistanceM": 0.5
-      },
-      {
        "name": "Sesleria autumnalis",
-       "share": 0.2245,
+       "share": 0.2224,
        "radiusM": 0.265,
        "heightM": 0.53,
        "centreDistanceM": 0.63
       },
       {
-       "name": "Achillea millefolium",
-       "share": 0.1682,
-       "radiusM": 0.25,
-       "heightM": 0.55,
-       "centreDistanceM": 0.6
+       "name": "Deschampsia cespitosa",
+       "share": 0.3083,
+       "radiusM": 0.225,
+       "heightM": 0.75,
+       "centreDistanceM": 0.55
       },
       {
-       "name": "Rudbeckia fulgida var. sullivantii 'Goldsturm'",
-       "share": 0.139,
+       "name": "Achillea millefolium",
+       "share": 0.2065,
        "radiusM": 0.275,
-       "heightM": 0.7,
+       "heightM": 0.9,
        "centreDistanceM": 0.65
       },
       {
-       "name": "Mahonia nervosa",
-       "share": 0.0292,
-       "radiusM": 0.6,
-       "heightM": 0.6,
-       "centreDistanceM": 1.3
+       "name": "Aster × frikartii 'Mönch'",
+       "share": 0.2224,
+       "radiusM": 0.265,
+       "heightM": 0.91,
+       "centreDistanceM": 0.63
       },
       {
        "name": "Arctostaphylos uva-ursi",
-       "share": 0.0451,
-       "radiusM": 0.483,
-       "heightM": 0.175,
-       "centreDistanceM": 1.066
+       "share": 0.0332,
+       "radiusM": 0.685,
+       "heightM": 0.15,
+       "centreDistanceM": 1.47
+      },
+      {
+       "name": "Epimedium × perralchicum 'Fröhnleiten'",
+       "share": 0.0071,
+       "radiusM": 1.5,
+       "heightM": 0.39,
+       "centreDistanceM": 3.1
       }
      ],
      "unset": [
@@ -1519,10 +1561,14 @@
       "supported": 0,
       "notSupported": 213.8816,
       "unknown": 0
+     },
+     "suitability": {
+      "state": "partial_mismatch",
+      "personalDraft": false
      }
     }
    },
-   "ms": 14
+   "ms": 23
   },
   {
    "gate": "A10",
@@ -1530,7 +1576,7 @@
    "ok": true,
    "detail": "",
    "evidence": null,
-   "ms": 1
+   "ms": 0
   },
   {
    "gate": "A10",
@@ -1538,7 +1584,7 @@
    "ok": true,
    "detail": "",
    "evidence": null,
-   "ms": 144
+   "ms": 62
   },
   {
    "gate": "A11",
@@ -1641,7 +1687,7 @@
      ]
     }
    ],
-   "ms": 1689
+   "ms": 1591
   },
   {
    "gate": "A11",
@@ -1649,7 +1695,7 @@
    "ok": true,
    "detail": "",
    "evidence": null,
-   "ms": 81
+   "ms": 65
   },
   {
    "gate": "D",
@@ -1664,11 +1710,11 @@
      "15 matched / 11 pool",
      "3 proposal(s)",
      "kept mix.001",
-     "palette 0.1.0",
-     "placement ready: true"
+     "palette 0.2.0",
+     "placement ready: false"
     ]
    },
-   "ms": 113
+   "ms": 121
   },
   {
    "gate": "D",
@@ -1676,7 +1722,7 @@
    "ok": true,
    "detail": "",
    "evidence": null,
-   "ms": 975
+   "ms": 815
   },
   {
    "gate": "D",
@@ -1691,7 +1737,7 @@
     },
     "scopeOptions": 21
    },
-   "ms": 72
+   "ms": 49
   },
   {
    "gate": "D",
@@ -1700,32 +1746,25 @@
    "detail": "",
    "evidence": [
     {
-     "name": "Matrix based · Carex testacea + Sesleria autumnalis",
+     "name": "Matrix based · Sesleria autumnalis + Deschampsia cespitosa",
      "members": 6,
-     "openRoles": [
-      "Dynamic fillers"
-     ],
+     "openRoles": [],
      "unknownSoilM2": 213.8816
     },
     {
-     "name": "Maximal color · Mahonia nervosa + Achillea millefolium",
+     "name": "Maximal color · Mahonia nervosa + Arctostaphylos uva-ursi",
      "members": 4,
-     "openRoles": [
-      "Ephemerals",
-      "Dynamic fillers"
-     ],
+     "openRoles": [],
      "unknownSoilM2": 213.8816
     },
     {
      "name": "Under trees · Polystichum munitum + Gaultheria shallon",
      "members": 7,
-     "openRoles": [
-      "Ephemerals"
-     ],
+     "openRoles": [],
      "unknownSoilM2": 213.8816
     }
    ],
-   "ms": 84
+   "ms": 151
   },
   {
    "gate": "D",
@@ -1741,28 +1780,28 @@
      "sources"
     ],
     "composition": [
-     "Long-lived matrix: Carex testacea 39 % of the count",
-     "Long-lived matrix: Sesleria autumnalis 22 % of the count",
-     "Emergent forbs: Achillea millefolium 17 % of the count",
-     "Emergent forbs: Rudbeckia fulgida var. sullivantii 'Goldsturm' 14 % of the count",
-     "Groundcovers: Arctostaphylos uva-ursi 5 % of the count",
-     "Groundcovers: Mahonia nervosa 3 % of the count"
+     "Long-lived matrix: Sesleria autumnalis 23 % of the count",
+     "Long-lived matrix: Deschampsia cespitosa 32 % of the count",
+     "Emergent forbs: Achillea millefolium 22 % of the count",
+     "Emergent forbs: Aster × frikartii 'Mönch' 23 % of the count",
+     "Groundcovers: Arctostaphylos uva-ursi 0 % of the count",
+     "Groundcovers: Epimedium × perralchicum 'Fröhnleiten' 0 % of the count"
     ],
     "edges": {
      "recorded": 0,
-     "derived": 33,
+     "derived": 25,
      "design_proposal": 11,
      "unverifiedAssertions": 0
     },
     "sources": {
-     "direct": 23,
-     "regional": 24,
-     "broader": 4,
-     "elsewhere": 4,
+     "direct": 16,
+     "regional": 33,
+     "broader": 6,
+     "elsewhere": 14,
      "none": 0
     }
    },
-   "ms": 143
+   "ms": 100
   },
   {
    "gate": "D",
@@ -1778,7 +1817,7 @@
    "ok": true,
    "detail": "",
    "evidence": null,
-   "ms": 134
+   "ms": 206
   },
   {
    "gate": "D",
@@ -1786,7 +1825,7 @@
    "ok": true,
    "detail": "",
    "evidence": null,
-   "ms": 1
+   "ms": 2
   },
   {
    "gate": "D",
@@ -1794,7 +1833,7 @@
    "ok": true,
    "detail": "",
    "evidence": null,
-   "ms": 279
+   "ms": 154
   },
   {
    "gate": "D",
@@ -1805,12 +1844,703 @@
    "ms": 1
   },
   {
+   "gate": "R1-A",
+   "name": "A1 · a species name resolves to the species; a cultivar name to the cultivar; a real ambiguity returns its candidates",
+   "ok": true,
+   "detail": "",
+   "evidence": {
+    "speciesNamesChecked": 176,
+    "bareCultivarName": "no entity is held for the species itself; these selections of it are separate entities. Choose one, or add the species as a new plant",
+    "genus": [
+     "geranium-rozanne",
+     "taxon:geranium-raven"
+    ]
+   },
+   "ms": 152
+  },
+  {
+   "gate": "R1-A",
+   "name": "A2 · a plant known not to fit anywhere is not proposed, whichever condition fails; one the user asked for is kept as a personal draft",
+   "ok": true,
+   "detail": "",
+   "evidence": {
+    "leftOut": "known not to fit anywhere in this scope: soil moisture (recorded dry; the scope is stated as moist)",
+    "draft": "Kept as a personal draft: Testplant aridum was asked for by the user and is known not to fit this scope on the records held. The mix is the user's to keep; it is not a fitting configuration."
+   },
+   "ms": 463
+  },
+  {
+   "gate": "R1-A",
+   "name": "A3 · \"Under trees\" needs trees: not proposed on open scopes, proposed with its area under crowns, flagged when asked for where there are none",
+   "ok": true,
+   "detail": "",
+   "evidence": {
+    "S1": "this structure is meant for places under a recorded tree crown; the scope holds none (69.5769 m² are known not to be, 0 m² unknown). A plant's shade tolerance does not make a place one",
+    "S4": "this structure is meant for places under a recorded tree crown; the scope holds none (35.7606 m² are known not to be, 0 m² unknown). A plant's shade tolerance does not make a place one",
+    "S2": {
+     "supported": 42.3105,
+     "notSupported": 26.6501,
+     "unknown": 0
+    }
+   },
+   "ms": 350
+  },
+  {
+   "gate": "R1-A",
+   "name": "A4 · a literal word hit is a lead, never a met request",
+   "ok": true,
+   "detail": "",
+   "evidence": {
+    "lead": {
+     "plantId": "cornus-sericea",
+     "name": "Cornus sericea",
+     "requestIds": [
+      "rq2"
+     ],
+     "words": [
+      "naturalistic"
+     ],
+     "claimIds": [
+      "cornus-sericea:behaviour_with_others:mobot01",
+      "cornus-sericea:landscape_use:mobot01"
+     ],
+     "regional": "description",
+     "note": "the word occurs in a name or a claim: a lead, not a met request"
+    },
+    "open": [
+     {
+      "requestId": "rq2",
+      "text": "naturalistic",
+      "leads": 1,
+      "note": "kept in the user's words; not interpreted, so not met by anything. Word hits are leads to look at."
+     }
+    ]
+   },
+   "ms": 170
+  },
+  {
+   "gate": "R1-A",
+   "name": "A5 · one entity per species: the duplicate is merged, its old id still resolves, and the build refuses a second one",
+   "ok": true,
+   "detail": "",
+   "evidence": {
+    "merged": {
+     "stewartia-pseudocamellia": "taxon:stewartia-pseudocamellia"
+    },
+    "withLayer": {
+     "stewartia-pseudocamellia": "taxon:stewartia-pseudocamellia",
+     "cand:aster-subspicata": "symphyotrichum-subspicatum"
+    }
+   },
+   "ms": 1
+  },
+  {
+   "gate": "R1-A",
+   "name": "A6 · a row takes any recorded growth form, sedge included",
+   "ok": true,
+   "detail": "",
+   "evidence": {
+    "forms": [
+     "fern",
+     "forb",
+     "grass",
+     "sedge",
+     "shrub",
+     "tree"
+    ]
+   },
+   "ms": 80
+  },
+  {
+   "gate": "R1-B",
+   "name": "B1 · sizes: sources are not merged into one figure; where they are apart there is no radius, only the recorded values to choose from",
+   "ok": true,
+   "detail": "",
+   "evidence": {
+    "epimedium": [
+     {
+      "claimId": "epimedium-x-perralchicum-frohnleiten:mature_spread:gg01",
+      "claimIds": [
+       "epimedium-x-perralchicum-frohnleiten:mature_spread:gg01"
+      ],
+      "sourceId": "growgreen",
+      "place": "place:vancouver",
+      "tier": "direct",
+      "min": 3,
+      "max": 3,
+      "measure": null,
+      "radiusM": 1.5
+     },
+     {
+      "claimId": "epimedium-x-perralchicum-frohnleiten:mature_spread:gpp01",
+      "claimIds": [
+       "epimedium-x-perralchicum-frohnleiten:mature_spread:gpp01"
+      ],
+      "sourceId": "gpp",
+      "place": "place:pnw",
+      "tier": "regional",
+      "min": 1.52,
+      "max": 1.52,
+      "measure": "10-year size as labelled by the source",
+      "radiusM": 0.76
+     }
+    ],
+    "rule": "Sizes from several sources count as one size only where their ranges overlap or lie within 25 % of each other. Otherwise there is no agreed size and no operational radius until one of the recorded values is chosen."
+   },
+   "ms": 0
+  },
+  {
+   "gate": "R1-B",
+   "name": "B2 · light: what only some sources state is unknown, not supported; filtered shade, deep shade, canopy and sun hours stay apart",
+   "ok": true,
+   "detail": "",
+   "evidence": {
+    "katsura": {
+     "field": "sunHours",
+     "check": "light",
+     "operator": "light_class",
+     "value": [
+      "full_sun",
+      "part_shade"
+     ],
+     "undetermined": [],
+     "disputed": [
+      "shade_no_canopy",
+      "shade_under_canopy"
+     ],
+     "conditions": [],
+     "uses": [
+      "sunHours",
+      "underCrownOf"
+     ],
+     "unit": "site light condition, from h/day of potential direct sun on the modelled day and the recorded tree crowns",
+     "claimRefs": [
+      "cercidiphyllum-japonicum:exposure:gpp01",
+      "cercidiphyllum-japonicum:exposure:osu01"
+     ],
+     "tier": "regional",
+     "group": "local",
+     "sources": 2,
+     "assumption": "A-L1, A-L2",
+     "from": [
+      "full_sun",
+      "part_shade",
+      "filtered_shade"
+     ]
+    },
+    "S5light": {
+     "supported": 180.2926,
+     "notSupported": 0,
+     "unknown": 33.5889
+    },
+    "because": {
+     "the sources read for the plant differ on this condition": 33.5889
+    }
+   },
+   "ms": 112
+  },
+  {
+   "gate": "R1-B",
+   "name": "B3 · season words are not months; a sedge inflorescence is not a flower display; evergreen, winter structure and winter flowering are three things",
+   "ok": true,
+   "detail": "",
+   "evidence": {
+    "carex": {
+     "seasons": [
+      "spring",
+      "summer"
+     ],
+     "display": "growth form sedge: wind-pollinated flower heads, not a flower display"
+    },
+    "seasonView": [
+     {
+      "id": "m1",
+      "seasons": [
+       "spring",
+       "summer"
+      ]
+     },
+     {
+      "id": "m4",
+      "seasons": [
+       "summer",
+       "fall"
+      ]
+     }
+    ]
+   },
+   "ms": 268
+  },
+  {
+   "gate": "R1-B",
+   "name": "B4 · fit comes before the number of wishes met",
+   "ok": true,
+   "detail": "",
+   "evidence": {
+    "order": [
+     "Arctostaphylos uva-ursi: mismatch 0, requests 2",
+     "Cornus sericea: mismatch 0, requests 2",
+     "Gaultheria shallon: mismatch 0, requests 2",
+     "Sesleria autumnalis: mismatch 0, requests 2",
+     "Achillea millefolium: mismatch 0, requests 1",
+     "Mahonia nervosa: mismatch 0, requests 1",
+     "Polystichum munitum: mismatch 0, requests 1",
+     "Vaccinium ovatum: mismatch 0, requests 1"
+    ]
+   },
+   "ms": 84
+  },
+  {
+   "gate": "R1-B",
+   "name": "B8 · an ad-hoc role is optional: adding it does not change what \"every required role\" means",
+   "ok": true,
+   "detail": "",
+   "evidence": {
+    "before": {
+     "supported": 35.7606,
+     "notSupported": 0,
+     "unknown": 0
+    },
+    "after": {
+     "supported": 35.7606,
+     "notSupported": 0,
+     "unknown": 0
+    },
+    "onceRequired": {
+     "supported": 0,
+     "notSupported": 35.7606,
+     "unknown": 0
+    }
+   },
+   "ms": 93
+  },
+  {
+   "gate": "R1-B",
+   "name": "B9 · a row is placed on a line: the area figures describe the beds and are not called a fit of the row",
+   "ok": true,
+   "detail": "",
+   "evidence": {
+    "note": "placed along a line: the spatial input is a centre line that Phase 04 will hold. No line exists yet; the area figures of the scope describe the beds the line would run through, they are NOT a fit of the row"
+   },
+   "ms": 86
+  },
+  {
+   "gate": "R1-B",
+   "name": "B10 · on replacement a count share stays; a ground share stays and its count is recomputed",
+   "ok": true,
+   "detail": "",
+   "evidence": {
+    "count": {
+     "before": 4,
+     "after": 4
+    },
+    "cover": {
+     "share": 0.35,
+     "before": 2.785,
+     "after": 0.543
+    }
+   },
+   "ms": 105
+  },
+  {
+   "gate": "R1-P",
+   "name": "one submission, two independent mixes: roles of their own, shares that are no fixed ratio, and a labelled fixture, never a live model",
+   "ok": true,
+   "detail": "",
+   "evidence": [
+    {
+     "name": "Moor-grass field with late asters",
+     "roles": [
+      "Evergreen grass field",
+      "Late flowering forbs",
+      "Winter silhouette (optional)"
+     ],
+     "members": [
+      "Evergreen grass field: Sesleria autumnalis · 0.55 of the ground -> count 2.493",
+      "Late flowering forbs: Aster × frikartii 'Mönch' · 0.15 of the ground -> count 0.68",
+      "Late flowering forbs: Echinacea purpurea 'Magnus' · 0.15 of the ground -> count 0.829",
+      "Winter silhouette: Calamagrostis × acutiflora 'Karl Foerster' · 0.15 of the ground -> count 0.513"
+     ],
+     "premise": {
+      "supported": 26.3337,
+      "notSupported": 43.2432,
+      "unknown": 0
+     },
+     "suitability": "Fits only part of the scope",
+     "placement": "Concept mix available"
+    },
+    {
+     "name": "Hair-grass drift with barrenwort",
+     "roles": [
+      "Grass drift",
+      "Evergreen ground weave (optional)"
+     ],
+     "members": [
+      "Grass drift: Deschampsia cespitosa · 0.7 of the ground -> count 4.401",
+      "Evergreen ground weave: Epimedium × perralchicum 'Fröhnleiten' · 0.3 of the ground -> count 0.165"
+     ],
+     "premise": {
+      "supported": 43.2432,
+      "notSupported": 26.3337,
+      "unknown": 0
+     },
+     "suitability": "Fits only part of the scope",
+     "placement": "Concept mix available"
+    }
+   ],
+   "ms": 45
+  },
+  {
+   "gate": "R1-P",
+   "name": "a structure that is not one of the deck's four, complete by its own definition; optional roles may stay empty",
+   "ok": true,
+   "detail": "",
+   "evidence": {
+    "roles": [
+     {
+      "roleId": "plane",
+      "role": "Evergreen plane",
+      "members": [
+       "m1",
+       "m2"
+      ],
+      "countShare": 0.7336,
+      "groundShare": 0.6501,
+      "required": true
+     },
+     {
+      "roleId": "drift",
+      "role": "Drift",
+      "members": [
+       "m3"
+      ],
+      "countShare": 0.1862,
+      "groundShare": 0.25,
+      "required": true
+     },
+     {
+      "roleId": "punctuation",
+      "role": "Late punctuation",
+      "members": [
+       "m4"
+      ],
+      "countShare": 0.0802,
+      "groundShare": 0.1,
+      "required": false
+     }
+    ],
+    "suitability": "Provisional concept · conditions unknown, neither passed nor failed",
+    "why": [
+     "site conditions a comparison needs are unknown"
+    ]
+   },
+   "ms": 96
+  },
+  {
+   "gate": "R1-P",
+   "name": "the line between design and fact: a made-up reference, a claim about another plant, a computed field or an invented id refuses the whole submission",
+   "ok": true,
+   "detail": "",
+   "evidence": {
+    "refusedWith": [
+     "UNKNOWN_REF",
+     "REF_NOT_ABOUT_PLANT",
+     "UNEXPECTED_KEY",
+     "UNKNOWN_PLANT",
+     "UNKNOWN_ROLE",
+     "MIXED_PROPORTIONS",
+     "DUPLICATE_PLANT"
+    ]
+   },
+   "ms": 89
+  },
+  {
+   "gate": "R1-P",
+   "name": "relationships of a proposal are design proposals; recorded and derived ones are still found by the engine; a concept says what it needs",
+   "ok": true,
+   "detail": "",
+   "evidence": {
+    "proposed": "salal runs between the fern clumps",
+    "needs": [
+     "Symphyotrichum subspicatum: spread (missing) for placement: operational radius",
+     "Symphyotrichum subspicatum: hardiness (USDA system) (missing) for regional check: hardiness against the site's USDA-approach zone",
+     "Symphyotrichum subspicatum: flowering months (coarse) for season view; any request about how long it flowers",
+     "Cornus sericea: height (sources_apart) for layer sequence"
+    ],
+    "row": [
+     "a row has no centre line yet (placementRules.geometryRef)"
+    ]
+   },
+   "ms": 129
+  },
+  {
+   "gate": "R1-P",
+   "name": "a plant the base does not hold needs the user's yes; the tool path returns validated cards; the prompt draft exists and is sent nowhere",
+   "ok": true,
+   "detail": "",
+   "evidence": {
+    "promptVersion": "draft-0.1 (2026-11-30) · not tested against any model",
+    "promptChars": 6188,
+    "modelTools": [
+     "readMixContext",
+     "searchKnowledge",
+     "readPlant",
+     "readMix",
+     "readMixView",
+     "submitInterpretation",
+     "retrieveForIntent",
+     "readCompositionKnowledge",
+     "readKnowledgeNeeds",
+     "submitMixProposal",
+     "previewMixEdit",
+     "previewReplaceByName",
+     "previewObservation",
+     "previewRememberPreference",
+     "previewKnowledge",
+     "previewRefreshMember",
+     "previewProvisionalParameters"
+    ]
+   },
+   "ms": 101
+  },
+  {
+   "gate": "R1-P",
+   "name": "after the site changes, a kept proposal is re-validated: the composition stays, the suitability statement follows the new conditions",
+   "ok": true,
+   "detail": "",
+   "evidence": {
+    "before": "Fits only part of the scope",
+    "after": "Fits only part of the scope",
+    "hypothetical": [
+     "beds",
+     "scenario"
+    ]
+   },
+   "ms": 1062
+  },
+  {
+   "gate": "R1-K",
+   "name": "new plant -> what the mix needs -> enrichment -> refresh the member -> the mix is validated again (Hakonechloa macra)",
+   "ok": true,
+   "detail": "",
+   "evidence": [
+    {
+     "step": "1 replace",
+     "radiusM": null,
+     "rules": 0,
+     "state": "concept",
+     "regional": "unknown"
+    },
+    {
+     "step": "2 model statement (no source)",
+     "pending": "my:claim:hakonechloa-macra:exposure:58ccdfa5",
+     "used": false
+    },
+    {
+     "step": "3 user cites sources",
+     "claims": 8,
+     "mixRewritten": false
+    },
+    {
+     "step": "4 refresh",
+     "rules": [
+      "light: full_sun, part_shade, shade_under_canopy",
+      "moisture: moist"
+     ],
+     "radiusM": null,
+     "options": [
+      "gpp 0.915 m",
+      "mobot 0.228 m",
+      "rhs 0.15 m"
+     ],
+     "regional": "supported (selection)",
+     "hardinessUSDA": "supported"
+    },
+    {
+     "step": "5 choose a radius, provisional spacing, confirm",
+     "radiusM": 0.228,
+     "state": "validated_input",
+     "suitability": "Provisional concept · conditions unknown, neither passed nor failed"
+    }
+   ],
+   "ms": 140
+  },
+  {
+   "gate": "R1-K",
+   "name": "a model statement is never a fact: pending until the user accepts it, unverified after, and never enterable as verified",
+   "ok": true,
+   "detail": "",
+   "evidence": {
+    "oldModelPlaceholders": 10,
+    "stillActive": 0,
+    "modelAssertedRelations": 4
+   },
+   "ms": 30
+  },
+  {
+   "gate": "R1-K",
+   "name": "survey notes are other people's experience: shown with the plant, never the user's observation or preference; the newer export adds none to the public base",
+   "ok": true,
+   "detail": "",
+   "evidence": {
+    "practiceNotesShown": [
+     "Spreads vigorously under certain conditions so use cautiously. However, large swathes of yarrow can be beautiful.",
+     "Missouri Botanical Garden flags weak, flopping stems (worse in rich moist soil), a tangled look by late summer unless cut back, and a need for shelter from strong wind.",
+     "USDA PLANTS: moderate lifespan, low seedling vigour, minimum temperature -38 °F, 120 frost-free days, 8–60 in precipitation, roots to at least 8 in."
+    ],
+    "privateExperienceLayer": {
+     "claims": 1,
+     "plants": [
+      "cand:fuchsia-magellanica"
+     ]
+    }
+   },
+   "ms": 59
+  },
+  {
+   "gate": "R1-V",
+   "name": "no regional record is unknown, not unsuitable: the plant stays a candidate, can be designed with, and one record settles it",
+   "ok": true,
+   "detail": "",
+   "evidence": {
+    "candidate": {
+     "name": "Sporobolus heterolepis",
+     "regional": "no regional record; what is known was stated for another region or for none",
+     "enrich": "regional applicability unknown: a record for Metro Vancouver or the coastal Pacific Northwest (a regional recommendation, a local planting record, a regional description) would settle it; its absence is not a finding against the plant"
+    },
+    "kinds": {
+     "recommended": 0,
+     "planted": 2,
+     "described": 28,
+     "userRecorded": 0,
+     "origin": 0,
+     "sighted": 1,
+     "mentioned": 3
+    }
+   },
+   "ms": 100
+  },
+  {
+   "gate": "R1-V",
+   "name": "soil nobody measured: a provisional concept, with compared / not fitting / unknown / not compared shown separately",
+   "ok": true,
+   "detail": "",
+   "evidence": {
+    "ledger": {
+     "compared": [
+      {
+       "check": "light",
+       "label": "Light",
+       "areaM2": 43.2432,
+       "rule": [
+        "part_shade"
+       ]
+      }
+     ],
+     "notSupported": [
+      {
+       "check": "light",
+       "label": "Light",
+       "areaM2": 26.3337,
+       "rule": [
+        "part_shade"
+       ]
+      }
+     ],
+     "unknown": [
+      {
+       "check": "moisture",
+       "label": "Soil moisture",
+       "areaM2": 69.5769,
+       "because": {
+        "site value unknown": 69.5769
+       }
+      }
+     ],
+     "notCompared": [
+      {
+       "what": "Drainage",
+       "why": "the plant states no such need"
+      },
+      {
+       "what": "Soil pH",
+       "why": "the plant states no such need"
+      },
+      {
+       "what": "Slope",
+       "why": "the site states it; no comparison with plant records is defined in this version"
+      },
+      {
+       "what": "Elevation",
+       "why": "the site states it; no comparison with plant records is defined in this version"
+      },
+      {
+       "what": "Distance to path",
+       "why": "the site states it; no comparison with plant records is defined in this version"
+      },
+      {
+       "what": "Distance to tree trunk (root zone)",
+       "why": "the site states it; no comparison with plant records is defined in this version"
+      }
+     ]
+    },
+    "S2": "Provisional concept · conditions unknown, neither passed nor failed"
+   },
+   "ms": 84
+  },
+  {
+   "gate": "R1-PL",
+   "name": "placement parameters: provisional where there is a basis, none where there is not, one confirmation for the whole mix",
+   "ok": true,
+   "detail": "",
+   "evidence": {
+    "provisional": [
+     "m1.spacing (provisional)",
+     "m1.proportion (designer_choice, by the model)",
+     "m2.spacing (provisional)",
+     "m2.proportion (designer_choice, by the model)",
+     "m3.spacing (provisional)",
+     "m3.proportion (designer_choice, by the model)",
+     "m4.spacing (provisional)",
+     "m4.proportion (designer_choice, by the model)"
+    ],
+    "skipped": [
+     {
+      "memberId": "m5",
+      "name": "Arctostaphylos uva-ursi",
+      "why": "no agreed radius: the sources are apart; choose one of the recorded values first"
+     }
+    ]
+   },
+   "ms": 149
+  },
+  {
+   "gate": "R1-L",
+   "name": "data layers: the public seed runs on its own; the regional layer is local, optional and replaceable; a 0.1 palette file is still read",
+   "ok": true,
+   "detail": "",
+   "evidence": {
+    "publicSeed": "kb-7a960ebedad7",
+    "withLayers": "kb-7a960ebedad7+kl-3f9ba2cada28+kl-b9990c354064",
+    "layersPresent": [
+     "regional-supplement-2026-11-29",
+     "survey-experience-2026-11-30"
+    ],
+    "layersMissing": [],
+    "publicOnly": {
+     "matched": 6,
+     "proposals": 2
+    }
+   },
+   "ms": 171
+  },
+  {
    "gate": "A12",
    "name": "no request left this page except GETs of this server's static files; no model, no key, no vendor address",
    "ok": true,
    "detail": "",
    "evidence": {
-    "networkCalls": 7,
+    "networkCalls": 11,
     "allSameOriginGet": true,
     "distinctPaths": [
      "data/main-mall/v1.1/site.json",
@@ -1818,14 +2548,18 @@
      "data/main-mall/sun.bin",
      "docs/phase-02-1/demo/main-mall-demo-context.json",
      "data/knowledge/seed.json",
+     "data/knowledge/layers.json",
+     "data/knowledge/private/regional_supplement.layer.json",
+     "data/knowledge/private/survey_experience.layer.json",
      "tests/fixtures/mix-intent-fixtures.json",
-     "data/main-mall/region.json"
+     "data/main-mall/region.json",
+     "tests/fixtures/mix-proposal-fixtures.json"
     ],
     "modelRequests": 0,
     "engineFiles": 19,
-    "engineBytes": 233684
+    "engineBytes": 333265
    },
-   "ms": 150
+   "ms": 45
   },
   {
    "gate": "A12",
@@ -1833,31 +2567,31 @@
    "ok": true,
    "detail": "",
    "evidence": {
-    "seedRevision": "kb-bf9133b62040",
-    "plants": 301,
-    "claims": 988,
+    "seedRevision": "kb-7a960ebedad7+kl-3f9ba2cada28+kl-b9990c354064",
+    "plants": 300,
+    "claims": 989,
     "surveyNamesOnly": 54,
     "supplementClaims": 216
    },
-   "ms": 25
+   "ms": 23
   }
  ],
  "network": {
-  "calls": 7
+  "calls": 11
  },
- "knowledgeRevision": "kb-bf9133b62040",
+ "knowledgeRevision": "kb-7a960ebedad7+kl-3f9ba2cada28+kl-b9990c354064",
  "site": {
   "id": "ubc-main-mall-s3-5",
   "dataVersion": "1.1.0"
  },
  "engine": {
   "name": "mix-engine",
-  "version": "0.1.0",
-  "phase": "03.1",
+  "version": "0.2.0",
+  "phase": "03.1 R1",
   "live": false,
-  "note": "offline: deterministic engine and labelled fixtures only; no model is called"
+  "note": "offline: deterministic engine and labelled fixtures only; no model is called. The design path is a complete mix proposal validated by the engine; the composer is an offline prototype and test tool."
  },
- "wallSeconds": 17.3,
+ "wallSeconds": 17.8,
  "consoleErrors": [],
  "byGate": {
   "A1": "6/6",
@@ -1872,9 +2606,16 @@
   "A10": "5/5",
   "A11": "2/2",
   "A12": "2/2",
-  "D": "10/10"
+  "D": "10/10",
+  "R1-A": "6/6",
+  "R1-B": "7/7",
+  "R1-K": "3/3",
+  "R1-L": "1/1",
+  "R1-P": "6/6",
+  "R1-PL": "1/1",
+  "R1-V": "2/2"
  },
  "runner": "headless Chrome over CDP, 127.0.0.1 only",
- "ran": "2026-11-30 01:03:59",
- "label": "Tests of deterministic code on real site data and migrated claims. Interpretations are hand-written fixtures, NOT AI. No live model was tested; no ecological performance was validated."
+ "ran": "2026-11-30 02:39:38",
+ "label": "Tests of deterministic code on real site data and migrated claims. Interpretations and mix proposals are fixtures written offline, NOT a live model. No live model was tested; no ecological performance was validated."
 }

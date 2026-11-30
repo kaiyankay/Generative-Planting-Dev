@@ -1,5 +1,7 @@
 # Knowledge Audit · Phase 03.1 的知识来源、迁移与覆盖
 
+> **R1 说明（2026-11-30）**：区域补充（17 种植物、216 条 claim）自 R1 起不在被跟踪的种子里，而是本机的私有知识层；公开种子为 287 个实体、772 条 claim。重复实体已合并（Stewartia pseudocamellia）。详见 [r1/DATA_LICENSING.md](r1/DATA_LICENSING.md)。下文的数字是 R0 的。
+
 2026-11-30 · 知识种子 `kb-bf9133b62040`（`data/knowledge/seed.json`）· 构建脚本 `tools/phase03_1/build_knowledge.py`
 
 这份文件回答四件事：旧知识在哪里、迁了什么没迁什么、温哥华本地依据从哪来、现在还缺什么。**它不是一份完整的植物库**：只有 27 个植物有本地记录，其中 26 个的记录足以进入组合；其余 274 个实体只是名字、配方成员或调查候选。

@@ -41,5 +41,5 @@ PASS [D] Site data 1.1 beds and overlay at the diagonal path: a whole-piece bed 
 PASS [D] A design exported on site data 1.0 opens on 1.1: beds and records as drawn, cells and overlay recomputed, areas close; an unknown version is still refused
 PASS [D] A design saved in the browser on site data 1.0 is restored on 1.1 and says so; a design saved for an unknown geometry is left alone
 
-42/42 passed in 9.4 s; by gate {'A': '17/17', 'B': '11/11', 'C': '8/8', 'D': '6/6'}; console errors: []
+42/42 passed in 9.2 s; by gate {'A': '17/17', 'B': '11/11', 'C': '8/8', 'D': '6/6'}; console errors: []
 exit 0

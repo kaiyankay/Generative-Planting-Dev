@@ -1,6 +1,6 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "urn:planting-intelligence:mix-palette:0.1.0",
+ "$id": "urn:planting-intelligence:mix-palette:0.2.0",
  "title": "Planting Intelligence · Mix Palette (Phase 03 -> Phase 04)",
  "description": "Reusable mixes chosen by one user for one site: members, roles, relative counts, operational parameters, placement rules, and what is and is not known. No plant position, no bed assignment. Structural validation only; it is not ecological or placement validation.",
  "type": "object",
@@ -19,7 +19,10 @@
    "const": "planting-intelligence/mix-palette"
   },
   "schemaVersion": {
-   "const": "0.1.0"
+   "enum": [
+    "0.1.0",
+    "0.2.0"
+   ]
   },
   "exportedAt": {
    "type": "string"
@@ -241,12 +244,49 @@
          ]
         },
         "weight": {
-         "type": "number",
+         "type": [
+          "number",
+          "null"
+         ],
          "minimum": 0
         },
         "targetCoverShare": {
          "type": "number",
          "minimum": 0
+        },
+        "proportion": {
+         "type": "object",
+         "required": [
+          "intent",
+          "value"
+         ],
+         "properties": {
+          "intent": {
+           "enum": [
+            "count",
+            "cover"
+           ]
+          },
+          "value": {
+           "type": "number",
+           "minimum": 0
+          },
+          "basis": {
+           "type": "string"
+          },
+          "by": {
+           "type": "string"
+          },
+          "confirmed": {
+           "type": "boolean"
+          }
+         }
+        },
+        "sizeOptions": {
+         "type": "object"
+        },
+        "requested": {
+         "type": "object"
         },
         "radiusM": {
          "type": [
@@ -316,7 +356,10 @@
             "enum": [
              "claim_derived",
              "user_selected",
+             "provisional",
+             "model_proposed",
              "design_assumption",
+             "size_derived",
              "unknown"
             ]
            },
@@ -352,11 +395,21 @@
             "enum": [
              "in",
              "range",
+             "light_class",
              "min",
              "max",
              "equals",
              "custom"
             ]
+           },
+           "disputed": {
+            "type": "array"
+           },
+           "undetermined": {
+            "type": "array"
+           },
+           "conditions": {
+            "type": "array"
            },
            "unit": {
             "type": [
@@ -393,6 +446,80 @@
       "items": {
        "type": "string",
        "minLength": 1
+      }
+     },
+     "roles": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "id",
+        "name",
+        "required"
+       ],
+       "properties": {
+        "id": {
+         "type": "string",
+         "minLength": 1
+        },
+        "name": {
+         "type": "string",
+         "minLength": 1
+        },
+        "required": {
+         "type": "boolean"
+        }
+       }
+      }
+     },
+     "requiredAnyOf": {
+      "type": "array"
+     },
+     "rationale": {
+      "type": [
+       "object",
+       "null"
+      ]
+     },
+     "premise": {
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "compositionRefs": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "proposedRelationships": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "kind",
+        "memberRefs",
+        "basis"
+       ],
+       "properties": {
+        "kind": {
+         "type": "string"
+        },
+        "memberRefs": {
+         "type": "array",
+         "uniqueItems": true,
+         "items": {
+          "type": "string",
+          "minLength": 1
+         }
+        },
+        "basis": {
+         "const": "design_proposal"
+        }
+       }
       }
      },
      "relationships": {
@@ -455,6 +582,14 @@
          "unknown"
         ]
        },
+       "spatialInput": {
+        "enum": [
+         "area",
+         "line",
+         "points",
+         "unknown"
+        ]
+       },
        "packingRatio": {
         "type": [
          "number",
@@ -504,6 +639,36 @@
          "parameter_ready",
          "stale"
         ]
+       },
+       "placementState": {
+        "enum": [
+         "invalid",
+         "concept",
+         "provisional",
+         "validated_input"
+        ]
+       },
+       "suitability": {
+        "type": "object",
+        "required": [
+         "state"
+        ],
+        "properties": {
+         "state": {
+          "enum": [
+           "known_mismatch",
+           "partial_mismatch",
+           "provisional_concept",
+           "no_known_mismatch"
+          ]
+         },
+         "personalDraft": {
+          "type": "boolean"
+         }
+        }
+       },
+       "completeness": {
+        "type": "object"
        },
        "checks": {
         "type": "array",

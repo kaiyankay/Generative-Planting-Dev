@@ -20,9 +20,10 @@ import { MixError, clone, fnv, stable } from './util.js';
 
 export const REQUEST_KINDS = ['prefer', 'require', 'exclude', 'open'];
 export const INTENT_SCOPES = ['project', 'mix', 'personal'];
-export const QUERY_KEYS = { forms: 'growth forms (tree, shrub, forb, grass, sedge, fern, bulb)', traits: 'facts a claim must state: [{ fact, anyOf | equals }]', flowering: '{ minMonths } or { months: [1..12] }', colors: '{ anyOf, avoid } against recorded flower colours', heightM: '{ min, max } against the operational height', plants: '[{ name }] named plants', keywords: 'literal words to look for in names and claims' };
+export const QUERY_KEYS = { forms: 'growth forms (tree, shrub, forb, grass, sedge, fern, bulb)', traits: 'facts a claim must state: [{ fact, anyOf | equals }]', flowering: '{ minMonths } | { months: [1..12] } | { seasons: [spring ...] }, with optional display: flower | inflorescence | any (a grass has an inflorescence). Months are read only from sources that give months; season words alone never meet minMonths', colors: '{ anyOf, avoid } against recorded flower colours', heightM: '{ min, max } against the operational height', plants: '[{ name }] named plants', keywords: 'literal words to look for in names and claims' };
 export const COMPOSE_KEYS = { structure: 'id of a role structure in the knowledge base, or { name, pattern, roles: [{ id, name, emphasis, fill }] } proposed for this mix', pattern: 'area_fill | row | points | custom', perRole: 'how many plants to try per role (a number)' };
 export const TRAIT_FACTS = ['ecology', 'uses', 'tolerates', 'habit', 'light', 'water', 'soil', 'evergreen', 'winterPresence', 'origin', 'spreading', 'maintenance'];
+// winterPresence: evergreen foliage or a typed winter structure (anyOf: evergreen, persistent_inflorescence, stem_or_bark_colour). light: full_sun, part_shade, filtered_shade, deep_shade (shade = both shade classes).
 
 // The shape a model (later) or a person (now) hands in. Also the input schema of the future `submit_interpretation` tool.
 export const INTERPRETATION_SCHEMA = {
@@ -52,7 +53,7 @@ function checkInterpretation(x) {
       if (q.forms !== undefined && (!Array.isArray(q.forms) || q.forms.some((f) => typeof f !== 'string'))) throw new MixError('BAD_INTERPRETATION', `request ${i + 1}: forms is a list of words`);
       if (q.traits !== undefined && (!Array.isArray(q.traits) || q.traits.some((t) => !t || typeof t.fact !== 'string'))) throw new MixError('BAD_INTERPRETATION', `request ${i + 1}: traits is a list of { fact, anyOf | equals }`);
       if (q.plants !== undefined && (!Array.isArray(q.plants) || q.plants.some((p) => !p || typeof p.name !== 'string' || !p.name.trim()))) throw new MixError('BAD_INTERPRETATION', `request ${i + 1}: plants is a list of { name }`);
-      if (q.flowering !== undefined && (typeof q.flowering !== 'object' || (q.flowering.minMonths === undefined && !Array.isArray(q.flowering.months)))) throw new MixError('BAD_INTERPRETATION', `request ${i + 1}: flowering is { minMonths } or { months }`);
+      if (q.flowering !== undefined && (typeof q.flowering !== 'object' || (q.flowering.minMonths === undefined && !Array.isArray(q.flowering.months) && !Array.isArray(q.flowering.seasons)) || (q.flowering.display !== undefined && !['flower', 'inflorescence', 'any'].includes(q.flowering.display)))) throw new MixError('BAD_INTERPRETATION', `request ${i + 1}: flowering is { minMonths } | { months } | { seasons }, with optional display: flower | inflorescence | any`);
     }
     if (r.kind === 'open' && (q || c)) throw new MixError('BAD_INTERPRETATION', `request ${i + 1}: an open request carries no query; use prefer, require or exclude`);
     return { id: 'rq' + (i + 1), text: r.text.trim(), kind: r.kind, facet: r.facet ? String(r.facet).slice(0, 40) : null, query: q, compose: c, from: 'this_request',

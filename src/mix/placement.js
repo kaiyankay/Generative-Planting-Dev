@@ -1,6 +1,11 @@
 // Phase 03.1 · the reader a placement step (Phase 04) will use: from a saved mix to placement-ready input, or to a list of
 // what is missing. A minimal consumer that proves the contract can be read without a model and without guessing.
 //
+// R1: the reader answers with one of three states (concept · provisional · validated_input) and names the SPATIAL INPUT a
+// pattern needs: an area fill reads the bed × cell fragments of the scope; a row reads a line and a point pattern reads
+// points, and neither exists before Phase 04. For those two the area figures that travel along describe the beds, never the
+// row. It still reads palette files of contract 0.1.
+//
 // It places NOTHING. No plant position, no count, no cover figure comes out of here: those need real geometry, real
 // constraints and a placement algorithm (Phase 04). What comes out is the palette object in the terms a placement step works
 // with, in metres, with every choice traceable to a claim, a user choice or a stated design assumption.
@@ -17,6 +22,8 @@
 //   two different members   centre distance = rA + rB + max(edge gap of A, edge gap of B)        (a design decision of v0.1)
 //   A negative edge gap means the member's own plants overlap by design: allowed, and reported.
 import { MixError, isNum, r4, sum } from './util.js';
+import { hasShare, spatialInputOf, SPATIAL_INPUT_NOTE } from './shape.js';
+import { UNCONFIRMED_KINDS } from './member.js';
 
 export const radiusFromSpread = (spreadM) => { if (!isNum(spreadM) || spreadM <= 0) throw new MixError('BAD_VALUE', 'a spread is a number of metres > 0'); return r4(spreadM / 2); };
 export function edgeGapOf(m) {
@@ -30,7 +37,7 @@ export function centerDistance(a, b = a) {
 }
 // relative counts -> target shares of the count that add up to 1. Zero weights stay zero; nothing is invented for a missing one.
 export function normalizeWeights(members) {
-  for (const m of members) if (!isNum(m.weight) || m.weight < 0) throw new MixError('BAD_WEIGHT', `member ${m.id}: a weight is a finite number >= 0`);
+  for (const m of members) if (!isNum(m.weight) || m.weight < 0) throw new MixError('BAD_WEIGHT', m.weight === null ? `member ${m.id}: its count cannot be derived yet (a ground share without a radius)` : `member ${m.id}: a weight is a finite number >= 0`);
   const t = sum(members, (m) => m.weight); if (!(t > 0)) throw new MixError('BAD_WEIGHT', 'at least one weight must be positive');
   return members.map((m) => ({ memberId: m.id, weight: m.weight, share: m.weight / t }));
 }
@@ -39,14 +46,15 @@ export function normalizeWeights(members) {
 // `ready` repeats the contract's rule for parameters; site fit travels along as information and blocks nothing here.
 export function readPlacementInput(palette, mixId, { spatialOutput = null } = {}) {
   const mix = (palette.mixes || []).find((m) => m.id === mixId); if (!mix) throw new MixError('NO_MIX', `no mix ${mixId} in this palette`);
-  const blockers = [], warnings = [], P = mix.placementRules, active = mix.members.filter((m) => isNum(m.weight) && m.weight > 0);
+  const blockers = [], warnings = [], P = mix.placementRules, active = mix.members.filter(hasShare), spatialInput = P.spatialInput || spatialInputOf(P.pattern);
   if (mix.validation && mix.validation.readiness === 'stale') blockers.push('the mix is stale: the design or the knowledge changed after it was validated; re-check it first');
   if (mix.weightBasis !== 'relative_count') blockers.push('unknown weight basis ' + mix.weightBasis);
   if (!active.length) blockers.push('no member with a positive weight');
   if (P.pattern === 'custom' || P.pattern === 'unknown' || !['area_fill', 'row', 'points'].includes(P.pattern)) blockers.push(`pattern "${P.pattern}" has no reader`);
   if ((P.pattern === 'row' || P.pattern === 'points') && !P.geometryRef) blockers.push(P.pattern === 'row' ? 'a row without a centre line cannot be placed' : 'a point pattern without points cannot be placed');
   for (const m of active) {
-    if (!isNum(m.radiusM) || m.radiusM <= 0) blockers.push(`${m.id} (${m.plantName || m.plantId}): no operational radius`);
+    if (m.weight === null) blockers.push(`${m.id} (${m.plantName || m.plantId}): a ground share was chosen; its count cannot be derived without a radius`);
+    if (!isNum(m.radiusM) || m.radiusM <= 0) blockers.push(`${m.id} (${m.plantName || m.plantId}): no operational radius${m.sizeOptions && m.sizeOptions.radiusM ? ' (the sources are apart: choose one of the recorded values)' : ''}`);
     if (P.pattern !== 'points' && !m.spacing) blockers.push(`${m.id} (${m.plantName || m.plantId}): no spacing selected`);
     if (!isNum(m.heightM)) warnings.push(`${m.id} (${m.plantName || m.plantId}): no operational height`);
     if (m.spacing && isNum(m.radiusM) && edgeGapOf(m) < 0) warnings.push(`${m.id}: plants of this member overlap by ${r4(-edgeGapOf(m))} m by design`);
@@ -60,15 +68,19 @@ export function readPlacementInput(palette, mixId, { spatialOutput = null } = {}
       : s.kind === 'zone' ? [zs.find((z) => z.zoneId === s.zoneId) ? { kind: 'zone', zoneId: s.zoneId, areaM2: zs.find((z) => z.zoneId === s.zoneId).areaM2 } : { kind: 'zone', zoneId: s.zoneId, missing: true }] : zs.filter((z) => z.classKey === s.classKey && (!s.bedIds || s.bedIds.includes(z.bedId))).map((z) => ({ kind: 'zone', zoneId: z.zoneId, areaM2: z.areaM2 }));
     for (const t of list.filter((x) => x.missing)) blockers.push(`the scope names ${t.bedId || t.zoneId}, which is not in the current design; it is not re-aimed at anything else`);
     if (!list.length) blockers.push('the scope of this mix is empty in the current design'); targets = list; }
-  const ready = !blockers.length;
+  // what is present but not confirmed: provisional values, a model's proposals, the prototype's placeholders
+  const provisional = [...mix.members.flatMap((m) => [...(m.parameterBasis || []).filter((b) => b.field !== 'weight' && UNCONFIRMED_KINDS.includes(b.kind) && m[b.field] !== null && m[b.field] !== undefined).map((b) => `${m.id}.${b.field} (${b.kind})`), ...(m.proportion ? (m.proportion.confirmed ? [] : [`${m.id}.proportion (${m.proportion.basis}, by the ${m.proportion.by})`]) : (m.parameterBasis || []).filter((b) => b.field === 'weight' && UNCONFIRMED_KINDS.includes(b.kind)).map((b) => `${m.id}.weight (${b.kind})`))]), ...Object.entries(P.basis || {}).filter(([k, kind]) => UNCONFIRMED_KINDS.includes(kind) && P[k] !== null && P[k] !== undefined).map(([k, kind]) => `placement.${k} (${kind})`)];
+  const ready = !blockers.length, state = blockers.length ? 'concept' : provisional.length ? 'provisional' : 'validated_input';
   let shares = null; try { shares = normalizeWeights(mix.members); } catch { /* reported above */ }
   const share = (id) => (shares ? shares.find((s) => s.memberId === id).share : null);
-  const input = { mixId: mix.id, revision: mix.revision, name: mix.name, method: mix.method, pattern: P.pattern, geometryRef: P.geometryRef ?? null, packingRatio: P.packingRatio ?? null, bufferM: P.bufferM ?? null, seed: P.seed ?? null, layerSequence: (P.layerSequence || []).slice(),
+  const input = { mixId: mix.id, revision: mix.revision, name: mix.name, method: mix.method, state, pattern: P.pattern, spatialInput, spatialInputNote: SPATIAL_INPUT_NOTE[spatialInput], provisional,
+    roles: mix.roles || null, suitability: mix.validation && mix.validation.suitability ? { state: mix.validation.suitability.state, personalDraft: !!mix.validation.suitability.personalDraft } : null, geometryRef: P.geometryRef ?? null, packingRatio: P.packingRatio ?? null, bufferM: P.bufferM ?? null, seed: P.seed ?? null, layerSequence: (P.layerSequence || []).slice(),
     unset: ['packingRatio', 'bufferM', 'seed'].filter((k) => P[k] === null || P[k] === undefined), unsetNote: 'unset rules are for the placement step to choose and to record; no default is supplied here',
-    plants: mix.members.map((m) => ({ memberId: m.id, plantId: m.plantId, name: m.plantName || m.plantId, role: m.role, targetCountShare: share(m.id) === null ? null : r4(share(m.id)), radiusM: m.radiusM, heightM: m.heightM, selfEdgeGapM: edgeGapOf(m), selfCenterDistanceM: isNum(m.radiusM) && m.spacing ? centerDistance(m) : null, clusterRadiusM: m.clusterRadiusM ?? null,
-      niche: (m.nicheRules || []).map((r) => ({ field: r.field, operator: r.operator, value: r.value, unit: r.unit ?? null, claimRefs: r.claimRefs })), basis: Object.fromEntries((m.parameterBasis || []).map((b) => [b.field, b.kind])), claimRefs: m.claimRefs })),
+    plants: mix.members.map((m) => ({ memberId: m.id, plantId: m.plantId, name: m.plantName || m.plantId, role: m.role, roleId: m.roleId || null, proportion: m.proportion ? { of: m.proportion.intent, share: m.proportion.value, confirmed: !!m.proportion.confirmed } : null, targetCountShare: share(m.id) === null ? null : r4(share(m.id)), radiusM: m.radiusM, heightM: m.heightM, selfEdgeGapM: edgeGapOf(m), selfCenterDistanceM: isNum(m.radiusM) && m.spacing ? centerDistance(m) : null, clusterRadiusM: m.clusterRadiusM ?? null,
+      niche: (m.nicheRules || []).map((r) => ({ field: r.field, check: r.check || null, operator: r.operator, value: r.value, disputed: r.disputed || [], ...(r.undetermined ? { undetermined: r.undetermined } : {}), ...(r.conditions ? { conditions: r.conditions } : {}), unit: r.unit ?? null, claimRefs: r.claimRefs })), basis: Object.fromEntries((m.parameterBasis || []).map((b) => [b.field, b.kind])), claimRefs: m.claimRefs })),
     scope: mix.scope, targets, weightBasis: 'relative_count: target shares of the number of plants; real counts and cover result from placement',
-    spacingRule: 'same member: centre = 2 r + edge gap; different members: centre = rA + rB + max(edge gaps)', fit: mix.validation && mix.validation.fit ? { allMembers: mix.validation.fit.allMembers, anyMember: mix.validation.fit.anyMember, everyRole: mix.validation.fit.everyRole, established: mix.validation.fit.established } : null,
+    spacingRule: 'same member: centre = 2 r + edge gap; different members: centre = rA + rB + max(edge gaps)', fit: mix.validation && mix.validation.fit ? { kind: mix.validation.fit.kind || (spatialInput === 'area' ? 'area' : 'context_only'), allMembers: mix.validation.fit.allMembers, anyMember: mix.validation.fit.anyMember, everyRole: mix.validation.fit.everyRole, established: spatialInput === 'area' ? mix.validation.fit.established : null, note: spatialInput === 'area' ? null : 'these areas describe the beds of the scope; they are not a fit of the ' + (spatialInput === 'line' ? 'row' : 'points') } : null,
     notProvided: ['plant positions', 'numbers of plants', 'cover or density achieved', 'bed assignment', 'ecological performance'] };
-  return { ready, blockers, warnings, input: ready ? input : null, draftInput: ready ? null : input, readiness: mix.validation ? mix.validation.readiness : null, note: ready ? 'parameters complete for a placement step; nothing has been placed' : 'not placement-ready: see blockers. The partial input is given for inspection only.' };
+  return { ready, validated: state === 'validated_input', state, stateLabel: { concept: 'Concept mix available', provisional: 'Provisional placement parameters', validated_input: 'Validated placement input' }[state], blockers, provisional, warnings, input: ready ? input : null, draftInput: ready ? null : input, readiness: mix.validation ? mix.validation.readiness : null, contractVersion: palette.schemaVersion || null,
+    note: state === 'validated_input' ? 'parameters complete and confirmed for a placement step; nothing has been placed' : state === 'provisional' ? 'parameters complete, some provisional: a placement step can run a trial with them; confirm them to make the input validated. Nothing has been placed.' : 'a concept mix: see blockers. The partial input is given for inspection only.' };
 }

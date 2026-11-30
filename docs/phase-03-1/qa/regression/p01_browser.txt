@@ -44,5 +44,5 @@ PASS main mall drawing: the displayed distance agrees with the exact query for e
 PASS main mall drawing: the elevation drawing follows the terrain; smoothing moves it by centimetres on the lawns
 PASS main mall drawing: zero hours and no value are counted apart, and nothing about the drawing changes a field or a query
 
-45/45 passed in 8.1 s; console errors: []
+45/45 passed in 8.0 s; console errors: []
 exit 0

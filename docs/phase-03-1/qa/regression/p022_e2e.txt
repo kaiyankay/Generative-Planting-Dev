@@ -81,6 +81,6 @@ PASS 7.6   390x844: open Beds with zones; click the bed on the drawing; open Too
 PASS 5.5   add up what every page of this run counted (GP.design.ai.state() read before each page was left)
 PASS 5.6   read the network record of the whole run (all seven journeys)
 
-68/68 steps passed in 170.9 s; failed: []; per journey: {'1': '10/10', '2': '11/11', '3': '6/6', '4': '13/13', '5': '6/6', '6': '13/13', '7': '9/9'}
-network: 573 requests, hosts {'127.0.0.1': 573}, non-GET 0, /turn 0, api {'GET /api/ai/health': {'count': 13, 'status': [404]}}; AI requests 0; console errors: []
+68/68 steps passed in 160.1 s; failed: []; per journey: {'1': '10/10', '2': '11/11', '3': '6/6', '4': '13/13', '5': '6/6', '6': '13/13', '7': '9/9'}
+network: 574 requests, hosts {'127.0.0.1': 574}, non-GET 0, /turn 0, api {'GET /api/ai/health': {'count': 13, 'status': [404]}}; AI requests 0; console errors: []
 exit 0

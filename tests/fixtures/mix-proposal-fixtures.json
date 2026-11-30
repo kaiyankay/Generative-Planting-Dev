@@ -1,0 +1,154 @@
+{
+  "format": "planting-intelligence/mix-proposal-fixtures",
+  "label": "TEST FIXTURES · complete mix proposals written offline for testing · NOT a live model response and NOT a planting recommendation",
+  "note": "Each entry is one submission in the shape of the tool `submitMixProposal` (src/mix/proposal.js), for one of the Main Mall review scenarios S1–S5. They were written during development, with the development agent, by reading the engine's own retrieval for that scenario; no model was called through the product and none of this was produced by the future live path. They exist to exercise the interface: roles a mix defines itself, proportions that are not a fixed ratio, structures that are not the course deck's four, several independent mixes in one submission, a row. Plant ids and claim ids are real ids of the knowledge base (the regional ones need the private regional layer). The design choices inside (who plays which role, the shares, the spacing) are test input and carry no horticultural authority.",
+  "fixtures": [
+    {
+      "id": "P-S1", "scenario": "S1", "intentFixture": "F1-grasses",
+      "what": "two independent mixes for the two light conditions of one open bed; roles of their own; shares of the ground; a radius chosen where the recorded spreads are apart",
+      "submission": {
+        "note": "The bed has a sunny part and a part with 3 to 6 h. One mix for each; they are not ranked.",
+        "proposals": [
+          {
+            "name": "Moor-grass field with late asters",
+            "rationale": "A low evergreen grass field that reads as one surface, with late-flowering forbs set into it and one tall grass that stands into winter. For the part of the bed with six hours of sun or more.",
+            "intendedFor": [{ "field": "sunHours", "min": 6, "label": "six hours of direct sun or more on the modelled day" }],
+            "knowledgeRefs": ["struct:matrix-based"],
+            "roles": [
+              { "id": "field", "name": "Evergreen grass field", "required": true, "description": "holds the ground all year", "knowledgeRefs": ["struct:matrix-based#matrix"] },
+              { "id": "late-forbs", "name": "Late flowering forbs", "required": true, "knowledgeRefs": ["struct:matrix-based#emergent"] },
+              { "id": "winter-line", "name": "Winter silhouette", "required": false, "description": "one tall grass left standing" }
+            ],
+            "members": [
+              { "ref": "A", "plantId": "sesleria-autumnalis", "role": "field", "proportion": { "share": 0.55, "of": "cover", "basis": "the field should read as the surface: a little over half of the ground" }, "knowledgeRefs": ["sesleria-autumnalis:seasonal_interest:gpp01"] },
+              { "ref": "B", "plantId": "aster-x-frikartii-monch", "role": "late-forbs", "proportion": { "share": 0.15, "of": "cover" }, "knowledgeRefs": ["aster-x-frikartii-monch:seasonal_interest:gpp01"] },
+              { "ref": "C", "plantId": "echinacea-purpurea-magnus", "role": "late-forbs", "proportion": { "share": 0.15, "of": "cover" } },
+              { "ref": "D", "plantId": "calamagrostis-x-acutiflora-karl-foerster", "role": "winter-line", "proportion": { "share": 0.15, "of": "cover", "basis": "few, as vertical marks" }, "knowledgeRefs": ["calamagrostis-x-acutiflora-karl-foerster:seasonal_interest:gpp01"] }
+            ],
+            "relationships": [{ "kind": "set_into", "between": ["B", "A"], "note": "asters set into the grass field in loose groups" }, { "kind": "stands_above", "between": ["D", "A"] }],
+            "placement": { "pattern": "area_fill", "members": [{ "ref": "D", "clusterRadiusM": 0.6, "note": "in groups of three to five" }] },
+            "knowledgeNeeds": [{ "plant": "aster-x-frikartii-monch", "what": "flowering months", "why": "only season words are recorded; the length of the display is the point of this role" }]
+          },
+          {
+            "name": "Hair-grass drift with barrenwort",
+            "rationale": "For the part of the bed with three to six hours: tufted hair grass as a loose drift, with an evergreen ground weave under it.",
+            "intendedFor": [{ "field": "sunHours", "min": 3, "max": 6, "label": "three to under six hours of direct sun" }],
+            "roles": [
+              { "id": "drift", "name": "Grass drift", "required": true },
+              { "id": "weave", "name": "Evergreen ground weave", "required": false }
+            ],
+            "members": [
+              { "ref": "A", "plantId": "deschampsia-cespitosa", "role": "drift", "proportion": { "share": 0.7, "of": "cover" } },
+              { "ref": "B", "plantId": "epimedium-x-perralchicum-frohnleiten", "role": "weave", "proportion": { "share": 0.3, "of": "cover" }, "knowledgeRefs": ["epimedium-x-perralchicum-frohnleiten:mature_spread:gpp01"] }
+            ],
+            "placement": { "pattern": "area_fill", "members": [{ "ref": "B", "radiusM": 0.76, "knowledgeRefs": ["epimedium-x-perralchicum-frohnleiten:mature_spread:gpp01"], "note": "the two recorded spreads are apart (1.52 m and 3 m); the smaller, ten-year figure is taken for spacing young plants" }] }
+          }
+        ]
+      }
+    },
+    {
+      "id": "P-S2", "scenario": "S2", "intentFixture": "F4-shade",
+      "what": "a mix meant for the area under the tree crowns, with roles recombined from recorded composition knowledge and one optional role left empty",
+      "submission": {
+        "proposals": [
+          {
+            "name": "Fern and salal understorey",
+            "rationale": "Evergreen and green through winter under the trees: sword fern as the repeated clump, salal running between, dull Oregon grape as the low evergreen edge.",
+            "intendedFor": [{ "field": "underCrown", "value": "under" }],
+            "knowledgeRefs": ["struct:under-trees"],
+            "roles": [
+              { "id": "clump", "name": "Repeated clumps", "required": true, "knowledgeRefs": ["struct:under-trees#clumping"] },
+              { "id": "runner", "name": "Running evergreen", "required": true, "knowledgeRefs": ["struct:under-trees#clonal", "struct:under-trees#winter"] },
+              { "id": "edge", "name": "Low evergreen edge", "required": false },
+              { "id": "spring-note", "name": "Spring note", "required": false, "description": "left open: no bulb is held with regional records", "knowledgeRefs": ["struct:under-trees#ephemeral"] }
+            ],
+            "members": [
+              { "ref": "F", "plantId": "polystichum-munitum", "role": "clump", "proportion": { "share": 4, "of": "count", "basis": "counted: a fern every second position" }, "knowledgeRefs": ["polystichum-munitum:exposure:gpp01"] },
+              { "ref": "S", "plantId": "gaultheria-shallon", "role": "runner", "proportion": { "share": 4, "of": "count" } },
+              { "ref": "M", "plantId": "mahonia-nervosa", "role": "edge", "proportion": { "share": 2, "of": "count" } }
+            ],
+            "relationships": [{ "kind": "runs_between", "between": ["S", "F"], "note": "salal runs between the fern clumps" }],
+            "placement": { "pattern": "area_fill", "members": [{ "ref": "F", "spacing": { "kind": "edge_gap_m", "valueM": 0.2 }, "note": "clumps stay readable as clumps" }] }
+          }
+        ]
+      }
+    },
+    {
+      "id": "P-S3", "scenario": "S3", "intentFixture": "F2-pollinators",
+      "what": "a mix for the moist and wet part of a bed, with a member that has no recorded spread: a concept that says what it needs",
+      "submission": {
+        "proposals": [
+          {
+            "name": "Douglas aster with dogwood anchors",
+            "rationale": "For the moist and wet ground: Douglas aster as the flowering mass for late pollinators, red-osier dogwood as a few woody anchors with winter stems.",
+            "intendedFor": [{ "field": "soilMoisture", "in": ["moist", "wet"], "label": "soil stated as moist or wet" }],
+            "roles": [{ "id": "mass", "name": "Flowering mass", "required": true }, { "id": "anchor", "name": "Woody anchors", "required": false }],
+            "members": [
+              { "ref": "A", "plantId": "symphyotrichum-subspicatum", "role": "mass", "proportion": { "share": 9, "of": "count" } },
+              { "ref": "C", "plantId": "cornus-sericea", "role": "anchor", "proportion": { "share": 1, "of": "count", "basis": "one shrub to nine asters" }, "knowledgeRefs": ["cornus-sericea:seasonal_interest:gpp01"] }
+            ],
+            "knowledgeNeeds": [{ "plant": "symphyotrichum-subspicatum", "what": "spread", "why": "no source read gives one; the mix cannot be placed without a radius" }]
+          }
+        ]
+      }
+    },
+    {
+      "id": "P-S4", "scenario": "S4", "intentFixture": "F1-grasses",
+      "what": "a structure that is not one of the course deck's four, with shares that are no fixed ratio",
+      "submission": {
+        "proposals": [
+          {
+            "name": "Sun plane: sedge and moor grass with yarrow",
+            "rationale": "On the sunny, open fragments: two evergreen graminoids as one fine-textured plane, yarrow drifting through it, an aster as late punctuation.",
+            "roles": [
+              { "id": "plane", "name": "Evergreen plane", "required": true },
+              { "id": "drift", "name": "Drift", "required": true },
+              { "id": "punctuation", "name": "Late punctuation", "required": false }
+            ],
+            "members": [
+              { "ref": "A", "plantId": "carex-testacea", "role": "plane", "proportion": { "share": 0.35, "of": "cover" } },
+              { "ref": "B", "plantId": "sesleria-autumnalis", "role": "plane", "proportion": { "share": 0.3, "of": "cover" } },
+              { "ref": "C", "plantId": "achillea-millefolium", "role": "drift", "proportion": { "share": 0.25, "of": "cover" }, "knowledgeRefs": ["achillea-millefolium:behaviour_with_others:sv02"], "note": "a respondent warns that it spreads; kept to a quarter" },
+              { "ref": "D", "plantId": "aster-x-frikartii-monch", "role": "punctuation", "proportion": { "share": 0.1, "of": "cover" } }
+            ],
+            "relationships": [{ "kind": "drifts_through", "between": ["C", "A"] }],
+            "placement": { "pattern": "area_fill" }
+          }
+        ]
+      }
+    },
+    {
+      "id": "P-S5", "scenario": "S5", "intentFixture": "F3-tree-line",
+      "what": "a row of one species: no layers, a line as spatial input",
+      "submission": {
+        "proposals": [
+          {
+            "name": "Katsura row",
+            "rationale": "One species repeated along the path, for a calm line and the autumn leaf.",
+            "roles": [{ "id": "row", "name": "Row tree", "required": true, "knowledgeRefs": ["struct:single-species-row#row"] }],
+            "members": [{ "ref": "T", "plantId": "cercidiphyllum-japonicum", "role": "row", "proportion": { "share": 1, "of": "count" } }],
+            "placement": { "pattern": "row", "members": [{ "ref": "T", "spacing": { "kind": "center_to_center_m", "valueM": 8 }, "radiusM": 4, "knowledgeRefs": ["cercidiphyllum-japonicum:mature_spread:rhs01"], "note": "the recorded spreads are apart (8 m to 18 m); 8 m is taken for a row" }] }
+          }
+        ]
+      }
+    }
+  ],
+  "enrichment": {
+    "label": "TEST FIXTURE · knowledge items for Hakonechloa macra, each read from the page named on 2026-11-30 · the cited ones are unverified, the model statement is invented for the test",
+    "note": "For the Living Knowledge loop: new plant -> enrichment -> refresh -> revalidate. Short structured values with their page; no prose is copied. They are entered at run time as the user's cited claims (user_cited_unverified); nothing here is part of the knowledge base.",
+    "plantName": "Hakonechloa macra",
+    "modelUnsourced": [
+      { "field": "exposure", "value": { "kind": "categorical", "data": ["exposure:part_sun_part_shade", "exposure:filtered_shade"] }, "statement": "Usually grown in part shade.", "neededFor": "site comparison: light" }
+    ],
+    "userCited": [
+      { "field": "regional_selection", "value": { "kind": "categorical", "data": { "programme": "gpp", "list": "Great Plant Picks" } }, "statement": "Great Plant Picks lists Hakonechloa macra.", "place": "place:pnw", "source": { "id": "gpp", "url": "https://www.greatplantpicks.org/search/plant-details/734", "accessed": "2026-11-30" }, "neededFor": "regional applicability" },
+      { "field": "exposure", "value": { "kind": "categorical", "data": ["exposure:full_sun", "exposure:part_sun_part_shade", "exposure:filtered_shade"] }, "statement": "Great Plant Picks gives the light exposure as full sun to dappled shade.", "place": "place:pnw", "source": { "id": "gpp", "url": "https://www.greatplantpicks.org/search/plant-details/734", "accessed": "2026-11-30" }, "neededFor": "site comparison: light" },
+      { "field": "water_drainage", "value": { "kind": "categorical", "data": ["water:moist"] }, "statement": "Great Plant Picks describes its watering need as regular.", "place": "place:pnw", "source": { "id": "gpp", "url": "https://www.greatplantpicks.org/search/plant-details/734", "accessed": "2026-11-30" }, "neededFor": "site comparison: soil moisture" },
+      { "field": "mature_spread", "value": { "kind": "quantitative", "data": { "min": 1.83, "max": 1.83, "unit": "m", "measure": "10-year size as labelled by the source" } }, "statement": "Great Plant Picks gives a 10-year width of 1.83 m.", "place": "place:pnw", "source": { "id": "gpp", "url": "https://www.greatplantpicks.org/search/plant-details/734", "accessed": "2026-11-30" }, "neededFor": "placement: operational radius" },
+      { "field": "mature_height", "value": { "kind": "quantitative", "data": { "min": 0.61, "max": 0.61, "unit": "m", "measure": "10-year size as labelled by the source" } }, "statement": "Great Plant Picks gives a 10-year height of 0.61 m.", "place": "place:pnw", "source": { "id": "gpp", "url": "https://www.greatplantpicks.org/search/plant-details/734", "accessed": "2026-11-30" } },
+      { "field": "hardiness_zone", "value": { "kind": "quantitative", "data": { "min": 5, "max": 8, "unit": "USDA" } }, "statement": "Great Plant Picks gives USDA zones 5 to 8.", "place": "place:pnw", "source": { "id": "gpp", "url": "https://www.greatplantpicks.org/search/plant-details/734", "accessed": "2026-11-30" }, "neededFor": "regional check: hardiness" },
+      { "field": "mature_spread", "value": { "kind": "quantitative", "data": { "min": 0.3, "max": 0.61, "unit": "m" } }, "statement": "Missouri Botanical Garden gives a spread of 1 to 2 ft (0.3–0.61 m).", "place": "place:st_louis", "source": { "id": "mobot", "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=285349&isprofile=0", "accessed": "2026-11-30" }, "neededFor": "placement: operational radius" },
+      { "field": "mature_spread", "value": { "kind": "quantitative", "data": { "min": 0.1, "max": 0.5, "unit": "m" } }, "statement": "RHS gives an ultimate spread of 0.1–0.5 m.", "place": "place:uk", "source": { "id": "rhs", "url": "https://www.rhs.org.uk/plants/33668/hakonechloa-macra/details", "accessed": "2026-11-30" }, "neededFor": "placement: operational radius" }
+    ]
+  }
+}

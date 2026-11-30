@@ -10,7 +10,7 @@ import json, os, re, subprocess
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 QA = os.path.join(ROOT, "docs", "phase-03-1", "qa")
 git = lambda *a: subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-GATES = {"A1": "Spatial read", "A2": "Locality", "A3": "Intent", "A4": "Retrieval", "A5": "Composition", "A6": "Coverage", "A7": "Relationships", "A8": "Edit", "A9": "Knowledge", "A10": "Contract", "A11": "Invalidation", "A12": "Privacy / API", "D": "十张图解的对应检查"}
+GATES = {"A1": "Spatial read", "A2": "Locality", "A3": "Intent", "A4": "Retrieval", "A5": "Composition", "A6": "Coverage", "A7": "Relationships", "A8": "Edit", "A9": "Knowledge", "A10": "Contract", "A11": "Invalidation", "A12": "Privacy / API", "D": "十张图解的对应检查", "R1-A": "R1 · 审查缺陷 A1–A6 的回归", "R1-B": "R1 · 知识解读（B1–B4、B8–B10）", "R1-P": "R1 · 完整 Mix Proposal 接口（离线 fixture）", "R1-K": "R1 · 知识扩展闭环", "R1-V": "R1 · Vancouver 语境", "R1-PL": "R1 · 配置参数的三种状态", "R1-L": "R1 · 数据层与合同版本兼容"}
 REG = [("p01_pipeline", "Phase 01 数据管线（Python）", r"Ran (\d+) tests", ".venv/bin/python -m unittest discover -s tools/main_mall/tests"),
        ("p01_browser", "Phase 01 站点模型（浏览器）", r"(\d+)/(\d+) passed", "GP_QA_OUT=<scratch> .venv/bin/python tools/main_mall/run_browser_tests.py"),
        ("p01_e2e", "Phase 01 真实输入旅程", r"(\d+)/(\d+) steps passed", "GP_QA_OUT=<scratch> GP_SITE_DATA=1.0 GP_SITE_QUERY=nav=sections .venv/bin/python tools/main_mall/e2e.py"),
@@ -33,6 +33,7 @@ def main():
     A("# Test Report · Phase 03.1 Mix Development Engine\n")
     A(f"生成于 {T['ran']} · 分支 `{git('rev-parse', '--abbrev-ref', 'HEAD')}` · 基线 `b6caecd`（Phase 02.2）· 知识种子 `{T['knowledgeRevision']}` · 站点数据 `{T['site']['dataVersion']}`\n")
     A("本文件由 `tools/phase03_1/make_test_report.py` 从记录下来的结果生成，表里的数字不是手写的。\n")
+    A("**R1（2026-11-30，针对审核发现的修正）**：原有 63 项中 21 项的预期值按修正后的行为更新（旧预期断言的正是被判为缺陷的行为：3 : 2 : 1 权重、`partial`、耐寒一律未知、季节词展开成月份等）；新增 26 项 `R1-*` 测试，每项审查缺陷 A1–A6 各一项独立回归。完整 Mix Proposal 与知识扩展条目是离线 fixture（`tests/fixtures/mix-proposal-fixtures.json`），**不是真实模型输出**。完整套件需要本机的私有区域层（`data/knowledge/private/`）；只用公开种子的运行见 `run_tests.py --public`。前后对比见 [r1/R0_R1_COMPARISON.md](r1/R0_R1_COMPARISON.md)。\n")
     A("## 1. 这些测试证明了什么，没有证明什么\n")
     A("| | |\n|---|---|\n| 测了 | 确定性代码在**真实的** Main Mall 站点数据与迁移后的 claim 上的行为：面积、闭合、检索、组合、校验、编辑、导入导出、失效 |\n| 假设的输入 | 三块示例 bed、`vancouver-demo` 土壤场景、个别测试自己加的条件记录（测试名里写明）。`observed` 场景是场地的实际记录状态：土壤未知 |\n| fixture | 话语的解读是**手写**的（`tests/fixtures/mix-intent-fixtures.json`），不是 AI，也不是模型输出 |\n| **没有测** | 任何真实语言模型（请求数为 0）；自然语言理解；任何植物在地里的实际表现；Phase 03.2 的正式界面；真人使用 |\n")
     A("## 2. 引擎测试\n")
@@ -47,7 +48,7 @@ def main():
             if r.get("evidence") is not None: A(f"  - 证据：`{short(r['evidence'])}`")
         A("")
     A("## 3. 之前各阶段的回归（A0）\n")
-    A("在本分支完成后重跑。动工前在基线 `b6caecd` 上也跑过一次，结果相同。输出原文在 `qa/regression/`。这些脚本会改写旧阶段被跟踪的 QA 记录文件；重跑后已用 `git checkout` 还原，旧阶段的文件没有任何改动。\n")
+    A("在本分支完成后重跑。R0 动工前在基线 `b6caecd` 上跑过一次，R0 完成后与 R1 完成后各重跑一次，结果相同。输出原文在 `qa/regression/`。这些脚本会改写旧阶段被跟踪的 QA 记录文件；重跑后已用 `git checkout` 还原，旧阶段的文件没有任何改动。\n")
     A("| 套件 | 结果 | 命令 |\n|---|---|---|")
     for key, label, pat, cmd in REG:
         p = os.path.join(QA, "regression", key + ".txt")
@@ -67,12 +68,12 @@ def main():
     A(f"`tools/phase03_1/shots.py` 在无头 Chrome 里对开发检验台做真实的点击与输入后截图（{len(shots['shots'])} 张，{shots['ran']}）。**不是 Claude 运行的截图，也不是产品界面**；解读来自手写 fixture，页面上有标注。每张截图时记录的页面状态在 [qa/shots/shots.json](qa/shots/shots.json)。\n")
     A("| 文件 | 内容 | 模型请求 | 控制台错误 |\n|---|---|---|---|")
     for s in shots["shots"]: A(f"| [{s['file']}](qa/shots/{s['file']}) | {s['what']} | {s['state']['modelRequests']} | {len(s['consoleErrors'])} |")
-    A("\n没有录制动图：检验台是开发工具，18 张按顺序的截图已经覆盖一条完整的走查路径。\n")
+    A("\n没有录制动图：检验台是开发工具，按顺序的截图已经覆盖一条完整的走查路径。\n")
     A("## 6. 隐私与 API（A12）\n")
     a12 = next(r for r in T["results"] if r["gate"] == "A12" and r["evidence"] and "networkCalls" in r["evidence"])["evidence"]
     A(f"- 测试页面的全部网络调用：{a12['networkCalls']} 次，全部是对本机静态文件的 GET：{', '.join('`' + p + '`' for p in a12['distinctPaths'])}。\n- 对语言模型的请求：**{a12['modelRequests']}**。没有读取或询问 API key。`AI_LIVE_ENABLED` 保持 `false`；`tools/ai_backend` 与 `.env.example` 未改动。\n- 引擎的 {a12['engineFiles']} 个源文件里没有远程地址、key、厂商主机名，也不直接使用浏览器存储或 socket（测试逐文件断言）。\n- 种子里没有回答 id、时间、UUID、邮箱；新调查只有 54 个名称的计数。\n- 检验台没有链接进产品页面，没有部署；公开的 Development Preview 没有被触碰。\n")
     A("## 7. 已知的测试局限\n")
-    A("1. 测试与实现出自同一个作者，是自测。预期值多数来自独立的交叉核对（例如 scope 面积对照 Phase 02 自己的 `summarize()`、权重按公式重算、面积闭合），但不是第三方验证。\n2. 只在无头 Chrome 里跑过。\n3. 组合器的“合理性”没有也无法由这些测试证明：测试证明它按写明的规则运行、不编造植物、缺数据时留空。\n4. 本地补充的 216 条 claim 抽查了两个页面，其余没有逐条复核，状态都是 `unverified`。\n5. 检验台的截图检查了有无控制台错误与页面状态，画面由作者看过其中九张（01、05、07、08、09、10、12、13、15），不是逐像素比对。\n")
+    A("1. 测试与实现出自同一个作者，是自测。预期值多数来自独立的交叉核对（例如 scope 面积对照 Phase 02 自己的 `summarize()`、权重按公式重算、面积闭合），但不是第三方验证。\n2. 只在无头 Chrome 里跑过。\n3. 组合器现在只是离线原型和测试工具；它的“合理性”没有也无法由这些测试证明：测试证明它按写明的规则运行、不编造植物、缺数据时留空。\n4. 本地补充的 216 条 claim 抽查了两个页面，其余没有逐条复核，状态都是 `unverified`。\n5. 检验台的截图检查了有无控制台错误与页面状态，画面由作者看过其中九张（01、05、07、08、09、10、12、13、15），不是逐像素比对。\n")
     open(os.path.join(ROOT, "docs", "phase-03-1", "TEST_REPORT.md"), "w", encoding="utf-8").write("\n".join(L) + "\n"); print("TEST_REPORT.md written:", T["ok"], "/", T["total"])
 
 

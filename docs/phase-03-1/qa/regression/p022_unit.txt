@@ -19,5 +19,5 @@ PASS [X9] zones follow a bed edit, a new record and a rule change without any st
 PASS [X10] tools/ai_backend/tool_schemas.json holds exactly the tools of the page, with the same step rules; Site Setup has no writing tool
 PASS [X11] no provider address, key or key header in the page sources; this test page fetched only this server's own files and sent nothing
 
-20/20 passed in 16.9 s; by gate {'X1': '2/2', 'X10': '1/1', 'X11': '1/1', 'X2': '1/1', 'X3': '1/1', 'X4': '2/2', 'X5': '7/7', 'X6': '1/1', 'X7': '1/1', 'X8': '2/2', 'X9': '1/1'}; console errors: []
+20/20 passed in 16.5 s; by gate {'X1': '2/2', 'X10': '1/1', 'X11': '1/1', 'X2': '1/1', 'X3': '1/1', 'X4': '2/2', 'X5': '7/7', 'X6': '1/1', 'X7': '1/1', 'X8': '2/2', 'X9': '1/1'}; console errors: []
 exit 0

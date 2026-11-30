@@ -1,8 +1,12 @@
-"""Phase 03.1 · turn the regional research capture into claims (data/knowledge/src/regional_supplement.json).
+"""Phase 03.1 · turn the regional research capture into a PRIVATE knowledge layer.
 
     python3 -I tools/phase03_1/make_supplement.py
 
-Input: data/knowledge/src/regional_research_2026-11-29.json, the short structured values read on 2026-11-29 from the public
+R1: the licence of these sources is not settled, so neither the capture nor the claims made from it are tracked. Both live
+in data/knowledge/private/ (git-ignored). The engine reads the layer when it is there (data/knowledge/layers.json) and
+runs without it when it is not. See docs/phase-03-1/r1/DATA_LICENSING.md.
+
+Input: data/knowledge/private/src/regional_research_2026-11-29.json, the short structured values read on 2026-11-29 from the public
 plant pages of Great Plant Picks (maritime Pacific Northwest), Grow Green Guide (Metro Vancouver with UBC Botanical Garden),
 E-Flora BC (origin status only) and the species index of the Invasive Species Council of BC, each with its URL.
 
@@ -15,10 +19,14 @@ value was read correctly, is for the researcher to review; nothing here marks an
 Not added on purpose: Hakonechloa macra. It was looked up only as a control (it is in both regional sources) and is left
 out of the seed so that "replace a member with a plant the base does not know" can be exercised honestly.
 """
-import json, os, re
+import hashlib, json, os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SRC = os.path.join(ROOT, "data", "knowledge", "src")
+PRIVATE = os.path.join(ROOT, "data", "knowledge", "private")
+SRC = os.path.join(PRIVATE, "src")
+OUT = os.path.join(PRIVATE, "regional_supplement.layer.json")
+LAYER_ID = "regional-supplement-2026-11-29"
+LAYER_NAME = "Phase 03.1 regional supplement"
 ACCESSED = "2026-11-29"
 
 # requested (prefix of the research entry) -> the entity the records are attached to
@@ -50,10 +58,10 @@ LIGHT_WORDS = [  # (phrase in the source's light line, exposure categories of th
     ("full sun or light to open shade", ["exposure:full_sun", "exposure:part_sun_part_shade"]),
     ("light to deep shade", ["exposure:part_sun_part_shade", "exposure:filtered_shade", "exposure:deep_shade"]),
     ("light to dappled shade", ["exposure:part_sun_part_shade", "exposure:filtered_shade"]),
-    ("full sun, part sun, shade", ["exposure:full_sun", "exposure:part_sun_part_shade", "exposure:deep_shade"]),
+    ("full sun, part sun, shade", ["exposure:full_sun", "exposure:part_sun_part_shade", "exposure:shade"]),
     ("full sun, part sun", ["exposure:full_sun", "exposure:part_sun_part_shade"]),
-    ("part sun, shade", ["exposure:part_sun_part_shade", "exposure:deep_shade"]),
-    ("full sun", ["exposure:full_sun"]), ("part sun", ["exposure:part_sun_part_shade"]), ("shade", ["exposure:deep_shade"]),
+    ("part sun, shade", ["exposure:part_sun_part_shade", "exposure:shade"]),
+    ("full sun", ["exposure:full_sun"]), ("part sun", ["exposure:part_sun_part_shade"]), ("shade", ["exposure:shade"]),   # R1: the bare word of a three-step scale (sun / part sun / shade) is generic shade; it does not say deep or filtered
 ]
 GG_MOISTURE = {"average tolerance": ["water:average"], "drought tolerant": ["water:dry", "water:average"], "wet tolerant": ["water:moist", "water:wet"]}
 SEASON_MONTHS = {"spring": [3, 4, 5], "summer": [6, 7, 8], "fall": [9, 10, 11], "autumn": [9, 10, 11], "winter": [12, 1, 2]}
@@ -110,7 +118,7 @@ def main():
     plants, claims = [], []
 
     def claim(pid, field, n, value, statement, place, source, url, original, cultivar=None, kind="attribute"):
-        claims.append({"id": f"{pid}:{field}:{n}", "subject": pid, "field": field, "value": value, "statement": statement, "place": place, "original": original,
+        claims.append({"id": f"{pid}:{field}:{n}", "subject": pid, "subjects": [pid], "objects": [], "evidenceStatus": "unverified", "active": True, "confidence": None, "origin": "layer", "layer": LAYER_NAME, "legacyRef": None, "field": field, "value": value, "statement": statement, "place": place, "original": original,
                        "context": {"text": {"gpp": "Great Plant Picks, maritime Pacific Northwest (Eugene to Vancouver)", "growgreen": "Grow Green Guide, Metro Vancouver", "eflora": "E-Flora BC atlas page", "iscbc": "Invasive Species Council of BC, 'Identify' species index only"}[source], "time": [], "conditions": [], "cultivar": cultivar, "scope": "source"},
                        "source": {"id": source, "type": "regional_programme" if source in ("gpp", "growgreen") else "database", "url": url, "accessed": ACCESSED, "also": []}, "knowledgeKind": kind, "review": "proposed 2026-11-29; value and licence not yet reviewed by the researcher"})
 
@@ -137,13 +145,13 @@ def main():
             if z and "USDA" in g["hardiness"]: claim(pid, "hardiness_zone", "gpp01", {"kind": "quantitative", "data": {"min": int(z[0][0]), "max": int(z[0][1]), "unit": "USDA"}}, f"Great Plant Picks gives USDA zones {z[0][0]} to {z[0][1]}.", "place:pnw", "gpp", u, g["hardiness"], cultivar)
             d = {}
             ms, seasons = months(g.get("bloom_time"))
-            if ms: d.update({"flowering_months": ms, "flowering_seasons": seasons, "resolution": "season"})
+            if ms: d.update({"flowering_seasons": seasons, "resolution": "season"})
             if g.get("foliage_type") in ("evergreen", "deciduous"): d["evergreen"] = g["foliage_type"] == "evergreen"
             elif g.get("foliage_type"): d["evergreen"] = g["foliage_type"]
             fc = colours(g.get("flower_color"))
             if fc: d["flower_colour"] = fc
-            if pid in WINTER_NOTE: d["winter_interest"] = WINTER_NOTE[pid]
-            if d: claim(pid, "seasonal_interest", "gpp01", {"kind": "categorical", "data": d}, "Great Plant Picks: " + "; ".join(([f"flowering time {g['bloom_time']} (season words; months are the meteorological months of those seasons)"] if ms else []) + ([f"{g['foliage_type']} foliage"] if g.get("foliage_type") else []) + ([WINTER_NOTE[pid]] if pid in WINTER_NOTE else [])) + ".", "place:pnw", "gpp", u, "; ".join(str(x) for x in (g.get("bloom_time"), g.get("foliage_type"), g.get("flower_color")) if x), cultivar)
+            if pid in WINTER_NOTE: d["winter_interest"] = WINTER_NOTE[pid]; d["winter_interest_kind"] = "persistent_inflorescence"
+            if d: claim(pid, "seasonal_interest", "gpp01", {"kind": "categorical", "data": d}, "Great Plant Picks: " + "; ".join(([f"flowering time {g['bloom_time']} (season words only: the source gives no months)"] if ms else []) + ([f"{g['foliage_type']} foliage"] if g.get("foliage_type") else []) + ([WINTER_NOTE[pid]] if pid in WINTER_NOTE else [])) + ".", "place:pnw", "gpp", u, "; ".join(str(x) for x in (g.get("bloom_time"), g.get("foliage_type"), g.get("flower_color")) if x), cultivar)
             if (g.get("other_short_facts") or {}).get("Resistant to") and "deer" in g["other_short_facts"]["Resistant to"].lower(): claim(pid, "resistances", "gpp02", {"kind": "categorical", "data": ["browsing:deer"], "value_label": ["deer"]}, "Great Plant Picks lists it as resistant to deer.", "place:pnw", "gpp", u, g["other_short_facts"]["Resistant to"], cultivar)
         if w.get("found"):
             u = w["url"]; nm = w["name_on_page"]
@@ -161,11 +169,11 @@ def main():
             if z: claim(pid, "hardiness_zone", "gg01", {"kind": "quantitative", "data": {"min": int(z[0][0]), "max": int(z[0][1]), "unit": "zone (scale not named on the page)"}}, f"Grow Green Guide gives hardiness {z[0][0]} to {z[0][1]}; the page does not name the scale, so the value is kept and not compared.", "place:vancouver", "growgreen", u, w["hardiness"], cultivar)
             d = {}
             ms, seasons = months(w.get("bloom_time"))
-            if ms: d.update({"flowering_months": ms, "flowering_seasons": seasons, "resolution": "season"})
+            if ms: d.update({"flowering_seasons": seasons, "resolution": "season"})
             if (w.get("foliage_type") or "").lower() in ("evergreen", "deciduous"): d["evergreen"] = w["foliage_type"].lower() == "evergreen"
             fc = colours(w.get("bloom_colour"))
             if fc: d["flower_colour"] = fc
-            if d: claim(pid, "seasonal_interest", "gg01", {"kind": "categorical", "data": d}, "Grow Green Guide: " + "; ".join(([f"bloom time {w['bloom_time']} (season words; months are the meteorological months of those seasons)"] if ms else []) + ([f"{w['foliage_type'].lower()} foliage"] if w.get("foliage_type") else [])) + ".", "place:vancouver", "growgreen", u, "; ".join(str(x) for x in (w.get("bloom_time"), w.get("foliage_type"), w.get("bloom_colour")) if x and x != "None"), cultivar)
+            if d: claim(pid, "seasonal_interest", "gg01", {"kind": "categorical", "data": d}, "Grow Green Guide: " + "; ".join(([f"bloom time {w['bloom_time']} (season words only: the source gives no months)"] if ms else []) + ([f"{w['foliage_type'].lower()} foliage"] if w.get("foliage_type") else [])) + ".", "place:vancouver", "growgreen", u, "; ".join(str(x) for x in (w.get("bloom_time"), w.get("foliage_type"), w.get("bloom_colour")) if x and x != "None"), cultivar)
             eco = (["ecology:pollinator"] if w.get("priorities") and re.search(r"bees|butterflies", w["priorities"]) else []) + (["ecology:supports_birds"] if w.get("priorities") and "birds" in w["priorities"] else [])
             if eco: claim(pid, "ecological_value", "gg01", {"kind": "categorical", "data": eco, "value_label": [c.split(":")[1].replace("_", " ") for c in eco]}, "Grow Green Guide marks it: " + w["priorities"].lower() + ".", "place:vancouver", "growgreen", u, w["priorities"], cultivar)
             uses = [GG_USE[x.strip().lower()] for x in (w.get("landscape_use") or "").split(",") if x.strip().lower() in GG_USE]
@@ -177,20 +185,23 @@ def main():
             claim(pid, "invasive_status", "iscbc01", {"kind": "categorical", "data": "invasive:not_listed", "value_label": "not_listed"}, "Not among the species pages of the Invasive Species Council of BC 'Identify' index as consulted on 2026-11-29. Only this index was consulted; absence from it is not a legal clearance.", "place:bc", "iscbc", i["url"], "not found in the index")
 
     t = research["terms"]
-    doc = {"format": "planting-intelligence/regional-supplement", "version": "1.0.0", "accessed": ACCESSED,
-           "note": "Proposed regional records for the Mix Development Engine, read from public plant pages on the access date. Typed by tools/phase03_1/make_supplement.py from data/knowledge/src/regional_research_2026-11-29.json. Unverified; licence review per source is pending (see KNOWLEDGE_AUDIT.md).",
-           "notAdded": [{"name": n, "why": "looked up as a control only; left out of the seed on purpose"} for n in NOT_ADDED],
-           "readingTables": {"light": {p: c for p, c in LIGHT_WORDS}, "growGreenSoilMoisture": GG_MOISTURE, "seasonWordsToMonths": SEASON_MONTHS, "growGreenLandscapeUse": GG_USE, "greatPlantPicksWatering": {"drought tolerant …": ["water:dry", "water:average"], "occasional …": ["water:average"], "regular …": ["water:moist"]}},
+    doc = {"format": "planting-intelligence/knowledge-layer", "version": "1.0.0", "id": LAYER_ID, "title": LAYER_NAME, "visibility": "private", "accessed": ACCESSED,
+           "licence": "NOT SETTLED. Great Plant Picks claims copyright in its text; the Grow Green Guide's copyright notice was not opened. Short structured values with page URL and attribution; kept local until the researcher decides, per source, what may be published.",
+           "note": "Proposed regional records for the Mix Development Engine, read from public plant pages on the access date. Typed by tools/phase03_1/make_supplement.py from data/knowledge/private/src/regional_research_2026-11-29.json. Unverified. Season words are kept as season words and are never expanded into months.",
+           "notAdded": [{"name": n, "why": "looked up as a control only; left out on purpose"} for n in NOT_ADDED],
+           "readingTables": {"light": {p: c for p, c in LIGHT_WORDS}, "growGreenSoilMoisture": GG_MOISTURE, "growGreenLandscapeUse": GG_USE, "greatPlantPicksWatering": {"drought tolerant …": ["water:dry", "water:average"], "occasional …": ["water:average"], "regular …": ["water:moist"]}},
            "predicates": {"origin_status": {"label": "Origin status in the region", "group": "place", "note": "native or not, as a source lists it; an origin is not a suitability"}},
            "sources": [
-               {"id": "gpp", "licence": "Checked 2026-11-29: footer claims copyright in text and photos for Great Plant Picks / Elisabeth Carey Miller Garden. The one terms page (" + t["gpp"]["url"] + ") covers images and the logo only; nothing read licenses reuse of text or plant data. Kept here: short structured values with page URL and attribution, no prose, no images. Review pending."},
-               {"id": "growgreen", "title": "Grow Green Guide (Metro Vancouver, in collaboration with UBC Botanical Garden)", "url": "https://growgreenguide.ca/", "licence": "Checked 2026-11-29: footer © Metro Vancouver, linking a 'Copyright and Disclaimer' PDF that was not opened in this phase. Kept here: short structured values with page URL and attribution, no prose, no images. Review pending."},
+               {"id": "gpp", "licence": "Checked 2026-11-29: footer claims copyright in text and photos for Great Plant Picks / Elisabeth Carey Miller Garden. The one terms page (" + t["gpp"]["url"] + ") covers images and the logo only; nothing read licenses reuse of text or plant data. Review pending."},
+               {"id": "growgreen", "title": "Grow Green Guide (Metro Vancouver, in collaboration with UBC Botanical Garden)", "url": "https://growgreenguide.ca/", "licence": "Checked 2026-11-29: footer © Metro Vancouver, linking a 'Copyright and Disclaimer' PDF that was not opened in this phase. Review pending."},
                {"id": "eflora"}, {"id": "iscbc"}],
-           "plants": plants, "claims": claims}
-    json.dump(doc, open(os.path.join(SRC, "regional_supplement.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+           "places": [], "plants": plants, "claims": claims}
+    body = json.dumps({k: doc[k] for k in ("sources", "places", "plants", "claims", "predicates")}, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    doc["revision"] = "kl-" + hashlib.sha256(body.encode("utf-8")).hexdigest()[:12]
+    json.dump(doc, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     per = {}
     for c in claims: per[c["subject"]] = per.get(c["subject"], 0) + 1
-    print(len(plants), "plants,", len(claims), "claims"); print(per)
+    print(doc["revision"], "·", len(plants), "plants,", len(claims), "claims ->", os.path.relpath(OUT, ROOT)); print(per)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,25 @@
 # Mix Palette · Phase 03 → Phase 04 的数据合同
 
+> **R1（2026-11-30）· 合同版本 `0.2.0`**。只增不改：`0.1.0` 的文件仍可读取（`readPalette` 返回 `fromVersion` 并提示重新校验；配置读取器对缺少的字段给出相同含义的默认读法）。测试 `R1-L` 用一份降回 0.1.0 的文件验证了这一点。本节之后的正文是 R0 写的 0.1.0 说明，凡与下表不同处以下表为准。
+>
+> | 0.2.0 新增 | 含义 |
+> |---|---|
+> | `mix.roles[] { id, name, required }`、`requiredAnyOf` | Mix 自己声明的角色与必需 / 可选。完整性按它判断，不按任何模板 |
+> | `mix.rationale`、`compositionRefs`、`proposedRelationships[]`、`premise[]` | 提案方的理由（未核对）、引用的组合知识、它意图的关系（永远是 `design_proposal`）、这个 Mix 为哪种场地条件而设计 |
+> | `member.proportion { intent: count \| cover, value, basis, by, confirmed }` | 设计师选定的是**株数份额**还是**地面份额**。`cover` 时 `weight` 由 `份额 / (π r²)` 推导，basis 为 `size_derived`；没有半径时 `weight` 为 `null`（不编造）|
+> | `member.sizeOptions` | 各来源尺寸不一致时，没有统一半径 / 高度，这里列出各来源的记录值供选择 |
+> | `member.requested` | 用户点名要求的成员（用于 personal draft）|
+> | `parameterBasis.kind` 增加 `provisional`、`model_proposed`、`size_derived` | 引擎按规则提出的初步值 · 模型提出的设计参数 · 由地面份额推导的株数。前两者与 `design_assumption` 一样需要用户确认 |
+> | `nicheRules[]`：`operator: light_class`、`disputed`、`undetermined`、`conditions` | 光照规则的值是四种场地光照条件（`full_sun`、`part_shade`、`shade_under_canopy`、`shade_no_canopy`）；`value` = 所有来源都说的，`disputed` = 只有部分来源说的，`undetermined` = 场地模型分辨不了的。后两者上的面积记为未知 |
+> | `placementRules.spatialInput`（`area \| line \| points \| unknown`）| 这种 pattern 需要的空间输入。`row` / `points` 的线与点由 Phase 04 持有；它们的面积读数只描述 bed，`fit.kind = context_only`、`fit.established = null` |
+> | `validation.placementState`（`concept \| provisional \| validated_input`）| 三种配置状态。与原有 `readiness`（`draft \| conditional \| parameter_ready`）一一对应，旧字段保留 |
+> | `validation.suitability { state, personalDraft, members, provisional }` | 适宜性陈述：`known_mismatch \| partial_mismatch \| provisional_concept \| no_known_mismatch`。不是评分；与配置状态互不折算 |
+> | `validation.completeness`、`validation.premise`、`validation.members{}` | 按自身定义的完整性 · 前提成立的面积 · 每个成员的四类条件清单（已比较且适配 / 已知不适配 / 未知及原因 / 尚未比较）|
+> | 顶层 `knowledgeLayers[]` | 这份 palette 是用哪些知识层做的（id、revision、visibility）|
+> | `assumptions` | 去掉 A-W1 / A-W2（3 : 2 : 1 已取消）；新增 A-L2、A-L3、A-S1、P-0、P-1、P-S1 |
+>
+> 配置读取器（`readPlacementInput`）新增返回：`state`、`validated`、`provisional[]`、`input.spatialInput`、`input.roles`、`input.suitability`、每株的 `proportion`。`ready` 的含义不变（参数齐全）。仍然不产生任何坐标、株数或填充结果。
+
 2026-11-30 · schema `planting-intelligence/mix-palette` · version `0.1.0` · 代码 `src/mix/schema.js`、`palette.js`、`placement.js`
 
 这是 “Intention & Mix” 阶段交给 “Composition” 阶段的东西：**使用者选定保留的若干 mix，作为可复用的设计对象**。里面没有植物位置，没有数量，没有“哪个 mix 放在哪个 bed”。同一个 mix 可以用在多个 bed；同一个 class 可以用不同的 mix。

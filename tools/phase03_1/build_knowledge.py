@@ -9,9 +9,16 @@ A MIGRATION, not a new plant library. Inputs, all read-only:
      the ten planting-db plants and their claims, the survey candidates of 2026-11-14, the plant relations, the
      Detroit recipes (roles per recipe), the Robertson 1929 leads and the Metro Vancouver water records.
      Path: --old-seed, default ../Generative-Planting-knowledge-public/knowledge/data/seed.json
-  2. data/knowledge/src/regional_supplement.json   regional records added in this phase (Great Plant Picks, E-Flora BC, ...)
-  3. data/knowledge/src/composition_structures.json  role structures paraphrased from the course deck
-  4. data/knowledge/src/survey_candidates_2026-11-30.json  anonymised candidate names of the newer survey export
+  2. data/knowledge/src/composition_structures.json  role structures paraphrased from the course deck
+  3. data/knowledge/src/survey_candidates_2026-11-30.json  anonymised candidate names of the newer survey export
+  4. data/knowledge/src/value_typing.json  typed readings of a few free-text values, by claim id
+
+R1: the regional supplement (Great Plant Picks, Grow Green Guide, ...) is NOT part of this file any more. Its licence is not
+settled, so it is built as a private layer (tools/phase03_1/make_supplement.py -> data/knowledge/private/) that the engine
+reads when present (data/knowledge/layers.json). This seed is the public base and works on its own.
+
+R1: an entity that the old base holds twice (a survey candidate and a recipe taxon of the same species name) is merged into
+one; the dropped id is kept in `idAliases` and in the entity's `mergedIds`, so that older references still resolve.
 
 Idempotent: the same inputs give the same file, byte for byte, and the same knowledgeRevision. Record ids are kept, so a
 personal layer made on one build still points at the same records after a rebuild. Nothing is fetched from a network.
@@ -58,7 +65,8 @@ def claim_from_record(r):
 
 def build(old_path):
     old = load(old_path); structures = load(os.path.join(SRC, "composition_structures.json"))
-    supplement = load(os.path.join(SRC, "regional_supplement.json"), need=False) or {"sources": [], "plants": [], "claims": [], "places": []}
+    supplement = {"sources": [], "plants": [], "claims": [], "places": []}   # R1: built as a private layer, see make_supplement.py
+    typing = load(os.path.join(SRC, "value_typing.json"), need=False) or {"claims": {}}
     survey = load(os.path.join(SRC, "survey_candidates_2026-11-30.json"), need=False) or {"candidates": []}
     region = load(os.path.join(ROOT, "data", "main-mall", "region.json"))
     ent = {e["id"]: e for e in old["entities"]}
@@ -117,7 +125,7 @@ def build(old_path):
     # ---- sources ---------------------------------------------------------------------------------------------------
     sources = [{"id": s["id"], "title": s.get("title") or s.get("name") or ("anonymous survey response " + s["id"].split("-")[-1] if s["id"].startswith("survey-r") else s["id"]), "url": s.get("url"), "licence": s.get("licence") or s.get("license"), "type": s.get("type") or s.get("source_type"), "layer": s.get("layer"), "origin": "seed"} for s in old["sources"]]
     known = {s["id"] for s in sources}
-    for s in structures["sources"] + supplement.get("sources", []):
+    for s in structures["sources"] + supplement.get("sources", []) + region.get("sources", []):
         if s["id"] in known:
             i = next(k for k, x in enumerate(sources) if x["id"] == s["id"]); sources[i] = {**sources[i], **{k: v for k, v in s.items() if v is not None}}
         else: sources.append({**s, "origin": "seed"}); known.add(s["id"])
@@ -135,6 +143,44 @@ def build(old_path):
         if c["subject"] not in plant_ids: sys.exit("supplement claim on unknown plant: " + c["subject"])
         if c["source"]["id"] not in known: sys.exit("supplement claim with unknown source: " + str(c["source"]["id"]))
         claims.append({"subjects": [c["subject"]], "objects": [], "context": {"text": None, "time": [], "conditions": [], "cultivar": None, "scope": "source"}, "evidenceStatus": "unverified", "active": True, "knowledgeKind": "attribute", "confidence": None, "origin": "seed", "layer": "Phase 03.1 regional supplement", "legacyRef": None, **c}); have.add(c["id"])
+
+    # ---- one entity per species name (R1, finding A5) --------------------------------------------------------------------
+    rank_of = {"profiled": 0, "regional_supplement": 1, "recipe_only": 2, "cultivar_label": 3, "candidate": 4, "other": 5}
+    groups, id_alias, merged = {}, {}, []
+    for p in plants:
+        if p["taxonRank"] != "species" or p.get("cultivar"): continue
+        groups.setdefault((p.get("scientificName") or p["name"]).strip().lower(), []).append(p)
+    for key, grp in sorted(groups.items()):
+        if len(grp) < 2: continue
+        grp.sort(key=lambda p: (0 if p["status"] == "established" else 1, rank_of.get(p["profile"], 9), p["id"])); keep = grp[0]
+        for d in grp[1:]:
+            id_alias[d["id"]] = keep["id"]
+            keep["aliases"] = keep.get("aliases", []) + [a for a in d.get("aliases", []) if a not in keep.get("aliases", [])]
+            keep["commonNames"] = keep.get("commonNames", []) + [a for a in d.get("commonNames", []) if a not in keep.get("commonNames", [])]
+            for k in ("family", "growthForm", "growthFormBasis", "originStatus", "originStatusBasis"):
+                if keep.get(k) is None and d.get(k) is not None: keep[k] = d[k]
+            keep["mergedIds"] = keep.get("mergedIds", []) + [d["id"]]
+            keep["note"] = ((keep.get("note") + " " if keep.get("note") else "") + f"Merged with the {d['layer']} entity {d['id']} of the same species name; its records now point here.")
+            merged.append({"kept": keep["id"], "dropped": d["id"], "name": keep["name"], "droppedLayer": d["layer"]})
+        plants[:] = [p for p in plants if p["id"] not in id_alias]
+    plant_ids = {p["id"] for p in plants}
+    fix = lambda i: id_alias.get(i, i)
+    for c in claims:
+        if c["subject"] in id_alias: c["legacySubject"] = c["subject"]
+        c["subject"] = fix(c["subject"]); c["subjects"] = [fix(x) for x in c["subjects"]]; c["objects"] = [fix(x) for x in c["objects"]]
+    for r in relations: r["a"], r["b"] = fix(r["a"]), fix(r["b"])
+    for r in recipes:
+        for m in r["members"]: m["plantId"] = fix(m["plantId"])
+    names_seen = {}
+    for p in plants:
+        k = p["name"].strip().lower()
+        if k in names_seen: sys.exit(f"two entities share the name {p['name']!r}: {names_seen[k]} and {p['id']}")
+        names_seen[k] = p["id"]
+    # ---- typed readings of free-text values (R1): added beside the value, never instead of it ---------------------------
+    by_id = {c["id"]: c for c in claims}
+    for cid, t in typing["claims"].items():
+        if cid not in by_id: sys.exit("value_typing.json names a claim that is not in the base: " + cid)
+        by_id[cid]["typed"] = {**t, "by": "data/knowledge/src/value_typing.json"}
 
     # ---- newer survey export: names only, as discovery records ---------------------------------------------------------
     alias = {}
@@ -159,14 +205,14 @@ def build(old_path):
 
     for lst, key in ((plants, "id"), (claims, "id"), (relations, "id"), (recipes, "id"), (sources, "id"), (places, "id")): lst.sort(key=lambda x: x[key])
     seed = {
-        "format": "planting-intelligence/knowledge-seed", "version": "1.0.0",
+        "format": "planting-intelligence/knowledge-seed", "version": "1.1.0",
         "meta": {"builtBy": "tools/phase03_1/build_knowledge.py",
                  "inputs": {"oldBase": {"repo": "kaiyankay/Generative-Planting", "file": "knowledge/data/seed.json", "copy": old["meta"].get("copy"), "baseVersion": old["meta"].get("baseVersion"), "sha256": sha(old_path), "plantingDbSha": old["meta"]["plantingDb"]["sha"]},
                             "compositionStructures": sha(os.path.join(SRC, "composition_structures.json")),
-                            "regionalSupplement": sha(os.path.join(SRC, "regional_supplement.json")) if os.path.exists(os.path.join(SRC, "regional_supplement.json")) else None,
+                            "valueTyping": sha(os.path.join(SRC, "value_typing.json")) if os.path.exists(os.path.join(SRC, "value_typing.json")) else None,
                             "surveyCandidates": sha(os.path.join(SRC, "survey_candidates_2026-11-30.json")) if os.path.exists(os.path.join(SRC, "survey_candidates_2026-11-30.json")) else None},
-                 "note": "Read-only base of the Mix Development Engine. A user's additions live in a separate, versioned delta (src/mix/store.js) and never change this file."},
-        "places": places, "sources": sources, "predicates": predicates, "plants": plants, "claims": claims, "relations": relations, "recipes": recipes,
+                 "note": "Read-only PUBLIC base of the Mix Development Engine. Optional knowledge layers (data/knowledge/layers.json) are added to it in memory when their files are present; a user's additions live in a separate, versioned delta (src/mix/store.js). Neither changes this file."},
+        "places": places, "sources": sources, "predicates": predicates, "plants": plants, "claims": claims, "relations": relations, "recipes": recipes, "idAliases": dict(sorted(id_alias.items())),
         "structures": structures["structures"], "structureNote": structures["note"], "fillVocabulary": structures["fillVocabulary"],
     }
     body = json.dumps({k: seed[k] for k in seed if k != "meta"}, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
@@ -179,9 +225,9 @@ def build(old_path):
     report = {
         "knowledgeRevision": seed["meta"]["knowledgeRevision"], "inputs": seed["meta"]["inputs"],
         "before": {"oldBase": {"entities": len(old["entities"]), "entitiesByType": cnt(old["entities"], lambda e: e["type"]), "records": len(old["records"]), "recordsActive": sum(1 for r in old["records"] if r.get("active", True)), "relations": len(old["relations"]), "sources": len(old["sources"]), "datasets": len(old.get("datasets", [])), "aiChecks": len(old.get("aiChecks", {}))},
-                   "supplement": {"plants": len(supplement.get("plants", [])), "claims": len(supplement.get("claims", []))}, "structures": len(structures["structures"]), "surveyCandidateNames": len(survey.get("candidates", []))},
+                   "supplement": "not in the seed since R1: a private layer, see make_supplement.py", "structures": len(structures["structures"]), "surveyCandidateNames": len(survey.get("candidates", []))},
         "after": {"plants": len(plants), "plantsByProfile": cnt(plants, lambda p: p["profile"]), "plantsByForm": cnt(plants, lambda p: p["growthForm"]), "claims": len(claims), "claimsActive": sum(1 for c in claims if c["active"]), "claimsByLayer": cnt(claims, lambda c: c["layer"]), "claimsByField": cnt(claims, lambda c: c["field"]), "claimsByPlace": cnt(claims, lambda c: c["place"]),
-                  "relations": len(relations), "relationsByType": cnt(relations, lambda r: r["type"] + (" (retired)" if not r["active"] else "")), "recipes": len(recipes), "recipeMembers": sum(len(r["members"]) for r in recipes), "recipeRoles": sum(len(r["roles"]) for r in recipes), "structures": len(structures["structures"]), "sources": len(sources), "places": len(places), "newSurveyCandidates": survey_new},
+                  "relations": len(relations), "relationsByType": cnt(relations, lambda r: r["type"] + (" (retired)" if not r["active"] else "")), "recipes": len(recipes), "recipeMembers": sum(len(r["members"]) for r in recipes), "recipeRoles": sum(len(r["roles"]) for r in recipes), "structures": len(structures["structures"]), "sources": len(sources), "places": len(places), "newSurveyCandidates": survey_new, "mergedDuplicates": merged, "typedValues": len(typing["claims"])},
         "mapping": {"records -> claims": len(old["records"]) - len(relations) - len(recipe_rows) - len(role_rows), "records -> relations": len(relations), "records -> recipe members (fills_role)": len(recipe_rows), "records -> recipe roles (has_role)": len(role_rows)},
         "notMigrated": {"entities": {**skipped_entities, "why": "ontology concepts, datasets, topics and roles are not plant entities; concept labels stay on each claim value (value_label), recipe roles are inside each recipe"},
                         "relationsOfTheOldBase": {**dict(sorted(dropped.items())), "why": "ontology hierarchy and the rule-derived links (KG-R1/R2/R4/R5 height bands, suited_for, occupies_layer) are not copied: this engine derives relations from the claims on demand, with their supporting ids; growth form, origin and cultivar_of are read into the plant entity"},

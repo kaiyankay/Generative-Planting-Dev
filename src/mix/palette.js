@@ -14,19 +14,22 @@
 // A stale mix keeps its composition; only its validation is redone. A scope that no longer exists is reported as missing and
 // is never quietly re-aimed at another bed or class.
 import { changedSince } from '../design/contract.js';
-import { PALETTE_SCHEMA, PALETTE_SCHEMA_ID, PALETTE_VERSION, checkSchema } from './schema.js';
+import { PALETTE_SCHEMA, PALETTE_SCHEMA_ID, PALETTE_VERSION, PALETTE_VERSIONS_READ, checkSchema } from './schema.js';
+import { PROPOSAL_METHODS } from './proposal.js';
+import { hasShare } from './shape.js';
 import { checkScope } from './context.js';
 import { intentForContract } from './intent.js';
 import { ASSUMPTIONS } from './niche.js';
 import { WEIGHT_ASSUMPTIONS } from './compose.js';
 import { MixError, clone, isNum, uniq } from './util.js';
 
-export const ENGINE_VERSION = '0.1.0';
+export const ENGINE_VERSION = '0.2.0';
+export const PARAMETER_RULES = { 'P-S1': { field: 'spacing', text: 'Provisional spacing: where a member has an operational radius, edge gap 0 (plants of the member touch at that radius; centre distance 2 r). Proposed by the engine, marked provisional, confirmed or changed by the user. A design parameter, not a plant fact.' } };
 // a mix as it goes into the file: the contract fields first, the explanatory extras kept under `provenance`
 export function mixForContract(mix) {
   const m = clone(mix), { proposal, why, history, memberSeq, ...rest } = m; void why;
-  rest.members = rest.members.map(({ why: w, replaces, ...mm }) => ({ ...mm, ...(replaces ? { replaces } : {}), ...(w ? { selection: { requests: (w.requests || []).map((r) => r.requestId), regional: w.regional ? w.regional.level : null, fromPool: !!w.fromPool, named: !!w.named } } : {}) }));
-  rest.provenance = { method: mix.method, label: { deterministic_prototype: 'Deterministic prototype · not AI', test_fixture: 'Test fixture · not AI', manual: 'Made by hand', live_model: 'Proposed by a language model, validated by the engine' }[mix.method] || mix.method, proposal: proposal ? { status: proposal.status, structureId: proposal.structureId, openRoles: proposal.openRoles, assumptions: proposal.assumptions } : null, history: history || [], memberSeq: memberSeq || null };
+  rest.members = rest.members.map(({ why: w, replaces, ...mm }) => ({ ...mm, ...(replaces ? { replaces } : {}), ...(w ? { selection: { requests: (w.requests || []).map((r) => r.requestId), regional: w.regional ? w.regional.level : null, fromPool: !!w.fromPool, named: !!w.named, cited: w.cited || [] } } : {}) }));
+  rest.provenance = { method: mix.method, label: (proposal && proposal.label) || { deterministic_prototype: 'Offline prototype composer · test tool · not AI, not a recommendation', manual: 'Made by hand', ...PROPOSAL_METHODS }[mix.method] || mix.method, proposal: proposal ? { status: proposal.status, structureId: proposal.structureId, openRoles: proposal.openRoles, optionalOpen: proposal.optionalOpen || [], assumptions: proposal.assumptions, label: proposal.label || null, source: proposal.source || null, submission: proposal.submission || null } : null, history: history || [], memberSeq: memberSeq || null };
   return rest;
 }
 export function exportPalette({ mixes, palette, intents, region, out, store, now = null, includeDelta = true }) {
@@ -37,12 +40,12 @@ export function exportPalette({ mixes, palette, intents, region, out, store, now
     producedBy: { stage: '03 Intention & Mix', product: 'Planting Intelligence', engine: 'mix-engine@' + ENGINE_VERSION, note: 'Mixes are reusable design objects. Nothing in this file places a plant or assigns a mix to a bed.' },
     siteRegion: { siteId: region.siteId, regionId: region.regionId, label: region.label, sourceRefs: region.sourceRefs.slice() },
     spatialRef: { schema: out.schema, schemaVersion: out.schemaVersion, site: out.versions.site.id }, spatialFingerprint: clone(out.downstream.fingerprint),
-    knowledgeRevision: store.revision, knowledgeSeed: store.seedRevision,
+    knowledgeRevision: store.revision, knowledgeSeed: store.seedRevision, knowledgeLayers: store.layers.map((l) => ({ id: l.id, revision: l.revision, visibility: l.visibility })),
     intents: intents.filter((i) => intentIds.has(i.id)).map(intentForContract), mixes: kept.map(mixForContract), palette: kept.map((m) => m.id),
     sources: uniq(kept.flatMap((m) => m.members.flatMap((x) => (x.claimRefs || []).map((id) => (store.claim(id) ? store.claim(id).source.id : null)).filter(Boolean)))).sort(),
-    assumptions: { ...ASSUMPTIONS, ...Object.fromEntries(Object.entries(WEIGHT_ASSUMPTIONS).map(([k, text]) => [k, { field: 'weight', text }])) },
+    assumptions: { ...ASSUMPTIONS, ...Object.fromEntries(Object.entries(WEIGHT_ASSUMPTIONS).map(([k, text]) => [k, { field: 'proportion', text }])), ...PARAMETER_RULES },
     knowledgeDelta: includeDelta && store.events.length ? { ...store.export(), why: userPlants.length ? `the palette refers to ${userPlants.length} plant(s) the user added; they are in this delta` : 'the user\'s own additions at the time of export' } : null,
-    notes: ['weightBasis relative_count: target shares of the number of plants; actual numbers and cover come from placement.', 'readiness speaks about parameters only; site fit is reported under validation.fit and is not a suitability rating.', 'A check that reads "unknown" is unknown. It was not assumed to pass.'],
+    notes: ['weightBasis relative_count: target shares of the number of plants; actual numbers and cover come from placement. member.proportion says whether the designer chose a count share or a ground share; a count derived from a ground share is null until the member has a radius.', 'placementState: concept (something a placement step needs is missing) · provisional (all present, some not confirmed) · validated_input (all present and confirmed). It speaks about parameters only.', 'validation.suitability is a statement, not a rating: known_mismatch · partial_mismatch · provisional_concept · no_known_mismatch. A mix kept at the user\'s request despite a known mismatch is a personal draft.', 'A row or a point pattern is placed on geometry that Phase 04 holds (placementRules.spatialInput). The area figures of such a mix describe the beds of its scope, not the row.', 'A check that reads "unknown" is unknown. It was not assumed to pass.'],
   };
 }
 // Structure (schema) + references + meaning. -> { ok, errors: [...], warnings: [...] }; errors make a file unusable, warnings do not.
@@ -55,12 +58,14 @@ export function checkPalette(doc, { store = null, out = null } = {}) {
     if (mixIds.has(mix.id)) errors.push(`mix id ${mix.id} twice`); mixIds.add(mix.id);
     for (const r of mix.intentRefs) if (!intentIds.has(r)) errors.push(`${mix.id}: intent ${r} is not in the file`);
     const mem = new Set(); let pos = 0;
-    for (const m of mix.members) { if (mem.has(m.id)) errors.push(`${mix.id}: member id ${m.id} twice`); mem.add(m.id); if (!isNum(m.weight)) errors.push(`${mix.id}/${m.id}: weight is not a finite number`); if (m.weight > 0) pos++;
+    for (const m of mix.members) { if (mem.has(m.id)) errors.push(`${mix.id}: member id ${m.id} twice`); mem.add(m.id); if (!isNum(m.weight) && !(m.weight === null && m.proportion && m.proportion.intent === 'cover')) errors.push(`${mix.id}/${m.id}: weight is not a finite number`); if (hasShare(m)) pos++;
       if (store) { if (!store.plant(m.plantId)) errors.push(`${mix.id}/${m.id}: plant ${m.plantId} is not in the knowledge base (is the user's delta missing?)`); for (const c of m.claimRefs) { if (!store.claim(c)) errors.push(`${mix.id}/${m.id}: claim ${c} does not exist`); else if (mix.claimPins && mix.claimPins[c] && store.claimRev(c) !== mix.claimPins[c]) warnings.push(`${mix.id}/${m.id}: claim ${c} changed since it was pinned`); } }
       for (const b of m.parameterBasis) if (b.kind === 'claim_derived' && !b.refs.length) errors.push(`${mix.id}/${m.id}: ${b.field} is claim-derived without a claim`);
       if (m.spacing && m.spacing.kind === 'center_to_center_m' && isNum(m.radiusM) && m.spacing.valueM < 2 * m.radiusM) warnings.push(`${mix.id}/${m.id}: centre spacing below two radii`); }
     if (!pos) errors.push(`${mix.id}: no member has a positive weight`);
-    for (const r of mix.relationships) for (const x of r.memberRefs) if (!mem.has(x)) errors.push(`${mix.id}: a relationship names member ${x}, which is not in the mix`);
+    for (const r of [...mix.relationships, ...(mix.proposedRelationships || [])]) for (const x of r.memberRefs) if (!mem.has(x)) errors.push(`${mix.id}: a relationship names member ${x}, which is not in the mix`);
+    for (const m of mix.members) if (Array.isArray(mix.roles) && mix.roles.length && m.roleId && !mix.roles.some((r) => r.id === m.roleId) ) warnings.push(`${mix.id}/${m.id}: role ${m.roleId} is not among the roles the mix declares`);
+    if (mix.validation.placementState === 'validated_input' && (mix.validation.assumed || []).length) errors.push(`${mix.id}: validated_input with unconfirmed parameters`);
     if ((mix.placementRules.pattern === 'row' || mix.placementRules.pattern === 'points') && !mix.placementRules.geometryRef && mix.validation.readiness === 'parameter_ready') errors.push(`${mix.id}: a ${mix.placementRules.pattern} pattern without geometry cannot be parameter_ready`);
     if (mix.validation.readiness === 'parameter_ready' && mix.validation.blockers.length) errors.push(`${mix.id}: parameter_ready with blockers`);
     if (out) { for (const e of checkScope(mix.scope, out)) warnings.push(`${mix.id}: scope: ${e.message}`); }
@@ -85,9 +90,10 @@ export function staleness(fingerprint, scope, out) {
 }
 export function readPalette(doc, { store, out = null, applyDelta = true } = {}) {
   if (!doc || doc.schema !== PALETTE_SCHEMA_ID) throw new MixError('BAD_FILE', 'not a mix palette file');
+  if (!PALETTE_VERSIONS_READ.includes(doc.schemaVersion)) throw new MixError('BAD_FILE', `mix palette version ${doc.schemaVersion} is not read by this engine (${PALETTE_VERSIONS_READ.join(', ')})`);
   let delta = null;
   if (applyDelta && doc.knowledgeDelta && doc.knowledgeDelta.events && doc.knowledgeDelta.events.length) delta = store.import(doc.knowledgeDelta, { mode: 'merge' });
   const chk = checkPalette(doc, { store, out }); if (!chk.ok) throw new MixError('BAD_FILE', 'the palette file cannot be used: ' + chk.errors.slice(0, 4).join('; '), chk);
-  const mixes = doc.mixes.map((m) => { const { provenance, ...rest } = clone(m); return { ...rest, proposal: provenance && provenance.proposal ? { ...provenance.proposal, order: 'not_ranked' } : null, history: (provenance && provenance.history) || [], memberSeq: (provenance && provenance.memberSeq) || undefined }; });
-  return { mixes, palette: doc.palette.slice(), intents: clone(doc.intents).map((i) => ({ ...i, status: 'interpreted', open: !i.requests.some((r) => r.kind !== 'open'), unread: [], label: null, contextKey: null })), warnings: chk.warnings, delta, fingerprint: clone(doc.spatialFingerprint), knowledgeRevision: doc.knowledgeRevision };
+  const mixes = doc.mixes.map((m) => { const { provenance, ...rest } = clone(m); return { ...rest, proposal: provenance && provenance.proposal ? { optionalOpen: [], ...provenance.proposal, order: 'not_ranked' } : null, history: (provenance && provenance.history) || [], memberSeq: (provenance && provenance.memberSeq) || undefined }; });
+  return { mixes, palette: doc.palette.slice(), intents: clone(doc.intents).map((i) => ({ ...i, status: 'interpreted', open: !i.requests.some((r) => r.kind !== 'open'), unread: [], label: null, contextKey: null })), warnings: [...chk.warnings, ...(doc.schemaVersion !== PALETTE_VERSION ? [`written as mix palette ${doc.schemaVersion}; read as ${PALETTE_VERSION}: re-check the mixes to get placement state and suitability`] : [])], delta, fingerprint: clone(doc.spatialFingerprint), knowledgeRevision: doc.knowledgeRevision, fromVersion: doc.schemaVersion };
 }

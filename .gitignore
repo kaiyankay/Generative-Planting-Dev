@@ -10,3 +10,6 @@ tools/.cache/
 *.env
 # the one exception: the example file, which holds no secret
 !.env.example
+
+# Phase 03.1 R1: knowledge whose licence is not settled stays local (see docs/phase-03-1/r1/DATA_LICENSING.md)
+data/knowledge/private/
