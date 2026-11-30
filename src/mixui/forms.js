@@ -1,190 +1,139 @@
-// Phase 03 refinement · SIX REUSABLE PLANT FORMS and the drawing of a whole mix. SVG strings only; no DOM, no library.
+// Phase 03 final visual · SIX REUSABLE PLANT FORMS, the SECTION STUDY and the PLAN SWATCH of a mix. SVG strings only.
 //
-//   tree · shrub · grass · groundcover · perennial · fern
+//   Tree · Shrub · Grass · Groundcover · Perennial · Fern
 //
-// Where this comes from: the form recipes of the earlier planting-db workspace (design/js/plantforms.js, botanical.js).
-// Taken over from there: the seeded generator (hashId, seeded), the rule "growth form picks the builder, the plant's own
-// height and spread set the envelope, nothing is written per species by name", and the builders' anatomy (a tree is a trunk
-// that forks into leaf masses inside a crown envelope; a shrub is stems under a mound; a grass is blades fanning from one
-// base; a perennial is a basal clump with flower stalks; a fern is fronds arching from one crown; a ground cover is a low
-// mat). There they were 3D meshes; here they are thin-line elevations in the manner of an architectural planting section:
-// white ground, one ink, a pale wash.
+// The drawing code (glyph, section, plan) is the confirmed visual prototype's (Phase03_Visual_Prototype.html), taken over
+// as it is: thin line on a transparent ground, one base line, no block or shadow behind a plant, leaf fill only. What was
+// sample data there comes from the real mix here: which members, their growth form, their share of the mix, their height
+// where the knowledge has one. Nothing is written per species by name.
 //
 // What a drawing may say, and what it may not:
-//   from the mix       which form (growth form), how tall and how wide where the knowledge has a size, how much of the mix
-//                      (the proportion the mix records), a flower colour where one is recorded, evergreen or not
-//   drawing only       the silhouette, the number of blades, lobes and stems, where a plant stands in the sketch
-//   size not on record the plant is drawn at a typical size for its form, in a lighter line (class "nk")
-// The sketch of a mix is a composition sample: layers and proportions at a glance. It is not a planting plan, not a number
-// of plants and not to scale (heights are compressed so that a tree and a ground cover fit one drawing).
+//   from the mix        the members, the form of each (growth form), the proportion the mix records, the height where a
+//                       source gives one, and the way the members are set (see modeOf: read from the proportions)
+//   drawing only        the silhouette, the number of blades and leaves, where a mark stands in the sketch, and the
+//                       colour: a colour IDENTIFIES a member in the bar, the section and the swatch. A recorded flower
+//                       colour is used where there is one; otherwise the tone is picked from a fixed muted set
+//   size not on record  the member is drawn at a typical height for its form and is marked as such (typical: true);
+//                       nothing is written back to the knowledge
+// The section and the swatch are concept sketches: not a planting plan, no positions, no number of plants, no bed.
 
+// seeded hash, as in the planting-db workspace (design/js/plantforms.js)
 export function hashId(id) { let h = 2166136261; for (const ch of String(id)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
-export function seeded(id) { let t = hashId(id); return () => { t += 0x6D2B79F5; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; }
 
-export const FORMS = ['tree', 'shrub', 'grass', 'groundcover', 'perennial', 'fern'];
-export const FORM_LABEL = { tree: 'Tree', shrub: 'Shrub', grass: 'Grass', groundcover: 'Groundcover', perennial: 'Perennial', fern: 'Fern' };
-// a typical size per form (m), used ONLY to draw a plant whose size is not on record
-const TYPICAL = { tree: [8, 2.6], shrub: [1.5, 0.7], grass: [0.9, 0.35], groundcover: [0.15, 0.45], perennial: [0.75, 0.25], fern: [0.8, 0.5] };
-const INK = '#3F443C', INK_BACK = '#8B9087', INK_NK = '#8D9289';
-const WASH = { tree: '#CBD6C3', shrub: '#C3D0BA', grass: '#DEDCB8', groundcover: '#C9D4BB', perennial: '#D3DCC6', fern: '#BBCFB4' };
-const WASH_EVERGREEN = { tree: '#BCCBB9', shrub: '#B4C5B1', groundcover: '#BBCAB2', fern: '#AFC6AC' };
-// recorded flower colour words -> a muted accent; green and unknown words draw no accent
-export const ACCENT = { white: '#F6F3EA', cream: '#EFE7C9', pink: '#E2BBC4', red: '#CF958A', purple: '#BBA8CC', violet: '#BBA8CC', blue: '#A9BBD3', yellow: '#E6D38F', orange: '#E2B98E', bronze: '#C9A985' };
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const f1 = (v) => (Math.round(v * 10) / 10).toString();
-const P = (x, y) => `${f1(x)},${f1(y)}`;
+export const FORMS = ['Tree', 'Shrub', 'Grass', 'Groundcover', 'Perennial', 'Fern'];
+// a typical height per form (m), used ONLY to draw a member whose height is not on record
+const TYPICAL_H = { Tree: 6, Shrub: 1.4, Grass: 0.9, Groundcover: 0.18, Perennial: 0.8, Fern: 0.8 };
+const TONE = { Tree: ['#9eb299', '#93a98f'], Shrub: ['#a0b59a', '#829a78', '#93ab8a'], Grass: ['#899c6b', '#9ca783', '#a1ad89', '#bdc49b'], Groundcover: ['#a0b78e', '#96ad86'], Fern: ['#79936b', '#86a078'], Perennial: ['#bd98ab', '#c3b57e', '#a89ab9', '#c6a46a', '#a5b29c', '#d0afbd', '#b48c98'] };
+// recorded flower colour words -> the muted tone of the same family
+const FLOWER = { white: '#c9c4a6', cream: '#cfc59c', pink: '#bd98ab', red: '#b48c98', purple: '#a89ab9', violet: '#a89ab9', blue: '#9aa8c0', yellow: '#c3b57e', orange: '#c6a46a', bronze: '#b89c74' };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const NS = 'http://www.w3.org/2000/svg';
 
-// which of the six forms a member of a mix is drawn as
 export function formOf(m) {
   const gf = String(m.growthForm || '').toLowerCase(), h = typeof m.heightM === 'number' ? m.heightM : null;
-  if (gf === 'tree') return 'tree';
-  if (gf === 'shrub') return h !== null && h <= 0.3 ? 'groundcover' : 'shrub';
-  if (gf === 'grass' || gf === 'sedge') return 'grass';
-  if (gf === 'fern') return 'fern';
-  if (gf === 'forb' || gf === 'bulb') return h !== null && h <= 0.12 ? 'groundcover' : 'perennial';
-  return 'perennial';
+  if (gf === 'tree') return 'Tree';
+  if (gf === 'shrub') return h !== null && h <= 0.3 ? 'Groundcover' : 'Shrub';
+  if (gf === 'grass' || gf === 'sedge') return 'Grass';
+  if (gf === 'fern') return 'Fern';
+  if (gf === 'forb' || gf === 'bulb') return h !== null && h <= 0.12 ? 'Groundcover' : 'Perennial';
+  return 'Perennial';
 }
-export const accentOf = (m) => { for (const c of m.flowerColours || []) if (ACCENT[String(c).toLowerCase()]) return ACCENT[String(c).toLowerCase()]; return null; };
+// members: [{ id, name, plantId, growthForm, heightM, share, flowerColours }] -> what the drawings use
+// p = { id, f (form), c (identifying colour), h (height in m), typical (the height is not on record), pct }
+export function sceneModel(members) {
+  const known = members.filter((m) => typeof m.share === 'number' && m.share > 0), tot = known.reduce((a, m) => a + m.share, 0), used = new Set();
+  const ps = members.map((m) => { const f = formOf(m), set = TONE[f], key = hashId(m.plantId || m.name || m.id);
+    let c = null; if (f === 'Perennial') for (const w of m.flowerColours || []) { const k = FLOWER[String(w).toLowerCase()]; if (k && !used.has(k)) { c = k; break; } }
+    if (!c) { for (let i = 0; i < set.length; i++) { const k = set[(key + i) % set.length]; if (!used.has(k)) { c = k; break; } } c = c || set[key % set.length]; }
+    used.add(c);
+    const share = typeof m.share === 'number' && tot > 0 ? m.share / tot : members.length ? 1 / members.length : 0;
+    return { id: m.id, name: m.name, f, c, h: typeof m.heightM === 'number' ? m.heightM : TYPICAL_H[f], typical: typeof m.heightM !== 'number', share, shareKnown: typeof m.share === 'number' && tot > 0 }; });
+  // whole percentages that add up to 100
+  const raw = ps.map((p) => p.share * 100), fl = raw.map(Math.floor); let left = 100 - fl.reduce((a, b) => a + b, 0);
+  raw.map((v, i) => [v - fl[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0) { fl[i]++; left--; } });
+  ps.forEach((p, i) => { p.pct = ps.length ? fl[i] : 0; });
+  return { ps, mode: modeOf(ps) };
+}
+// How the members are set in the sketches, read from the proportions the mix records (no layout rule is invented):
+//   matrix  one member carries the mix (45 % or more): it runs through, the others are scattered in it
+//   veil    grasses make up most of the mix without one of them carrying it: all members interleave
+//   drift   otherwise: each member stands in its own group
+export function modeOf(ps) {
+  if (!ps.length) return 'drift'; const top = Math.max(...ps.map((p) => p.share)), grass = ps.filter((p) => p.f === 'Grass');
+  if (top >= 0.45 && ps.length > 1) return 'matrix';
+  if (grass.length >= 2 && grass.reduce((a, p) => a + p.share, 0) >= 0.5) return 'veil';
+  return 'drift';
+}
+export const MODE_WORD = { matrix: 'One plant runs through; the others are scattered in it', veil: 'The plants interleave', drift: 'Each plant stands in its own group' };
 
-// ------------------------------------------------------------------------------------------------ the six forms
-// Every builder draws in a local frame: the plant stands on (0, 0), y grows downward, w is the full spread and h the
-// height in pixels. It returns { mask, wash, line }: the silhouette (filled white, so a plant in front hides the one
-// behind it), the pale wash, and the ink.
-function blob(cx, cy, rx, ry, rand, lobes) {
-  // a closed outline of outward bumps around an ellipse: the "cloud" of a crown or a mound
-  const pts = []; for (let i = 0; i < lobes; i++) { const a = (i / lobes) * Math.PI * 2 + (rand() - 0.5) * 0.25, k = 0.9 + rand() * 0.16; pts.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]); }
-  let d = `M${P(...pts[0])}`; const segs = [];
-  for (let i = 0; i < lobes; i++) { const a = pts[i], b = pts[(i + 1) % lobes], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, ox = mx - cx, oy = my - cy, L = Math.hypot(ox, oy) || 1, len = Math.hypot(b[0] - a[0], b[1] - a[1]), push = len * (0.34 + rand() * 0.14), c = [mx + (ox / L) * push, my + (oy / L) * push];
-    d += ` Q${P(...c)} ${P(...b)}`; segs.push(`M${P(...a)} Q${P(...c)} ${P(...b)}`); }
-  return { closed: d + 'Z', segs, pts };
-}
-function tree(w, h, rand) {
-  const trunkH = h * (0.3 + rand() * 0.06), tw = Math.max(1.1, Math.min(w * 0.035, h * 0.02)), crownH = h - trunkH * 0.82, rx = w / 2, ry = crownH / 2, cy = -(h - ry), lean = (rand() - 0.5) * w * 0.05;
-  const B = blob(lean, cy, rx * 0.96, ry * 0.96, rand, Math.max(7, Math.min(11, Math.round(5 + w / 14))));
-  // the hand leaves a bump or two open; the trunk forks into the crown
-  const skip = Math.floor(rand() * B.segs.length), outline = B.segs.filter((_, i) => i !== skip).join(' ');
-  let inner = ''; const n = w > 36 ? 3 : 2;
-  for (let i = 0; i < n; i++) { const a = -Math.PI * (0.2 + 0.6 * (i + rand() * 0.6) / n), px = lean + Math.cos(a) * rx * 0.42, py = cy + Math.sin(a) * ry * 0.38 + ry * 0.1, r = rx * (0.2 + rand() * 0.08); inner += ` M${P(px - r, py)} Q${P(px - r * 0.2, py - r * 1.1)} ${P(px + r, py - r * 0.1)}`; }
-  const top = -trunkH, fork = `M${P(-tw, 0)} L${P(-tw * 0.7 + lean * 0.5, top)} L${P(lean - rx * 0.36, cy + ry * 0.25)} M${P(tw, 0)} L${P(tw * 0.7 + lean * 0.5, top)} L${P(lean + rx * 0.34, cy + ry * 0.18)} M${P(lean * 0.5, top - 1)} L${P(lean + rx * 0.02, cy - ry * 0.05)}`;
-  return { mask: B.closed, wash: B.closed, line: outline + inner, stem: fork };
-}
-function shrub(w, h, rand) {
-  const rx = w / 2, ry = h * 0.4, cy = -(h - ry), B = blob(0, cy, rx * 0.97, ry * 0.97, rand, Math.max(6, Math.min(9, Math.round(4 + w / 9))));
-  const skip = Math.floor(rand() * B.segs.length), outline = B.segs.filter((_, i) => i !== skip).join(' ');
-  let stems = ''; const n = 3 + Math.floor(rand() * 2);
-  for (let i = 0; i < n; i++) { const t = (i / (n - 1)) * 2 - 1; stems += ` M${P(t * w * 0.05, 0)} Q${P(t * w * 0.12, -h * 0.22)} ${P(t * rx * 0.5, cy + ry * 0.3)}`; }
-  const r = rx * 0.3, inner = ` M${P(-r * 1.3, cy)} Q${P(-r * 0.4, cy - r)} ${P(r * 0.5, cy - r * 0.2)}`;
-  // the skirt of the mound, so the silhouette closes to the ground
-  const skirt = `M${P(-rx * 0.5, cy + ry * 0.5)} L${P(-w * 0.07, 0)} L${P(w * 0.07, 0)} L${P(rx * 0.5, cy + ry * 0.5)} Z`;
-  return { mask: B.closed + ' ' + skirt, wash: B.closed, line: outline + inner, stem: stems };
-}
-function grass(w, h, rand, { sedge = false, upright = false } = {}) {
-  if (upright) w *= 0.72;
-  const n = Math.max(7, Math.min(15, Math.round(6 + w / 3.2))); let d = '';
-  for (let i = 0; i < n; i++) { const t = (i / (n - 1)) * 2 - 1, tt = t + (rand() - 0.5) * 0.12, reach = w * 0.5 * tt, droop = Math.abs(tt), top = -h * (sedge ? 0.72 : 0.86) * (1 - droop * droop * 0.42) * (0.88 + rand() * 0.14);
-    const cx = reach * 0.28, cyy = top * (1.05 + droop * 0.25), ex = reach, ey = top * (1 - droop * (sedge ? 0.55 : 0.34));
-    d += ` M${P(t * w * 0.035, 0)} Q${P(cx, cyy)} ${P(ex, ey)}`; }
-  let culm = '';
-  if (!sedge) { const k = 2 + Math.floor(rand() * 3); for (let i = 0; i < k; i++) { const t = (rand() - 0.5) * 0.7, x = t * w * 0.5, y = -h * (0.92 + rand() * 0.08); culm += ` M${P(t * w * 0.05, 0)} Q${P(x * 0.5, y * 0.6)} ${P(x, y)}`; for (let j = 0; j < 3; j++) culm += ` M${P(x - 1.4, y + 2.2 + j * 2.6)} l1.4,-2.4 l1.4,2.4`; } }
-  const hh = h * (sedge ? 0.6 : 0.72), hull = `M${P(-w * 0.2, 0)} Q${P(-w * 0.56, -hh * 0.5)} ${P(-w * 0.3, -hh * 0.86)} Q${P(0, -hh * 1.16)} ${P(w * 0.3, -hh * 0.86)} Q${P(w * 0.56, -hh * 0.5)} ${P(w * 0.2, 0)} Z`;
-  return { mask: hull, wash: hull, line: d, stem: culm, washOpacity: 0.5 };
-}
-function groundcover(w, h, rand) {
-  const hh = Math.max(4, h), n = Math.max(4, Math.round(w / 7)); let d = `M${P(-w / 2, 0)}`, top = [];
-  for (let i = 0; i < n; i++) { const x0 = -w / 2 + (i / n) * w, x1 = -w / 2 + ((i + 1) / n) * w, edgeK = Math.sin(((i + 0.5) / n) * Math.PI), y = -hh * (0.45 + 0.55 * edgeK) * (0.8 + rand() * 0.3); d += ` Q${P((x0 + x1) / 2, y * 1.5)} ${P(x1, i === n - 1 ? 0 : y * 0.3)}`; top.push([(x0 + x1) / 2, y]); }
-  let ticks = ''; for (const [x, y] of top) if (rand() > 0.35) ticks += ` M${P(x - 1.6, y * 0.55)} l1.6,-1.8 l1.6,1.8`;
-  return { mask: d + 'Z', wash: d + 'Z', line: d, stem: ticks, dots: top.filter(() => rand() > 0.45).map(([x, y]) => [x + (rand() - 0.5) * 3, y * 1.05 - 1.2, 1.1]) };
-}
-function perennial(w, h, rand, { head = 'daisy' } = {}) {
-  const n = Math.max(3, Math.min(7, Math.round(2 + w / 5))), heads = []; let stems = '', leaves = '';
-  for (let i = 0; i < n; i++) { const t = n === 1 ? 0 : (i / (n - 1)) * 2 - 1, tt = t + (rand() - 0.5) * 0.2, x = tt * w * 0.44, y = -h * (0.78 + rand() * 0.22) * (1 - Math.abs(tt) * 0.16); stems += ` M${P(t * w * 0.06, 0)} Q${P(x * 0.35, y * 0.55)} ${P(x, y)}`; heads.push([x, y]); }
-  const k = 5 + Math.floor(rand() * 3); for (let i = 0; i < k; i++) { const t = (i / (k - 1)) * 2 - 1, ex = t * w * 0.42, ey = -h * (0.16 + rand() * 0.14); leaves += ` M${P(t * w * 0.04, 0)} Q${P(ex * 0.5, ey * 1.5)} ${P(ex, ey)}`; }
-  const r = Math.max(1.6, Math.min(3.4, h * 0.05 + 1)); let headLine = '', dots = [];
-  for (const [x, y] of heads) {
-    if (head === 'spike') { const L = Math.max(6, h * 0.22); dots.push([x, y + L * 0.42, Math.max(1.2, r * 0.46), L * 0.46]); }
-    else if (head === 'umbel') { for (let j = -1; j <= 1; j++) { headLine += ` M${P(x, y + r * 1.6)} L${P(x + j * r * 1.2, y)}`; dots.push([x + j * r * 1.2, y - 0.5, r * 0.62]); } }
-    else if (head === 'globe') { dots.push([x, y, r * 1.25]); }
-    else dots.push([x, y, r]);
+// ------------------------------------------------------------------------------------------------ prototype drawing code
+const svg = (body, w, h, cls = '', label = 'Concept planting diagram') => `<svg xmlns="${NS}" class="${cls}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}">${body}</svg>`;
+const path = (d, stroke = '#697a63', width = 0.75, fill = 'none', other = '') => `<path d="${d}" stroke="${stroke}" stroke-width="${width}" fill="${fill}" stroke-linecap="round" stroke-linejoin="round" ${other}/>`;
+const leaf = (x, y, rot, c, s = 1) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})">${path('M0 0 Q-5 -6 0 -12 Q5 -6 0 0', '#7c8a70', 0.65, c, 'fill-opacity=".17"')}${path('M0 0L0 -9', '#86957b', 0.45)}</g>`;
+const r1 = (v) => Math.round(v * 10) / 10;
+export function glyph(p, x, y, w, h, seed = 0, top = false) {
+  let g = ''; const c = p.c, ink = '#52634f';
+  if (top) {
+    const n = p.f === 'Grass' ? 16 : p.f === 'Fern' ? 8 : p.f === 'Tree' ? 16 : p.f === 'Groundcover' ? 10 : 9;
+    for (let j = 0; j < n; j++) { const a = 2 * Math.PI * j / n, rad = (0.34 + 0.13 * Math.sin(j * 3 + seed)) * w, tx = r1(Math.cos(a) * rad), ty = r1(Math.sin(a) * rad);
+      if (p.f === 'Grass' || p.f === 'Fern') { g += path(`M0 0Q${r1(tx * 0.55 - ty * 0.12)} ${r1(ty * 0.55 + tx * 0.12)} ${tx} ${ty}`, c, 1.0); if (p.f === 'Fern') for (let k = 1; k < 4; k++) { const u = k / 4; g += path(`M${r1(tx * u - ty * 0.17)} ${r1(ty * u + tx * 0.17)}L${r1(tx * u)} ${r1(ty * u)}L${r1(tx * u + ty * 0.17)} ${r1(ty * u - tx * 0.17)}`, ink, 0.55); } }
+      else { const r = w * (p.f === 'Perennial' ? 0.105 : 0.15); g += `<ellipse cx="${r1(tx * 0.7)}" cy="${r1(ty * 0.7)}" rx="${r1(r)}" ry="${r1(r * 0.65)}" transform="rotate(${r1(a * 180 / Math.PI)} ${r1(tx * 0.7)} ${r1(ty * 0.7)})" fill="${c}" fill-opacity=".35" stroke="${ink}" stroke-width=".55"/>`; } }
+    if (p.f === 'Perennial') g += `<circle r="${r1(w * 0.07)}" fill="${c}" stroke="${ink}" stroke-width=".6"/>`;
+    return `<g transform="translate(${r1(x)} ${r1(y)})">${g}</g>`;
   }
-  const hull = `M${P(-w * 0.44, -h * 0.2)} L${P(-w * 0.3, -h * 0.5)} L${P(0, -h * 0.62)} L${P(w * 0.3, -h * 0.5)} L${P(w * 0.44, -h * 0.2)} L0,0 Z`;
-  return { mask: hull, wash: null, line: leaves, stem: stems + headLine, dots, washOpacity: 0 };
-}
-function fern(w, h, rand) {
-  const n = Math.max(5, Math.min(9, Math.round(4 + w / 8))); let ribs = '', pinnae = '';
-  for (let i = 0; i < n; i++) { const t = (i / (n - 1)) * 2 - 1, tt = t + (rand() - 0.5) * 0.14, ex = tt * w * 0.5, droop = Math.abs(tt), ey = -h * (0.92 - droop * 0.62) * (0.9 + rand() * 0.14), cx = ex * 0.34, cy = -h * (1.12 - droop * 0.2);
-    ribs += ` M0,0 Q${P(cx, cy)} ${P(ex, ey)}`;
-    const steps = Math.max(4, Math.round(Math.hypot(ex, ey) / 6.5));
-    for (let j = 2; j < steps; j++) { const u = j / steps, a = 1 - u, bx = a * a * 0 + 2 * a * u * cx + u * u * ex, by = 2 * a * u * cy + u * u * ey, dx = 2 * a * cx + 2 * u * (ex - cx), dy = 2 * a * cy + 2 * u * (ey - cy), L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, len = (1 - u) * Math.min(4.2, w * 0.08) + 0.8; pinnae += ` M${P(bx + nx * len, by + ny * len)} L${P(bx, by)} L${P(bx - nx * len, by - ny * len)}`; } }
-  const hull = `M${P(-w * 0.1, 0)} Q${P(-w * 0.5, -h * 0.2)} ${P(-w * 0.4, -h * 0.5)} Q${P(0, -h * 0.98)} ${P(w * 0.4, -h * 0.5)} Q${P(w * 0.5, -h * 0.2)} ${P(w * 0.1, 0)} Z`;
-  return { mask: hull, wash: hull, line: ribs, stem: pinnae, washOpacity: 0.34, thinStem: true };
-}
-const BUILD = { tree, shrub, grass, groundcover, perennial, fern };
-const HEADS = ['daisy', 'spike', 'umbel'];
-
-// one plant as SVG, standing on (x, base)
-function plant(form, x, base, w, h, { seed, wash, accent, back = false, nk = false, variant = {} }) {
-  const rand = seeded(seed), g = BUILD[form](w, h, rand, variant), ink = nk ? INK_NK : back ? INK_BACK : INK, sw = back ? 0.75 : 0.95;
-  const wo = g.washOpacity === undefined ? 0.62 : g.washOpacity;
-  let s = `<g transform="translate(${f1(x)},${f1(base)})">`;
-  s += `<path d="${g.mask}" fill="#fff" stroke="none"/>`;
-  if (g.wash && wo) s += `<path d="${g.wash}" fill="${wash}" fill-opacity="${nk ? wo * 0.6 : wo}" stroke="none"/>`;
-  if (g.stem) s += `<path d="${g.stem}" fill="none" stroke="${g.thinStem && !nk ? INK_BACK : ink}" stroke-width="${g.thinStem ? sw * 0.5 : sw * 0.8}" stroke-linecap="round" stroke-linejoin="round"/>`;
-  s += `<path d="${g.line}" fill="none" stroke="${ink}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
-  for (const d of g.dots || []) s += d.length === 4 ? `<ellipse cx="${f1(d[0])}" cy="${f1(d[1])}" rx="${f1(d[2])}" ry="${f1(d[3])}" fill="${accent || '#fff'}" stroke="${ink}" stroke-width="${sw * 0.8}"/>` : `<circle cx="${f1(d[0])}" cy="${f1(d[1])}" r="${f1(d[2])}" fill="${accent || '#fff'}" stroke="${ink}" stroke-width="${sw * 0.8}"/>`;
-  return s + '</g>';
-}
-const variantOf = (m, form) => (form === 'grass' ? { sedge: String(m.growthForm).toLowerCase() === 'sedge' || /^(carex|juncus|scirpus|eleocharis)\b/i.test(m.name || ''), upright: hashId(m.plantId || m.name || m.id) % 2 === 1 } : form === 'perennial' ? { head: String(m.growthForm).toLowerCase() === 'bulb' ? 'globe' : HEADS[hashId(m.plantId || m.name || m.id) % HEADS.length] } : {});
-
-// a single form as a small sign (legend, plant list, palette)
-export function formIcon(m, { size: px = 34, title = true } = {}) {
-  const size = Math.max(px, 40);                                   // drawn at 40 or more and scaled down, so a small sign keeps a fine line
-  const form = m.form || formOf(m), nk = typeof m.heightM !== 'number' || typeof m.radiusM !== 'number', [th, tr] = TYPICAL[form];
-  const aspect = Math.max(0.35, Math.min(2.4, (2 * (typeof m.radiusM === 'number' ? m.radiusM : tr)) / (typeof m.heightM === 'number' ? m.heightM : th)));
-  const room = size - 5, h = form === 'groundcover' ? room * 0.3 : aspect > 1 ? room / Math.sqrt(aspect) : room, w = Math.min(room, form === 'groundcover' ? room : h * aspect);
-  const wash = (m.evergreen === true && WASH_EVERGREEN[form]) || WASH[form];
-  return `<svg class="formicon" viewBox="0 0 ${size} ${size}" width="${px}" height="${px}" role="img" aria-label="${FORM_LABEL[form]}">${title ? `<title>${FORM_LABEL[form]}${m.name ? ' · ' + esc(m.name) : ''}</title>` : ''}<line x1="2" y1="${size - 2.5}" x2="${size - 2}" y2="${size - 2.5}" stroke="#D5D8D0" stroke-width="1"/>${plant(form, size / 2, size - 2.5, Math.max(8, w), Math.max(5, h), { seed: 'icon|' + (m.plantId || m.name || form), wash, accent: accentOf(m), nk: m.name ? nk : false, variant: variantOf(m, form) })}</svg>`;
-}
-
-// ------------------------------------------------------------------------------------------------ the whole mix
-// members: [{ id, name, plantId, growthForm, heightM, radiusM, share (0..1 or null), evergreen, flowerColours }]
-// The sketch sets the members into one planting: tall ones behind, low ones in front, each as many times as its share of
-// the mix suggests, in loose drifts. Deterministic for a mix (seed), so a mix always looks like itself.
-export function mixScene(members, { w = 320, h = 150, seed = 'mix', selected = null, pad = 10, caption = true } = {}) {
-  if (!members.length) return `<svg class="mixscene" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"></svg>`;
-  const base = h - 14, room = base - 8, sc = (v) => Math.pow(Math.max(0.03, v), 0.6);
-  const M = members.map((m) => { const form = formOf(m), [th, tr] = TYPICAL[form], hk = typeof m.heightM === 'number', rk = typeof m.radiusM === 'number'; return { m, form, H: hk ? m.heightM : th, R: rk ? m.radiusM : tr, nk: !hk || !rk }; });
-  const unit = Math.min(room / (sc(Math.max(...M.map((x) => x.H))) * 1.14), h * 0.56), known = M.filter((x) => typeof x.m.share === 'number' && x.m.share > 0), tot = known.reduce((a, x) => a + x.m.share, 0);
-  const span = w - pad * 2, budget = span * 2.3, rank = M.slice().sort((a, b) => b.H - a.H);
-  const inst = [];
-  for (const x of M) {
-    x.hp = Math.max(form0(x.form), unit * sc(x.H)); x.wp = Math.max(9, Math.min(span * 0.62, unit * sc(2 * x.R) * (x.form === 'tree' || x.form === 'shrub' ? 1 : 0.74))); if (x.form === 'groundcover') { x.wp = Math.max(x.wp, 22); x.hp = Math.max(4, Math.min(x.hp, 9)); }
-    const share = typeof x.m.share === 'number' && tot > 0 ? x.m.share / tot : 1 / M.length, cap = x.form === 'tree' ? (span > 500 ? 3 : 2) : x.form === 'shrub' ? (span > 500 ? 9 : 5) : span > 500 ? 26 : 14;
-    x.n = Math.max(1, Math.min(cap, Math.round((share * budget) / (x.wp * (x.form === 'tree' ? 1.5 : 0.9)))));
-    // depth: the tallest third stands behind, the lowest in front
-    const r = rank.indexOf(x) / Math.max(1, M.length - 1); x.depth = M.length === 1 ? 1 : r < 0.34 ? 0 : r < 0.7 ? 1 : 2; if (x.form === 'tree') x.depth = 0; if (x.form === 'groundcover') x.depth = 2;
-    const rand = seeded(seed + '|' + x.m.id), drifts = Math.max(1, Math.min(3, Math.round(x.n / 3))), centres = []; for (let i = 0; i < drifts; i++) centres.push(pad + x.wp * 0.4 + ((i + 0.15 + rand() * 0.7) / drifts) * (span - x.wp * 0.8));
-    // a member that carries the mix (a third of it or more) runs through the whole drawing; the others stand in drifts
-    const field = share >= 0.3 || x.form === 'tree';
-    for (let i = 0; i < x.n; i++) { const c = centres[i % drifts], k = Math.floor(i / drifts), side = k % 2 ? 1 : -1, off = Math.ceil(k / 2) * x.wp * (0.62 + rand() * 0.3) * side;
-      const px = field ? pad + x.wp * 0.3 + ((i + 0.5 + (rand() - 0.5) * 0.7) / x.n) * (span - x.wp * 0.6) : c + off;
-      inst.push({ x, px: Math.max(pad + x.wp * 0.3, Math.min(w - pad - x.wp * 0.3, px)), s: 0.86 + rand() * 0.26, i }); }
+  if (p.f === 'Grass') {
+    for (let j = 0; j < 19; j++) { const t = (j / 18 * 2 - 1), ex = r1(t * w * (0.40 + 0.09 * Math.sin(j * 3 + seed))), ey = r1(-h * (0.29 + 0.64 * Math.cos(t * 1.18)) * (0.85 + 0.13 * Math.sin(j * 7 + seed)));
+      g += path(`M${r1(t * 2)} 0 Q${r1(t * w * 0.10)} ${r1(-h * 0.56)} ${ex} ${ey}`, j % 4 ? ink : c, 0.65 + (j % 3) * 0.16);
+      if (j % 4 === 0) g += path(`M${r1(t * 2)} 0Q${r1(t * w * 0.08)} ${r1(-h * 0.54)} ${ex} ${ey}Q${r1(t * w * 0.18)} ${r1(-h * 0.43)} ${r1(t * 3)} 0`, ink, 0.45, c, 'fill-opacity=".15"'); }
+    for (let j = 0; j < 5; j++) { const t = (j - 2) * 0.11, ex = r1(w * t), ey = r1(-h * (0.98 + 0.13 * Math.sin(j + seed))); g += path(`M0 0Q${r1(ex * 0.5)} ${r1(ey * 0.6)} ${ex} ${ey}`, ink, 0.7); for (let k = 0; k < 4; k++) g += path(`M${r1(ex - 2.5 + k * 0.15)} ${r1(ey + k * 3 + 3)}L${ex} ${r1(ey + k * 3)}L${r1(ex + 2.5 - k * 0.15)} ${r1(ey + k * 3 + 3)}`, c, 0.7); }
+  } else if (p.f === 'Fern') {
+    for (let j = 0; j < 9; j++) { const t = (j - 4) / 4, ex = t * w * 0.49, ey = -h * (0.63 + 0.35 * Math.cos(t * 2)); g += path(`M0 0Q${r1(ex * 0.28)} ${r1(-h * 1.05)} ${r1(ex)} ${r1(ey)}`, ink, 0.9);
+      for (let k = 2; k < 12; k++) { const u = k / 12, xx = 2 * (1 - u) * u * ex * 0.28 + u * u * ex, yy = 2 * (1 - u) * u * (-h * 1.05) + u * u * ey, ll = w * 0.12 * Math.sin(u * Math.PI); g += path(`M${r1(xx - ll)} ${r1(yy - 3)}Q${r1(xx - ll * 0.6)} ${r1(yy + 3)} ${r1(xx)} ${r1(yy)}Q${r1(xx + ll * 0.6)} ${r1(yy + 3)} ${r1(xx + ll)} ${r1(yy - 3)}`, c, 0.9); } }
+  } else if (p.f === 'Perennial') {
+    for (let j = 0; j < 5; j++) { const t = (j - 2) / 2, ex = t * w * 0.35, ey = -h * (0.75 + 0.22 * Math.cos(j + seed)); g += path(`M0 0Q${r1(ex * 0.25)} ${r1(ey * 0.55)} ${r1(ex)} ${r1(ey)}`, ink, 0.8);
+      for (let k = 1; k <= 3; k++) g += leaf(r1(ex * k / 5), r1(ey * k / 5), (k + j) % 2 ? 55 : -55, c, r1(0.55 + w / 85));
+      for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, rr = Math.max(1.8, w * 0.055), cx = r1(ex + Math.cos(a) * rr * 1.8), cy = r1(ey + Math.sin(a) * rr * 1.8); g += `<ellipse cx="${cx}" cy="${cy}" rx="${r1(rr * 1.45)}" ry="${r1(rr * 0.7)}" transform="rotate(${r1(a * 180 / Math.PI)} ${cx} ${cy})" fill="${c}" fill-opacity=".6" stroke="#8c8776" stroke-width=".45"/>`; }
+      g += `<circle cx="${r1(ex)}" cy="${r1(ey)}" r="${r1(Math.max(1.3, w * 0.035))}" fill="#a18d64"/>`; }
+  } else if (p.f === 'Groundcover') {
+    for (let j = 0; j < 12; j++) { const t = j / 11 * 2 - 1, ex = r1(t * w * 0.48), ey = r1(-h * (0.6 + 0.4 * Math.cos(t * 2))); g += path(`M${r1(t * w * 0.22)} 0Q${ex} ${r1(ey * 0.5)} ${ex} ${ey}`, ink, 0.65); g += leaf(ex, ey, r1(35 * Math.sin(j)), c, r1(0.5 + w / 100)); }
+  } else {
+    const tree = p.f === 'Tree', N = tree ? 36 : 28;
+    g += path(`M0 0Q-2 ${r1(-h * 0.25)} 0 ${r1(-h * 0.67)}M0 ${r1(-h * 0.22)}Q${r1(-w * 0.11)} ${r1(-h * 0.42)} ${r1(-w * 0.28)} ${r1(-h * 0.56)}M0 ${r1(-h * 0.35)}Q${r1(w * 0.12)} ${r1(-h * 0.5)} ${r1(w * 0.29)} ${r1(-h * 0.64)}`, ink, tree ? 1.4 : 0.8);
+    for (let j = 0; j < N; j++) { const a = j * 2.4, rad = Math.sqrt((j + 0.5) / N), xx = Math.cos(a) * w * 0.46 * rad, yy = -h * (tree ? 0.68 : 0.52) + Math.sin(a) * h * (tree ? 0.29 : 0.42) * rad; g += path(`M${r1(xx * 0.4)} ${r1(-h * 0.35)}Q${r1(xx * 0.7)} ${r1(yy * 0.8)} ${r1(xx)} ${r1(yy)}`, ink, 0.45); g += leaf(r1(xx), r1(yy), r1(a * 180 / Math.PI), c, tree ? 0.83 : 0.68); }
   }
-  // back to front; inside a row from the edges inward so the drawing has a middle
-  inst.sort((a, b) => a.x.depth - b.x.depth || b.x.hp * b.s - a.x.hp * a.s);
-  let s = `<line x1="${pad - 4}" y1="${base}" x2="${w - pad + 4}" y2="${base}" stroke="#BFC3BA" stroke-width="1"/>`;
-  for (const it of inst) { const x = it.x, m = x.m, dim = selected && selected !== m.id, yb = base - (2 - x.depth) * 2.2, wash = (m.evergreen === true && WASH_EVERGREEN[x.form]) || WASH[x.form];
-    s += `<g class="pl${selected === m.id ? ' sel' : ''}${x.nk ? ' nk' : ''}" data-member="${esc(m.id)}"${dim ? ' opacity=".28"' : ''}>${it.i === 0 ? `<title>${esc(m.name)} · ${FORM_LABEL[x.form].toLowerCase()}${x.nk ? ' · size not on record, drawn at a typical size' : ''}</title>` : ''}${plant(x.form, it.px, yb, x.wp * it.s, x.hp * it.s, { seed: seed + '|' + m.id + '|' + it.i, wash, accent: accentOf(m), back: x.depth === 0 && M.length > 2 && x.form !== 'tree', nk: x.nk, variant: variantOf(m, x.form) })}</g>`; }
-  // a few strokes of ground in front, and the line the section is cut on
-  const rg = seeded(seed + '|ground'); let g = ''; for (let i = 0; i < Math.round(span / 46); i++) { const gx = pad + rg() * span; g += ` M${f1(gx)},${base + 3.5} l${f1(5 + rg() * 9)},0`; }
-  s += `<path d="${g}" stroke="#C9CCC4" stroke-width="1" fill="none" stroke-linecap="round"/>`;
-  return `<svg class="mixscene" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Sketch of the mix: its layers and proportions. Not a planting plan, not to scale.">${s}</svg>`;
+  return `<g transform="translate(${r1(x)} ${r1(y)})">${g}</g>`;
 }
-const form0 = (form) => (form === 'groundcover' ? 4 : form === 'tree' ? 34 : 12);
+// one member as a specimen (member card, inspector, examples, relationship node)
+export function specimen(p) { return svg(glyph(p, 50, 91, 75, p.f === 'Groundcover' ? 34 : 75, 1), 100, 100, 'specimen', esc(p.f)); }
+export const specimenOfForm = (f) => specimen({ f, c: TONE[f][0], h: TYPICAL_H[f] });
 
-// the year of a mix in twelve cells: a month is tinted where a source gives flowering for it. rows: [{ flowering: [bool x12] | null, flowerColours }]
-export function seasonStrip(rows, { w = 180, h = 7 } = {}) {
-  const cw = w / 12; let s = '', any = false;
-  for (let i = 0; i < 12; i++) { const on = rows.filter((r) => r.flowering && r.flowering[i]), col = on.map((r) => accentOf(r)).find(Boolean) || (on.length ? '#D9CDB4' : null); if (on.length) any = true;
-    s += `<rect x="${f1(i * cw + 0.75)}" y="0.5" width="${f1(cw - 1.5)}" height="${h - 1}" rx="1.5" fill="${col && col !== '#F6F3EA' ? col : on.length ? '#E9E4D2' : '#F2F3EF'}"${on.length ? ` stroke="#B9B4A2" stroke-width=".5"` : ''}><title>${'JFMAMJJASOND'[i]}: ${on.length ? on.length + ' in flower on record' : 'no flowering on record'}</title></rect>`; }
-  return `<svg class="seasonstrip" data-any="${any}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Recorded flowering through the year, January to December">${s}</svg>`;
+// the members repeated by their share: n marks, every member at least once
+function seq(M, n) { const a = []; M.ps.forEach((p, i) => { for (let j = 0; j < Math.max(1, Math.round(p.pct * n / 100)); j++) a.push(i); }); return a; }
+export function section(M, { cls = 'section' } = {}) {
+  const W = 500, H = 190, base = 170, n = 20, a = seq(M, n); if (!a.length) return svg('', W, H, cls);
+  let klist = M.mode === 'drift' ? a : a.map((_, i) => a[(i * 7) % a.length]);
+  if (new Set(klist).size !== new Set(a).size || klist.some((k) => klist.filter((x) => x === k).length !== a.filter((x) => x === k).length)) klist = a.map((k, i) => ({ k, r: Math.sin((i + 1) * 91.7) })).sort((x, y) => x.r - y.r).map((x) => x.k);
+  let s = ''; const max = Math.max(...M.ps.map((p) => p.h));
+  for (let i = 0; i < klist.length; i++) { const p = M.ps[klist[i]], x = 17 + i * (W - 34) / (klist.length - 1 || 1);
+    let h = 32 + Math.sqrt(p.h / max) * 100 * (M.mode === 'veil' && p.f === 'Grass' ? 1.12 : 1); const w = 29 + (p.f === 'Tree' ? 46 : p.f === 'Shrub' ? 22 : p.f === 'Fern' ? 15 : 0);
+    if (p.f === 'Groundcover') h = 23; const z = (i % 3 === 0 ? 1.04 : 0.92);
+    s += `<g data-member="${esc(p.id)}">${glyph(p, x, base, w * z, h * z, i)}</g>`; }
+  s += path(`M10 ${base + 1}H490`, '#a6afa0', 0.65);
+  return svg(s, W, H, cls, 'Section study: concept form and proportion, not a scaled layout');
+}
+export function plan(M, { cls = 'plan' } = {}) {
+  const W = 500, H = 180; let s = `<rect x="10" y="7" width="480" height="166" rx="3" fill="#fafbf8" stroke="#dce2d7" stroke-width=".7"/>`;
+  const cols = 16, rows = 5, n = cols * rows, a = seq(M, n); if (!a.length) return svg(s, W, H, cls);
+  const order = Array.from({ length: n }, (_, i) => i);
+  if (M.mode === 'drift') order.sort((i, j) => ((i % cols) + Math.sin(Math.floor(i / cols)) * 2) - ((j % cols) + Math.sin(Math.floor(j / cols)) * 2));
+  else if (M.mode === 'matrix') order.sort((i, j) => ((i * 37) % n) - ((j * 37) % n));
+  else order.sort((i, j) => ((i * 19) % n) - ((j * 19) % n));
+  const assign = []; order.forEach((idx, i) => { assign[idx] = a[Math.min(a.length - 1, Math.floor(i * a.length / n))]; });
+  for (let i = 0; i < n; i++) { const p = M.ps[assign[i]], x = 27 + i % cols * 29.7 + Math.sin(i * 11) * 6, y = 24 + Math.floor(i / cols) * 33 + Math.cos(i * 3) * 6;
+    s += `<g data-member="${esc(p.id)}">${glyph(p, x, y, p.f === 'Tree' ? 44 : p.f === 'Shrub' ? 37 : p.f === 'Fern' ? 33 : p.f === 'Groundcover' ? 26 : 29, 0, i, true)}</g>`; }
+  return svg(s, W, H, cls, 'Plan swatch: a concept pattern, not positions or quantities');
+}
+// the proportion of the mix as one bar; a member whose share is not recorded is hatched, never drawn as a share
+export function shareBarHtml(M, { selected = null } = {}) {
+  return `<div class="bar mixbar">${M.ps.map((p) => `<i data-member="${esc(p.id)}" class="${selected === p.id ? 'sel' : ''}${p.shareKnown ? '' : ' unk'}" style="width:${p.pct}%;${p.shareKnown ? `background:${p.c}` : ''}" title="${esc(p.name)}: ${p.shareKnown ? p.pct + ' %' : 'share not recorded'}"></i>`).join('')}</div>`;
 }
