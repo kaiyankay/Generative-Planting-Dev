@@ -27,7 +27,9 @@ import { icon } from '../design/panels.js';
 export const MIX_TABS = [['composition', 'Composition'], ['season', 'Season'], ['relationships', 'Relationships'], ['conditions', 'Site fit'], ['sources', 'Knowledge']];
 const VIEW_WORD = { site: 'Intention', board: 'Discover', focus: 'Customize', palette: 'My Palette' };
 const STATE_WORD = { invalid: 'Not readable', concept: 'Concept', provisional: 'Sizes provisional', validated_input: 'Ready to place' };
-const SUIT_WORD = { known_mismatch: 'Known mismatch', partial_mismatch: 'Fits part of the scope', provisional_concept: 'Fit unverified', no_known_mismatch: 'No known mismatch' };
+const SUIT_WORD = { known_mismatch: 'Known not to fit', partial_mismatch: 'Known not to fit on part of the scope', provisional_concept: 'Fit unverified', no_known_mismatch: 'No known mismatch' };
+// the same four states on a card, after the area of the target place
+const FIT_SHORT = { known_mismatch: 'plants known not to fit', partial_mismatch: 'plants known not to fit on part of it', provisional_concept: 'plant fit unverified', no_known_mismatch: 'no known plant mismatch' };
 const METHOD_WORD = { manual: 'Made by hand', deterministic_prototype: 'Offline prototype · not AI', test_fixture: 'Example · hand-authored, not AI', live_model: 'Proposed by a model, checked by the engine' };
 const FIELD_FORMS = { exposure: 'light', water_drainage: 'water', mature_spread: 'range', mature_height: 'range', hardiness_zone: 'zone', regional_selection: 'text', seasonal_interest: 'months' };
 const m2 = (v) => (Math.round(v * 10) / 10).toFixed(1);
@@ -78,7 +80,7 @@ class MixUI {
   save() { if (!this.s) return; if (!this.s.save() && this.s.storage) this.note = { kind: 'warn', text: 'Could not save to this browser (storage full or blocked). Export the palette to keep your work.' }; }
   // ---- entering and leaving the stage: the site, the camera and the selection stay; only the scope of the conversation is carried over
   enter(from) {
-    if (!this.ready) return; const s = this.s, ui = this.ui; this.stale = s.refresh(); this.pending = null;
+    if (!this.ready) return; const s = this.s, ui = this.ui; this.stale = s.refresh(); this.pending = null; if (!this.camBefore) this.camBefore = ui.scene.getCamera(); this.fitTick = (this.fitTick || 0) + 1;
     const beds = s.out.beds; if (!beds.length) { this.view = 'site'; return; }
     const sel = ui.selBed && beds.some((b) => b.bedId === ui.selBed) ? { kind: 'bed', bedId: ui.selBed } : null;
     try { if (sel && from) s.setScope(sel); else s.setScope(s.scope); } catch { s.setScope({ kind: 'allBeds' }); }
@@ -87,14 +89,19 @@ class MixUI {
     if (this.view === 'focus' && !s.openMixId) this.view = 'site';
     if (this.lastOpen && !s.mix(this.lastOpen)) this.lastOpen = null;
   }
-  leave() { this.pending = null; this.board.hidden = true; this.chrome.hidden = true; this.place.hidden = true; this.emptyEl.hidden = true; this.composeLink.hidden = true; this.earlierLink.hidden = true; this.ui.app.dataset.mixview = ''; this.ui.app.dataset.mixempty = ''; }
+  leave() { if (this.camBefore) { this.ui.cam.target = null; this.ui.scene.setCamera(this.camBefore); if (this.ui.scene._after) this.ui.scene._after(); this.camBefore = null; this.fitKey = null; }
+    this.pending = null; this.board.hidden = true; this.chrome.hidden = true; this.place.hidden = true; this.emptyEl.hidden = true; this.composeLink.hidden = true; this.earlierLink.hidden = true; this.ui.app.dataset.mixview = ''; this.ui.app.dataset.mixempty = ''; }
   act(fn, ok = null) { try { const r = fn(); this.note = ok ? { kind: 'info', text: ok } : null; this.save(); this.ui.refresh(); return r; } catch (e) { if (!(e instanceof MixError)) throw e; this.note = { kind: 'warn', text: e.message, code: e.code }; this.ui.refresh(); return null; } }
   setScope(scope) { this.act(() => { this.s.setScope(scope); this.carried = null; }); }
   // a click on the site canvas while in this stage: a bed becomes the scope (focus only: nothing is assigned)
   pick(hit) { if (!this.ready || !hit || hit.kind !== 'ground' || this.view !== 'site') return true; const b = this.ui.ws.bedAt(hit.x, hit.y); if (b) this.setScope({ kind: 'bed', bedId: b.bedId }); return true; }
   open(mixId, from = null) { this.act(() => { this.s.open(mixId); if (from) this.from = from; else if (this.view !== 'focus') this.from = this.view === 'palette' ? 'palette' : 'board'; this.view = 'focus'; this.lastOpen = mixId; this.pending = null; this.edge = null; this.know = null; }); }
   // the steps of the stage. Leaving Customize closes the mix for the conversation; the step remembers which one it was.
-  go(view, keepManual = false) { const s = this.s; if (!s) return; if (view === 'focus') { const id = s.openMixId || (this.lastOpen && s.mix(this.lastOpen) ? this.lastOpen : null); if (id) this.open(id, this.from); return; }
+  // INTENTION shows the beds one is asked about: the camera frames the beds of the scope in the part of the window the question
+  // card, the bars and "This place" leave free (the workspace's own panel-aware fit). The view of Spatial Design is put back on leaving.
+  fitBeds() { const ui = this.ui; if (!this.ready || ui.S.step !== 'mix' || this.view !== 'site') return; const c = this.s.context(); if (!c.ok) return;
+    const ids = new Set(c.fragments.map((f) => f.bedId)), pts = this.s.out.beds.filter((b) => ids.has(b.bedId)).flatMap((b) => ui.scene.extentPoints(b.geometry)); if (pts.length) { ui.scene._userMoved = false; ui.cam.fit({ kind: 'points', points: pts }, { animate: false }); } }
+  go(view, keepManual = false) { const s = this.s; if (!s) return; if (view === 'site') this.fitTick = (this.fitTick || 0) + 1; if (view === 'focus') { const id = s.openMixId || (this.lastOpen && s.mix(this.lastOpen) ? this.lastOpen : null); if (id) this.open(id, this.from); return; }
     if (this.view === 'focus') { s.openMixId = null; s.memberId = null; } if (!keepManual) this.manual = null; this.view = view; this.pending = null; this.note = null; this.ui.refresh(); }
   // composing by hand is a page of its own, reached only from its link; any step tab leaves it
   compose() { this.manual = this.manual || { name: '', members: [], pool: null }; this.go('palette', true); }
@@ -195,6 +202,7 @@ class MixUI {
     // THIS PLACE: the real conditions of the scope, opened when wanted (Intention)
     this.place.hidden = !ok; if (ok) this.place.replaceChildren(this.placeCard(ctx));
     const hero = ok && this.view === 'site'; this.composeLink.hidden = !hero;
+    if (hero) { const key = this.fitTick + '|' + JSON.stringify(s.scope) + '|' + (this.placeOpen ? 1 : 0); if (key !== this.fitKey) { this.fitKey = key; setTimeout(() => this.fitBeds(), 80); } }
     const earlier = hero && !s.intent && s.intents.length ? s.intents[s.intents.length - 1] : null; this.earlierLink.hidden = !(earlier && earlier.originalText);
     if (earlier && earlier.originalText) { this.earlierLink.replaceChildren(h('b', {}, 'Your last request'), ' · “' + earlier.originalText + '”'); this.earlierLink.onclick = () => { this.typed(earlier.originalText); ui.focusAi(); }; }
   }
@@ -211,7 +219,7 @@ class MixUI {
         h('div', { class: 'note' }, `Soil pH ${F.soilPH.knownAreaM2 > 0 ? F.soilPH.min + '–' + F.soilPH.max : 'unknown'} · drainage ${F.drainage.knownAreaM2 > 0 ? Object.keys(F.drainage.values).join(', ') : 'unknown'} · scenario ${c.scenario.id}${c.scenario.assumption ? ' (assumed values)' : ''}`),
         c.hypothetical.map((x) => h('div', { class: 'note warn', 'data-hypothetical': x.what }, x.note)), h('div', { class: 'note' }, c.sun.meaning),
         H ? h('div', { class: 'note', 'data-site-hardiness': '' }, `Hardiness on record: USDA approach ${H.usda.compared.zone} (${H.usda.compared.period}) · Canadian ${H.canadian.compared.zone} (${H.canadian.compared.period}). Two systems, never converted; read from Natural Resources Canada's maps on ${H.accessed}; provisional.`) : null));
-    d.addEventListener('toggle', () => { this.placeOpen = d.open; }); return d;
+    d.addEventListener('toggle', () => { if (this.placeOpen !== d.open) { this.placeOpen = d.open; this.fitKey = null; setTimeout(() => this.fitBeds(), 80); } }); return d;
   }
 
   // ================================================================ BOTTOM · the same command bar, about the scope, the mix or the member
@@ -251,10 +259,10 @@ class MixUI {
     const ui = this.ui, h = ui.h, el = this.board; ui.app.dataset.mixview = ui.S.step === 'mix' ? this.view : ''; this.renderChrome();
     const show = ui.S.step === 'mix' && this.ready && this.view !== 'site' && this.s.context().ok;
     el.hidden = !show; if (!show) { el.replaceChildren(); return; }
-    el.dataset.view = this.view; const s = this.s, keep = el.scrollTop, was = el.dataset.key, key = this.view + '|' + (s.openMixId || '') + '|' + this.tab + '|' + (this.manual ? 'm' : '');
+    el.dataset.view = this.view; const s = this.s, keep = el.firstChild ? el.firstChild.scrollTop : 0, was = el.dataset.key, key = this.view + '|' + (s.openMixId || '') + '|' + this.tab + '|' + (this.manual ? 'm' : '');
     const root = h('div', { class: 'content' });
     if (this.view === 'board') this.boardView(root); else if (this.view === 'palette') this.paletteView(root); else this.focusView(root);
-    el.replaceChildren(root); el.dataset.key = key; el.scrollTop = was === key ? keep : 0;
+    el.replaceChildren(root); el.dataset.key = key; root.scrollTop = was === key ? keep : 0;
   }
   noteEl() { const h = this.ui.h; return this.note ? h('p', { class: 'hint ' + (this.note.kind === 'warn' ? 'warn' : 'ok'), 'data-mix-note': this.note.code || '', role: 'status' }, this.note.text) : null; }
   // what the drawings need of a mix: its members with form, height, share and a recorded flower colour
@@ -262,9 +270,9 @@ class MixUI {
   model(m) { const V = this.s.views(m.id), ms = this.sceneMembers(V); return { V, ms, M: sceneModel(ms) }; }
   // where a mix is meant for, and how it stands on this scope: the short line under a card
   fitLine(m) {
-    const h = this.ui.h, v = m.validation, P = v.premise, S3 = v.suitability, word = SUIT_WORD[S3.state] + (S3.personalDraft ? ' · personal draft' : ''), bad = S3.state === 'known_mismatch' || (P && P.met === 'nowhere');
+    const h = this.ui.h, v = m.validation, P = v.premise, S3 = v.suitability, word = (P ? FIT_SHORT[S3.state] : SUIT_WORD[S3.state]) + (S3.personalDraft ? ' · personal draft' : ''), bad = S3.state === 'known_mismatch' || (P && P.met === 'nowhere');
     const target = P ? cap(P.conditions.map((c) => c.label || String(c.field)).join(' and ')) : this.s.context(m.scope).label;
-    return h('div', { class: 'fit' + (bad ? ' warn' : ''), ...(P ? { 'data-card-premise': P.met } : {}) }, h('i', {}), h('span', {}, h('strong', {}, target), h('small', {}, P ? (P.met === 'nowhere' ? 'no such place in this scope' : `${m2(P.areaM2.supported)} m² of this scope`) + ' · ' : '', h('span', { 'data-suitability': S3.state, title: S3.label }, word))));
+    return h('div', { class: 'fit' + (bad ? ' warn' : ''), ...(P ? { 'data-card-premise': P.met } : {}) }, h('i', {}), h('span', {}, h('strong', {}, target), h('small', {}, P ? (P.met === 'nowhere' ? 'no such place in this scope' : `${m2(P.areaM2.supported)} m² of this scope is such a place`) + ' · ' : '', h('span', { 'data-suitability': S3.state, title: S3.label }, word))));
   }
   target(m) { const P = m.validation.premise; return P ? cap(P.conditions.map((c) => c.label || String(c.field)).join(' and ')) : this.s.context(m.scope).label; }
   art(M, cls, onopen, order = ['section', 'plan']) { const d = svg(order.map((k) => (k === 'section' ? section(M) : plan(M))).join(''), cls); d.addEventListener('click', onopen); return d; }
@@ -372,17 +380,22 @@ class MixUI {
   }
   paneFit(pane, m, V, sel, pick) {
     const h = this.ui.h, K = V.conditions, v = m.validation; if (!K.ok) { put(pane, h('p', { class: 'hint warn' }, K.message)); return; }
-    const S3 = v.suitability, ctx = this.s.context(m.scope), F = ctx.fields, tot = ctx.areaM2 || 1, A = sel ? (K.members.find((x) => x.id === sel) || {}).combined : K.mix.allMembers ? K.mix.allMembers.area : Object.values(K.mix)[0].area, selName = sel ? (this.sceneMembers(V).find((x) => x.id === sel) || {}).name : null;
+    // Two statements, kept apart: the PLACE the mix is meant for (how much of the scope is such a place), and the PLANT FIT
+    // (where every plant of the mix is known to fit, where at least one is known not to, and where the records do not say).
+    // The map and its three areas are always about the whole mix; one plant is read in the table below.
+    const S3 = v.suitability, ctx = this.s.context(m.scope), F = ctx.fields, tot = ctx.areaM2 || 1, A = K.mix.allMembers ? K.mix.allMembers.area : Object.values(K.mix)[0].area;
     const bar = (parts) => h('div', { class: 'bar' }, parts.filter((x) => x[1] > 0).map(([label, a, tone]) => h('i', { style: `width:${(a / tot) * 100}%;background:${tone}`, title: `${label}: ${m2(a)} m²` }))), area = (a) => h('span', { class: 'a3', title: 'fits / known not to fit / unknown, in m²' }, h('i', { class: 'ok', style: `flex:${a.supported}` }), h('i', { class: 'no', style: `flex:${a.notSupported}` }), h('i', { class: 'un', style: `flex:${a.unknown}` }));
     const SUN = ['#c9d2bb', '#d0cfae', '#d7b76a', '#d2a850'], wet = F.soilMoisture, P = K.premise;
-    put(pane, h('div', { class: 'fitlayout' }, h('div', {}, html(this.fitMap(m, sel)), h('div', { class: 'legend' }, h('span', {}, h('i', { class: 'k ok' }), `Known to fit · ${m2(A.supported)} m²`), h('span', {}, h('i', { class: 'k no' }), `Known not to fit · ${m2(A.notSupported)} m²`), h('span', {}, h('i', { class: 'k unk' }), `Not known · ${m2(A.unknown)} m²`)),
-        h('div', { class: 'note' }, `The real beds of the scope, for ${sel ? selName : 'every plant of this mix together'}. A comparison of records with site conditions, not a placement.`)),
-      h('div', {}, h('div', { class: 'eyebrow' }, 'Target condition'), h('h2', { style: 'font-size:20px;font-weight:500;margin:8px 0' }, this.target(m)),
-        h('p', { 'data-premise': P ? P.met : '' }, P ? `${m2(P.areaM2.supported)} m² of this scope are such a place, ${m2(P.areaM2.notSupported)} m² are not.` : `${m2(ctx.areaM2)} m² in this scope.`),
+    const verdict = A.notSupported > 0.05 && A.supported < 0.05 && A.unknown < 0.05 ? 'At least one plant is known not to fit anywhere in the scope.' : A.notSupported > 0.05 ? `At least one plant is known not to fit on ${m2(A.notSupported)} m².` : A.unknown > 0.05 ? 'No mismatch is known, and the fit is not verified.' : 'Every plant is known to fit across the scope.';
+    put(pane, h('div', { class: 'fitlayout' }, h('div', {}, h('div', { class: 'eyebrow' }, 'Plant fit · all plants of this mix'), html(this.fitMap(m, null)),
+        h('div', { class: 'legend' }, h('span', {}, h('i', { class: 'k ok' }), `Every plant known to fit · ${m2(A.supported)} m²`), h('span', {}, h('i', { class: 'k no' }), `A plant known not to fit · ${m2(A.notSupported)} m²`), h('span', {}, h('i', { class: 'k unk' }), `Not known · ${m2(A.unknown)} m²`)),
+        h('div', { class: 'hint', 'data-suit': S3.state, style: 'margin:12px 0 0' }, h('b', {}, SUIT_WORD[S3.state] + '. '), verdict, A.unknown > 0.05 && S3.unknownBecause.length ? ' Not known because: ' + S3.unknownBecause.join(' · ') + '.' : '', S3.provisional ? ' ' + S3.provisional.note : ''),
+        h('div', { class: 'note' }, 'The real beds of the scope, by what the plant records say against the site conditions. A comparison, not a placement.')),
+      h('div', {}, h('div', { class: 'eyebrow' }, 'Target place'), h('h2', { style: 'font-size:20px;font-weight:500;margin:8px 0' }, this.target(m)),
+        h('p', { 'data-premise': P ? P.met : '' }, P ? `${m2(P.areaM2.supported)} m² of this scope are such a place, ${m2(P.areaM2.notSupported)} m² are not.` : `${m2(ctx.areaM2)} m² in this scope.`), h('p', { class: 'minor', style: 'margin-top:-6px' }, 'Where the mix is meant for. It says nothing yet about whether its plants fit there: that is the map.'),
         h('div', { class: 'metric' }, h('b', {}, 'Direct sun'), bar(F.sunHours.bins.map((b, i) => [`${b.from}–${b.to} h`, b.areaM2, SUN[Math.min(i, 3)]])), h('div', { class: 'minor' }, F.sunHours.bins.filter((b) => b.areaM2 > 0).map((b) => `${b.from}–${b.to} h: ${m2(b.areaM2)} m²`).join(' · '))),
         h('div', { class: 'metric' }, h('b', {}, 'Soil moisture'), h('div', { class: 'minor' }, wet.knownAreaM2 > 0 ? Object.entries(wet.values).filter(([, a]) => a > 0).map(([k, a]) => `${k} ${m2(a)} m²`).join(' · ') + (ctx.scenario.assumption ? ' · assumed demo value' : '') : 'unknown')),
-        K.hypothetical.map((x) => h('div', { class: 'note warn', style: 'color:#8a5540;margin-bottom:8px', 'data-hypothetical': x.what }, `Assumed, not measured (${x.what}): ${x.note}`)),
-        h('div', { class: 'hint', 'data-suit': S3.state }, h('b', {}, SUIT_WORD[S3.state]), '. ', S3.label, S3.note ? '. ' + S3.note : '', S3.provisional ? ' ' + S3.provisional.note : '', S3.unknownBecause.length ? ' Unknown because: ' + S3.unknownBecause.join(' · ') : ''))),
+        K.hypothetical.map((x) => h('div', { class: 'note warn', style: 'color:#8a5540;margin-bottom:8px', 'data-hypothetical': x.what }, `Assumed, not measured (${x.what}): ${x.note}`)))),
       h('details', { class: 'more' }, h('summary', {}, 'Plant by plant'), h('table', { class: 'cond', 'data-mix-conditions': '' }, h('thead', {}, h('tr', {}, h('th', {}, ''), h('th', {}, 'Compared and fits'), h('th', {}, 'Known not to fit'), h('th', {}, 'Unknown'), h('th', {}, 'Not compared'), h('th', {}, `of ${m2(K.areaM2)} m²`))),
         h('tbody', {}, K.members.map((x) => { const L = x.ledger, R = K.regional && K.regional[x.id]; return h('tr', { 'data-member': x.id, class: x.id === sel ? 'on' : '', onclick: () => pick(x.id) }, h('td', {}, shortName(x.name)), h('td', {}, L.compared.map((c) => `${c.label} ${m2(c.areaM2)}`).join(' · ') || '—'), h('td', { class: L.notSupported.length ? 'bad' : '' }, L.notSupported.map((c) => `${c.label} ${m2(c.areaM2)}`).join(' · ') || '—'), h('td', {}, L.unknown.map((c) => `${c.label} ${m2(c.areaM2)} (${Object.keys(c.because).join('; ')})`).join(' · ') || '—'), h('td', {}, h('small', {}, L.notCompared.map((c) => c.what).join(', '))), h('td', {}, area(x.combined), R && R.regional !== 'supported' ? h('small', { class: 'unkv' }, ' regional applicability unknown') : null)); }))),
         h('table', { class: 'kv' }, h('tbody', {}, Object.values(K.mix).map((x) => h('tr', {}, h('td', {}, x.label), h('td', {}, area(x.area)), h('td', {}, `${m2(x.area.supported)} / ${m2(x.area.notSupported)} / ${m2(x.area.unknown)} m²`))))),

@@ -1,5 +1,9 @@
 # Phase 03.2 · NEXT (resume here)
 
+**FROZEN as `phase-03-offline-stable` (2026-11-30).** Phase 03 is closed: offline, API off, zero model requests. No further
+overall changes to stage 03. Waiting for the Phase 04 task book. What is left for the live model is listed in
+`docs/FINAL_INTEGRATION_TODO.md`; the final interface is described in `FINAL_VISUAL.md`. The text below is the earlier state.
+
 Check first: `git status`, `git log --oneline -8`, then PROGRESS.md and HANDOFF_03_2.md.
 
 State: **published as a development preview (2026-11-30) and waiting for review.** The public copy is the branch

@@ -213,3 +213,15 @@ aside#mixplace { position: absolute; right: 36px; border: 0; padding: 0; backgro
 #aibar[data-step="mix"] .chip:not(.step) ~ .chip::before { margin: 0 6px; }
 #aibar[data-step="mix"] .chip.region::before { content: none !important; }
 #aibar[data-step="mix"] textarea { min-height: 38px; box-sizing: border-box; } #aibar[data-step="mix"][data-hero="true"] textarea { min-height: 46px; }
+
+/* ---- final fixes: the command bar has a strip of its own; Discover fits one screen ---- */
+#mixboard { overflow: hidden; }
+#mixboard > .content { height: 100%; overflow: auto; overscroll-behavior: contain; }
+#mixboard[data-view="board"] > .content, #mixboard[data-view="focus"] > .content { height: calc(100% - 116px); padding-bottom: 18px; }
+#mixboard[data-view="board"] > .content { padding-top: 22px; } #mixboard[data-view="board"] .heading { margin-bottom: 18px; }
+#mixboard[data-view="board"] .art { padding: 12px 15px 6px; } #mixboard[data-view="board"] .fit { margin: 6px 0 9px; } #mixboard[data-view="board"] .footer-note { margin-top: 12px; }
+#mixboard[data-view="board"] .art .section { height: clamp(70px, calc((100vh - 610px) * 0.386), 112px); } #mixboard[data-view="board"] .art .plan { height: clamp(58px, calc((100vh - 610px) * 0.352), 102px); }
+@media (max-height: 820px) { #mixboard[data-view="board"] > .content { padding-top: 16px; } #mixboard[data-view="board"] .heading { margin-bottom: 12px; } #mixboard[data-view="board"] .heading h1 { font-size: 24px; margin: 3px 0 4px; }
+  #mixboard[data-view="board"] .card-body { padding: 10px 16px 11px; } #mixboard[data-view="board"] .card h2 { font-size: 17px; margin-bottom: 3px; } #mixboard[data-view="board"] .card p { font-size: 12px; margin-bottom: 6px; min-height: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #mixboard[data-view="board"] .actions button { padding: 6px 12px; } #mixboard[data-view="board"] .fit { margin: 4px 0 7px; } #mixboard[data-view="board"] .fit small { margin-top: 1px; } #mixboard[data-view="board"] .footer-note { margin-top: 8px; } }
+@media (max-height: 820px) { #mixboard[data-view="board"] > .content { padding-bottom: 10px; } }
