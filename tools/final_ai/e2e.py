@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools")); sys.path.insert(0, os.path.join
 import serve  # noqa: E402
 from cdp import Chrome  # noqa: E402
 
-PORT = 8866; ONLY = os.environ.get("GP_ONLY")
+PORT = 8866; URL = os.environ.get("GP_URL"); ONLY = "6" if URL else os.environ.get("GP_ONLY"); BASE = (URL.rstrip("/") + "/") if URL else f"http://127.0.0.1:{PORT}/"   # GP_URL=<pages url>: the step without a server, on the deployed page
 LOCAL = os.path.join(ROOT, "docs", "final-ai", "qa-local"); PUB = os.path.join(ROOT, "docs", "final-ai", "qa")
 ACC = open(os.path.join(ROOT, "tools", "final_ai", "acceptance.js"), encoding="utf-8").read()
 READY = "document.querySelector('#app').dataset.ready === '1' && window.GP && GP.design && GP.design.mix && (GP.design.mix.ready() || GP.design.mix.error())"
@@ -49,11 +49,12 @@ def call(c, sid):
 
 
 def load(c, q):
-    c.goto(f"http://127.0.0.1:{PORT}/index.html?{q}"); c.wait_for(READY, timeout=60); time.sleep(0.5); c.eval(ACC)
+    c.goto(f"{BASE}index.html?{q}"); c.wait_for(READY, timeout=90); time.sleep(0.5); c.eval(ACC)
 
 
 def main():
-    os.makedirs(LOCAL, exist_ok=True); os.makedirs(PUB, exist_ok=True); srv = serve.make(PORT); threading.Thread(target=srv.serve_forever, daemon=True).start()
+    os.makedirs(LOCAL, exist_ok=True); os.makedirs(PUB, exist_ok=True); srv = None
+    if not URL: srv = serve.make(PORT); threading.Thread(target=srv.serve_forever, daemon=True).start()
     results, t0 = [], time.time()
 
     def rec(j, sid, r, c):
@@ -67,7 +68,7 @@ def main():
         if ONLY and j not in ONLY.split(","): continue
         with Chrome(1440, 900, 1) as c:
             if j == "4":
-                c.goto(f"http://127.0.0.1:{PORT}/tests/blank.html"); c.eval("localStorage.clear()")
+                c.goto(f"{BASE}tests/blank.html"); c.eval("localStorage.clear()")
                 for visit in (1, 2):
                     load(c, q)
                     for sid, v in steps:
@@ -75,11 +76,12 @@ def main():
                 c.eval("localStorage.clear()"); continue
             load(c, q)
             for sid in steps: rec(j, sid, call(c, sid), c)
-    srv.shutdown()
+    if srv: srv.shutdown()
     ok = sum(1 for r in results if r["ok"]); errs = sum(len(r["consoleErrors"]) for r in results)
     doc = {"ran": time.strftime("%Y-%m-%d %H:%M:%S"), "seconds": round(time.time() - t0, 1), "runner": "headless Chrome over CDP, 127.0.0.1 only, served by tools/serve.py (no AI endpoint)", "knowledge": "tracked public seed alone (?layers=public)", "passed": ok, "total": len(results), "consoleErrors": errs,
            "label": "OFFLINE. Every reply that stands for a model in this run is a scripted test fixture written by hand: not model output, not a recommendation. The page, the engine, the knowledge store, the site data and every validation result are real. No request left this computer.", "results": results}
-    if not ONLY: json.dump(doc, open(os.path.join(PUB, "offline_acceptance.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    if URL: doc["url"] = URL; doc["runner"] = "headless Chrome over CDP against the deployed page"; json.dump(doc, open(os.path.join(PUB, "live_page_no_server.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    elif not ONLY: json.dump(doc, open(os.path.join(PUB, "offline_acceptance.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     else: json.dump(doc, open(os.path.join(LOCAL, "offline_acceptance_partial.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     print(f"\n{ok}/{len(results)} steps passed in {doc['seconds']} s; console errors: {errs}"); sys.exit(0 if ok == len(results) and not errs else 1)
 
