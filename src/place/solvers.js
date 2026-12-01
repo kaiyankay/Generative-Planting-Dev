@@ -22,6 +22,10 @@ export const EPS = 1e-9;
 // Coordinates are stored to 0.1 mm. A distance between two stored positions can therefore be off by up to 0.15 mm from the
 // distance that was laid out exactly (along a line, on a grid): such positions are compared with this tolerance.
 export const STORE_TOL = 2e-4;
+// The candidate lattice of an area fill: a sixth of the smallest centre distance of the mix, between 5 and 25 cm.
+// SETTLE: how much the room to the SECOND nearest thing counts when a plant chooses its place (a plant that sits against two
+// neighbours leaves less waste than one that sits against one). JITTER: the seeded share of a step that breaks near-ties.
+export const STEP_DIV = 6, STEP_MIN = 0.05, STEP_MAX = 0.25, SETTLE = 0.5, JITTER = 0.25;
 export const EDGE_RULES = ['radius_inside', 'centre_inside'];
 export const UNKNOWN_POLICIES = ['place_and_flag', 'skip'];
 export const EXHAUSTED_POLICIES = ['stop', 'continue'];
@@ -83,13 +87,14 @@ function due(w, n, N, live) { let best = -1, bv = -Infinity; for (let i = 0; i <
 // rules = { packingRatio, bufferM, edgeRule, unknownPolicy, onExhausted, candidateStepM }
 //
 // 1. CANDIDATES. A lattice of possible centres over the target at step h, shifted and jittered by the seed (up to a quarter
-//    of a step), kept where it lies inside the target. h is a quarter of the smallest centre distance of the mix, between
-//    5 cm and 25 cm unless the assignment sets it: fine enough that a plant can sit against its neighbour.
+//    of a step), kept where it lies inside the target. h is a sixth of the smallest centre distance of the mix, between
+//    5 cm and 25 cm unless the assignment sets it: fine enough that a plant can sit against its neighbours.
 // 2. WHO MAY STAND WHERE. Per plant of the mix, every candidate is tested once against the outline and the edge rule, kept
 //    elements, trunks, the plants that are already there, and the environment of its fragment.
 // 3. FILLING. One plant at a time. The plant DUE is the one furthest behind its share of the count. It takes the free
-//    candidate with the least room around it (against the edge or its neighbours), so the stand grows as a front and closes
-//    on itself; near-ties are broken by a seeded number. A smaller plant goes where it takes the fewest remaining
+//    candidate with the least room around it (to the nearest thing, and half as much again to the second nearest: a plant
+//    that sits against two neighbours wastes less ground than one that sits against one), so the stand grows as a front and
+//    closes on itself; near-ties are broken by a seeded number. A smaller plant goes where it takes the fewest remaining
 //    positions from the LARGER plants of the mix (the strip along the edge, a corner, the room between larger plants), and
 //    among equal positions the tightest: otherwise the small plants would scatter over the ground the large ones need, and
 //    the large ones would run out long before the bed is full. With a cluster radius, a plant stays within that radius of the first
@@ -102,13 +107,13 @@ function due(w, n, N, live) { let best = -1, bv = -Infinity; for (let i = 0; i <
 export function solveArea(spec) {
   const { assignment: a, plants, region, within = null, seed, rules, locked = [] } = spec, m = plants.length; if (!m) throw new PlaceError('NO_PLANTS', 'no plant with a share');
   const C = makeContext(spec), rho = rules.packingRatio, widen = 1 / Math.sqrt(rho), req = (p, q) => requiredDistance(p, q) * widen;
-  const pitch = plants.map((p) => req(p, p)), minPitch = Math.min(...pitch), hAsked = rules.candidateStepM; let h = isNum(hAsked) ? hAsked : Math.min(0.25, Math.max(0.05, minPitch / 4));
+  const pitch = plants.map((p) => req(p, p)), minPitch = Math.min(...pitch), hAsked = rules.candidateStepM; let h = isNum(hAsked) ? hAsked : Math.min(STEP_MAX, Math.max(STEP_MIN, minPitch / STEP_DIV));
   const box = bboxOfMP(region), MAXC = 600000; while (((box[2] - box[0]) / h + 2) * ((box[3] - box[1]) / h + 2) > MAXC * 4) h *= 1.25;
-  const R = rng(seed), ox = R() * h, oy = R() * h, cols = Math.ceil((box[2] - box[0]) / h) + 2, rows = Math.ceil((box[3] - box[1]) / h) + 2, at = new Int32Array(cols * rows).fill(-1), cx = [], cy = [], P = [], noise = [];
+  const R = rng(seed), ox = R() * h, oy = R() * h, cols = Math.ceil((box[2] - box[0]) / h) + 2, rows = Math.ceil((box[3] - box[1]) / h) + 2, at = new Int32Array(cols * rows).fill(-1), cx = [], cy = [], gi = [], gj = [], P = [], noise = [];
   for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const jx = (R() - 0.5) * 0.5 * h, jy = (R() - 0.5) * 0.5 * h, nz = R(), x = r4(box[0] - h + ox + i * h + jx), y = r4(box[1] - h + oy + j * h + jy);   // stored to 0.1 mm, and tested as stored
-    if (partAt(region, x, y) < 0 || (within && partAt(within, x, y) < 0)) continue; at[j * cols + i] = cx.length; cx.push(x); cy.push(y); noise.push(nz); P.push(null); }
+    if (partAt(region, x, y) < 0 || (within && partAt(within, x, y) < 0)) continue; at[j * cols + i] = cx.length; cx.push(x); cy.push(y); gi.push(i); gj.push(j); noise.push(nz); P.push(null); }
   const Cn = cx.length; if (Cn > MAXC) throw new PlaceError('TOO_FINE', `the candidate step ${r4(h)} m gives ${Cn} candidates on this target: choose a larger candidateStepM`);
-  const BIG = 1e6, valid = plants.map(() => new Uint8Array(Cn)), slack = plants.map(() => new Float32Array(Cn).fill(BIG)), fitOf = plants.map(() => new Uint8Array(Cn)) /* 1 supported · 2 unknown · 3 not supported */, blocked = plants.map(() => ({ edge: 0, obstacle: 0, fixed_element: 0, environment: 0, unknown_environment: 0, neighbour: 0 }));
+  const BIG = 1e6, valid = plants.map(() => new Uint8Array(Cn)), slack = plants.map(() => new Float32Array(Cn).fill(BIG)), slack2 = plants.map(() => new Float32Array(Cn).fill(BIG)), fitOf = plants.map(() => new Uint8Array(Cn)) /* 1 supported · 2 unknown · 3 not supported */, blocked = plants.map(() => ({ edge: 0, obstacle: 0, fixed_element: 0, environment: 0, unknown_environment: 0, neighbour: 0 }));
   for (let c = 0; c < Cn; c++) { const pr = P[c] = probe(cx[c], cy[c], C);
     for (let k = 0; k < m; k++) { const J = judge(plants[k], pr, C); fitOf[k][c] = J.fit ? (J.fit.state === 'supported' ? 1 : J.fit.state === 'unknown' ? 2 : 3) : 0; if (!J.ok) { blocked[k][J.reason]++; continue; }
       const nb = clearOf(C.fixed, plants[k], cx[c], cy[c], C); if (nb.hit) { blocked[k].neighbour++; continue; } valid[k][c] = 1; slack[k][c] = Math.min(J.slack, nb.margin, BIG); } }
@@ -119,11 +124,14 @@ export function solveArea(spec) {
   // HARM: for a plant k and a candidate c, how many positions of LARGER plants of the mix a plant k at c would take away.
   // Kept up to date as positions go, so that a smaller plant can be put where it costs the larger ones least.
   const larger = plants.map((p, k) => plants.map((q, j) => j).filter((j) => plants[j].radiusM > p.radiusM + 1e-9)), smaller = plants.map((p, j) => plants.map((q, k) => k).filter((k) => larger[k].includes(j)));
-  let work = 0; for (let k = 0; k < m; k++) for (const j of larger[k]) work += Cn * Math.PI * (req(plants[k], plants[j]) / h) ** 2; const useHarm = work > 0 && work < 4e8, harm = plants.map((p, k) => (useHarm && larger[k].length ? new Int32Array(Cn) : null));
-  const harmOf = (j, c2, by) => { for (const k of smaller[j]) { const need = req(plants[k], plants[j]), H = harm[k]; around(cx[c2], cy[c2], need, (c, d) => { if (d < need - EPS) H[c] += by; }); } };
+  // The positions of a larger plant are counted on every q-th candidate only (q so that the sample stays about an eighth of the
+  // pair's distance apart): the count is used to compare places, and a sample compares them as well as all of them would.
+  const stride = plants.map((p, j) => (smaller[j].length ? Math.max(1, Math.floor(Math.min(...smaller[j].map((k) => req(plants[k], p))) / (8 * h))) : 1)), sampled = (j, c) => gi[c] % stride[j] === 0 && gj[c] % stride[j] === 0;
+  let work = 0; for (let k = 0; k < m; k++) for (const j of larger[k]) work += (Cn / (stride[j] * stride[j])) * Math.PI * (req(plants[k], plants[j]) / h) ** 2; const useHarm = work > 0 && work < 3e8, harm = plants.map((p, k) => (useHarm && larger[k].length ? new Int32Array(Cn) : null));
+  const harmOf = (j, c2, by) => { if (!sampled(j, c2)) return; for (const k of smaller[j]) { const need = req(plants[k], plants[j]), H = harm[k]; around(cx[c2], cy[c2], need, (c, d) => { if (d < need - EPS) H[c] += by; }); } };
   if (useHarm) for (let j = 0; j < m; j++) if (smaller[j].length) for (let c = 0; c < Cn; c++) if (valid[j][c]) harmOf(j, c, 1);
   const drop = (j, c) => { if (valid[j][c]) { valid[j][c] = 0; if (useHarm && smaller[j].length) harmOf(j, c, -1); } };
-  const mark = (k0, x, y) => { for (let k = 0; k < m; k++) { const need = req(plants[k], plants[k0]), S = slack[k]; around(x, y, need + care, (c, d) => { if (d < need - EPS) drop(k, c); else if (d - need < S[c]) S[c] = d - need; }); } };
+  const mark = (k0, x, y) => { for (let k = 0; k < m; k++) { const need = req(plants[k], plants[k0]), S = slack[k], S2 = slack2[k]; around(x, y, need + care, (c, d) => { if (d < need - EPS) drop(k, c); else { const v = d - need; if (v < S[c]) { S2[c] = S[c]; S[c] = v; } else if (v < S2[c]) S2[c] = v; } }); } };
   // plants kept from an earlier result of this assignment: they stay where they are, are counted, and are checked again
   const lockedOut = [], lockedBad = [];
   for (const q of locked) { const k = plants.findIndex((p) => p.memberKey === q.memberKey); if (k < 0) { lockedBad.push({ id: q.id, reason: 'its member is no longer in the mix' }); continue; }
@@ -132,12 +140,12 @@ export function solveArea(spec) {
   let N = lockedOut.length, seq = lockedOut.length, stopped = null; const exhausted = [];
   for (;;) {
     const k = due(w, n, N, live); if (k < 0) { stopped = stopped || { reason: 'every plant of the mix has run out of positions' }; break; }
-    const V = valid[k], S = slack[k], eps = 0.5 * h, Rc = plants[k].clusterRadiusM; let best = -1, bv = Infinity, newCluster = false;
-    if (isNum(Rc) && Rc > 0) { const cc = current[k]; if (cc) for (let c = 0; c < Cn; c++) { if (!V[c] || Math.hypot(cx[c] - cc[0], cy[c] - cc[1]) > Rc) continue; const s = S[c] + noise[c] * eps; if (s < bv) { bv = s; best = c; } }
-      if (best < 0) { newCluster = true; bv = -Infinity; for (let c = 0; c < Cn; c++) { if (!V[c]) continue; let dmin = BIG; for (const q of centres[k]) { const d = Math.hypot(cx[c] - q[0], cy[c] - q[1]); if (d < dmin) dmin = d; } const s = (centres[k].length ? dmin : -S[c]) + noise[c] * eps; if (s > bv) { bv = s; best = c; } } } }
+    const V = valid[k], S0 = slack[k], S2 = slack2[k], eps = JITTER * h, Rc = plants[k].clusterRadiusM, cap2 = 4 * h, sc = (c) => S0[c] + SETTLE * Math.min(S2[c], cap2); let best = -1, bv = Infinity, newCluster = false;
+    if (isNum(Rc) && Rc > 0) { const cc = current[k]; if (cc) for (let c = 0; c < Cn; c++) { if (!V[c] || Math.hypot(cx[c] - cc[0], cy[c] - cc[1]) > Rc) continue; const s = sc(c) + noise[c] * eps; if (s < bv) { bv = s; best = c; } }
+      if (best < 0) { newCluster = true; bv = -Infinity; for (let c = 0; c < Cn; c++) { if (!V[c]) continue; let dmin = BIG; for (const q of centres[k]) { const d = Math.hypot(cx[c] - q[0], cy[c] - q[1]); if (d < dmin) dmin = d; } const s = (centres[k].length ? dmin : -sc(c)) + noise[c] * eps; if (s > bv) { bv = s; best = c; } } } }
     else if (harm[k] && larger[k].some((j) => live[j])) { // a smaller plant goes where it takes the fewest remaining positions from the larger plants; among equals, the tightest
-      const H = harm[k]; let bh = Infinity; for (let c = 0; c < Cn; c++) { if (!V[c]) continue; const hv = H[c]; if (hv > bh) continue; const s = S[c] + noise[c] * eps; if (hv < bh || s < bv) { bh = hv; bv = s; best = c; } } }
-    else for (let c = 0; c < Cn; c++) { if (!V[c]) continue; const s = S[c] + noise[c] * eps; if (s < bv) { bv = s; best = c; } }
+      const H = harm[k]; let bh = Infinity; for (let c = 0; c < Cn; c++) { if (!V[c]) continue; const hv = H[c]; if (hv > bh) continue; const s = sc(c) + noise[c] * eps; if (hv < bh || s < bv) { bh = hv; bv = s; best = c; } } }
+    else for (let c = 0; c < Cn; c++) { if (!V[c]) continue; const s = sc(c) + noise[c] * eps; if (s < bv) { bv = s; best = c; } }
     if (best < 0) { live[k] = false; if (useHarm && smaller[k].length) for (let c = 0; c < Cn; c++) if (valid[k][c]) harmOf(k, c, -1); exhausted.push({ memberId: plants[k].memberId, name: plants[k].name, afterPlants: N, count: n[k] });
       if (rules.onExhausted === 'stop') { stopped = { reason: `${plants[k].name} is due next and has no position left`, memberId: plants[k].memberId, policy: 'stop', note: 'the fill ends here: placing more of the other plants would change the mix' }; break; } continue; }
     const x = cx[best], y = cy[best], J = judge(plants[k], P[best], C); if (newCluster) { current[k] = [x, y]; centres[k].push([x, y]); }

@@ -35,7 +35,7 @@ export async function keepStarter(B, s, starterId) { const f = B.ST.fixtures.fin
 // what Customize would be used for before Composition: choose a recorded size, accept the provisional rules, confirm them
 export function complete(s, mixId, { confirm = true } = {}) {
   const chosen = [], ops = [];
-  for (const x of s.mix(mixId).members) { const opts = x.sizeOptions && x.sizeOptions.radiusM; if (x.radiusM === null && opts) { const o = opts.find((k) => k.tier === 'regional') || opts[0]; ops.push({ type: 'set_parameter', memberId: x.id, field: 'radiusM', value: o.radiusM, refs: o.claimIds, note: 'one of the recorded values, chosen for the solver review' }); chosen.push({ plant: x.plantName, radiusM: o.radiusM, source: o.sourceId, recorded: opts.map((k) => ({ source: k.sourceId, radiusM: k.radiusM })) }); } }
+  for (const x of s.mix(mixId).members) { const opts = x.sizeOptions && x.sizeOptions.radiusM; if (x.radiusM === null && opts) { const o = opts.find((k) => k.tier === 'regional') || opts[0]; ops.push({ type: 'set_parameter', memberId: x.id, field: 'radiusM', value: o.radiusM, refs: o.claimIds, note: 'one of the recorded values, chosen for the solver review' }); chosen.push({ plant: x.plantName, radiusM: o.radiusM, claimIds: o.claimIds, tier: o.tier, recordedValues: opts.length }); } }
   if (ops.length) s.apply({ mixId, edit: { type: 'batch', ops } });
   let provisional = null; try { const t = s.planProvisionalParameters(mixId); provisional = t.rules; s.apply(t); } catch (e) { if (e.code !== 'NO_CHANGE') throw e; }
   if (confirm) s.apply(s.planConfirm(mixId));
