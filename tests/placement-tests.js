@@ -14,8 +14,9 @@
 // nothing about how any plant would grow.
 //
 // Gates: C contract and assignments · A area fill · P point pattern · R row · M the whole Main Mall composition ·
-//        S stale inputs · N no network, no model
-import { mainMallCase, threeMethods, axisLine, complete, keepStarter, CLOCK, X, PL } from '../lab/place/main-mall-case.js';
+//        S stale inputs · B boundary policy · E edits of a placed design · T trial, blocked and exhausted ·
+//        F the Composition file and the schedule · N no network, no model
+import { mainMallCase, threeMethods, axisLine, complete, keepStarter, demoWorkspace, mixEngine, CLOCK, X, PL } from '../lab/place/main-mall-case.js';
 
 const results = [];
 const run = async (gate, name, fn) => { const t0 = performance.now(); try { const ev = await fn(); results.push({ gate, name, ok: true, detail: '', evidence: ev === undefined ? null : ev, ms: Math.round(performance.now() - t0) }); } catch (e) { results.push({ gate, name, ok: false, detail: String((e && e.stack && e.stack.split('\n').slice(0, 3).join(' | ')) || e), evidence: null, ms: Math.round(performance.now() - t0) }); } };
@@ -148,7 +149,7 @@ await run('A', 'targets: a zone and a class group are filled inside their real o
   yes(r.ok && r.plants.length > 0, 'the zone is planted'); eq(brute(r.plants, zmp, { pairs: false }).outside, 0, 'no plant outside the zone'); near(a.areaM2, z.areaM2, 0.01); yes(r.plants.every((q) => OUT.fragments.find((f) => f.fragmentId === q.fragmentId).classKey === z.classKey), 'every plant stands on a fragment of that class');
   const E2 = engine(), g = E2.plan.add({ mixId: C.ids.area, target: { kind: 'classGroup', classKey: z.classKey }, seed: 4 }).assignment, rg = E2.solveOne(g); yes(g.bedIds.length >= 2 && rg.plants.every((q) => OUT.fragments.find((f) => f.fragmentId === q.fragmentId).classKey === z.classKey), 'the class group spans beds and stays on its class');
   const E3 = engine(), bb = PL.bboxOfMP(mpOf(OUT, 'bed.003')), brush = { type: 'Polygon', coordinates: [rect(bb[0] - 2, bb[1] - 2, bb[0] + 5, bb[3] + 2)] }, c = E3.plan.add({ mixId: C.ids.area, target: { kind: 'region', bedId: 'bed.003', geometry: brush }, seed: 4 }).assignment, rc = E3.solveOne(c);
-  yes(rc.plants.length > 0 && rc.plants.every((q) => q.x <= bb[0] + 5 + 1e-6 && inside(mpOf(OUT, 'bed.003'), q.x, q.y)), 'inside the brush and inside the bed'); eq(brute(rc.plants, c.region).edge, 0); return { zone: { label: z.label, areaM2: z.areaM2, plants: r.plants.length }, classGroupBeds: g.bedIds, region: { areaM2: c.areaM2, plants: rc.plants.length } };
+  yes(rc.plants.length > 0 && rc.plants.every((q) => q.x <= bb[0] + 5 + 1e-6 && inside(mpOf(OUT, 'bed.003'), q.x, q.y)), 'inside the brush and inside the bed'); eq(brute(rc.plants, c.region, { edge: 'centre_inside', pairs: false }).outside, 0, 'every centre inside the region drawn'); eq(brute(rc.plants, mpOf(OUT, 'bed.003')).edge, 0, 'every whole plant inside the bed (the physical outline)'); return { zone: { label: z.label, areaM2: z.areaM2, plants: r.plants.length }, classGroupBeds: g.bedIds, region: { areaM2: c.areaM2, plants: rc.plants.length } };
 });
 await run('A', 'the real environment decides where a plant may stand: on Sample island the carpet\'s kinnikinnick is known not to fit most of the bed, so it is placed on none of that ground and the fill says why it ended', () => {
   const E = engine(), a = E.plan.add({ mixId: C.ids.area, target: { kind: 'bed', bedId: 'bed.002' }, seed: 20261130 }).assignment, r = E.solveOne(a), mix = PAL.mixes.find((m) => m.id === C.ids.area), frag = new Map(OUT.fragments.map((f) => [f.fragmentId, f])), state = (q) => X.evalFragment(mix.members.find((m) => m.id === q.memberId).nicheRules, frag.get(q.fragmentId).conditions).combined;
@@ -292,10 +293,149 @@ await run('S', 'when a bed, the conditions or the mix moves on, the assignments 
   return { afterBedEdit: st1, afterMixEdit: st2.filter((x) => x.stale).map((x) => x.reasons), afterScenario: st3.map((x) => x.reasons.length), observedScenario: { plants: r2.plants.length, fit: r2.fit } };
 });
 
+
+// ============================================================================================================ B · BOUNDARY POLICY
+// The physical outline of a bed (edge, holes, kept elements, trunks) is one thing; the line of a zone, a drawn region or
+// another assignment inside the bed is another. Centres stay inside their assignment; crowns stay inside the bed.
+await run('B', 'SYNTHETIC internal line: with the bed as the physical outline, plants stand right up to the line of the region and their crowns reach over it; every centre is inside the region and every whole plant inside the bed. With the region as the outline itself, none comes nearer than its radius', () => {
+  const bed = [[rect(0, 0, 10, 6)]], left = [[rect(0, 0, 5, 6)]], plants = [SP('a', 0.5, 1)], inner = area({ plants, region: left, physical: bed }), alone = area({ plants, region: left });
+  eq(brute(inner.plants, left, { edge: 'centre_inside' }).outside, 0, 'centres inside the region'); eq([brute(inner.plants, bed).edge, brute(inner.plants, bed).pairs], [0, 0], 'whole plants inside the bed, spacing kept');
+  const over = inner.plants.filter((q) => q.x > 4.5 + TOL); yes(over.length > 0 && over.every((q) => q.overInternalM > 0 && q.overhangM === 0), 'crowns reach over the internal line and are recorded; none over the physical edge'); yes(inner.plants.every((q) => q.x <= 5 && q.x >= 0.5 - TOL), 'no centre beyond the line; the physical left edge is kept by the radius');
+  yes(alone.plants.every((q) => q.x <= 4.5 + TOL && !q.overInternalM), 'a region that is the whole physical ground keeps the radius from all of its outline'); yes(inner.plants.length > alone.plants.length, 'the strip along the internal line is planted');
+  return { withBedAsOutline: inner.plants.length, regionAlone: alone.plants.length, crownsOverTheLine: over.length, furthestOverM: Math.max(...over.map((q) => q.overInternalM)) };
+});
+await run('B', 'SYNTHETIC physical limits inside a region: a hole of the bed and a kept element that straddle the internal line are kept clear by the whole plant; a row keeps its whole plants off a trunk and a kept element (centre_inside is about the outline only)', () => {
+  const bed = [[rect(0, 0, 10, 6), rect(4, 2, 6, 4)]], left = [[rect(0, 0, 5, 6), rect(4, 2, 5, 4)]], kept = { discs: [{ id: 'trunk', x: 2, y: 1.2, radiusM: 0.2 }], polygons: [{ id: 'box', mp: [[rect(1, 4, 2, 5)]] }], paths: [] }, plants = [SP('a', 0.4, 1)], r = area({ plants, region: left, physical: bed, obstacles: kept });
+  yes(r.plants.length > 10); for (const q of r.plants) { yes(edgeDist([[rect(4, 2, 6, 4)]], q.x, q.y) >= 0.4 - TOL && !inside([[rect(4, 2, 6, 4)]], q.x, q.y), 'clear of the hole'); yes(Math.hypot(q.x - 2, q.y - 1.2) >= 0.6 - TOL, 'clear of the trunk by trunk radius + plant radius'); yes(edgeDist(kept.polygons[0].mp, q.x, q.y) >= 0.4 - TOL && !inside(kept.polygons[0].mp, q.x, q.y), 'clear of the kept element'); }
+  // a row straight past a trunk that stands 0.5 m beside the line: the plant whose disc would touch it is left out and reported
+  const row = rowS({ plants: [SP('s', 0.6, 1)], region: [[rect(0, 0, 12, 4)]], line: [[0.2, 2], [11.8, 2]], obstacles: { discs: [{ id: 'trunk2', x: 3.8, y: 2.5, radiusM: 0.15 }], polygons: [], paths: [] } });
+  yes(row.row.gaps.length === 1 && row.row.gaps[0].reason === 'obstacle', 'one position left empty because of the trunk'); yes(row.plants.every((q) => Math.hypot(q.x - 3.8, q.y - 2.5) >= 0.75 - TOL), 'no plant of the row reaches the trunk'); eq(row.row.positions, row.plants.length + 1, 'the order goes on after the gap');
+  return { fill: r.plants.length, rowPositions: row.row.positions, rowGap: row.row.gaps[0] };
+});
+await run('B', 'SYNTHETIC row overhang: a crown that reaches over the edge of the bed is reported, and told apart when what lies beyond the edge is paving', () => {
+  const bed = [[rect(0, 0, 12, 3)]], paving = { discs: [], polygons: [], paths: [{ id: 'path.south', mp: [[rect(-2, -3, 14, 0)]], box: [-2, -3, 14, 0] }] }, r = rowS({ plants: [SP('s', 1.6, 1)], region: bed, line: [[1, 0.4], [11, 2.6]], obstacles: paving });
+  const overPath = r.plants.filter((q) => q.overPathM > 0), over = r.plants.filter((q) => q.overhangM > 0); yes(over.length === r.plants.length, 'a plant of radius 1.6 m in a bed 3 m wide reaches over an edge everywhere'); yes(overPath.length > 0 && overPath.length < over.length, 'only those near the south edge reach over the paving');
+  yes(overPath.every((q) => q.pathId === 'path.south' && Math.abs(q.overPathM - (1.6 - q.y)) < 1e-3), 'by radius minus the distance to the paving'); yes(over.filter((q) => !q.overPathM).every((q) => q.y >= 1.6 - 1e-3), 'the others reach over the north edge, where no paving is recorded');
+  return { plants: r.plants.length, overAnEdge: over.length, overPaving: overPath.map((q) => [q.id, q.overPathM]) };
+});
+await run('B', 'Main Mall, two fills that meet inside one bed: the second keeps the contract distance from every plant of the first across the line between them, no ground is held twice, and the independent check passes with the edge rule measured on the real bed outline', () => {
+  const P = new PL.CompositionProject({ out: OUT, palette: PAL, siteDoc: C.M.doc, clock: CLOCK }), mp = mpOf(OUT, 'bed.003'), bb = PL.bboxOfMP([mp[0]]), mid = (bb[0] + bb[2]) / 2, half = (x0, x1) => ({ kind: 'region', bedId: 'bed.003', geometry: { type: 'Polygon', coordinates: [rect(x0, bb[1] - 1, x1, bb[3] + 1)] } });
+  const A = P.apply({ mixId: C.ids.area, target: half(bb[0] - 1, mid), seed: 3 }), B = P.apply({ mixId: C.ids.area, target: half(mid, bb[2] + 1), seed: 4 }), pa = A.result.plants, pb = B.result.plants, V = P.verify();
+  yes(pa.length > 5 && pb.length > 5); let cross = 0, tight = Infinity; for (const a of pa) for (const b of pb) { const d = Math.hypot(a.x - b.x, a.y - b.y), need = a.radiusM + b.radiusM + Math.max(a.gapM || 0, b.gapM || 0); if (d < need - TOL) cross++; if (d - need < tight) tight = d - need; } eq(cross, 0, 'pairs across the internal line');
+  yes(pa.every((q) => q.x <= mid) && pb.every((q) => q.x >= mid), 'each centre on its own side'); yes([...pa, ...pb].some((q) => q.overInternalM > 0), 'crowns reach over the line between the two fills'); eq(brute([...pa, ...pb], mp).edge, 0, 'every whole plant inside the bed');
+  eq([V.ok, V.checks.find((c) => c.id === 'V05').checked > 0, P.plan.ledger().sharedM2], [true, true, 0]); return { first: pa.length, second: pb.length, closestPairSlackM: PL.r4(tight), crownsOverTheLine: [...pa, ...pb].filter((q) => q.overInternalM > 0).length, checks: V.checks.map((c) => [c.id, c.ok]) };
+});
+await run('B', 'SYNTHETIC pattern overlap: points closer than the plants are wide are filled as the pattern asks, and the result says how many pairs overlap and by how much', () => {
+  const pts = []; for (let i = 0; i < 6; i++) pts.push({ x: 1 + i * 0.5, y: 2 }); const r = pointsS({ plants: [SP('a', 0.4, 1)], region: [[rect(0, 0, 6, 4)]], points: pts, supplied: true });
+  eq([r.plants.length, r.points.overlappingPairs], [6, 5]); yes(r.warnings.length === 1 && /5 pair\(s\).*overlap.*0\.3 m/.test(r.warnings[0]), 'the warning names the count and the depth'); return { warning: r.warnings[0] };
+});
+
+// ================================================================================================= E · EDITS OF A PLACED DESIGN
+const project = (o = {}) => new PL.CompositionProject({ out: OUT, palette: PAL, siteDoc: C.M.doc, clock: CLOCK, ...o });
+const reviewed = (P, seed = 20261130) => { const ax = OUT.frame.mallAxis.dir, angleDeg = PL.r4((Math.atan2(ax[1], ax[0]) * 180) / Math.PI); return { area: P.apply({ mixId: C.ids.area, target: { kind: 'bed', bedId: 'bed.003' }, seed }), points: P.apply({ mixId: C.ids.points, target: { kind: 'bed', bedId: 'bed.001' }, seed, grid: { angleDeg } }), row: P.apply({ mixId: C.ids.row, line: axisLine(OUT, 'bed.002'), seed }) }; };
+const coords = (P) => P.plants().map((q) => [q.id, q.x, q.y, q.locked]).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+await run('E', 'the three reviewed cases through the project: 85, 95 and 5 plants as reviewed, the same plants as the engine alone gives, the independent check and the bookkeeping pass', () => {
+  const P = project(), R = reviewed(P), T = threeMethods(C), S = T.E.solveAll(), V = P.verify();
+  eq([R.area.result.plants.length, R.points.result.plants.length, R.row.result.plants.length], [85, 95, 5]); eq([R.area.result.hash, R.points.result.hash, R.row.result.hash], [S.results[T.area.id].hash, S.results[T.points.id].hash, S.results[T.row.id].hash], 'position for position what the engine gives');
+  eq([V.ok, V.book.ok, V.checks.length], [true, true, 12]); eq(['placed', 'placed', 'placed'], [R.area, R.points, R.row].map((x) => P.stateOf(x.assignment.id).state)); eq([R.points.result.points.candidates, R.points.result.points.unfilled.length, R.points.result.points.unfilledByReason], [210, 115, { environment: 66, edge: 49 }]);
+  return { plants: P.plants().length, row: { lengthM: R.row.result.row.lengthM, remainderM: R.row.result.row.remainderM, overhanging: R.row.result.edge.overhanging, overPath: R.row.result.edge.overPath } };
+});
+await run('E', 'refining an area fill in one place: a preview changes nothing; plants outside the region and locked plants inside it stay exactly where they are; applying is one step and undo restores assignments, plants and locks together', () => {
+  const P = project(), R = reviewed(P), id = R.area.assignment.id, before = R.area.result.plants, mp = mpOf(OUT, 'bed.003'), within = [mp[1]], inW = before.filter((q) => inside(within, q.x, q.y)), locked = inW.slice(0, 3).map((q) => q.id);
+  for (const k of locked) P.setLock(k, true); const snap = JSON.stringify(coords(P)), rev = P.rev, pv = P.previewRefine(id, within, { seed: 99 });
+  eq([JSON.stringify(coords(P)), P.rev], [snap, rev], 'a preview is not a change'); yes(pv.ok && pv.verification.ok, 'the preview passes the independent check');
+  const after = pv.result.plants, byId = new Map(after.map((q) => [q.id, q])); for (const q of before.filter((x) => !inside(within, x.x, x.y))) { const k = byId.get(q.id); yes(k && k.x === q.x && k.y === q.y, 'a plant outside the region stays'); } for (const k of locked) { const a = before.find((q) => q.id === k), b = byId.get(k); yes(b && b.x === a.x && b.y === a.y && b.locked === true, 'a locked plant inside the region stays'); }
+  yes(pv.added.length > 0 && pv.added.every((q) => inside(within, q.x, q.y) && !before.some((b) => b.id === q.id)), 'new plants only inside the region, with ids no earlier plant had'); eq(pv.removed.length, inW.length - 3);
+  P.commitRefine(pv); const V = P.verify(); eq([V.ok, V.book.ok, P.result(id).hash], [true, true, pv.result.hash]); throws(() => P.commitRefine(pv), 'OUTDATED_PREVIEW', 'a preview is applied once');
+  P.undo(); eq(JSON.stringify(coords(P)), snap, 'undo: every plant and every lock as before'); P.redo(); eq(P.result(id).hash, pv.result.hash);
+  throws(() => P.previewRefine(R.points.assignment.id, null), 'BAD_OPTION', 'a pattern is not refined'); throws(() => P.previewRefine(R.row.assignment.id, null), 'BAD_OPTION', 'a row is not refined');
+  return { region: { plantsBefore: inW.length, locked: 3, removed: pv.removed.length, added: pv.added.length }, refined: pv.result.refined };
+});
+await run('E', 'SYNTHETIC kept plants are tested again: one that now stands on a plant of another assignment, and one that stands on another kept plant, are refused by name with the reason; nothing is kept in silence and nothing is dropped in silence', () => {
+  const bed = [[rect(0, 0, 8, 6)]], pl = [SP('a', 0.5, 1)], keep = (id, x, y) => ({ id: 'syn.asg:p' + id, memberKey: 'syn:a', memberId: 'a', x, y, radiusM: 0.5, gapM: 0 }), other = new PL.DiscIndex(1); other.add({ id: 'other:p0001', x: 2, y: 2, radiusM: 0.5, gapM: 0 });
+  const r = area({ plants: pl, region: bed, fixed: other, locked: [keep('0001', 2.4, 2), keep('0002', 5, 3), keep('0003', 5.6, 3), keep('0004', 0.2, 3)] });
+  eq(r.locked.refused.map((b) => [b.id, b.reason]), [['syn.asg:p0001', 'neighbour'], ['syn.asg:p0003', 'own'], ['syn.asg:p0004', 'edge']]); eq(r.locked.kept, 1); const k = r.plants.find((q) => q.id === 'syn.asg:p0002'); yes(k && k.x === 5 && k.y === 3 && k.locked, 'the one that passes stays');
+  eq(brute(r.plants, bed).pairs, 0); yes(r.plants.every((q) => Math.hypot(q.x - 2, q.y - 2) >= 1 - TOL), 'and the fill around it keeps clear of the other assignment'); yes(r.plants.filter((q) => !q.locked).every((q) => Number(q.id.slice(-4)) > 4), 'new plants take numbers no kept plant has');
+  return { refused: r.locked.refused.map((b) => [b.id, b.reason]), placed: r.plants.length };
+});
+await run('E', 'moving one plant of an area fill: a position that passes is taken, the plant keeps its identity and is kept there; a position outside the bed, against the edge or on another plant is refused with the reason and nothing changes; a plant of a pattern or a row cannot be moved', () => {
+  const P = project(), R = reviewed(P), id = R.area.assignment.id, ps = R.area.result.plants, snap = JSON.stringify(coords(P)); let q = ps.find((x) => x.radiusM < 0.3);
+  const far = OUT.beds[0].geometry.coordinates[0][0][0]; eq(P.checkMove(q.id, far[0] + 500, far[1]).reason, 'outside'); const edgePt = mpOf(OUT, 'bed.003')[0][0][0], nb = ps.find((x) => x.id !== q.id);
+  eq(P.checkMove(q.id, nb.x + 0.05, nb.y).reason, 'neighbour'); const eR = P.checkMove(q.id, edgePt[0], edgePt[1]).reason; yes(['edge', 'outside'].includes(eR), 'on the outline: ' + eR); throws(() => P.move(q.id, nb.x + 0.05, nb.y), 'BAD_MOVE'); eq(JSON.stringify(coords(P)), snap, 'a refused move changes nothing');
+  // a free position: the bed is full, so a plant can only shift within the room its neighbours leave it. The first plant that has some is taken.
+  let to = null; for (const cand of ps) { for (let dx = -0.3; dx <= 0.3 && !to; dx += 0.03) for (let dy = -0.3; dy <= 0.3 && !to; dy += 0.03) { if (Math.hypot(dx, dy) < 0.03) continue; const c = P.checkMove(cand.id, cand.x + dx, cand.y + dy); if (c.ok) { to = [c.x, c.y]; q = cand; } } if (to) break; }
+  yes(to, 'a free position exists near the plant'); const mv = P.move(q.id, to[0], to[1]), now = P.find(q.id).q; eq([now.id, now.x, now.y, now.locked, P.locks.has(q.id), now.moved.from], [q.id, to[0], to[1], true, true, [q.x, q.y]]); yes(mv.verification.ok && P.verify().book.ok); eq(P.result(id).plants.length, 85); eq(P.result(id).counts.total, 85);
+  P.undo(); eq(JSON.stringify(coords(P)), snap, 'undo puts it back and releases it');
+  const pp = R.points.result.plants[0], rp = R.row.result.plants[0]; eq([P.editable(pp.id).reason, P.editable(rp.id).reason], ['pattern', 'row']); throws(() => P.setLock(pp.id, true), 'NOT_EDITABLE'); throws(() => P.move(rp.id, rp.x + 0.5, rp.y), 'BAD_MOVE');
+  return { moved: { id: q.id, from: [q.x, q.y], to }, refused: ['outside', 'neighbour', eR] };
+});
+await run('E', 'a row laid over a fill that is already placed: the plants of the fill that stand in its way go, every other plant of the fill stays at its coordinates, the gaps are filled; a locked plant on the line stays and the row leaves that position empty', () => {
+  const P = project(), F = P.apply({ mixId: C.ids.area, target: { kind: 'bed', bedId: 'bed.002' }, seed: 2, options: { onExhausted: 'continue' } }), before = F.result.plants, line = axisLine(OUT, 'bed.002'), L = line.coordinates;
+  const onLine = before.map((q) => ({ q, d: PL.distToLine(L, q.x, q.y) })).sort((a, b) => a.d - b.d)[0].q; P.setLock(onLine.id, true);
+  const R = P.apply({ mixId: C.ids.row, line, seed: 2 }), after = P.result(F.assignment.id).plants, byId = new Map(after.map((q) => [q.id, q])), rp = R.result.plants, V = P.verify();
+  yes(R.notes.some((n) => n.kind === 'resettled' && n.assignmentId === F.assignment.id), 'the designer is told that the fill made room'); const stayed = before.filter((q) => byId.has(q.id)), gone = before.filter((q) => !byId.has(q.id)); yes(gone.length > 0 && stayed.length > gone.length);
+  yes(stayed.every((q) => byId.get(q.id).x === q.x && byId.get(q.id).y === q.y), 'who stays, stays at the same coordinates'); yes(gone.every((q) => rp.some((s) => Math.hypot(s.x - q.x, s.y - q.y) < s.radiusM + q.radiusM + 0.5)), 'only plants next to the row went');
+  const k = byId.get(onLine.id); yes(k && k.x === onLine.x && k.y === onLine.y && k.locked, 'the locked plant stands'); yes(R.result.row.gaps.some((g) => g.reason === 'neighbour'), 'and the row left a position empty for it'); eq([V.ok, V.book.ok], [true, true]);
+  P.undo(); eq(P.result(F.assignment.id).plants.map((q) => [q.id, q.x, q.y]), before.map((q) => [q.id, q.x, q.y]), 'undo: the fill as it was'); eq(P.plan.list.length, 1);
+  return { fillBefore: before.length, wentForTheRow: gone.length, fillAfter: after.length, row: { placed: rp.length, gaps: R.result.row.gaps.map((g) => g.reason) } };
+});
+await run('E', 'applying over ground that is taken: refused until the designer says replace or keep; either is one step, and undo restores the assignment that was there with every plant it had', () => {
+  const P = project(), A = P.apply({ mixId: C.ids.area, target: { kind: 'bed', bedId: 'bed.003' }, seed: 5 }), snap = JSON.stringify(coords(P)), e = throws(() => P.apply({ mixId: C.ids.points, target: { kind: 'bed', bedId: 'bed.003' }, seed: 5 }), 'OVERLAP'); eq([P.plan.list.length, JSON.stringify(coords(P)), e.detail.with[0].id], [1, snap, A.assignment.id], 'a refused apply changes nothing');
+  const B = P.apply({ mixId: C.ids.points, target: { kind: 'bed', bedId: 'bed.003' }, seed: 5 }, { overlap: 'replace' }); eq([P.plan.list.map((a) => a.id), B.replaced[0].removed, P.result(A.assignment.id)], [[B.assignment.id], true, null]); yes(P.verify().ok);
+  P.undo(); eq([P.plan.list.map((a) => a.id), JSON.stringify(coords(P))], [[A.assignment.id], snap]);
+  const z = OUT.zones.filter((x) => x.bedId === 'bed.003').sort((p, q) => q.areaM2 - p.areaM2)[0], K = P.apply({ mixId: C.ids.points, target: { kind: 'zone', zoneId: z.zoneId }, seed: 5 }, { overlap: 'replace' }), left = P.result(A.assignment.id).plants, was = JSON.parse(snap);
+  yes(left.every((q) => PL.partAt(P.plan.get(A.assignment.id).region, q.x, q.y) >= 0), 'the first fill keeps only plants on the ground it still holds'); yes(left.filter((q) => was.some((w) => w[0] === q.id)).every((q) => { const w = was.find((x) => x[0] === q.id); return w[1] === q.x && w[2] === q.y; }), 'and those it keeps did not move'); eq([P.plan.ledger().sharedM2, P.verify().ok], [0, true]);
+  throws(() => P.apply({ mixId: C.ids.area, target: { kind: 'bed', bedId: 'bed.003' }, seed: 6 }, { overlap: 'keep_existing' }), 'EMPTY_TARGET', 'nothing is free'); return { zone: z.label, patternOnZone: K.result.plants.length, fillLeft: left.length };
+});
+
+// ============================================================================================= T · TRIAL, BLOCKED AND EXHAUSTED
+await run('T', 'a concept mix can be assigned and places nothing, with the reader\'s own list of what is missing; a mix with proposed numbers is placed only as an explicit trial, marked as one and counted in no total; confirming numbers is not a statement about the site', async () => {
+  const B = C.B, w = demoWorkspace(B), e = await mixEngine(B, w), s = e.session, concept = await keepStarter(B, s, 'S1-meadow'), prov = await keepStarter(B, s, 'S3-carpet'); complete(s, prov.id, { confirm: false });
+  const P = new PL.CompositionProject({ out: s.out, palette: s.exportPalette(), siteDoc: B.M.doc, clock: CLOCK }), a = P.apply({ mixId: concept.id, target: { kind: 'bed', bedId: 'bed.001' }, seed: 1 }), sa = P.stateOf(a.assignment.id);
+  eq([sa.state, sa.code, a.result.plants.length], ['blocked', 'NOT_READY', 0]); yes(sa.reasons.length > 0 && sa.reasons.every((t) => typeof t === 'string' && t.length > 8), 'specific blockers'); eq(P.plan.list.length, 1, 'the assignment itself is kept');
+  const b = P.apply({ mixId: prov.id, target: { kind: 'bed', bedId: 'bed.003' }, seed: 20261130 }), sb = P.stateOf(b.assignment.id); eq([sb.state, sb.code, b.result.plants.length], ['provisional', 'PROVISIONAL', 0]); yes(sb.provisional.length > 0, 'what is provisional is listed');
+  const t = P.setOptions(b.assignment.id, { trial: true }, 'run as a trial'), st = P.stateOf(b.assignment.id), S = P.schedule(); eq([st.state, t.result.trial, t.result.plants.length > 0], ['trial', true, true]); yes(/TRIAL/.test(t.result.trialNote));
+  eq([S.plants, S.species, S.areaM2, S.trials.length, S.trials[0].placed, S.blocked.map((x) => x.assignmentId)], [0, 0, 0, 1, t.result.plants.length, [a.assignment.id]], 'a trial and a blocked assignment are in no total'); yes(t.result.fit.unknown === t.result.plants.length && /not verified/.test(t.result.fit.note), 'the fit of every plant is still unknown: accepting numbers verified nothing about the site');
+  P.undo(); eq(P.stateOf(b.assignment.id).state, 'provisional'); return { blockers: sa.reasons, provisional: sb.provisional, trialPlants: t.result.plants.length };
+});
+await run('T', 'an area fill that stops says which plant ran out and why; continuing is an explicit choice of the assignment: the plants that stand stay, the others go on, and the result says how far the shares moved', () => {
+  const P = project(), F = P.apply({ mixId: C.ids.area, target: { kind: 'bed', bedId: 'bed.002' }, seed: 2 }), r0 = F.result; yes(r0.stopped && r0.stopped.policy === 'stop' && r0.stopped.memberId && r0.stopped.why && typeof r0.stopped.why.environment === 'number', 'the stop names the member and counts what kept it out');
+  const more = P.setOptions(F.assignment.id, { onExhausted: 'continue' }, 'continue past the plant that ran out'), r1 = more.result, byId = new Map(r1.plants.map((q) => [q.id, q])); yes(r0.plants.every((q) => byId.has(q.id) && byId.get(q.id).x === q.x && byId.get(q.id).y === q.y), 'every plant that stood still stands where it was'); yes(r1.plants.length > r0.plants.length, 'the others went on');
+  const dev = r1.counts.byMember.map((b) => Math.abs(b.deviation)); yes(Math.max(...dev) > Math.max(...r0.counts.byMember.map((b) => Math.abs(b.deviation))), 'and the shares moved, which the result reports'); eq(r1.inputs.rules.onExhausted, { value: 'continue', source: 'assignment' }); yes(P.verify().ok);
+  return { stopped: r0.stopped, before: r0.counts.byMember.map((b) => [b.name, b.count, b.deviation]), after: r1.counts.byMember.map((b) => [b.name, b.count, b.deviation]) };
+});
+
+// ================================================================================== F · THE COMPOSITION FILE AND THE SCHEDULE
+await run('F', 'the Composition file: written, read as text and opened in a new project it gives every plant at the same coordinates with the same locks and the same schedule, and not one plant is placed again; a file with a plant twice is refused', () => {
+  const P = project(), R = reviewed(P), q = R.area.result.plants[7]; P.setLock(q.id, true); const doc = JSON.parse(JSON.stringify(P.export())), P2 = project(); let solves = 0; const so = P2.E.solveOne; P2.E.solveOne = (...a) => { solves++; return so(...a); };
+  const rep = P2.import(doc, { undoable: false }); eq([rep, solves], [{ assignments: 3, plants: 185, stale: 0 }, 0]); eq(JSON.stringify(coords(P2)), JSON.stringify(coords(P))); eq([...P2.locks], [q.id]); eq(JSON.stringify(P2.schedule()), JSON.stringify(P.schedule())); eq([P2.verify().ok, P2.verify().book.ok], [true, true]);
+  eq(JSON.stringify(P2.export().results), JSON.stringify(doc.results), 'a second export is the same file'); eq([doc.schema, doc.schemaVersion, Object.keys(doc.fingerprints)], ['planting-intelligence/composition', '1.0.0', ['spatial', 'knowledge', 'mixes']]);
+  const bad = JSON.parse(JSON.stringify(doc)), k = Object.keys(bad.results)[0]; bad.results[k].plants.push({ ...bad.results[k].plants[0] }); const e = throws(() => project().import(bad), 'BAD_FILE'); yes(/twice/.test(e.message)); throws(() => project().import({ schema: 'x' }), 'BAD_FILE');
+  // after the import the project goes on as before: a new plant gets a number no earlier plant of that assignment had
+  const pv = P2.previewRefine(R.area.assignment.id, null, { seed: 5 }); yes(pv.ok && pv.added.every((x) => !R.area.result.plants.some((o) => o.id === x.id)) && pv.result.plants.some((x) => x.id === q.id && x.x === q.x), 'ids stay the identity of one plant; the locked one stays');
+  return { bytes: JSON.stringify(doc).length, plants: rep.plants };
+});
+await run('F', 'a design that moved on: the assignment on the edited bed is stale, its last plants stay on the plan and leave every total, nothing is placed again until the designer re-checks it, and then it is placed on the bed as it is now', async () => {
+  const D = await mainMallCase({ base: '../' }), w = D.w, s = D.session, P = new PL.CompositionProject({ out: D.out, palette: D.palette, siteDoc: D.M.doc, clock: CLOCK }); const ax = D.out.frame.mallAxis.dir, angleDeg = PL.r4((Math.atan2(ax[1], ax[0]) * 180) / Math.PI);
+  const A = P.apply({ mixId: D.ids.area, target: { kind: 'bed', bedId: 'bed.003' }, seed: 20261130 }), Pt = P.apply({ mixId: D.ids.points, target: { kind: 'bed', bedId: 'bed.001' }, seed: 20261130, grid: { angleDeg } }), S0 = P.schedule(); eq(S0.plants, 180);
+  const pv = w.tools.preview({ type: 'buffer', bedId: 'bed.003', distanceM: -0.3 }); w.tools.commit(pv.id); s.refresh(); s.revalidate(); let solves = 0; const so = P.E.solveOne; P.E.solveOne = (...a) => { solves++; return so(...a); };
+  const st = P.refresh({ out: s.out, palette: s.exportPalette() }); eq([st.map((x) => x.id), solves], [[A.assignment.id], 0], 'only what stands on the edited bed, and nothing was placed again'); eq([P.stateOf(A.assignment.id).state, P.stateOf(A.assignment.id).plants, P.plants().length, P.plants({ current: true }).length], ['stale', 85, 180, 95]);
+  const S1 = P.schedule(); eq([S1.plants, S1.stale.map((x) => [x.assignmentId, x.plants]), S1.areaM2 < S0.areaM2], [95, [[A.assignment.id, 85]], true]); throws(() => P.setLock(A.result.plants[0].id, true), 'NOT_EDITABLE'); throws(() => P.previewRefine(A.assignment.id), 'STALE'); yes(P.verify().ok, 'what is current is consistent');
+  const rv = P.revalidate(A.assignment.id), now = P.result(A.assignment.id); eq([P.stateOf(A.assignment.id).state, P.stale().length, solves], ['placed', 0, 1]); yes(now.plants.length > 0 && now.plants.length < 85, 'a smaller bed holds fewer plants'); yes(now.plants.every((q) => inside(s.out.beds.find((b) => b.bedId === 'bed.003').geometry.coordinates, q.x, q.y))); yes(P.verify().ok);
+  P.undo(); eq([P.stateOf(A.assignment.id).state, P.result(A.assignment.id).plants.length], ['stale', 85], 'undo: stale again, with the plants it had'); return { stale: st[0].reasons, placedAgain: now.plants.length };
+});
+await run('F', 'the schedule is counted from the plants: a plant used by two mixes is one line with both mixes, the area is the ground the fills hold, the row has a length apart from it, and the CSV carries the same numbers', () => {
+  const P = project(), R = reviewed(P), S = P.schedule(), all = P.plants(), yarrow = S.bySpecies.find((x) => x.plantId === 'achillea-millefolium');
+  eq([S.plants, S.species, S.rowLengthM, S.assignments.length, S.trials, S.blocked, S.stale], [185, 4, R.row.assignment.line.lengthM, 3, [], [], []]); near(S.areaM2, BED['bed.001'].areaM2 + BED['bed.003'].areaM2, 0.01, 'area of the two fills, the island of the row not in it');
+  eq([yarrow.quantity, yarrow.mixes.length, yarrow.quantity], [all.filter((q) => q.plantId === 'achillea-millefolium').length, 2, 143]); eq(S.bySpecies.reduce((n, x) => n + x.quantity, 0), 185); eq(S.unknown, all.filter((q) => q.fit === 'unknown').length);
+  const csv = P.csv((id) => ({ common: id, latin: 'L' })), lines = csv.trim().split('\n'); yes(lines[0].startsWith('Plant,Scientific name') && lines.some((l) => l.startsWith('Total,,,,,185,')) && lines.some((l) => /achillea-millefolium,L,achillea-millefolium,.*,143,/.test(l)), 'the same numbers in the file'); yes(lines.some((l) => /Pattern fill.*115 of 210 points empty/.test(l)) && lines.some((l) => /Linear planting.*m of the line left/.test(l)));
+  P.remove(R.points.assignment.id); const S2 = P.schedule(); eq([S2.plants, S2.bySpecies.find((x) => x.plantId === 'achillea-millefolium').mixes.length], [90, 1], 'a cleared assignment leaves no count behind'); return { bySpecies: S.bySpecies.map((x) => [x.plantId, x.quantity, x.unknown, x.mixes]), areaM2: S.areaM2, rowLengthM: S.rowLengthM };
+});
+
 // ========================================================================================================= N · NO NETWORK, NO MODEL
 await run('N', 'every request of this page is a GET of this server\'s own static files; no model, no API path, no private knowledge layer', () => {
   const bad = NET.calls.filter((c) => c.method !== 'GET' || !(c.url.startsWith(location.origin) || c.url.startsWith('.') || c.url.startsWith('/'))); eq(bad, []); const paths = NET.calls.map((c) => new URL(c.url, location.href).pathname);
-  yes(!paths.some((p) => /\/api\/|\/turn|knowledge\/private/.test(p)), 'no API path and no private layer was asked for'); eq([C.session.requests.model, C.session.requests.network], [0, 0]); eq(PL.PLACEMENT_ENGINE.version, '0.1.0');
+  yes(!paths.some((p) => /\/api\/|\/turn|knowledge\/private/.test(p)), 'no API path and no private layer was asked for'); eq([C.session.requests.model, C.session.requests.network], [0, 0]); eq(PL.PLACEMENT_ENGINE.version, '1.0.0');
   return { requests: NET.calls.length, distinct: [...new Set(paths.map((p) => p.replace(/[^/]+$/, '')))].sort(), modelRequests: 0 };
 });
 

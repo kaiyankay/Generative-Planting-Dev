@@ -37,9 +37,10 @@ export * from './environment.js';
 export * from './solvers.js';
 export * from './assignment.js';
 export * from './verify.js';
+export * from './project.js';
 
-export const PLACEMENT_ENGINE = { name: 'placement-engine', version: '0.1.0', phase: '04 (core, in review)', resultSchema: 'planting-intelligence/placement-result', resultVersion: '0.1.0',
-  note: 'Solver core only. The Composition workspace is not built: its design follows the review of these three solvers. No model is called and nothing is sent anywhere.' };
+export const PLACEMENT_ENGINE = { name: 'placement-engine', version: '1.0.0', phase: '04', resultSchema: 'planting-intelligence/placement-result', resultVersion: '1.0.0',
+  note: 'Area fill, point pattern and row on real geometry, with the boundary policy of solvers.js (physical outline apart from internal lines). Used by the Composition workspace through src/place/project.js. No model is called and nothing is sent anywhere.' };
 
 // the reader's plants as the solvers take them; only members with a share of the count
 export function plantsOf(input) {
@@ -69,7 +70,10 @@ export function createPlacementEngine({ out, palette, siteDoc = null, obstacles 
   E.read = (a) => readPlacementInput(E.palette, a.mixId, { spatialOutput: E.out, geometry: { kind: a.pattern === 'row' ? 'line' : a.pattern === 'points' ? 'points' : 'area', ref: a.id } });
 
   // solve one assignment against the plants that already stand (fixed) -> a placement result
-  E.solveOne = (a, { fixed = [], locked = [], within = null } = {}) => {
+  // the physical ground an assignment stands on: every part (with its holes) of the bed or beds it lies in
+  E.physicalOf = (a) => a.bedIds.flatMap((id) => { const b = E.out.beds.find((x) => x.bedId === id); return b ? toMP(b.geometry) : []; });
+  E.fragAt = (x, y) => frags.at(x, y);
+  E.solveOne = (a, { fixed = [], locked = [], within = null, idStart = 0 } = {}) => {
     const t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now()), st = staleness(a, E), rd = E.read(a), head = { schema: PLACEMENT_ENGINE.resultSchema, schemaVersion: PLACEMENT_ENGINE.resultVersion, engine: `${PLACEMENT_ENGINE.name}@${PLACEMENT_ENGINE.version}`, assignmentId: a.id, assignmentRevision: a.revision, assignmentKey: a.key, mix: { id: a.mixId, revision: a.mixRevision, name: a.mixName }, pattern: a.pattern, seed: a.seed, fingerprint: a.fingerprint, solvedAt: E.now() };
     const blocked = (code, reasons, extra = {}) => ({ ...head, ok: false, blocked: { code, reasons }, plants: [], counts: { total: 0, byMember: [] }, ...extra, note: 'nothing was placed' });
     if (st.stale) return blocked('STALE', st.reasons);
@@ -78,16 +82,16 @@ export function createPlacementEngine({ out, palette, siteDoc = null, obstacles 
     const input = rd.input, plants = plantsOf(input), rules = rulesFor(a, input), seed = Number.isInteger(a.seed) ? a.seed : input.seed, fixedIdx = new DiscIndex(1); for (const q of fixed) fixedIdx.add(q);
     const env = { fragAt: (x, y) => frags.at(x, y), fit: fitChecker() }, order = input.arrangement.memberOrder && input.arrangement.memberOrder.kind === 'explicit' ? { kind: 'explicit', memberKeys: input.arrangement.memberOrder.memberIds.map((id) => `${input.mixId}:${id}`) } : null;
     let S, geometry;
-    if (a.pattern === 'area_fill') { S = solveArea({ assignment: a, plants, region: a.region, within, seed, rules: rules.values, env, obstacles: obst, fixed: fixedIdx, locked }); geometry = { kind: 'area', target: a.target, areaM2: r4(areaMP(a.region)), parts: a.region.length, bedIds: a.bedIds }; }
+    if (a.pattern === 'area_fill') { S = solveArea({ assignment: a, plants, region: a.region, physical: E.physicalOf(a), within, seed, rules: rules.values, env, obstacles: obst, fixed: fixedIdx, locked, idStart }); geometry = { kind: 'area', target: a.target, areaM2: r4(areaMP(a.region)), parts: a.region.length, bedIds: a.bedIds }; }
     else if (a.pattern === 'points') { let pts, grid = null, supplied = a.points.source === 'supplied';
       if (supplied) pts = a.points.coordinates.map((q) => ({ x: q[0], y: q[1] })); else { const g = input.arrangement.pointPattern; if (!g) return blocked('NO_POINTS', ['this mix sets no grid (placementRules.pointPattern) and the assignment supplies no points: there is nothing to place on'], { reader: { state: rd.state } }); grid = { layout: g.layout, spacingM: g.spacingM, angleDeg: a.points.grid.angleDeg, origin: a.points.grid.origin, originRule: a.points.grid.originRule, basis: g.basis }; pts = gridPoints(a.region, grid); }
-      S = solvePoints({ assignment: a, plants, region: a.region, points: pts, order, rules: rules.values, env, obstacles: obst, fixed: fixedIdx, supplied }); geometry = { kind: 'points', target: a.target, areaM2: r4(areaMP(a.region)), bedIds: a.bedIds, grid, points: pts.length }; }
+      S = solvePoints({ assignment: a, plants, region: a.region, physical: E.physicalOf(a), points: pts, order, rules: rules.values, env, obstacles: obst, fixed: fixedIdx, supplied }); geometry = { kind: 'points', target: a.target, areaM2: r4(areaMP(a.region)), bedIds: a.bedIds, grid, points: pts.length }; }
     else { const bedMP = toMP(E.out.beds.find((b) => b.bedId === a.line.bedId).geometry); S = solveRow({ assignment: a, plants, region: [bedMP[a.line.part]], line: a.line.coordinates, order, rules: rules.values, env, obstacles: obst, fixed: fixedIdx }); geometry = { kind: 'line', bedId: a.line.bedId, part: a.line.part, lengthM: a.line.lengthM, coordinates: a.line.coordinates }; }
-    const unknown = S.plants.filter((q) => q.fit === 'unknown').length, over = S.plants.filter((q) => q.overhangM > 1e-6);
+    const unknown = S.plants.filter((q) => q.fit === 'unknown').length, over = S.plants.filter((q) => q.overhangM > 1e-6), overPath = S.plants.filter((q) => q.overPathM > 1e-6), overIn = S.plants.filter((q) => q.overInternalM > 1e-6);
     const res = { ...head, ok: true, trial, ...(trial ? { provisional: rd.provisional, trialNote: 'a TRIAL: some numbers of this mix were proposed and not confirmed. The positions show what those numbers would give; they are not a confirmed placement.' } : {}),
       geometry, inputs: { reader: { state: rd.state, contractVersion: rd.contractVersion, spacingRule: input.spacingRule, weightBasis: input.weightBasis, arrangement: input.arrangement }, rules: rules.record, rulesUsed: S.rulesUsed, plants: plants.map((p) => ({ memberId: p.memberId, plantId: p.plantId, name: p.name, targetCountShare: r4(p.share), radiusM: p.radiusM, heightM: p.heightM, selfEdgeGapM: p.gapM, clusterRadiusM: p.clusterRadiusM, basis: p.basis })), neighbours: fixed.length, obstacles: { trunks: obst.discs.length, keptElements: obst.polygons.length, trunkRadiusUnknown: obst.unknownTrunk.length }, glyphSizesUsed: false },
       plants: S.plants, counts: S.counts, fit: { supported: S.plants.length - unknown, unknown, notSupportedPlaced: 0, note: unknown ? `${unknown} plant(s) stand where their fit is unknown (a site value or a plant record is missing). Unknown is not verified.` : 'every plant stands where its comparable conditions are known to fit. That is a comparison of records, not a prediction.' },
-      edge: { rule: rules.values.edgeRule, overhanging: over.length, maxOverhangM: r4(Math.max(0, ...over.map((q) => q.overhangM))) }, stopped: S.stopped, exhausted: S.exhausted, ...(S.area ? { area: S.area, locked: S.locked } : {}), ...(S.points ? { points: S.points } : {}), ...(S.row ? { row: S.row } : {}), notApplied: S.notApplied || [], warnings: S.warnings || [] };
+      edge: { rule: rules.values.edgeRule, policy: 'the edge rule is measured against the physical outline of the bed; the centre of a plant stays inside its assignment, its crown may reach over an internal line', overhanging: over.length, maxOverhangM: r4(Math.max(0, ...over.map((q) => q.overhangM))), overPath: overPath.length, maxOverPathM: r4(Math.max(0, ...overPath.map((q) => q.overPathM))), overInternal: overIn.length, maxOverInternalM: r4(Math.max(0, ...overIn.map((q) => q.overInternalM))) }, stopped: S.stopped, exhausted: S.exhausted, ...(S.area ? { area: S.area, locked: S.locked, idSeq: S.idSeq } : {}), ...(S.points ? { points: S.points } : {}), ...(S.row ? { row: S.row } : {}), notApplied: S.notApplied || [], warnings: S.warnings || [] };
     res.hash = hashText(JSON.stringify(res.plants.map((q) => [q.memberId, q.x, q.y]))); res.ms = Math.round(((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0));
     return res;
   };

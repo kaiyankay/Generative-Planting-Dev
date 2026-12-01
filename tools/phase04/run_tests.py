@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools")); sys.path.insert(0, os.path.join
 import serve  # noqa: E402
 from cdp import Chrome  # noqa: E402
 
-GATES = {"C": "contract and assignments", "A": "area fill", "P": "point pattern", "R": "row", "M": "the Main Mall composition", "S": "stale inputs", "N": "no network, no model"}
+GATES = {"C": "contract and assignments", "A": "area fill", "P": "point pattern", "R": "row", "M": "the Main Mall composition", "S": "stale inputs", "B": "boundary policy", "E": "edits of a placed design", "T": "trial, blocked and exhausted", "F": "the Composition file and the schedule", "N": "no network, no model"}
 
 
 def main():
