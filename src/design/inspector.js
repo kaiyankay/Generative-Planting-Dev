@@ -23,6 +23,7 @@ const put = (el, ...kids) => { for (const k of kids.flat()) if (k != null && k !
 export function renderInspector(ui) {
   const el = ui.inspectEl, S = ui.S, step = S.step, h = ui.h;
   if (step === 'site' || S.view === 'section' || S.inspect) { el.hidden = true; el.replaceChildren(); return; }      // a point read (the site inspector) takes this place while it is open
+  if (step === 'compose') { el.hidden = true; el.replaceChildren(); return; }
   if (step === 'mix') { const kb = el.querySelector('.body'), top = kb ? kb.scrollTop : 0, k0 = el.dataset.key; ui.mix.renderInspector(el); el.dataset.key = 'mix|' + ui.mix.view + '|' + (ui.mix.s ? `${ui.mix.s.openMixId}|${ui.mix.s.memberId}` : ''); const nb = el.querySelector('.body'); if (nb && k0 === el.dataset.key) nb.scrollTop = top; return; }      // Phase 03.2
   const keep = el.querySelector('.body') ? el.querySelector('.body').scrollTop : 0, was = el.dataset.key;
   el.hidden = false; el.dataset.step = step; el.classList.toggle('min', !!ui.insp.min);

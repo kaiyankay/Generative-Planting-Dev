@@ -12,6 +12,7 @@ import { TOOL_SCHEMAS, proposalJSON } from './beds.js';
 import { renderPanel, renderFlow, renderProposal, renderHint, renderSelectionBar, legendBox, inspectRows, layerRows, schemeTitle } from './panels.js';
 import { renderInspector } from './inspector.js';
 import { initMixUI } from '../mixui/mixui.js';
+import { initComposeUI } from '../compose/compose.js';
 import { initAiBar, renderAiBar } from './aibar.js';
 import { buildTarget, sameTarget, targetLabel, chips as contextChips, fieldById, STEP_PERMISSIONS } from './context.js';
 import { guidance } from './suggest.js';
@@ -23,9 +24,9 @@ import { DesignCamera } from './camera.js';
 import { nextBedMode, nextArea, decide, DRAWING_MODES, TARGET_MODES, SHAPES, BED_TABLE, STEP_CAMERA, COMMIT_POLICY } from './state.js';
 import { AssistantTools, assistantContext } from './assistant.js';
 
-export const STEPS = [['site', 'Site Setup'], ['conditions', 'Conditions'], ['beds', 'Beds'], ['mix', 'Intention & Mix']];      // 'overlay' is no longer a step: it opens Beds with the Zones view (setStep)
+export const STEPS = [['site', 'Site Setup'], ['conditions', 'Conditions'], ['beds', 'Beds'], ['mix', 'Intention & Mix'], ['compose', 'Composition']];      // 'overlay' is no longer a step: it opens Beds with the Zones view (setStep)
 export const SHAPE_TOOLS = [['polygon', 'Polygon', 'P', 'Click corners; click the first corner or press Enter to close'], ['freehand', 'Freehand', 'D', 'Press, draw around the area, release'], ['brush', 'Brush', 'B', 'Paint with a round brush; [ and ] change its width']];
-const PRESET = { mix: { classes: false, grid: false, beds: true, overlay: false }, site: { classes: false, grid: false, beds: true, overlay: false }, conditions: { classes: true, grid: true, beds: true, overlay: false }, beds: { classes: false, grid: false, beds: true, overlay: false }, overlay: { classes: false, grid: true, beds: true, overlay: true }, zones: { classes: false, grid: true, beds: true, overlay: true } };
+const PRESET = { compose: { classes: false, grid: false, beds: true, overlay: false }, mix: { classes: false, grid: false, beds: true, overlay: false }, site: { classes: false, grid: false, beds: true, overlay: false }, conditions: { classes: true, grid: true, beds: true, overlay: false }, beds: { classes: false, grid: false, beds: true, overlay: false }, overlay: { classes: false, grid: true, beds: true, overlay: true }, zones: { classes: false, grid: true, beds: true, overlay: true } };
 const GRID_ZOOM = 9, ID_ZOOM = 34, LABEL_ZOOM = 2.2;      // px per metre: cell edges, cell ids, class numbers
 const BED = { fill: '#A9C196', line: '#3F5A35', sel: '#D4573B' };
 const todayLocal = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -53,6 +54,7 @@ class DesignUI {
     this.cam = new DesignCamera(this); this.provider = providerForPage(typeof location !== 'undefined' ? location : null, this.Q); this.assistant = new AssistantTools(this.ws, { ui: () => this.assistantUi() });
     this.chat = new AssistantSession({ ws: this.ws, tools: this.assistant, provider: this.provider, target: () => this.aiTarget(), ui: () => this.assistantUi(), onChange: () => this._aiChanged() });
     this.mix = initMixUI(this);                            // Phase 03.2 · the third stage: the R1 mix engine over this same workspace
+    this.compose = initComposeUI(this);                    // Phase 04 · the fourth stage: saved mixes placed on the real beds (src/place, src/compose)
     initAiBar(this); this.provider.probe().then(() => renderAiBar(this));      // the local server's configuration status only (loopback pages; no provider is contacted)
     this.ws.setSun(this.S.day, this.S.variant);
     this.ws.on((type, d) => this._changed(type, d));
@@ -65,7 +67,7 @@ class DesignUI {
 
   // ---------------------------------------------------------------- what is shown, what is in focus
   vis() { const p = this.S.step === 'beds' && this.S.zones ? PRESET.zones : PRESET[this.S.step] || PRESET.site, o = this.S.dl || {}, v = {}; for (const k of Object.keys(p)) v[k] = k in o ? !!o[k] : p[k]; if (this.S.view === 'section') return { classes: false, grid: false, beds: false, overlay: false }; return v; }
-  theme() { const v = this.vis(); return v.classes || v.overlay ? 'analysis' : this.S.step === 'beds' ? 'design' : null; }
+  theme() { const v = this.vis(); return v.classes || v.overlay ? 'analysis' : this.S.step === 'beds' || this.S.step === 'compose' ? 'design' : null; }
   allIds() { return this.model.candidates.map((c) => c.id); }
   // The selection is the focus: what the user is looking at. It scopes the figures of the legend and the panel; it never limits drawing.
   focusIds() { return this.S.sel.slice(); }
@@ -92,18 +94,19 @@ class DesignUI {
     if (!STEPS.some((s) => s[0] === step) || step === this.S.step) return; const S = this.S, from = S.step, sc = this.scene;
     this.cancelDraft(); if (this.proposal) { this.ws.tools.cancel(this.proposal.id); this.proposal = null; } this.area = nextArea(this.area, 'LEAVE'); this.mode = nextBedMode(this.mode, 'LEAVE', { hasBed: !!this.bed() }); this.session = null; this.cam.pending = null;
     if (from === 'site') this.cam.stepCams.site = { cam: sc.getCamera(), view: S.view, moved: !!sc._userMoved };
-    if (from === 'mix') this.mix.leave();
-    if (from !== 'site' && from !== 'mix') this.lastSpatial = from;      // the way back from stage 03 leads to the mode that was open
-    S.step = step; S.dl = {}; this.msg = null; this.ai.note = null; if (step !== 'site' && step !== 'mix') this.lastSpatial = step;
+    if (from === 'mix') this.mix.leave(); if (from === 'compose') this.compose.leave();
+    if (from !== 'site' && from !== 'mix' && from !== 'compose') this.lastSpatial = from;      // the way back from stage 03 leads to the mode that was open
+    S.step = step; S.dl = {}; this.msg = null; this.ai.note = null; if (step !== 'site' && step !== 'mix' && step !== 'compose') this.lastSpatial = step;
     if ((step === 'mix' || from === 'mix') && from !== 'site' && step !== 'site') this.cam.target = null;      // between Spatial Design and stage 03 the camera stays exactly where it is: no automatic re-fit
-    if (step === 'mix') { S.zones = false; this.mix.enter(from === 'site' ? null : from); }      // Phase 03.2: same site, same camera, same selection; the scope of the conversation is carried over
+    if (step === 'mix') { S.zones = false; this.mix.enter(from === 'site' ? null : from); }
+    if (step === 'compose') { S.zones = false; if (S.view === 'section') S.view = 'plan'; this.compose.enter(from); }      // Phase 04: the same site and beds; the palette is read as it was saved      // Phase 03.2: same site, same camera, same selection; the scope of the conversation is carried over
     if (step !== 'site') { S.inspect = null; if (S.layersOpen && innerWidth < 1200) S.layersOpen = false; }
     if (step === 'site') { const k = this.cam.stepCams.site, view = (k && k.view) || 'axo'; S.view = view; S.viewUser = false; this.cam.target = null; this.applyAll(); if (k && k.moved) { sc.flyTo(k.cam); const t = setInterval(() => { if (!sc._tween) { clearInterval(t); sc._userMoved = true; } }, 60); } else sc.flyTo(this.homeCamera(view)); return; }
     if (from === 'site') { S.view = 'plan'; S.viewUser = false; this.applyAll(); this.cam.fit(S.sel.length ? { kind: 'ids', ids: S.sel.slice() } : { kind: 'site' }, { az: this.planAz(), el: 90 }); return; }
     this.applyAll();                                        // between Conditions, Beds and Overlay the view, the position and the scale stay as they are
   }
   // project stages: Site Setup, or Spatial Design in the mode that was open last
-  setStage(id) { if (id === 'site') this.setStep('site'); else if (id === 'spatial' && (this.S.step === 'site' || this.S.step === 'mix')) this.setStep(this.lastSpatial); else if (id === 'mix') this.setStep('mix'); }
+  setStage(id) { if (id === 'site') this.setStep('site'); else if (id === 'spatial' && ['site', 'mix', 'compose'].includes(this.S.step)) this.setStep(this.lastSpatial); else if (id === 'mix') this.setStep('mix'); else if (id === 'composition') this.setStep('compose'); }
   // Planting Zones: the beds read by the environmental classes inside them. A view of Beds, derived, nothing to run; the camera stays.
   setZones(on) { this.S.zones = !!on; if (!on) this.zoneClass = null; if (this.S.step !== 'beds') { this.setStep('beds'); return; } this.applyAll(); }
   setDrawer(id) { this.drawer = id || null; this.refresh(); requestAnimationFrame(() => this.relayout()); }
@@ -160,7 +163,7 @@ class DesignUI {
     const k = this.ws.ruleVersion + '|' + this.ws.activeScenarioId; if (k !== this._clsKey) { if (this._clsKey) { this.classFocus = null; this.zoneClass = null; } this._clsKey = k; }      // class numbers belong to one rule and scenario
     if (this.fieldRef && !fieldById(this.ws, this.fieldRef)) this.fieldRef = null;
     const dropped = this.chat.contextChanged(); if (dropped) { this.ai.note = `Proposal dropped: ${dropped}. Nothing was changed.`; this.ai.noteKind = 'warn'; }
-    this._cursorStyle(); this.paint(); renderPanel(this); renderInspector(this); renderProposal(this); renderFlow(this); renderHint(this); renderSelectionBar(this); renderAiBar(this); this.mix.renderBoard(); this.drawEdit();
+    this._cursorStyle(); this.paint(); renderPanel(this); renderInspector(this); renderProposal(this); renderFlow(this); renderHint(this); renderSelectionBar(this); renderAiBar(this); this.mix.renderBoard(); this.compose.render(); this.drawEdit();
   }
   _cursorStyle() { this.app.dataset.draw = this.drawing() ? this.activeTool() : this.mode === 'whole' && this.S.step === 'beds' ? 'whole' : 'select'; this.app.dataset.step = this.S.step; this.app.dataset.mode = this.S.step === 'beds' ? this.mode : ''; this.app.dataset.panel = this.S.step !== 'site' && !this.panelHidden && this.S.view !== 'section' ? '1' : '0'; this.app.dataset.locked = this.ws.workArea ? '1' : '0'; this.app.dataset.zones = this.S.step === 'beds' && this.S.zones ? '1' : '0'; this.app.dataset.inspect = this.S.inspect ? '1' : '0'; this.app.dataset.drawer = this.drawer || 'none'; }
 
@@ -179,7 +182,7 @@ class DesignUI {
     const zonesOn = step === 'beds' && V.overlay, zc = zonesOn ? this.zoneClass : null, cf = step === 'conditions' && V.classes ? this.classFocus : null;
     const need = V.classes || V.overlay || (V.grid && (step === 'conditions' || zonesOn));
     if (need) ws._ensure();
-    const key = [step, this.mode, JSON.stringify(V), sel.join(','), (lock || []).join(','), ws.changeSeq, ws.condSeq, ws.ruleVersion, ws.activeScenarioId, this.selBed, this.overlayBed, zc, cf, beds.map((b) => b.bedId + ':' + b.revision).join(',')].join('|');
+    const key = [step, step === 'compose' ? this.compose.paintKey() : '', this.mode, JSON.stringify(V), sel.join(','), (lock || []).join(','), ws.changeSeq, ws.condSeq, ws.ruleVersion, ws.activeScenarioId, this.selBed, this.overlayBed, zc, cf, beds.map((b) => b.bedId + ':' + b.revision).join(',')].join('|');
     if (key === this.paintKey) return; this.paintKey = key;
     const g0 = ws.grid, xyOf = (c) => c._xy || (c._xy = g0.xyMP(c.mpUV)), labels = [], m = this.model;
     const hatch = (g, col = 'rgba(70,74,66,.55)') => { const p = document.createElement('canvas'); p.width = p.height = 9; const pg = p.getContext('2d'); pg.strokeStyle = col; pg.lineWidth = 1; pg.beginPath(); pg.moveTo(-2, 11); pg.lineTo(11, -2); pg.moveTo(-6.5, 6.5); pg.lineTo(6.5, -6.5); pg.moveTo(2.5, 15.5); pg.lineTo(15.5, 2.5); pg.stroke(); return g.createPattern(p, 'repeat'); };
@@ -204,6 +207,7 @@ class DesignUI {
           for (const [cid, reg] of ws.bedRegions(b)) { const n = +cid, rp = new Path2D(), xy = g0.xyMP(reg.mpUV); add(rp, xy); g.fillStyle = classColor(n); g.fill(rp, 'evenodd'); const cls = ws._fragments(b).fragments.find((f) => f.cell.cls.id === cid).cell.cls; if (cls.hasUnknown) { g.fillStyle = hatch(g); g.fill(rp, 'evenodd'); } if (zc && (back || cid !== zc)) { g.globalAlpha = 0.7; g.fillStyle = '#FFFFFF'; g.fill(rp, 'evenodd'); g.globalAlpha = 1; }
             for (const part of reg.parts) if (part.areaM2 >= 1.2 && part.clearance >= 0.42) { const q = m.xy(part.label[0], part.label[1]); labels.push({ cls: 'cnum', text: cid, x: q[0], y: q[1], w: part.areaM2, r: part.clearance }); } }
           any = true;
+        } else if (V.beds && step === 'compose') { this.compose.paintBed(g, P, b, path, add); any = true;
         } else if (V.beds) { g.globalAlpha = step === 'beds' ? (b.bedId === this.selBed ? 0.92 : 0.78) : step === 'conditions' ? 0.22 : 0.5; g.fillStyle = BED.fill; g.fill(path, 'evenodd'); g.globalAlpha = 1; any = true; }
       }
       return any;
@@ -236,7 +240,7 @@ class DesignUI {
 
   // every frame: grid by zoom, label positions, the editing canvas
   afterRender() {
-    const sc = this.scene, z = sc.camera.zoom, V = this.vis();
+    const sc = this.scene, z = sc.camera.zoom, V = this.vis(); if (this.S.step === 'compose') this.compose.afterRender();
     for (const k of ['grid', 'ovGrid']) { const o = sc.dLines.get(k); if (o && o.o.visible !== (z >= GRID_ZOOM)) { o.o.visible = z >= GRID_ZOOM; sc.requestRender(); } }
     const placed = [], ui = this.app.dataset.ui !== '0'; this.app.dataset.zoom = z >= GRID_ZOOM ? 'near' : z >= 4.2 ? 'mid' : 'far';
     for (const l of this.labels) { const p = sc.project(...l.pos), num = l.cls === 'cnum', w = l.text.length * (num ? 7.4 : 6.2) + 10, r = [p[0] - w / 2, p[1] - 8, p[0] + w / 2, p[1] + 8];
@@ -487,7 +491,7 @@ class DesignUI {
 
   // a click that the camera did not use (called by the app before its own selection logic). true = handled here
   click(hit) {
-    const step = this.S.step; if (step === 'mix') return this.mix.pick(hit);
+    const step = this.S.step; if (step === 'mix') return this.mix.pick(hit); if (step === 'compose') return this.compose.pick(hit);
     if (step === 'site' || !hit || hit.kind !== 'ground') return false;
     if (this.proposal) return true;
     const b = this.ws.bedAt(hit.x, hit.y);
@@ -561,7 +565,7 @@ class DesignUI {
 
   // ---------------------------------------------------------------- the command bar (aibar.js). Typing, suggesting and keeping are local: nothing is sent.
   focusAi() { const t = this.ai.input; if (!t || this.ai.el.hidden) return; t.focus(); const i = t.value.indexOf('…'); if (i >= 0) t.setSelectionRange(i, i + 1); else t.setSelectionRange(t.value.length, t.value.length); }
-  _draft() { return this.ai.drafts[this.S.step]; }
+  _draft() { return this.ai.drafts[this.S.step] || { text: '', target: null }; }      // Composition has no command bar and keeps no draft
   aiTyped(text) { if (this.S.step === 'mix') return this.mix.typed(text); const d = this._draft(), has = !!text.trim(); d.text = text; if (has && !d.target) d.target = this.aiTarget(); if (!has) d.target = null; this.ai.note = null; this.chat.typed(has); renderAiBar(this); }
   aiSuggest(s) {
     if (s.kind === 'dismiss') { this.fieldRef = null; this.ai.note = 'Left unknown. Nothing was written.'; this.ai.noteKind = 'info'; this.refresh(); return; }
@@ -622,7 +626,7 @@ class DesignUI {
       assistant: { status: () => ui.provider.describe(), context: () => assistantContext(ws, ui.assistantUi()), tools: (step) => ui.assistant.list(step || ui.S.step), run: (name, args, o) => ui.assistant.run(name, args, o), apply: (id, o) => { const r = ui.assistant.apply(id, o); return r; }, discard: (id) => ui.assistant.discard(id), runCalls: (calls, o) => ui.assistant.runCalls(calls, o) },
       llm: { connected: false, status: 'AI not enabled', note: 'Phase 02.2: offline setup. No request to any model is made by this page. GP.design.ai holds the provider state, the shared context, the guidance and the proposal session.' },
       // Phase 02.2 · the shared context, the command bar and the proposal session; the Spatial Design output; the Zones view
-      phase: '03.2', stages: ['site', 'spatial', 'mix'], modes: ['conditions', 'beds'], mix: ui.mix.api(),
+      phase: '04', stages: ['site', 'spatial', 'mix', 'composition'], modes: ['conditions', 'beds'], mix: ui.mix.api(), compose: ui.compose.api(),
       context: { target: () => ui.aiTarget(), chips: () => contextChips(ui.aiTarget()), permissions: STEP_PERMISSIONS },
       ai: { status: () => ui.provider.describe(), provider: ui.provider, session: ui.chat, table: AI_TABLE,
         state: () => { const d = ui._draft(), g = guidance(ws, ui.chat.proposal ? ui.chat.proposal.target : d.text.trim() && d.target ? d.target : ui.aiTarget(), { tools: new Set(ui.assistant.list(ui.S.step).map((t) => t.name)), proposal: !!ui.chat.proposal, beds: ws.beds.length });

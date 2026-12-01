@@ -42,7 +42,7 @@ async function main() {
   buildChrome(); readUrl();
   scene.onRender = afterRender;
   // a new window size: an automatic fit is fitted again into what the panels now leave free; a view the user set by hand is left alone
-  new ResizeObserver(() => { scene.resize(); if (S.step !== 'site' && S.view !== 'section') design.relayout(); else if (!scene._userMoved && !Q.has('zoom')) scene.setCamera(homeCamera()); drawSection(); }).observe($('#stage'));
+  new ResizeObserver(() => { scene.resize(); if (S.step === 'compose') { design.compose.resized(); drawSection(); return; } if (S.step !== 'site' && S.view !== 'section') design.relayout(); else if (!scene._userMoved && !Q.has('zoom')) scene.setCamera(homeCamera()); drawSection(); }).observe($('#stage'));
   bindPointer(); bindKeys();
   applyAll(true);
   window.GP = { apiVersion: SITE_API_VERSION, site: model, view: viewApi(), design: design.api };
@@ -80,7 +80,7 @@ function applyAll(first) {
   const urlCam = first ? camFromUrl() : null;
   if (first) { scene.setCamera(urlCam || homeCamera()); if (urlCam) scene._userMoved = true; }
   applyOverlay(); applySelection(); scene.setCut(S.view === 'section' ? S.cut : null);
-  design.apply(); $('#title p').textContent = S.step === 'site' ? 'UBC Main Mall · Existing site' : 'UBC Main Mall · Working design';
+  design.apply(); if (S.step === 'compose') design.compose.afterApply(); $('#title p').textContent = S.step === 'site' ? 'UBC Main Mall · Existing site' : 'UBC Main Mall · Working design';
   renderLayers(); renderExtent(); renderInspector(); renderLegend(); drawSection(); writeUrl();
   // a page opened inside a design step: now that the panels are laid out, fit the selection (or the framework) into what they leave free
   if (first && !urlCam && S.step !== 'site' && S.view !== 'section') design.cam.fit(S.sel.length ? { kind: 'ids', ids: S.sel.slice() } : { kind: 'site' }, { animate: false });
@@ -382,11 +382,11 @@ function renderInspector() {
 function drawSection() {
   if (S.view !== 'section' || !S.cut) { sectionApi = null; return; }
   const bar = $('#sectionBar'); bar.replaceChildren(h('span', { class: 'cap' }, 'Cut'));
-  for (const p of model.sectionPresets()) bar.append(h('button', { class: 'btn', 'data-cut': p.id, 'aria-pressed': String(S.cutPreset === p.id), onclick: () => { S.cutPreset = p.id; S.cut = p.cut; scene.setCut(S.cut); drawSection(); writeUrl(); } }, p.label));
+  if (S.step !== 'compose') for (const p of model.sectionPresets()) bar.append(h('button', { class: 'btn', 'data-cut': p.id, 'aria-pressed': String(S.cutPreset === p.id), onclick: () => { S.cutPreset = p.id; S.cut = p.cut; scene.setCut(S.cut); drawSection(); writeUrl(); } }, p.label));
   bar.append(h('button', { class: 'btn', 'data-ve': '', 'aria-pressed': String(S.ve !== 1), title: 'Vertical exaggeration for reading relief; display only', onclick: () => { S.ve = S.ve === 1 ? 5 : 1; drawSection(); writeUrl(); } }, S.ve === 1 ? 'Vertical 1 : 1' : 'Vertical 5×'));
   const ro = h('span', { class: 'ro', id: 'sectionRead' }, 'drag A or A′ in the plan'); bar.append(ro);
   const svg = $('#sectionSvg'); const r = svg.getBoundingClientRect();
-  sectionApi = renderSection(svg, model, S.cut, { ve: S.ve, width: Math.max(320, r.width), height: Math.max(160, r.height), selectedIds: S.sel });
+  sectionApi = renderSection(svg, model, S.cut, { ve: S.ve, width: Math.max(320, r.width), height: Math.max(160, r.height), selectedIds: S.sel, ...(S.step === 'compose' ? design.compose.sectionOptions() : {}) });
   svg.onpointermove = (e) => { const a = sectionApi && sectionApi.at(e.clientX); ro.textContent = a ? `${fmt(a.s)} m from A · ${fmt(a.z, 2)} m · ${a.label}${a.id ? ' · ' + a.id : ''}` : 'drag A or A′ in the plan'; scene.setMarker(a ? [a.x, a.y] : null); };
   svg.onpointerleave = () => { sectionApi && sectionApi.leave(); ro.textContent = 'drag A or A′ in the plan'; };
 }

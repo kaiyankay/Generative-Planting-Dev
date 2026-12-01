@@ -1,7 +1,7 @@
 {
- "taken": "2026-11-30 17:59:33",
+ "taken": "2026-11-30 20:57:20",
  "from": "https://kaiyankay.github.io/Generative-Planting-Dev/",
- "seconds": 51.5,
+ "seconds": 57.4,
  "note": "Real page, real clicks. No model is involved. The starting points are examples written by hand, not AI and not recommendations.",
  "consoleErrors": [],
  "shots": [
@@ -198,6 +198,108 @@
      "model": 0,
      "network": 0
     }
+   }
+  },
+  {
+   "file": "09_Discover_Pattern.png",
+   "shows": "Discover, the rhythm example: one mix, a point pattern because the sentence asks for an even rhythm. The card names the arrangement and gives no area fit.",
+   "page": {
+    "step": "mix",
+    "view": "board",
+    "label": "AI not enabled",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 1,
+    "palette": 3,
+    "requests": {
+     "model": 0,
+     "network": 0
+    },
+    "arrangements": [
+     "points"
+    ]
+   }
+  },
+  {
+   "file": "10_Customize_Pattern.png",
+   "shows": "Customize, Composition, Pattern fill: the arrangement selector, the section as an even beat and the swatch as a regular point pattern in the order of the mix.",
+   "page": {
+    "step": "mix",
+    "view": "focus",
+    "label": "AI not enabled",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 1,
+    "palette": 4,
+    "requests": {
+     "model": 0,
+     "network": 0
+    },
+    "rules": "provisional"
+   }
+  },
+  {
+   "file": "11_Customize_Linear.png",
+   "shows": "Customize, Composition, Linear planting (the line example): elevation along the line and a plan with the centreline. The line itself is drawn in Composition.",
+   "page": {
+    "step": "mix",
+    "view": "focus",
+    "label": "AI not enabled",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 1,
+    "palette": 5,
+    "requests": {
+     "model": 0,
+     "network": 0
+    },
+    "geometry": "at_assignment"
+   }
+  },
+  {
+   "file": "12_Arrangement_Preview.png",
+   "shows": "Changing the arrangement: previewed with Apply and Discard like every other change; plants and proportions are kept.",
+   "page": {
+    "step": "mix",
+    "view": "focus",
+    "label": "AI not enabled",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 1,
+    "palette": 5,
+    "requests": {
+     "model": 0,
+     "network": 0
+    },
+    "pending": true
+   }
+  },
+  {
+   "file": "13_My_Palette_Arrangements.png",
+   "shows": "My Palette with mixes of different arrangements, each drawn in its own kind; what Composition will offer follows the palette.",
+   "page": {
+    "step": "mix",
+    "view": "palette",
+    "label": "AI not enabled",
+    "knowledge": "kb-7a960ebedad7",
+    "plants": 287,
+    "layersMissing": 2,
+    "beds": 3,
+    "proposals": 1,
+    "palette": 5,
+    "requests": {
+     "model": 0,
+     "network": 0
+    },
+    "operations": "area_fill points row"
    }
   },
   {
