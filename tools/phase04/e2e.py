@@ -4,6 +4,7 @@
     GP_ONLY=1 .venv/bin/python tools/phase04/e2e.py    # one journey
     GP_URL=https://<pages>/ .venv/bin/python tools/phase04/e2e.py     # the same steps against a deployed page
     GP_REC=<folder> GP_ONLY=1 .venv/bin/python tools/phase04/e2e.py   # also write one frame per mouse action of journey 1
+                                                                      # (tools/phase04/recording.py makes a video of them)
 
 Every step acts through the page as a person would: real mouse moves, presses, drags and key presses on real controls and
 on the site canvas (Chrome DevTools input events), the real placement engine behind them, the real Main Mall site data.
@@ -60,10 +61,9 @@ window.T = (() => {
 CURSOR = r"""
 (() => { if (document.getElementById('fakecur')) return; const d = document.createElement('div'); d.id = 'fakecur'; d.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483647;pointer-events:none;width:26px;height:26px;margin:-3px 0 0 -4px;transition:none';
   d.innerHTML = '<svg viewBox="0 0 26 26" width="26" height="26"><path d="M5 3l15 9.5-6.6 1.3L10 20.5z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>'; document.body.append(d);
-  const mv = (e) => { d.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; }; window.addEventListener('pointermove', mv, true); window.addEventListener('pointerdown', (e) => { mv(e); d.firstChild.style.transform = 'scale(.82)'; }, true); window.addEventListener('pointerup', () => { d.firstChild.style.transform = ''; }, true);
-  const c = document.createElement('div'); c.id = 'reccap'; c.style.cssText = 'position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:2147483646;pointer-events:none;background:#1f2d24;color:#fff;font:600 13px/1.3 Helvetica Neue,Arial,sans-serif;padding:7px 14px;border-radius:16px;box-shadow:0 2px 10px #0003;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:none'; document.body.append(c); })();
+  const mv = (e) => { d.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; }; window.addEventListener('pointermove', mv, true); window.addEventListener('pointerdown', (e) => { mv(e); d.firstChild.style.transform = 'scale(.82)'; }, true); window.addEventListener('pointerup', () => { d.firstChild.style.transform = ''; }, true); })();
 """
-results = []; pictures = {}; frames = [0]
+results = []; pictures = {}; frames = [0]; captions = []
 
 
 def main():
@@ -79,6 +79,7 @@ def main():
                 break
             except FileNotFoundError: time.sleep(2)      # headless Chrome sometimes fails to start under load
     if srv: srv.shutdown()
+    if REC: json.dump({"frames": frames[0], "captions": captions, "page": BASE}, open(os.path.join(REC, "captions.json"), "w", encoding="utf-8"), ensure_ascii=False)
     ok = sum(1 for r in results if r["ok"]); rec = {"ok": ok, "total": len(results), "ran": time.strftime("%Y-%m-%d %H:%M:%S"), "page": BASE + "index.html?layers=public", "runner": "headless Chrome over CDP: real mouse moves, presses, drags and key presses on the page and on the site canvas",
            "label": "Real Main Mall site model; the public knowledge seed alone. Journeys 1 and 2: beds drawn by hand, a mix made by hand, three hand-written example mixes (not AI). Journey 3: the demo design, loaded on request. Every count is computed on the page by the placement engine. No model was called; no ecological performance was validated.", "steps": results, "pictures": pictures}
     json.dump(rec, open(OUT, "w", encoding="utf-8"), indent=1, ensure_ascii=False); print(f"\n{ok}/{len(results)} steps passed · wrote {os.path.relpath(OUT, ROOT)} · pictures in {SHOTS}" + (f" · {frames[0]} frames in {REC}" if REC else ""))
@@ -101,7 +102,7 @@ class Ctx:
         if not self.rec: return
         for _ in range(n): frames[0] += 1; self.c.screenshot(os.path.join(REC, f"f{frames[0]:05d}.png"))
     def caption(self, text):
-        if self.rec: self.c.eval(f"(() => {{ const e = document.getElementById('reccap'); if (e) {{ e.textContent = {json.dumps(text)}; e.style.display = 'block'; }} }})()"); self.frame(3)
+        if self.rec: captions.append([frames[0] + 1, text]); self.frame(3)
     # ---- the mouse: every move is a real move (a person's pointer travels; the page sees it)
     def move(self, x, y, buttons=0):
         x0, y0 = self.pos; d = math.hypot(x - x0, y - y0); n = max(1, int(d / (55 if self.rec else 400)))
@@ -143,7 +144,7 @@ class Ctx:
     def shot(self, name, toast=False):
         path = os.path.join(SHOTS, name + ".png")
         if not toast: self.c.eval("document.querySelector('#cmptoast') && (document.querySelector('#cmptoast').hidden = true)")
-        self.c.eval("(() => { const e = document.getElementById('reccap'); if (e) e.style.visibility = 'hidden'; })()"); self.c.screenshot(path); self.c.eval("(() => { const e = document.getElementById('reccap'); if (e) e.style.visibility = ''; })()"); pictures[name] = os.path.basename(path); return os.path.basename(path)
+        self.c.screenshot(path); pictures[name] = os.path.basename(path); return os.path.basename(path)
     def enter(self, sel='#flow [data-stage="composition"]'):
         self.click(sel, 0.9); self.helpers(); self.c.wait_for("GP.design.compose.ready()", timeout=60); self.settle(0.7)
     def drawn(self, timeout=6):          # the plant pictures are filled in a moment after they are asked for
@@ -154,7 +155,7 @@ class Ctx:
         self.settle(0.25)
     def step(self, sid, what, expect):
         def deco(fn):
-            t = time.time(); self.caption(what)
+            t = time.time(); self.caption(f"{sid} · {what}")
             try: ev = fn() or {}; ok = bool(ev.pop("ok", True))
             except Exception as e: ev = {"error": f"{type(e).__name__}: {e}"[:900]}; ok = False
             results.append({"id": f"{self.jid}.{sid}", "what": what, "expected": expect, "ok": ok, "evidence": ev, "seconds": round(time.time() - t, 1), "consoleErrors": self.c.errors[:4]})
