@@ -11,6 +11,10 @@ const SURF = { candidate: '#C6D6B4', lawn: '#DCE5D1', bed: '#C3D1B2', hardscape:
 const SURF_LABEL = { candidate: 'candidate lawn', lawn: 'lawn', bed: 'planting bed', hardscape: 'paved', water: 'water', building: 'building', unclassified: 'unclassified', outside: 'outside model' };
 
 // options: { ve = 1, depthM = 30, width, height, selectedIds }
+// Phase 04 adds, all optional: plants [{ id, x, y, radiusM, heightM, ... }] with plantGlyph(q, cx, baseY, widthPx, heightPx, cut)
+// -> SVG markup (the placed plants, projected like the trees: those the cut passes through in front, those behind it paler);
+// zCapM (the drawing ends this far above the highest ground, so that low planting is readable under tall trees);
+// bedRuns [{ s0, s1, label }] (where the cut crosses a planting bed of the design).
 export function renderSection(svg, model, cut, options = {}) {
   while (svg.firstChild) svg.removeChild(svg.firstChild);
   const ve = options.ve || 1, P = model.profile(cut[0], cut[1], cut[2], cut[3], { depthM: options.depthM ?? 45 });
@@ -21,16 +25,22 @@ export function renderSection(svg, model, cut, options = {}) {
   for (const r of P.runs) if (r.kind === 'building') zTop = Math.max(zTop, r.topZ + 1.5);
   for (const b of P.behind) zTop = Math.max(zTop, b.topZ + 1.5);
   for (const t of P.trees) if (t.heightM) zTop = Math.max(zTop, t.groundZ + t.heightM + 1.5);
+  const capped = typeof options.zCapM === 'number' && zTop > gMax + options.zCapM; if (capped) zTop = gMax + options.zCapM;
+  // the placed plants on this cut: s along it, offset to the left of it (the viewing direction), as for the trees
+  const depth = options.depthM ?? 45, tx0 = (P.b[0] - P.a[0]) / P.lengthM, ty0 = (P.b[1] - P.a[1]) / P.lengthM, placed = [];
+  for (const q of options.plants || []) { const rx = q.x - P.a[0], ry = q.y - P.a[1], s = rx * tx0 + ry * ty0, off = -rx * ty0 + ry * tx0, r = q.radiusM; if (s < -r || s > P.lengthM + r || off < -r || off > depth) continue; const gz = model.sampleZ(q.x, q.y); if (gz === null) continue; placed.push({ q, s, offset: off, cut: Math.abs(off) <= r, groundZ: gz }); }
   const zBot = gMin - 2.2 / ve;
   const k = Math.min((W - M.l - M.r) / P.lengthM, (H - M.t - M.b) / ((zTop - zBot) * ve));      // px per metre, horizontal
   const dw = P.lengthM * k, dh = (zTop - zBot) * ve * k, ox = M.l + (W - M.l - M.r - dw) / 2, oy = M.t + (H - M.t - M.b - dh) / 2 + dh;
   const X = (s) => ox + s * k, Y = (z) => oy - (z - zBot) * ve * k;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
   const defs = el('defs', {}, svg);
+  if (capped) { const cp = el('clipPath', { id: 'sx-clip' }, defs); el('rect', { x: 0, y: Y(zTop), width: W, height: H - Y(zTop) }, cp); }
   const pat = (id, color, gap) => { const p = el('pattern', { id, width: gap, height: gap, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs); el('line', { x1: 0, y1: 0, x2: 0, y2: gap, stroke: color, 'stroke-width': 0.8 }, p); };
   pat('sx-ground', '#B9BDB3', 5); pat('sx-cut', '#C9CCC4', 4);
   const gp = P.points.filter((p) => p.z !== null);
-  const gBack = el('g', { class: 'sx-back' }, svg), gTreeB = el('g', {}, svg), gCut = el('g', {}, svg), gGround = el('g', {}, svg), gTreeF = el('g', {}, svg), gAnn = el('g', { class: 'sx-ann' }, svg);
+  const clip = capped ? { 'clip-path': 'url(#sx-clip)' } : {};
+  const gBack = el('g', { class: 'sx-back', ...clip }, svg), gTreeB = el('g', clip, svg), gCut = el('g', clip, svg), gPlantB = el('g', { class: 'sx-plants-behind' }, svg), gGround = el('g', {}, svg), gTreeF = el('g', clip, svg), gPlantF = el('g', { class: 'sx-plants' }, svg), gAnn = el('g', { class: 'sx-ann' }, svg);
   const sel = new Set(options.selectedIds || []);
 
   // projected buildings behind the cut: elevation outlines, far ones first
@@ -76,6 +86,9 @@ export function renderSection(svg, model, cut, options = {}) {
   for (const r of P.runs) { if (r.kind === 'building' || r.kind === 'outside') continue; const seg = gp.filter((p) => p.s >= r.s0 - P.stepM - 1e-6 && p.s <= r.s1 + P.stepM + 1e-6); if (seg.length > 1) el('polyline', { points: seg.map((p) => `${X(p.s).toFixed(1)},${Y(p.z).toFixed(1)}`).join(' '), fill: 'none', stroke: LINE.context[1], 'stroke-width': 1.35, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, gGround); }
   for (const r of P.runs) if (r.kind === 'building') { const seg = gp.filter((p) => p.s >= r.s0 - 1e-6 && p.s <= r.s1 + P.stepM + 1e-6); if (seg.length > 1) el('polyline', { points: seg.map((p) => `${X(p.s).toFixed(1)},${Y(p.z).toFixed(1)}`).join(' '), fill: 'none', stroke: '#A9ADA4', 'stroke-width': 0.8, 'stroke-dasharray': '3 3' }, gGround); }
   for (const t of P.trees.filter((t) => t.cut).sort((a, b) => b.offset - a.offset)) drawTree(t, gTreeF, true);
+  // placed plants, far ones first; each at its real radius and, where the mix records one, its real height
+  if (placed.length && options.plantGlyph) for (const e of placed.sort((a, b) => b.offset - a.offset)) { const g = el('g', { 'data-plant': e.q.id, 'data-cut': e.cut ? '1' : '0', opacity: e.cut ? 1 : 0.5 }, e.cut ? gPlantF : gPlantB); g.innerHTML = options.plantGlyph(e.q, X(e.s), Y(e.groundZ), 2 * e.q.radiusM * k, k * ve, e.cut); }
+  for (const r of options.bedRuns || []) { const x0 = X(Math.max(0, r.s0)), x1 = X(Math.min(P.lengthM, r.s1)), yb = M.t + 14; if (x1 - x0 < 4) continue; el('path', { d: `M${x0},${yb + 5} v-5 H${x1} v5`, fill: 'none', stroke: '#7d9474', 'stroke-width': 0.9 }, gAnn); if (x1 - x0 > 40) el('text', { x: (x0 + x1) / 2, y: yb - 5, 'font-size': 10, fill: '#51774b', 'text-anchor': 'middle' }, gAnn, r.label); }
 
   // annotation: elevation axis, scale, ends, notes
   const txt = (x, y, s, a = {}) => el('text', { x, y, 'font-size': 10, fill: '#6A6E66', ...a }, gAnn, s);
@@ -92,7 +105,7 @@ export function renderSection(svg, model, cut, options = {}) {
   for (const r of P.runs) if (r.kind === 'building' && X(r.s1) - X(r.s0) > 46) txt((X(r.s0) + X(r.s1)) / 2, Y(r.topZ) - 5, `${model.byId.get(r.id).shortName || model.byId.get(r.id).name} · ${r.heightM.toFixed(1)} m`, { 'text-anchor': 'middle', 'font-size': 9.5 });
   const hair = el('line', { x1: 0, y1: M.t, x2: 0, y2: oy + 22, stroke: ACCENT, 'stroke-width': 0.8, visibility: 'hidden' }, gAnn);
   const api = {
-    profile: P, pxPerM: k, ve,
+    profile: P, pxPerM: k, ve, plants: placed.map((e) => ({ id: e.q.id, s: e.s, offset: e.offset, cut: e.cut, groundZ: e.groundZ })), capped,
     at(clientX) { // read-out under the pointer: names go to the corner, not into the drawing
       const r = svg.getBoundingClientRect(), s = ((clientX - r.left) * (W / r.width) - ox) / k;
       if (s < 0 || s > P.lengthM) { hair.setAttribute('visibility', 'hidden'); return null; }

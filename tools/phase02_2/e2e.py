@@ -290,25 +290,24 @@ def main():
             def _():
                 snap(); pic = shot("1-01-site-setup"); u = ui()
                 flow = J("[...document.querySelectorAll('#flow > *')].map((e) => ({ tag: e.tagName, stage: e.dataset.stage, ariaDisabled: e.getAttribute('aria-disabled'), tabIndex: e.tabIndex, current: e.getAttribute('aria-current'), text: e.innerText.replace(/\\s+/g, ' ').trim() }))")
-                ok = (u["step"] == "site" and [f["stage"] for f in flow] == ["site", "spatial", "mix", "composition"] and all(f["tag"] == "BUTTON" for f in flow[:3]) and all(f["tag"] == "SPAN" and f["ariaDisabled"] == "true" and f["tabIndex"] == -1 for f in flow[3:])
+                ok = (u["step"] == "site" and [f["stage"] for f in flow] == ["site", "spatial", "mix", "composition"] and all(f["tag"] == "BUTTON" and f["ariaDisabled"] is None for f in flow)
                       and flow[0]["current"] == "step" and not visible("#modes") and not visible("#work") and not visible("#dinspect"))
                 return {"ok": ok, "step": u["step"], "stages": flow, "modeTabsShown": visible("#modes"), "picture": pic}
 
-            @step("1.2", "press Tab 70 times from the top of the page", "the keyboard reaches Site Setup, Spatial Design and Intention & Mix, and never the planned stage 04")
+            @step("1.2", "press Tab 70 times from the top of the page", "the keyboard reaches all four stages: Site Setup, Spatial Design, Intention & Mix and Composition (Phase 04 opened stage 04)")
             def _():
                 c.eval("document.activeElement && document.activeElement.blur && document.activeElement.blur()"); seen = []
                 for _i in range(70):
                     c.key("Tab", "Tab", 9); seen.append(J("(() => { const e = document.activeElement; return !e || e === document.body ? 'body' : e.dataset.stage ? 'stage:' + e.dataset.stage : e.id ? '#' + e.id : e.tagName.toLowerCase(); })()"))
                 c.eval("document.activeElement && document.activeElement.blur && document.activeElement.blur()"); st = [s for s in seen if s.startswith("stage:")]
-                return {"ok": "stage:site" in st and "stage:spatial" in st and "stage:mix" in st and "stage:composition" not in st, "stagesFocused": sorted(set(st)), "distinctStops": len(set(seen))}
+                return {"ok": "stage:site" in st and "stage:spatial" in st and "stage:mix" in st and "stage:composition" in st, "stagesFocused": sorted(set(st)), "distinctStops": len(set(seen))}
 
-            @step("1.3", "click 04 Composition", "nothing changes: same step, same view, nothing opens, the focus does not move to it (stage 03 is exercised by tools/phase03_2/e2e.py)")
+            @step("1.3", "click 04 Composition, then 01 Site Setup in its bar", "stage 04 opens (it is exercised by tools/phase04/e2e.py) and going back restores the Site step, its view and everything that was on the page (stage 03 is exercised by tools/phase03_2/e2e.py)")
             def _():
                 sig = lambda: J("[GP.design.ui.state().step, GP.view.state().view, document.querySelectorAll('#app > *:not([hidden])').length, document.querySelectorAll('dialog[open], [role=dialog]:not([hidden])').length]")  # noqa: E731
-                a = sig(); foc = []
-                for st in ("composition",):
-                    r = rect(f'#flow [data-stage="{st}"]'); c.click(r[0], r[1]); settle(0.25); snap(); foc.append(J("document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.stage || null : null"))
-                b = sig(); return {"ok": a == b and foc == [None] and b[0] == "site", "before": a, "after": b, "focusAfterEachClick": foc}
+                a = sig(); r = rect('#flow [data-stage="composition"]'); c.click(r[0], r[1]); settle(0.9); mid = sig(); shown = visible("#cmpchrome")
+                r = rect('#cmpchrome [data-flow="site"]'); c.click(r[0], r[1]); settle(0.9); snap(); b = sig()
+                return {"ok": mid[0] == "compose" and shown and a == b and b[0] == "site" and not visible("#cmpchrome"), "before": a, "inComposition": mid, "after": b}
 
             @step("1.4", "click 02 Spatial Design", "Conditions opens in plan view; the whole plantable framework is fitted into the part of the window that no panel covers; the two mode tabs appear, Conditions selected")
             def _():

@@ -16,3 +16,6 @@ data/knowledge/private/
 
 # Phase 03.2: local QA output (pictures and run records can show values of the private knowledge layers)
 docs/phase-03-2/qa-local/
+
+# Phase 04: pictures of the acceptance run (the public-release check accepts no picture it cannot read)
+docs/phase-04/qa-local/
