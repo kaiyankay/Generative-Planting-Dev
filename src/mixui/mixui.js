@@ -135,7 +135,13 @@ class MixUI {
   demoFixture(text) { const k = String(text).trim().toLowerCase(); return this.starter(text) || (this.demo && this.FIX ? this.FIX.fixtures.find((f) => f.text.trim().toLowerCase() === k) || null : null); }
   async send() {
     const A = this.ui.ai, text = A.drafts.mix.text.trim(); if (!text || !this.ready) return null;
-    if (this.ui.provider.describe().live) return this.sendLive(text);
+    if (this.ui.provider.describe().live) {
+      // What may leave this computer: the public knowledge seed, the public site data and what the designer typed. A knowledge layer
+      // whose licence is not settled is never sent to a model: with one loaded, a real request is refused here, before anything is built.
+      const priv = this.ui.provider.describe().backend === 'local' ? (this.store.layers || []).filter((L) => (L.visibility || 'public') !== 'public') : [];
+      if (priv.length) { A.note = `Not sent: this page has ${priv.length} local knowledge layer${priv.length === 1 ? '' : 's'} loaded whose licence is not settled, and those are never sent to a model. Open the page with ?layers=public to use Claude on the public knowledge.`; A.noteKind = 'warn'; this.lastLive = { error: 'PRIVATE_LAYERS', message: A.note, rounds: 0 }; this.renderBar(A, A.el); return this.lastLive; }
+      return this.sendLive(text);
+    }
     const f = this.demoFixture(text);
     if (!f) { A.note = this.demo ? 'Not run: the offline demo only knows its listed test inputs. Your words stay here as a draft.' : 'Not sent: AI is not enabled in this preview. Your words stay here as a draft. Choose a starting point, or compose a mix by hand.'; A.noteKind = 'warn'; this.renderBar(A, A.el); return null; }
     return this.runDemo(f.id);

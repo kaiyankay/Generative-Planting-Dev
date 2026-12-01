@@ -1,10 +1,10 @@
 {
- "ran": "2026-12-01 13:13:36",
- "seconds": 74.8,
+ "ran": "2026-12-01 13:30:18",
+ "seconds": 76.3,
  "runner": "headless Chrome over CDP, 127.0.0.1 only, served by tools/serve.py (no AI endpoint)",
  "knowledge": "tracked public seed alone (?layers=public)",
- "passed": 12,
- "total": 12,
+ "passed": 13,
+ "total": 13,
  "consoleErrors": 0,
  "label": "OFFLINE. Every reply that stands for a model in this run is a scripted test fixture written by hand: not model output, not a recommendation. The page, the engine, the knowledge store, the site data and every validation result are real. No request left this computer.",
  "results": [
@@ -364,6 +364,51 @@
    "consoleErrors": []
   },
   {
+   "journey": "2",
+   "id": "F12",
+   "title": "Statements about a plant the base holds but knows little of: accepted (still unverified), the draft is rebuilt and validated again, undo takes both back",
+   "ok": true,
+   "evidence": {
+    "ok": true,
+    "turn": {
+     "before": [
+      "concept",
+      null
+     ],
+     "ifAccepted": [
+      [
+       "provisional",
+       0.275
+      ]
+     ],
+     "parts": [
+      "knowledge"
+     ],
+     "boxes": 2,
+     "events": 0
+    },
+    "applied": {
+     "sameId": true,
+     "state": "provisional",
+     "radius": 0.275,
+     "basis": "claim_derived",
+     "claims": 2,
+     "accepted": 2,
+     "status": [
+      "model_unsourced"
+     ],
+     "palette": 3
+    },
+    "undone": {
+     "radius": null,
+     "state": "concept",
+     "claims": 0
+    },
+    "note": "accepted is not verified: the claims keep the status model_unsourced"
+   },
+   "consoleErrors": []
+  },
+  {
    "journey": "3",
    "id": "F06",
    "title": "The designer's experience and a preference: recorded as theirs (not a species fact), each confirmed on its own, present in the next request",
@@ -472,7 +517,7 @@
     ],
     "restored": {
      "what": "held and proposals",
-     "at": "2026-12-01T20:13:07.128Z",
+     "at": "2026-12-01T20:29:49.564Z",
      "count": 1
     },
     "held": {
