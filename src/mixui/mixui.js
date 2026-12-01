@@ -52,6 +52,8 @@ const shareOf = (x) => (x.proportion && typeof x.proportion.value === 'number' ?
 const seedOf = (m) => m.members.map((x) => x.plantId).join('+');
 const html = (str) => { const d = document.createElement('div'); d.innerHTML = str; return d.firstChild; };
 const cap = (t) => { t = String(t || ''); return t.charAt(0).toUpperCase() + t.slice(1); };
+// a model's closing text as plain words: the note under the bar shows text, not Markdown
+const plain = (t) => (t ? String(t).replace(/\*\*|__|`/g, '').replace(/(^|\s)[*_]([^*_\n]+)[*_](?=[\s.,;:)]|$)/g, '$1$2').replace(/^\s*[-•]\s+/gm, '').replace(/^#+\s*/gm, '').replace(/\s*\n+\s*/g, ' ').trim() : t);
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 export function initMixUI(ui) { return new MixUI(ui); }
@@ -163,7 +165,7 @@ class MixUI {
       if (r.held) this.heldAccept = 'all';
       const n = this.review ? this.review.parts.length : 0, did = [r.proposalsTaken ? `draft proposals on the board: ${s.proposals.map((m) => m.name).join(', ')}` : null, r.held && s.held ? `a submission with new plants (${s.held.newPlants.map((p) => p.name).join(', ')}) waits for the designer` : null, n ? `prepared for confirmation: ${this.review.parts.map((p) => p.title).join('; ')}` : null].filter(Boolean).join(' · ');
       s.say('assistant', r.message || '(no text)', did || 'nothing was prepared');
-      const said = [r.message, r.proposalsTaken ? 'Mixes were handed in and checked by the engine. They are proposals: nothing is in your palette.' : null, r.held && s.held ? `The proposal uses ${s.held.newPlants.length === 1 ? 'a plant' : 'plants'} the knowledge base does not hold. It waits for you under “To confirm”.` : null,
+      const said = [plain(r.message), r.proposalsTaken ? 'Mixes were handed in and checked by the engine. They are proposals: nothing is in your palette.' : null, r.held && s.held ? `The proposal uses ${s.held.newPlants.length === 1 ? 'a plant' : 'plants'} the knowledge base does not hold. It waits for you under “To confirm”.` : null,
         n === 1 ? 'One change was prepared for you to confirm.' : n > 1 ? `${n} sets of changes were prepared; all are shown together for you to confirm.` : null, had && (n || r.held) ? 'It replaces what was waiting before.' : null, r.stop === 'round_limit' ? 'The turn used all its requests; what was prepared so far is shown.' : null, r.restoredBoard ? 'The mixes you had on the board were kept.' : null,
         r.rejected.length ? `${r.rejected.length} tool call(s) were refused (${[...new Set(r.rejected.map((x) => x.code))].join(', ')}).` : null].filter(Boolean).join(' ');
       A.note = tag + (said || 'No change was proposed.'); A.noteKind = 'info';
@@ -193,7 +195,11 @@ class MixUI {
   }
   discardReview(partId = null) { const R = this.review; if (!R) return; const gone = R.parts.filter((p) => !partId || p.id === partId); R.parts = R.parts.filter((p) => !gone.includes(p)); for (const p of gone) this.s.say('event', `the designer discarded: ${p.title}`); if (!R.parts.length) this.review = null; this.note = { kind: 'info', text: 'Discarded. Nothing was changed.' }; this.save(); this.ui.refresh(); }
   // the waiting submission: add its plants, accept what is ticked, build the mixes. One step, one undo.
-  confirmHeld() { const s = this.s; if (!s.held) return null; const names = s.held.newPlants.map((p) => p.name).join(', '), r = this.act(() => s.confirmHeld({ accept: this.heldAccept }), null); if (!r) return null;
+  confirmHeld() { const s = this.s; if (!s.held) return null;
+    // statements about plants the base already holds, prepared in the same turn, are applied in the same press (ticked = accepted)
+    const R = this.review; for (const p of R ? R.parts.filter((q) => q.kind === 'knowledge' && q.on) : []) { try { applyPart(s, p, { accept: p.accept }); R.parts = R.parts.filter((q) => q !== p); s.say('event', `the designer confirmed: ${p.title}`); } catch (e) { if (!(e instanceof MixError)) throw e; this.note = { kind: 'warn', text: `${cap(p.title)} could not be applied: ${e.message}`, code: e.code }; this.ui.refresh(); return null; } }
+    if (R && !R.parts.length) this.review = null;
+    const names = s.held.newPlants.map((p) => p.name).join(', '), r = this.act(() => s.confirmHeld({ accept: this.heldAccept }), null); if (!r) return null;
     s.say('event', `the designer confirmed adding ${names}; the mixes of that proposal are on the board`, `${r.accepted.length} model statement(s) accepted to work with (unverified), ${r.pendingLeft.length} left pending`);
     this.view = 'board'; this.pending = null; this.heldAccept = 'all'; this.note = { kind: 'info', text: `Added ${names} as provisional name${r.added.length === 1 ? '' : 's'}${r.accepted.length ? ` and accepted ${r.accepted.length} model statement${r.accepted.length === 1 ? '' : 's'} to work with (not verified)` : ''}. The mixes are proposals: nothing is in your palette. Undo takes all of it back.` }; this.save(); this.ui.refresh(); return r; }
   discardHeld() { const s = this.s; if (!s.held) return; s.say('event', `the designer discarded the proposal with ${s.held.newPlants.map((p) => p.name).join(', ')}`); s.discardHeld(); this.note = { kind: 'info', text: 'Discarded. Nothing was added to the knowledge and no mix was built.' }; this.save(); this.ui.refresh(); }
@@ -216,7 +222,7 @@ class MixUI {
         h('p', { class: 'cap' }, 'New to the knowledge base. Confirming adds each as a provisional name in your own layer; the shared base is not changed.'), h('ul', { class: 'rvplants', 'data-review-newplants': '' }, H.newPlants.map((p) => h('li', {}, h('b', {}, p.name), h('small', {}, ' provisional name · identity not reviewed')))),
         P.statements.length ? [h('h5', {}, 'What the mix would need to know about them'), h('ul', {}, P.statements.map((x) => stmt(x, sel.includes(x.claimId), () => { const cur = sel.slice(), i = cur.indexOf(x.claimId); if (i >= 0) cur.splice(i, 1); else cur.push(x.claimId); this.heldAccept = cur; ui.refresh(); }))), h('p', { class: 'cap' }, 'A tick accepts a statement to work with. It stays unverified. Unticked statements are kept as pending and nothing is computed from them.')] : h('p', { class: 'cap', 'data-held-noknowledge': '' }, 'Nothing is stated about them yet: the mixes would be concepts until sizes and tolerances are known.'),
         h('h5', {}, P.ok ? 'The mixes, as they would be' : 'The mixes'), P.ok ? h('ul', { 'data-held-mixes': '' }, P.mixes.map((m) => h('li', {}, h('b', {}, shortName(m.name)), ' ', stateLine(m.validation)))) : h('p', { class: 'hint warn' }, P.errors.map((e) => e.message).join(' · ')),
-        h('div', { class: 'acts' }, h('button', { class: 'btn pri', 'data-held-confirm': '', disabled: !P.ok, onclick: () => this.confirmHeld() }, 'Confirm and show the mixes'), h('button', { class: 'btn', 'data-held-discard': '', onclick: () => this.discardHeld() }, 'Discard')))); }
+        h('div', { class: 'acts' }, h('button', { class: 'btn pri', 'data-held-confirm': '', disabled: !P.ok, title: this.reviewParts().some((q) => q.kind === 'knowledge' && q.on) ? 'Also applies the statements about plants listed below, as they are ticked.' : '', onclick: () => this.confirmHeld() }, this.reviewParts().some((q) => q.kind === 'knowledge' && q.on) ? 'Confirm all and show the mixes' : 'Confirm and show the mixes'), h('button', { class: 'btn', 'data-held-discard': '', onclick: () => this.discardHeld() }, 'Discard')))); }
     // ---- the changes a turn prepared
     for (const p of this.reviewParts()) { const bad = stale.find((x) => x.partId === p.id); let P = null, err = bad ? bad.why : null;
       if (!bad) { try { P = previewPart(s, p, { accept: p.accept }); if (!P.pre.ok) err = P.pre.errors.map((e) => e.message).join(' · '); } catch (e) { if (!(e instanceof MixError)) throw e; err = e.message; } }
@@ -237,11 +243,12 @@ class MixUI {
     el.replaceChildren(...kids.flat(3).filter(Boolean)); el.scrollTop = keep;
   }
   // one line of a previewed change, in the words of the page (shared by the review and the pending card)
-  changeLine(c, mx) { const h = this.ui.h, mem = c.memberId ? (mx.after.members || []).find((k) => k.id === c.memberId) : null, who = mem ? shortName(mem.plantName) + ' · ' : c.memberId ? c.memberId.toUpperCase() + ' ' : '', share = /coverShare/i.test(String(c.what)) && typeof c.to === 'number', nm = (id) => { const x = this.store.plant(id); return x ? shortName(x.name) : id; };
+  changeLine(c, mx) { const h = this.ui.h, mem = c.memberId ? (mx.after.members || []).find((k) => k.id === c.memberId) : null, who = mem ? shortName(mem.plantName) + ' · ' : c.memberId ? c.memberId.toUpperCase() + ' ' : '', share = /coverShare/i.test(String(c.what)) && typeof c.to === 'number', nm = (id) => { const x = this.store.plant(id), k = (mx.after.members || []).find((q) => q.plantId === id); return x ? shortName(x.name) : k ? shortName(k.plantName) : id; };
     const val = (q) => (share && typeof q === 'number' ? Math.round(q * 100) + ' %' : q && typeof q === 'object' && q.kind && typeof q.valueM === 'number' ? `${q.valueM} m ${q.kind === 'edge_gap_m' ? 'between plants' : 'centre to centre'}` : typeof q === 'number' ? String(q) : q === null || q === undefined ? 'not set' : JSON.stringify(q));
     if (c.what === 'placement.pattern') return h('li', { 'data-pending-arrangement': c.to }, `Arrangement: ${arrangementLabel(c.from)} → ${arrangementLabel(c.to)} (plants and proportions are kept)`);
     if (c.what === 'placement.memberOrder') return h('li', {}, `Order of the plants: ${c.to ? (c.to.kind === 'explicit' ? 'a set repeating order' : 'each as often as its share, spread evenly') : 'not set'}${c.why ? ' (' + c.why + ')' : ''}`);
     if (c.what === 'placement.pointPattern') return h('li', {}, `Point grid: ${c.to ? `${c.to.layout}, ${c.to.spacingM} m between points` : 'not set'}`);
+    if (c.what === 'roles') return h('li', {}, c.added ? `Adds the role “${c.added}” (${c.required ? 'required' : 'optional'})` : 'The roles of the mix change');
     if (c.what === 'plant') return h('li', {}, `${nm(c.from)} → ${nm(c.to)}`);
     if (c.what === 'added') return h('li', {}, `Adds ${nm(c.to)}`);
     if (c.what === 'removed') return h('li', {}, `Removes ${c.from ? nm(c.from) : who}`);
@@ -353,6 +360,8 @@ class MixUI {
     // while a request runs, Stop stands beside Send
     A.keepBtn.hidden = true; this.stopBtn.hidden = !(this.busy && pv.live);
     A.msg.hidden = !A.note; A.msg.textContent = A.note || ''; A.msg.dataset.kind = A.noteKind || 'info';
+    // the board scrolls clear of the bar, however tall a note makes it
+    requestAnimationFrame(() => { const hgt = Math.round(el.getBoundingClientRect().height); if (hgt) ui.app.style.setProperty('--mixbar-h', hgt + 'px'); });
     // what the local server has spent and may still spend, and the switch that stops it (only where there is a local server)
     if (A.info && pv.backend === 'local') { const B = pv.budget, hl = ui.provider.health || {};
       put(A.infoEl, B ? h('p', { class: 'sm', 'data-ai-budget': B.exhausted ? 'exhausted' : 'open' }, `Used on this computer since ${String(B.since || '').slice(0, 10)}: ${B.usedRequests} of ${B.maxRequests} requests, about US$ ${Number(B.usedUsd).toFixed(2)} of ${Number(B.maxUsd).toFixed(2)}.${B.exhausted ? ' The limit is reached: nothing more is sent until its owner raises it.' : ''}`) : null,

@@ -1,6 +1,6 @@
 {
- "ran": "2026-12-01 13:54:46",
- "seconds": 99.0,
+ "ran": "2026-12-01 15:45:41",
+ "seconds": 49.8,
  "runner": "headless Chrome over CDP with real mouse and keyboard input, 127.0.0.1 only, served by tools/serve.py (no AI endpoint)",
  "knowledge": "tracked public seed alone (?layers=public)",
  "sentence": "I want a naturalistic planting with grasses, seasonal flowers and low maintenance.",
@@ -48,7 +48,7 @@
     ],
     "picture": "docs/final-ai/qa-local/path-offline/p01_beds_by_hand.png"
    },
-   "seconds": 36.4,
+   "seconds": 13.2,
    "consoleErrors": []
   },
   {
@@ -216,7 +216,7 @@
     "review": "TO CONFIRM\n\nTEST FIXTURE · scripted, not AI\n\nA proposal with a new plant\n\nNew to the knowledge base. Confirming adds each as a provisional name in your own layer; the shared base is not changed.\n\nHakonechloa macra\nprovisional name · identity not reviewed\nWhat the mix would need to know about them\nHakonechloa macra · light Test text: grows in sun to part shade.\nmodel statement · no source · not verified\nHakonechloa macra · soil moisture Test text: average to moist soil.\nmodel statement · no source · not verified\nHakonechloa macra · spread Test text: clumps 0.5 to 0.7 m wide.\nmodel statement · no source · not verified\nHakonechloa macra · height Test text: 0.3 to 0.5 m tall.\nmodel statement · no source · not verified\n\nA tick accepts a statement to work with. It stays unverified. Unticked statements are kept as pending and nothing is computed from them.\n\nThe mixes, as they would be\nFern, sal",
     "picture": "docs/final-ai/qa-local/path-offline/p02_to_confirm.png"
    },
-   "seconds": 11.6,
+   "seconds": 7.2,
    "consoleErrors": []
   },
   {
@@ -274,7 +274,7 @@
     "boardLabel": "1 mix · TEST FIXTURE · proposal written offline for testing · not a live model response, not a recommendation · side by side, not ranked",
     "picture": "docs/final-ai/qa-local/path-offline/p03_draft_on_board.png"
    },
-   "seconds": 2.9,
+   "seconds": 1.1,
    "consoleErrors": []
   },
   {
@@ -295,7 +295,7 @@
     "note": "Added to My Palette; 6 proposed values are now your choice. Its rules are complete: it can be placed in Composition. Whether the plants fit the site is a separate reading: fit unverified.",
     "picture": "docs/final-ai/qa-local/path-offline/p04_in_palette.png"
    },
-   "seconds": 1.7,
+   "seconds": 1.1,
    "consoleErrors": []
   },
   {
@@ -379,7 +379,7 @@
     },
     "picture": "docs/final-ai/qa-local/path-offline/p05_three_beds_planted.png"
    },
-   "seconds": 13.5,
+   "seconds": 6.8,
    "consoleErrors": []
   },
   {
@@ -424,7 +424,7 @@
      "docs/final-ai/qa-local/path-offline/p_schedule.png"
     ]
    },
-   "seconds": 25.4,
+   "seconds": 12.9,
    "consoleErrors": []
   },
   {
@@ -436,9 +436,9 @@
     "solvedAtUnchanged": true,
     "sig": "7b47d4e9",
     "solved": [
-     "2026-12-01T20:54:08.548Z",
-     "2026-12-01T20:54:10.484Z",
-     "2026-12-01T20:54:13.557Z"
+     "2026-12-01T22:45:18.949Z",
+     "2026-12-01T22:45:20.308Z",
+     "2026-12-01T22:45:21.647Z"
     ],
     "restored": {
      "assignments": 3,
@@ -459,7 +459,7 @@
     },
     "picture": "docs/final-ai/qa-local/path-offline/p_after_reload.png"
    },
-   "seconds": 5.7,
+   "seconds": 5.5,
    "consoleErrors": []
   },
   {
@@ -474,7 +474,7 @@
     "privateFiles": 0,
     "ai": "AI not enabled"
    },
-   "seconds": 0.2,
+   "seconds": 0.0,
    "consoleErrors": []
   }
  ]

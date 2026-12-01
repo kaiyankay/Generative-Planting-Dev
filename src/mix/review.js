@@ -50,7 +50,7 @@ export function buildReview(session, previews) {
   const mixPart = (mixId) => { let p = mixParts.get(mixId); if (!p) { p = { id: 'part.mix.' + mixId, kind: 'mix', mixId, ops: [], knowledge: [], labels: [], tools: [], added: [] }; mixParts.set(mixId, p); parts.push(p); } return p; };
   for (const { tool, turn } of previews) {
     const events = !turn.knowledge ? [] : Array.isArray(turn.knowledge) ? turn.knowledge : [turn.knowledge];
-    if (turn.edit && turn.mixId) { const p = mixPart(turn.mixId); p.ops.push(...flatOps(turn.edit)); p.knowledge.push(...events); p.labels.push(turn.label || tool); p.tools.push(tool); for (const e of events) if (e.type === 'add_plant') p.added.push('my:' + slug(e.plant.name)); if (turn.resolution) p.resolution = turn.resolution; if (turn.needs) p.needs = turn.needs; }
+    if (turn.edit && turn.mixId) { const p = mixPart(turn.mixId); p.ops.push(...flatOps(turn.edit)); p.knowledge.push(...events); p.labels.push(turn.label || tool); p.tools.push(tool); for (const e of events) if (e.type === 'add_plant') p.added.push('my:' + slug(e.plant.name)); for (const o of flatOps(turn.edit)) if ((o.type === 'add_member' || o.type === 'replace_member') && o.plant && o.plant.id) p.added.push(o.plant.id);   /* a plant the change brings in, new to the base or not: statements about it belong to this change */ if (turn.resolution) p.resolution = turn.resolution; if (turn.needs) p.needs = turn.needs; }
     else if (events.length) loose.push({ tool, turn, events });
   }
   // statements about plants: into the part of the mix that holds (or adds) the plant; otherwise a part of their own
@@ -65,6 +65,8 @@ export function buildReview(session, previews) {
     if (home) { home.knowledge.push(...L.events); home.labels.push(L.turn.label || L.tool); home.tools.push(L.tool); }
     else { if (!knowledge) { knowledge = { id: 'part.knowledge', kind: 'knowledge', knowledge: [], labels: [], tools: [] }; parts.push(knowledge); } knowledge.knowledge.push(...L.events); knowledge.labels.push(L.turn.label || L.tool); knowledge.tools.push(L.tool); }
   }
+  // a value that one turn set more than once (an engine proposal, then the model's own choice) is one change: the last one
+  for (const p of mixParts.values()) { const key = (o) => (['set_parameter'].includes(o.type) ? `${o.type}|${o.memberId}|${o.field}` : ['set_weight', 'set_cover_share', 'set_role'].includes(o.type) ? `share-or-role|${o.type === 'set_role' ? 'role' : 'share'}|${o.memberId}` : o.type === 'rename' ? 'rename' : null), last = new Map(); p.ops.forEach((o, i) => { const k = key(o); if (k) last.set(k, i); }); p.ops = p.ops.filter((o, i) => { const k = key(o); return !k || last.get(k) === i; }); }
   // knowledge first, then the mixes it serves, then the designer's own notes
   const order = { knowledge: 0, mix: 1, observation: 2, preference: 3 };
   parts.sort((a, b) => order[a.kind] - order[b.kind]);

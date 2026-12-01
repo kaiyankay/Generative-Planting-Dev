@@ -1,10 +1,10 @@
 {
- "ran": "2026-12-01 13:30:18",
- "seconds": 76.3,
+ "ran": "2026-12-01 15:44:51",
+ "seconds": 90.5,
  "runner": "headless Chrome over CDP, 127.0.0.1 only, served by tools/serve.py (no AI endpoint)",
  "knowledge": "tracked public seed alone (?layers=public)",
- "passed": 13,
- "total": 13,
+ "passed": 14,
+ "total": 14,
  "consoleErrors": 0,
  "label": "OFFLINE. Every reply that stands for a model in this run is a scripted test fixture written by hand: not model output, not a recommendation. The page, the engine, the knowledge store, the site data and every validation result are real. No request left this computer.",
  "results": [
@@ -409,6 +409,53 @@
    "consoleErrors": []
   },
   {
+   "journey": "2",
+   "id": "F13",
+   "title": "Found with the real model: a plant added to a palette mix comes with its spacing; a value set twice in one turn is one change; plain closing note; a held proposal and statements about recorded plants are confirmed in one press",
+   "ok": true,
+   "evidence": {
+    "ok": true,
+    "addWithSpacing": {
+     "parts": 0,
+     "fernSpacingLines": 1,
+     "lines": [
+      "Gaultheria shallon · spacing: not set → 0 m between plants",
+      "Vaccinium ovatum · spacing: not set → 0 m between plants",
+      "Adds the role “Weaving grass” (optional)",
+      "Adds Hakonechloa macra",
+      "Polystichum munitum · spacing: not set → 0.2 m between plants"
+     ],
+     "plain": true,
+     "hak": [
+      0.1,
+      "model_proposed",
+      true,
+      "claim_derived"
+     ],
+     "fern": 0.2,
+     "state": "provisional",
+     "blockers": []
+    },
+    "onePress": {
+     "held": false,
+     "parts": [
+      "knowledge"
+     ],
+     "button": "Confirm all and show the mixes",
+     "proposals": 1,
+     "radii": [
+      true,
+      true
+     ],
+     "state": "provisional",
+     "review": 0,
+     "accepted": 5,
+     "heldBefore": true
+    }
+   },
+   "consoleErrors": []
+  },
+  {
    "journey": "3",
    "id": "F06",
    "title": "The designer's experience and a preference: recorded as theirs (not a species fact), each confirmed on its own, present in the next request",
@@ -517,7 +564,7 @@
     ],
     "restored": {
      "what": "held and proposals",
-     "at": "2026-12-01T20:29:49.564Z",
+     "at": "2026-12-01T22:44:19.685Z",
      "count": 1
     },
     "held": {
