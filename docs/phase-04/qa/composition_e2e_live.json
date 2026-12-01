@@ -1,7 +1,7 @@
 {
  "ok": 26,
  "total": 26,
- "ran": "2026-12-01 13:52:41",
+ "ran": "2026-12-01 16:08:16",
  "page": "https://kaiyankay.github.io/Generative-Planting-Dev/index.html?layers=public",
  "runner": "headless Chrome over CDP: real mouse moves, presses, drags and key presses on the page and on the site canvas",
  "label": "Real Main Mall site model; the public knowledge seed alone. Journeys 1 and 2: beds drawn by hand, a mix made by hand, three hand-written example mixes (not AI). Journey 3: the demo design, loaded on request. Every count is computed on the page by the placement engine. No model was called; no ecological performance was validated.",
@@ -24,7 +24,7 @@
      {
       "id": "bed.002",
       "name": "Bed B",
-      "areaM2": 26.8387,
+      "areaM2": 27.2,
       "lawns": [
        "cp.mm.03b"
       ]
@@ -40,7 +40,7 @@
     ],
     "picture": "r2_01_Beds_drawn_by_hand.png"
    },
-   "seconds": 11.3,
+   "seconds": 10.7,
    "consoleErrors": []
   },
   {
@@ -191,7 +191,7 @@
      "r2_05_Parameters_by_plant.png"
     ]
    },
-   "seconds": 2.5,
+   "seconds": 2.4,
    "consoleErrors": []
   },
   {
@@ -253,7 +253,7 @@
     "hoverBeforeClick": {
      "key": "{\"kind\":\"bed\",\"bedId\":\"bed.002\"}",
      "soft": false,
-     "areaM2": 26.8387,
+     "areaM2": 27.2,
      "bedIds": [
       "bed.002"
      ]
@@ -355,7 +355,7 @@
      "r2_11_One_plant.png"
     ]
    },
-   "seconds": 3.2,
+   "seconds": 3.1,
    "consoleErrors": []
   },
   {
@@ -400,7 +400,7 @@
    "evidence": {
     "plants": "60",
     "species": "2",
-    "area": "81.2 m²",
+    "area": "81.6 m²",
     "tally": "60 current · Only current plants are in the totals below.",
     "rows": [
      "Salal Gaultheria shallon Fern and salal 0.375 m 30 30",
@@ -421,7 +421,7 @@
     },
     "planDrawing": {
      "plants": 60,
-     "bytes": 183183
+     "bytes": 183132
     },
     "picture": "r2_15_Schedule.png"
    },
@@ -495,7 +495,7 @@
      }
     ]
    },
-   "seconds": 30.9,
+   "seconds": 31.0,
    "consoleErrors": []
   },
   {
@@ -659,7 +659,7 @@
      "r2_24_Trial_placed.png"
     ]
    },
-   "seconds": 8.1,
+   "seconds": 8.3,
    "consoleErrors": []
   },
   {
@@ -832,7 +832,7 @@
     },
     "picture": "r2_29_Knowledge_gap.png"
    },
-   "seconds": 4.3,
+   "seconds": 4.4,
    "consoleErrors": []
   },
   {
@@ -859,7 +859,7 @@
     "undoBroughtEverythingBack": true,
     "picture": "r2_31_Replace_question.png"
    },
-   "seconds": 4.6,
+   "seconds": 4.7,
    "consoleErrors": []
   },
   {
@@ -991,7 +991,7 @@
      "r2_35_Rechecked.png"
     ]
    },
-   "seconds": 6.0,
+   "seconds": 6.1,
    "consoleErrors": []
   },
   {
@@ -1052,7 +1052,7 @@
     },
     "picture": "r2_36_Restored.png"
    },
-   "seconds": 7.2,
+   "seconds": 7.4,
    "consoleErrors": []
   },
   {
@@ -1089,7 +1089,7 @@
     "mixInHand": null,
     "picture": "r2_40_Demo_design.png"
    },
-   "seconds": 6.0,
+   "seconds": 6.4,
    "consoleErrors": []
   },
   {
@@ -1205,7 +1205,7 @@
      "r2_45_Every_zone_of_a_class.png"
     ]
    },
-   "seconds": 7.8,
+   "seconds": 7.9,
    "consoleErrors": []
   },
   {
@@ -1235,7 +1235,7 @@
     },
     "picture": "r2_46_Pattern_from_the_clicked_point.png"
    },
-   "seconds": 2.4,
+   "seconds": 2.3,
    "consoleErrors": []
   },
   {
