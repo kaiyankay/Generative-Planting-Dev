@@ -53,13 +53,26 @@
 
 验收脚本随界面改了读取方式，检查的内容没有变：比例改用滑杆的百分比；选植物点植物卡而不是表格行；My Palette 里的 Mix 从卡片打开；收起的内容用文本读取。
 
+## 4b. 视觉通过后的四项修复（冻结前）
+
+| 问题 | 修复 |
+|---|---|
+| Intention 的问题卡遮住 bed | 进入 Intention、切换 scope 或展开 This place 时，相机把当前 scope 的 bed 放进卡片、步骤栏和 This place 留出的空白里（用工作区原有的避让面板的取景）。离开阶段 03 时把 Spatial Design 原来的视图放回去 |
+| Discover 一屏放不下 | 1440×900 和 1024×768 下，标题、三张卡片和脚注都在一屏内，不需要滚动；窗口矮时立面和 Swatch 按窗口高度缩小，卡片文字收紧 |
+| LLM bar 遮住按钮 | Discover 和 Customize 里，内容区在 bar 上方结束并在自己的区域内滚动；bar 有自己的一条位置，不再盖在卡片和按钮上 |
+| Site fit 状态有歧义 | 把两件事分开写：**Target place**（这个 Mix 是为哪种地方设计的，scope 里有多少这样的地方）和 **Plant fit**（地图和三个面积：所有植物都已知适配 / 有植物已知不适配 / 未知）。地图始终是整个 Mix，不再随选中的植物变化；状态词改为 “Known not to fit on part of the scope”“Fit unverified” 等，不再出现 “Fits part of the scope” 同时已知适配面积为 0 的说法。卡片上写成 “40.5 m² of this scope is such a place · plant fit unverified” |
+
+验收脚本相应改了两处：相机不再要求进入阶段 03 时不动，改为检查 Intention 上 bed 没有被面板盖住，以及去过阶段 03 之后 Spatial Design 的视图不变。
+
+冻结：tag `phase-03-offline-stable`（公开分支）。剩余的 AI 接口问题记在 [`docs/FINAL_INTEGRATION_TODO.md`](../FINAL_INTEGRATION_TODO.md)。
+
 ## 5. 仍未解决
 
 1. **公开知识薄。** 287 种植物里只有 10 种有高度和冠幅，9 种有开花月份。草甸类 Mix 的多数成员按 “typical form” 画，Season 多为斜线，Site fit 多为“未知”。本轮按要求没有扩库。
 2. **俗名不全。** 只有名称的那批植物没有俗名，页面显示学名，所以同一行里会同时出现 “Yarrow” 和 “Echinacea purpurea”。
 3. **示例 Mix 是离线手写的**，不是模型输出，也不是适宜性结论，植物搭配仍需你审核。
 4. **自由输入没有回应**，要等真实模型接入；专用 system prompt、轮次上限、批量修改的工具回路都留到 Live AI Validation。
-5. **Intention 的问题卡会盖住一部分 bed。** 进入阶段 03 时相机保持 Spatial Design 的位置（这是已有的约定和测试）；1024×768 时 bed 基本被卡片遮住，需要拖动地图。
+5. （已修复，见 4b）Intention 的问题卡遮住 bed。
 6. **植物的颜色是识别色。** 有花色记录时取同色系，没有记录时从固定的低饱和色里取一个，用来在比例条、立面和 Swatch 里区分成员，不代表花色。页面脚注写了 “colours identify the plants”。
 7. **关系图**在成员多、关系多时连线会交叉；没有做布局优化。
 8. 没有做手机版（按说明不做）。
