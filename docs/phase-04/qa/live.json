@@ -1,7 +1,7 @@
 {
  "url": "https://kaiyankay.github.io/Generative-Planting-Dev/",
- "expectedCommit": "5f298e7",
- "checked": "2026-11-30 22:52:08",
+ "expectedCommit": "a522750",
+ "checked": "2026-11-30 23:00:28",
  "checks": [
   {
    "name": "preview.json names the commit",
@@ -9,8 +9,8 @@
    "detail": {
     "preview": "development preview, not a release",
     "sourceBranch": "release/phase-04-engine-public",
-    "sourceCommit": "5f298e71c3d5c3bc019f7410aa3f67b3ddbd903b",
-    "deployed": "2026-12-01T05:51:11Z"
+    "sourceCommit": "a522750f6e209f53874efd151b9a6ec49184c473",
+    "deployed": "2026-12-01T06:00:20Z"
    }
   },
   {
@@ -107,8 +107,8 @@
  "preview": {
   "preview": "development preview, not a release",
   "sourceBranch": "release/phase-04-engine-public",
-  "sourceCommit": "5f298e71c3d5c3bc019f7410aa3f67b3ddbd903b",
-  "deployed": "2026-12-01T05:51:11Z"
+  "sourceCommit": "a522750f6e209f53874efd151b9a6ec49184c473",
+  "deployed": "2026-12-01T06:00:20Z"
  },
  "passed": 13,
  "total": 13
