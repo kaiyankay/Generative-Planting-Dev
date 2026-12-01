@@ -1,6 +1,6 @@
 {
- "ran": "2026-12-01",
- "where": "the private working checkout (all knowledge layers), same source tree as the public commits of this round (checkpoints A, B, C cherry-picked); the two Phase 04 suites on the public checkout",
+ "ran": "2026-12-01 (R2 freeze)",
+ "where": "the private working checkout (all knowledge layers), same source tree as the public commit of the R2 freeze (cherry-picked); the two Phase 04 suites on the public checkout",
  "note": "Result line per suite. Logs stay local. No model was called by any suite.",
  "suites": [
   {
@@ -63,7 +63,8 @@
   }
  ],
  "phase04": {
-  "engine": "44/44 passed (tools/phase04/run_tests.py)",
-  "page": "26/26 steps passed (tools/phase04/e2e.py, real mouse and keyboard input; journey 1 is the normal path without the demo design)"
+  "engine": "47/47 passed (tools/phase04/run_tests.py; engine and project layer, 3 new for the R2 freeze: a trial apart from the design, a trial that yields and does not come back, how an area fill ended)",
+  "page": "26/26 steps passed (tools/phase04/e2e.py, real mouse and keyboard input; journey 2 step 02 asserts that a trial changes no plant and no total of the committed design)",
+  "publicReleaseScan": "clean (files new since the public base, and every blob of the new commit)"
  }
 }
