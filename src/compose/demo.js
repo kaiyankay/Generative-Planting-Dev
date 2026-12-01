@@ -37,7 +37,9 @@ export async function loadDemo(cmp, { base = './' } = {}) {
   const s = ui.mix.s; s.refresh(); try { s.setScope({ kind: 'allBeds' }); } catch { /* the scope stays as it is */ }
   const ids = {};
   for (const d of DEMO_MIXES) { const have = s.palette.map((id) => s.mix(id)).find((m) => m && m.name === d.name && m.source && String(m.source.ref || m.source.source || '').includes(d.starter)) || s.palette.map((id) => s.mix(id)).find((m) => m && m.name === d.name);
-    if (have) { ids[d.key] = have.id; if (d.complete && s.placementInput(have.id).state !== 'validated_input') complete(s, have.id); continue; }
+    // a mix that is already in the palette is used as it is. The beds were just replaced, so Phase 03 holds it as stale: it is
+    // re-checked against the beds that are there now (the session's own re-check; nothing of the mix is changed)
+    if (have) { ids[d.key] = have.id; try { s.revalidate(have.id); } catch { /* it stays as the session has it; the reader will say what is missing */ } if (d.complete && s.placementInput(have.id).state !== 'validated_input') complete(s, have.id); continue; }
     const f = ST.fixtures.find((x) => x.id === d.starter); await s.ask(f.text, { adapter: fixtureAdapter(ST.fixtures, 'starter-mixes') }); s.submitProposals(clone(f.submission), { source: 'starter-mixes#' + f.id, label: ST.label }); const m = s.keep(s.proposals.find((p) => p.name === d.name) ? s.proposals.find((p) => p.name === d.name).id : s.proposals[0].id); ids[d.key] = m.id; if (d.complete) complete(s, m.id); }
   ui.mix.save();
   // 3 · each mix is applied by the engine, on the real geometry
