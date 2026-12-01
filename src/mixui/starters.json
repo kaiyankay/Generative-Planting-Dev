@@ -1,17 +1,13 @@
 {
  "format": "gp-starter-mixes",
- "version": "0.1.0",
- "label": "Example · written by hand for this preview · not AI, not a recommendation",
+ "version": "0.2.0",
+ "label": "Example · hand-authored, not AI-generated",
  "note": "Starting points for the stage Intention & Mix while no model is connected. Each has a sentence, a hand-written reading of it, and whole mixes written offline by the development agent from plants the public knowledge seed already holds. They go through the same engine path as any proposal (interpretation, submitProposals, validation), so everything shown about them is computed, and they are labelled as examples everywhere. They add no plant and no record to the knowledge.",
  "fixtures": [
   {
    "id": "S1-meadow",
    "title": "Naturalistic meadow",
-   "hint": "grasses · long flowering · winter structure",
-   "forms": [
-    "grass",
-    "perennial"
-   ],
+   "hint": "Grasses · seasonal flowers",
    "text": "A naturalistic meadow with grasses, long flowering, and structure that stands into winter.",
    "interpretation": {
     "requests": [
@@ -47,8 +43,8 @@
    "submission": {
     "proposals": [
      {
-      "name": "Dropseed matrix with coneflower",
-      "rationale": "A fine grass carries the ground as one surface; coneflower, yarrow and blazing star stand in it in drifts, with allium as a short early note.",
+      "name": "Grass matrix",
+      "rationale": "A continuous fine-grass layer with scattered flowering accents.",
       "roles": [
        {
         "id": "matrix",
@@ -125,8 +121,8 @@
       ]
      },
      {
-      "name": "Bluestem and yarrow field",
-      "rationale": "A taller, looser field: little bluestem with yarrow and blanketflower through it, and rattlesnake master as upright marks.",
+      "name": "Flowering drifts",
+      "rationale": "Broad flowering groups woven through a taller grass framework.",
       "roles": [
        {
         "id": "field",
@@ -150,7 +146,7 @@
         "plantId": "taxon:schizachyrium-scoparium",
         "role": "field",
         "proportion": {
-         "share": 0.45,
+         "share": 0.3,
          "of": "cover"
         }
        },
@@ -159,7 +155,7 @@
         "plantId": "achillea-millefolium",
         "role": "weave",
         "proportion": {
-         "share": 0.25,
+         "share": 0.35,
          "of": "cover"
         }
        },
@@ -168,7 +164,7 @@
         "plantId": "gaillardia-aristata",
         "role": "weave",
         "proportion": {
-         "share": 0.2,
+         "share": 0.25,
          "of": "cover"
         }
        },
@@ -194,8 +190,8 @@
       ]
      },
      {
-      "name": "Moor grass veil",
-      "rationale": "Two airy grasses as a veil, with pale coneflower and bistort showing through it.",
+      "name": "Airy grass veil",
+      "rationale": "A loose, tall grass canopy with flowers emerging through it.",
       "roles": [
        {
         "id": "veil",
@@ -214,7 +210,7 @@
         "plantId": "taxon:molinia-caerulea-whirlwind",
         "role": "veil",
         "proportion": {
-         "share": 0.4,
+         "share": 0.35,
          "of": "cover"
         }
        },
@@ -223,7 +219,7 @@
         "plantId": "taxon:deschampsia-cespitosa-goldtau",
         "role": "veil",
         "proportion": {
-         "share": 0.25,
+         "share": 0.35,
          "of": "cover"
         }
        },
@@ -232,7 +228,7 @@
         "plantId": "taxon:echinacea-pallida-hula-dancer",
         "role": "show",
         "proportion": {
-         "share": 0.2,
+         "share": 0.15,
          "of": "cover"
         }
        },
@@ -259,17 +255,14 @@
       ]
      }
     ]
-   }
+   },
+   "heading": "Naturalistic planting with grasses and seasonal flowers",
+   "form": "Grass"
   },
   {
    "id": "S2-woodland",
-   "title": "Evergreen woodland floor",
-   "hint": "shade · under trees · green in winter",
-   "forms": [
-    "tree",
-    "fern",
-    "shrub"
-   ],
+   "title": "Woodland floor",
+   "hint": "Fern · evergreen layers",
    "text": "An evergreen shade planting under the trees.",
    "interpretation": {
     "requests": [
@@ -306,8 +299,8 @@
    "submission": {
     "proposals": [
      {
-      "name": "Sword fern and salal floor",
-      "rationale": "Repeated fern clumps in a running salal ground, with huckleberry as a taller evergreen edge.",
+      "name": "Woodland floor",
+      "rationale": "A layered fern and evergreen shrub composition.",
       "roles": [
        {
         "id": "clump",
@@ -331,7 +324,7 @@
         "plantId": "polystichum-munitum",
         "role": "clump",
         "proportion": {
-         "share": 0.4,
+         "share": 0.5,
          "of": "cover"
         }
        },
@@ -340,7 +333,7 @@
         "plantId": "gaultheria-shallon",
         "role": "run",
         "proportion": {
-         "share": 0.4,
+         "share": 0.3,
          "of": "cover"
         }
        },
@@ -366,7 +359,7 @@
      },
      {
       "name": "Dogwood grove",
-      "rationale": "A light canopy of Pacific dogwood over huckleberry and sword fern.",
+      "rationale": "A light dogwood canopy over evergreen huckleberry and sword fern.",
       "roles": [
        {
         "id": "canopy",
@@ -426,8 +419,8 @@
       ]
      },
      {
-      "name": "Maple over fern and geranium",
-      "rationale": "Japanese maple as a small canopy; sword fern below, with wild geranium and bluebells as the spring layer.",
+      "name": "Maple over fern",
+      "rationale": "A small maple canopy over sword fern, with a spring layer of geranium and bluebells.",
       "roles": [
        {
         "id": "canopy",
@@ -496,16 +489,14 @@
       ]
      }
     ]
-   }
+   },
+   "heading": "A layered evergreen understory",
+   "form": "Fern"
   },
   {
    "id": "S3-carpet",
    "title": "Low dry carpet",
-   "hint": "sun · low · flowering accents",
-   "forms": [
-    "groundcover",
-    "perennial"
-   ],
+   "hint": "Groundcover · accents",
    "text": "A low, dry, sunny carpet with flowering accents.",
    "interpretation": {
     "requests": [
@@ -549,8 +540,8 @@
    "submission": {
     "proposals": [
      {
-      "name": "Kinnikinnick carpet with yarrow",
-      "rationale": "An evergreen mat as the ground, with yarrow and blanketflower rising out of it.",
+      "name": "Low dry carpet",
+      "rationale": "A low spreading base with flowering accents.",
       "roles": [
        {
         "id": "carpet",
@@ -569,7 +560,7 @@
         "plantId": "arctostaphylos-uva-ursi",
         "role": "carpet",
         "proportion": {
-         "share": 0.6,
+         "share": 0.7,
          "of": "cover"
         }
        },
@@ -578,16 +569,7 @@
         "plantId": "achillea-millefolium",
         "role": "accent",
         "proportion": {
-         "share": 0.25,
-         "of": "cover"
-        }
-       },
-       {
-        "ref": "C",
-        "plantId": "gaillardia-aristata",
-        "role": "accent",
-        "proportion": {
-         "share": 0.15,
+         "share": 0.3,
          "of": "cover"
         }
        }
@@ -604,8 +586,8 @@
       ]
      },
      {
-      "name": "Carpet with dropseed tufts",
-      "rationale": "The same evergreen mat, broken by tufts of prairie dropseed and a few allium globes.",
+      "name": "Carpet with grass tufts",
+      "rationale": "The same evergreen mat, broken by tufts of fine grass and a few allium globes.",
       "roles": [
        {
         "id": "carpet",
@@ -664,174 +646,9 @@
       ]
      }
     ]
-   }
-  },
-  {
-   "id": "S4-wet",
-   "title": "Wet edge",
-   "hint": "moist soil · rushes · winter stems",
-   "forms": [
-    "shrub",
-    "grass"
-   ],
-   "text": "A planting for the wet edge, with stems that show in winter.",
-   "interpretation": {
-    "requests": [
-     {
-      "text": "for the wet edge",
-      "kind": "open",
-      "facet": "place"
-     },
-     {
-      "text": "stems that show in winter",
-      "kind": "open",
-      "facet": "season"
-     }
-    ]
    },
-   "submission": {
-    "proposals": [
-     {
-      "name": "Red-osier thicket with rushes",
-      "rationale": "Red-osier dogwood as the winter stems, soft rush and tussock sedge at its feet, blue flag in the gaps.",
-      "roles": [
-       {
-        "id": "stems",
-        "name": "Winter stems",
-        "required": true
-       },
-       {
-        "id": "feet",
-        "name": "Rushes and sedges",
-        "required": true
-       },
-       {
-        "id": "flag",
-        "name": "Flowers in the gaps",
-        "required": false
-       }
-      ],
-      "members": [
-       {
-        "ref": "A",
-        "plantId": "cornus-sericea",
-        "role": "stems",
-        "proportion": {
-         "share": 0.3,
-         "of": "cover"
-        }
-       },
-       {
-        "ref": "B",
-        "plantId": "taxon:juncus-effusus",
-        "role": "feet",
-        "proportion": {
-         "share": 0.3,
-         "of": "cover"
-        }
-       },
-       {
-        "ref": "C",
-        "plantId": "taxon:carex-stricta",
-        "role": "feet",
-        "proportion": {
-         "share": 0.25,
-         "of": "cover"
-        }
-       },
-       {
-        "ref": "D",
-        "plantId": "taxon:iris-virginica",
-        "role": "flag",
-        "proportion": {
-         "share": 0.15,
-         "of": "cover"
-        }
-       }
-      ],
-      "placement": {
-       "pattern": "area_fill"
-      },
-      "intendedFor": [
-       {
-        "field": "soilMoisture",
-        "in": [
-         "moist",
-         "wet"
-        ],
-        "label": "moist or wet soil"
-       }
-      ]
-     },
-     {
-      "name": "Sedge meadow with swamp milkweed",
-      "rationale": "A low sedge meadow; swamp milkweed and cardinal flower stand above it in late summer.",
-      "roles": [
-       {
-        "id": "sedge",
-        "name": "Sedge meadow",
-        "required": true
-       },
-       {
-        "id": "tall",
-        "name": "Tall flowers",
-        "required": true
-       }
-      ],
-      "members": [
-       {
-        "ref": "A",
-        "plantId": "taxon:carex-stricta",
-        "role": "sedge",
-        "proportion": {
-         "share": 0.45,
-         "of": "cover"
-        }
-       },
-       {
-        "ref": "B",
-        "plantId": "taxon:carex-vulpinoidea",
-        "role": "sedge",
-        "proportion": {
-         "share": 0.2,
-         "of": "cover"
-        }
-       },
-       {
-        "ref": "C",
-        "plantId": "taxon:asclepias-incarnata",
-        "role": "tall",
-        "proportion": {
-         "share": 0.2,
-         "of": "cover"
-        }
-       },
-       {
-        "ref": "D",
-        "plantId": "taxon:lobelia-cardinalis",
-        "role": "tall",
-        "proportion": {
-         "share": 0.15,
-         "of": "cover"
-        }
-       }
-      ],
-      "placement": {
-       "pattern": "area_fill"
-      },
-      "intendedFor": [
-       {
-        "field": "soilMoisture",
-        "in": [
-         "moist",
-         "wet"
-        ],
-        "label": "moist or wet soil"
-       }
-      ]
-     }
-    ]
-   }
+   "heading": "Low, spreading planting with seasonal accents",
+   "form": "Groundcover"
   }
  ]
 }
