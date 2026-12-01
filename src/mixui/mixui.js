@@ -94,9 +94,10 @@ class MixUI {
   pick(hit) { if (!this.ready || !hit || hit.kind !== 'ground' || this.view !== 'site') return true; const b = this.ui.ws.bedAt(hit.x, hit.y); if (b) this.setScope({ kind: 'bed', bedId: b.bedId }); return true; }
   open(mixId, from = null) { this.act(() => { this.s.open(mixId); if (from) this.from = from; else if (this.view !== 'focus') this.from = this.view === 'palette' ? 'palette' : 'board'; this.view = 'focus'; this.lastOpen = mixId; this.pending = null; this.edge = null; this.know = null; }); }
   // the steps of the stage. Leaving Customize closes the mix for the conversation; the step remembers which one it was.
-  go(view) { const s = this.s; if (!s) return; if (view === 'focus') { const id = s.openMixId || (this.lastOpen && s.mix(this.lastOpen) ? this.lastOpen : null); if (id) this.open(id, this.from); return; }
-    if (this.view === 'focus') { s.openMixId = null; s.memberId = null; } this.view = view; this.pending = null; this.note = null; this.ui.refresh(); }
-  compose() { this.manual = this.manual || { name: '', members: [], pool: null }; this.go('palette'); }
+  go(view, keepManual = false) { const s = this.s; if (!s) return; if (view === 'focus') { const id = s.openMixId || (this.lastOpen && s.mix(this.lastOpen) ? this.lastOpen : null); if (id) this.open(id, this.from); return; }
+    if (this.view === 'focus') { s.openMixId = null; s.memberId = null; } if (!keepManual) this.manual = null; this.view = view; this.pending = null; this.note = null; this.ui.refresh(); }
+  // composing by hand is a page of its own, reached only from its link; any step tab leaves it
+  compose() { this.manual = this.manual || { name: '', members: [], pool: null }; this.go('palette', true); }
   select(memberId) { this.act(() => { this.s.select(memberId); this.know = null; }); }
   back() { if (this.view === 'focus' && this.s.memberId) this.s.select(null); else if (this.view === 'focus') { this.s.openMixId = null; this.view = this.from === 'palette' && this.s.palette.length ? 'palette' : this.s.proposals.length ? 'board' : this.s.palette.length ? 'palette' : 'site'; } else this.view = 'site'; this.pending = null; this.ui.refresh(); }
   // ---- turns: preview first; Apply and Discard are the user's
@@ -289,7 +290,7 @@ class MixUI {
   // MY PALETTE: the mixes the designer keeps. What Composition (stage 04, not implemented) will be handed.
   paletteView(root) {
     const h = this.ui.h, s = this.s, mine = s.palette.map((id) => s.mix(id)).filter(Boolean), n = mine.length;
-    if (this.manual) { put(root, h('header', { class: 'heading' }, h('div', {}, h('div', { class: 'eyebrow' }, 'My Palette'), h('h1', {}, 'Compose a mix by hand'), h('p', {}, 'Plants from the knowledge, a role and a share each. No model is involved.'))), this.noteEl(), this.manualForm()); return; }
+    if (this.manual) { put(root, h('header', { class: 'heading' }, h('div', {}, h('div', { class: 'eyebrow' }, h('button', { class: 'link', 'data-mix-back': '', onclick: () => this.go('palette') }, '← My Palette'), h('span', { class: 'sep' }, '/'), 'Compose'), h('h1', {}, 'Compose a mix by hand'), h('p', {}, 'Plants from the knowledge, a role and a share each. No model is involved.'))), this.noteEl(), this.manualForm()); return; }
     put(root, h('header', { class: 'heading' }, h('div', {}, h('div', { class: 'eyebrow' }, 'My Palette'), h('h1', {}, 'Your planting mixes'), h('p', {}, `${n} saved mix${n === 1 ? '' : 'es'} · not yet placed in beds`)),
       h('div', { class: 'sideactions' }, h('button', { 'data-mix-newmix': '', onclick: () => this.go('site') }, '+ New mix'), h('label', { class: 'file' }, 'Import', h('input', { type: 'file', accept: '.json,application/json', 'data-mix-import': '', onchange: (e) => { const f = e.target.files[0]; if (f) f.text().then((t) => this.importPalette(t)); e.target.value = ''; } })), h('button', { 'data-mix-export': '', disabled: !n, onclick: () => this.exportPalette() }, 'Export'))), this.noteEl());
     if (!n) { put(root, h('div', { class: 'empty', 'data-mix-palette': 'empty' }, h('h2', { style: 'font-weight:500' }, 'No mixes saved yet'), h('p', {}, 'Choose or customize a mix in Discover.'), h('button', { class: 'primary', onclick: () => this.go(s.proposals.length ? 'board' : 'site') }, s.proposals.length ? 'Explore mixes' : 'Start with an intention'))); return; }

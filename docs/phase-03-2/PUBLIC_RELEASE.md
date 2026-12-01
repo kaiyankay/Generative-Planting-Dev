@@ -64,6 +64,6 @@ tools/deploy_preview.sh release/phase-03-2-public   # 发布到 gh-pages（不�
 
 ## 5. 审核用截图
 
-`docs/phase-03-2/review/`：Phase 03 refinement 之后重新截取的 9 张（四个状态 Intention / Discover / Customize / My Palette 及补充），由 `tools/phase03_2/review_shots.py` 在**线上公开页面**上真实点击后截取（公开种子数据，287 种植物）；说明见 `review/shots.json` 和 [REFINEMENT.md](REFINEMENT.md)。上一轮的 20 张旧界面截图已移除（仍在分支历史里）。
+`docs/phase-03-2/review/`：Final visual implementation 之后重新截取的 12 张——定稿包的八个画面（文件名相同：`01_Intention` … `04_My_Palette`），两张编辑验证，两张 1024 × 768。由 `tools/phase03_2/review_shots.py` 在**线上公开页面**上真实点击后截取（公开种子数据，287 种植物）；逐张对照和遗留问题见 [FINAL_VISUAL.md](FINAL_VISUAL.md)，每张图的页面状态见 `review/shots.json`。之前两轮的旧界面截图已移除（仍在分支历史里）。
 
 线上检查记录：`docs/phase-03-2/qa/live.json`（13 / 13）。
