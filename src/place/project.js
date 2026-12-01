@@ -25,7 +25,7 @@
 // After every edit the independent check (verify.js) runs over the whole design, and an edit that does not pass is undone.
 import { PlaceError, r4, hashText, DiscIndex, partAt, areaMP, requiredDistance } from './geometry.js';
 import { makeContext, checkPosition, plantOut, checkLine, REASONS, STORE_TOL } from './solvers.js';
-import { staleness, resolveTarget, fingerprintFor } from './assignment.js';
+import { staleness, resolveTarget, fingerprintFor, SOLVE_ORDER } from './assignment.js';
 import { fitChecker } from './environment.js';
 import { verifyPlacement } from './verify.js';
 import { createPlacementEngine, plantsOf, rulesFor, PLACEMENT_ENGINE } from './index.js';
@@ -115,6 +115,18 @@ export class CompositionProject {
     return this._do(`apply ${name}`, () => { const r = this.plan.add(spec, { overlap }), dirty = new Map([[r.assignment.id, 'fresh']]);
       for (const x of r.replaced) { if (x.removed) this._forget(x.id); else dirty.set(x.id, 'keep'); }
       const notes = this._settle(dirty); return { ...r, result: this.results.get(r.assignment.id), notes }; });
+  }
+  // PREVIEW of one application: what the engine would place for this spec on what stands now. Nothing of the project changes
+  // (assignments, results, locks, undo and revision are put back). Only the new assignment is solved, against the plants that
+  // would be solved before it and the kept plants of the others; what a real apply re-settles around it is not previewed.
+  // -> { ok, assignment, result, replaced } | { ok: false, code, message, detail }
+  preview(spec, { overlap = 'reject' } = {}) {
+    const before = this._snap(), nu = this.undoStack.length, redo = this.redoStack.slice(), rev = this.rev, pu = this.plan.undoStack.slice(), pr = this.plan.redoStack.slice();
+    try { const r = this.plan.add(spec, { overlap }), a = r.assignment, gone = new Set(r.replaced.filter((x) => x.removed).map((x) => x.id)), fixed = [];
+      for (const x of this.plan.ordered()) { if (x.id === a.id || gone.has(x.id)) continue; const res = this.results.get(x.id); if (!res || !res.ok) continue; const first = SOLVE_ORDER[x.pattern] < SOLVE_ORDER[a.pattern] || (SOLVE_ORDER[x.pattern] === SOLVE_ORDER[a.pattern] && x.order < a.order); fixed.push(...(first ? res.plants : res.plants.filter((q) => this.locks.has(q.id)))); }
+      const result = this.E.solveOne(a, { fixed, idStart: 0 }); return { ok: true, assignment: clone(a), result, replaced: r.replaced, clipped: r.clipped }; }
+    catch (e) { if (!(e instanceof PlaceError)) throw e; return { ok: false, code: e.code, message: e.message, detail: e.detail || null }; }
+    finally { this._restore(before); this.undoStack.length = nu; this.redoStack = redo; this.rev = rev; this.plan.undoStack = pu; this.plan.redoStack = pr; }
   }
   _forget(id) { this.results.delete(id); for (const k of [...this.locks]) if (k.startsWith(id + ':')) this.locks.delete(k); }
   remove(id) { const a = this.plan.get(id); if (!a) throw new PlaceError('NO_ASSIGNMENT', `no assignment ${id}`); return this._do(`clear ${a.mixName}`, () => { this.plan.list = this.plan.list.filter((x) => x.id !== id); this._forget(id); return { removed: id }; }); }
