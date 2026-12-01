@@ -33,8 +33,8 @@ def main():
         c.call("Page.addScriptToEvaluateOnNewDocument", source="window.__net = []; (() => { const f = window.fetch; window.fetch = function (u, o) { window.__net.push([String(u), (o && o.method) || 'GET']); return f.apply(this, arguments); }; const x = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function (m, u) { window.__net.push([String(u), m]); return x.apply(this, arguments); }; })();")
         c.goto(base + "?step=conditions&sel=cp.mm.06&motion=0&store=0&t=" + str(int(time.time()))); c.wait_for(READY, timeout=120); time.sleep(1.2)
         st = J("GP.design.ai.state()"); pv = J("GP.design.ai.status()"); net = J("window.__net")
-        # Phase 03.2: stage 03 "Intention & Mix" is a real stage now (a button); only 04 "Composition" is still a planned placeholder
-        ok("the Phase 02.2 interface is there (stages, modes, tools, inspector, command bar)", J("['#flow [data-stage=spatial]', '#modes [data-step=beds]', '#work', '#dinspect', '#aibar', '#flow button[data-stage=mix]', '#flow .planned[data-stage=composition]'].every((s) => document.querySelector(s))"))
+        # Phase 03.2 made stage 03 a real stage (a button); Phase 04 did the same for 04 "Composition"
+        ok("the Phase 02.2 interface is there (stages, modes, tools, inspector, command bar)", J("['#flow [data-stage=spatial]', '#modes [data-step=beds]', '#work', '#dinspect', '#aibar', '#flow button[data-stage=mix]', '#flow button[data-stage=composition]'].every((s) => document.querySelector(s))"))
         ok("display name", J("document.querySelector('#title h1').textContent") == "Planting Intelligence")
         ok("the bar says AI is not enabled, with no backend", pv["label"] == "AI not enabled" and pv["backend"] == "none" and not pv["live"], pv)
         ok("no AI request and no probe from the public page", st["requests"] == 0 and st["probes"] == 0, {"requests": st["requests"], "probes": st["probes"]})
