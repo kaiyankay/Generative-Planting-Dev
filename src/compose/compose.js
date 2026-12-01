@@ -457,6 +457,7 @@ ${S.unknown ? `<div class="callout"><strong>${plural(S.unknown, 'plant')} ${S.un
     this.layer.show(showPlants); this._plantsShown = plants; this.syncLines();
   }
   // everything drawn as lines on the ground: the selection, centrelines, what is being drawn, empty points, kept and selected plants
+  // (every line here is drawn before the crowns of the existing trees, order < 20, so that it is not cut away under a crown)
   syncLines() {
     if (!this.on || !this.P || this.tab === 'schedule') return; const P = this.P, sc = this.ui.scene, set = (k, spec) => sc.designLines('cmp' + k, spec), planting = this.tab === 'planting', ringsOf = (mp) => mp.flatMap((p) => p), b = this.bed(), a = planting && this.asgId ? P.plan.get(this.asgId) : null, d = this.draft;
     // the selected ground: the target while assigning, the assignment while reviewing
@@ -471,14 +472,14 @@ ${S.unknown ? `<div class="callout"><strong>${plural(S.unknown, 'plant')} ${S.un
     // being drawn: a centreline, a region, a grid origin
     const dr = []; if (!planting) { if (d.line.length === 2) dr.push(d.line); else if (d.line.length === 1 && this.cursor) dr.push([d.line[0], this.cursor]); for (const p of d.line) dr.push(ringOf(p[0], p[1], 0.22, 14)); if (d.region.length) { dr.push(d.closed ? [...d.region, d.region[0]] : this.cursor ? [...d.region, this.cursor] : d.region.slice()); for (const p of d.region) dr.push(ringOf(p[0], p[1], 0.16, 10)); } if (d.origin) { const o = d.origin; dr.push([[o[0] - 0.5, o[1]], [o[0] + 0.5, o[1]]], [[o[0], o[1] - 0.5], [o[0], o[1] + 0.5]], ringOf(o[0], o[1], 0.28, 14)); } }
     const R = this.refine; if (R && planting) { if (R.drawing && R.pts.length) { dr.push(this.cursor ? [...R.pts, this.cursor] : R.pts.slice()); for (const p of R.pts) dr.push(ringOf(p[0], p[1], 0.16, 10)); } if (R.preview && R.preview.within && R.within) dr.push(...ringsOf(R.preview.within)); if (R.preview && R.preview.ok) for (const q of R.preview.added) dr.push(ringOf(q.x, q.y, q.radiusM + 0.04, 18)); }
-    set('Draft', dr.length ? { rings: dr.filter((r) => r.length > 1), color: '#2f5931', width: 1.6, order: 24, lift: 0.2 } : null);
+    set('Draft', dr.length ? { rings: dr.filter((r) => r.length > 1), color: '#2f5931', width: 1.6, order: 19.85, lift: 0.2 } : null);
     // empty points of patterns and gaps of rows
     const cross = [], edge = []; if (planting && this.show.issues && this.show.display === 'plants') for (const x of P.plan.list) { const r = P.result(x.id); if (!r || !r.ok) continue; const list = r.points ? r.points.unfilled : r.row ? r.row.gaps : []; for (const u of list) { if (u.reason === 'edge') edge.push(ringOf(u.x, u.y, 0.11, 10)); else { const k = 0.12; cross.push([[u.x - k, u.y - k], [u.x + k, u.y + k]], [[u.x - k, u.y + k], [u.x + k, u.y - k]]); } } }
-    set('Cross', cross.length ? { rings: cross, color: '#b66a53', width: 1.5, order: 22, lift: 0.17, rev: 'c' + P.rev + cross.length } : null); set('Edge', edge.length ? { rings: edge, color: '#8d9d87', width: 1.1, order: 22, lift: 0.17, rev: 'e' + P.rev + edge.length } : null);
+    set('Cross', cross.length ? { rings: cross, color: '#b66a53', width: 1.5, order: 19.7, lift: 0.17, rev: 'c' + P.rev + cross.length } : null); set('Edge', edge.length ? { rings: edge, color: '#8d9d87', width: 1.1, order: 19.7, lift: 0.17, rev: 'e' + P.rev + edge.length } : null);
     // kept plants and the selected plant
-    const kept = planting && this.show.display === 'plants' ? P.plants().filter((q) => q.locked && q.id !== this.plantId).map((q) => ringOf(q.x, q.y, q.radiusM + 0.05, 20)) : []; set('Kept', kept.length ? { rings: kept, color: '#7b8c63', width: 1.2, dashed: true, dash: 0.16, gap: 0.1, order: 23, lift: 0.19 } : null);
+    const kept = planting && this.show.display === 'plants' ? P.plants().filter((q) => q.locked && q.id !== this.plantId).map((q) => ringOf(q.x, q.y, q.radiusM + 0.05, 20)) : []; set('Kept', kept.length ? { rings: kept, color: '#7b8c63', width: 1.2, dashed: true, dash: 0.16, gap: 0.1, order: 19.8, lift: 0.19 } : null);
     const f = planting && this.plantId ? P.find(this.plantId) : null, pr = []; if (f) { pr.push(ringOf(f.q.x, f.q.y, f.q.radiusM + 0.07, 28)); if (this.moving && this.cursor) { const c = P.checkMove(f.q.id, this.cursor[0], this.cursor[1]); this._moveOk = c.ok; pr.push(ringOf(this.cursor[0], this.cursor[1], f.q.radiusM, 24)); } }
-    set('Plant', pr.length ? { rings: pr, color: this.moving && this.cursor && !this._moveOk ? '#b66a53' : '#2f5931', width: 2, dashed: !!(f && f.q.locked) && !this.moving, dash: 0.2, gap: 0.12, order: 25, lift: 0.21 } : null);
+    set('Plant', pr.length ? { rings: pr, color: this.moving && this.cursor && !this._moveOk ? '#b66a53' : '#2f5931', width: 2, dashed: !!(f && f.q.locked) && !this.moving, dash: 0.2, gap: 0.12, order: 19.9, lift: 0.21 } : null);
   }
   // what the Section draws of the planting (src/site/sectionview.js): the same plants, on the real ground profile
   sectionOptions() {

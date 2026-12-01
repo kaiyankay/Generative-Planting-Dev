@@ -1,7 +1,7 @@
 {
  "ok": 24,
  "total": 24,
- "ran": "2026-11-30 22:50:23",
+ "ran": "2026-11-30 22:59:44",
  "page": "http://127.0.0.1:8894/index.html?layers=public",
  "runner": "headless Chrome over CDP: real mouse clicks on the page and on the site canvas",
  "label": "Real Main Mall site model; the three sample beds of Phase 02; the public knowledge seed alone; hand-written example mixes (not AI). Every count is computed on the page by the placement engine. No model was called; no ecological performance was validated.",
@@ -56,7 +56,7 @@
     "backFromMix": "compose",
     "picture": "00_Empty.png"
    },
-   "seconds": 5.5,
+   "seconds": 5.7,
    "consoleErrors": []
   },
   {
@@ -102,7 +102,7 @@
     ],
     "engine": "1.0.0"
    },
-   "seconds": 4.1,
+   "seconds": 4.7,
    "consoleErrors": []
   },
   {
@@ -157,7 +157,7 @@
      "04_Empty_Points.png"
     ]
    },
-   "seconds": 2.5,
+   "seconds": 2.6,
    "consoleErrors": []
   },
   {
@@ -191,7 +191,7 @@
     ],
     "picture": "05_Linear.png"
    },
-   "seconds": 2.6,
+   "seconds": 2.7,
    "consoleErrors": []
   },
   {
@@ -368,7 +368,7 @@
     ],
     "picture": "01_Assign.png"
    },
-   "seconds": 3.0,
+   "seconds": 2.9,
    "consoleErrors": []
   },
   {
@@ -388,7 +388,7 @@
     "file": {
      "schema": "planting-intelligence/composition",
      "version": "1.0.0",
-     "bytes": 187842,
+     "bytes": 187844,
      "keys": [
       "schema",
       "schemaVersion",
@@ -554,7 +554,7 @@
      "22b_Row_placed.png"
     ]
    },
-   "seconds": 4.2,
+   "seconds": 4.3,
    "consoleErrors": []
   },
   {
@@ -685,7 +685,7 @@
     ],
     "picture": "25_Moved.png"
    },
-   "seconds": 2.9,
+   "seconds": 3.0,
    "consoleErrors": []
   },
   {
@@ -811,7 +811,7 @@
     },
     "picture": "27_Out_of_date.png"
    },
-   "seconds": 8.3,
+   "seconds": 8.1,
    "consoleErrors": []
   },
   {
@@ -870,7 +870,7 @@
     ],
     "picture": "10_Area_Only.png"
    },
-   "seconds": 7.0,
+   "seconds": 7.4,
    "consoleErrors": []
   },
   {
