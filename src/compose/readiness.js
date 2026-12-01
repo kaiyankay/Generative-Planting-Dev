@@ -92,7 +92,7 @@ const readiness = {
   // every assignment of a mix that holds no current placement is pointed at the mix as it is now and placed. -> { done, failed }
   placeAll(ids, { trialId = null } = {}) {
     const P = this.P, done = [], failed = [];
-    for (const id of ids) { const a = P.plan.get(id); if (!a) continue; try { P.revalidate(id); if (id === trialId && P.stateOf(id).state === 'provisional') P.setOptions(id, { trial: true }, 'place as a trial'); done.push(id); } catch (e) { if (!(e instanceof PlaceError)) throw e; failed.push({ id, mix: a.mixName, why: e.message }); } }
+    for (const id of ids) { const a = P.plan.get(id); if (!a) continue; try { const rv = P.revalidate(id); for (const n of (rv && rv.notes) || []) if (n.kind === 'resettled') this.toast(n.note, 'warn'); if (id === trialId && P.stateOf(id).state === 'provisional') P.setOptions(id, { trial: true }, 'place as a trial'); done.push(id); } catch (e) { if (!(e instanceof PlaceError)) throw e; failed.push({ id, mix: a.mixName, why: e.message }); } }
     this.save(); return { done, failed };
   },
   // the assignments of a mix that hold no current placement (after a change of the mix: all of them)
@@ -105,7 +105,7 @@ const readiness = {
   trialYes(id) {
     this.closeModal(); const P = this.P, a = P.plan.get(id); if (!a) return; const n = this.mixTurns(a.mixId, { propose: true }); if (n < 0) return;
     try { if (P.stateOf(id).state !== 'provisional') P.revalidate(id); if (P.stateOf(id).state === 'provisional') P.setOptions(id, { trial: true }, 'place as a trial'); } catch (e) { if (!(e instanceof PlaceError)) throw e; this.toast(e.message, 'warn'); this.ui.refresh(); return; }
-    this.save(); const st = P.stateOf(id); this.asgId = id; this.toast(st.state === 'trial' ? `Placed as a trial · ${plural(st.plants, 'plant')} · counted in no total` : 'It could not be placed as a trial: see the inspector.', st.state === 'trial' ? 'info' : 'warn'); this.ui.refresh();
+    this.save(); const st = P.stateOf(id); this.asgId = id; const imp = st.state === 'trial' ? P.trialImpact(id) : null; this.toast(st.state === 'trial' ? `Placed as a trial · ${plural(st.plants, 'plant')} · counted in no total · the committed design is unchanged${imp && imp.wouldDisplace ? ` · confirming would take ${plural(imp.wouldDisplace, 'plant')} out of ${imp.byAssignment.map((b) => short(b.mix)).join(', ')}` : ''}` : 'It could not be placed as a trial: see the inspector.', st.state === 'trial' ? 'info' : 'warn'); this.ui.refresh();
   },
   mixRecheck(mixId) { this.closeModal(); const s = this.s; try { s.revalidate(mixId); } catch (e) { if (!(e instanceof MixError)) throw e; this.toast(e.message, 'warn'); return; } this.ui.mix.save(); this.sync(); const rd = this.readiness(this.mix(mixId)); this.toast(rd && rd.ready ? 'Re-checked against the design as it is now.' : 'Re-checked. It still needs parameters before it can be placed.', rd && rd.ready ? 'info' : 'warn'); this.ui.refresh(); },
 

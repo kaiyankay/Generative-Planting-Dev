@@ -1,6 +1,6 @@
 {
- "ok": 44,
- "total": 44,
+ "ok": 47,
+ "total": 47,
  "results": [
   {
    "gate": "C",
@@ -65,7 +65,7 @@
     },
     "knowledge": "kb-7a960ebedad7"
    },
-   "ms": 1
+   "ms": 2
   },
   {
    "gate": "C",
@@ -85,7 +85,7 @@
      ]
     }
    },
-   "ms": 6
+   "ms": 7
   },
   {
    "gate": "C",
@@ -118,7 +118,7 @@
      80
     ]
    },
-   "ms": 663
+   "ms": 821
   },
   {
    "gate": "C",
@@ -130,7 +130,7 @@
     "heldM2": 35.9784,
     "bedM2": 75.3441
    },
-   "ms": 7
+   "ms": 4
   },
   {
    "gate": "C",
@@ -164,7 +164,7 @@
      "rows": []
     }
    },
-   "ms": 115
+   "ms": 164
   },
   {
    "gate": "C",
@@ -212,7 +212,7 @@
     ],
     "trialPlants": 78
    },
-   "ms": 1586
+   "ms": 2096
   },
   {
    "gate": "C",
@@ -253,7 +253,7 @@
      }
     }
    },
-   "ms": 2024
+   "ms": 1220
   },
   {
    "gate": "A",
@@ -310,9 +310,9 @@
      "notSupportedPlaced": 0,
      "note": "85 plant(s) stand where their fit is unknown (a site value or a plant record is missing). Unknown is not verified."
     },
-    "ms": 2331
+    "ms": 588
    },
-   "ms": 2346
+   "ms": 630
   },
   {
    "gate": "A",
@@ -327,7 +327,7 @@
      85
     ]
    },
-   "ms": 5508
+   "ms": 1315
   },
   {
    "gate": "A",
@@ -350,7 +350,7 @@
      "plants": 27
     }
    },
-   "ms": 5683
+   "ms": 1055
   },
   {
    "gate": "A",
@@ -382,7 +382,7 @@
     "stopped": "Arctostaphylos uva-ursi is due next and has no position left",
     "note": "soil values of the demo scenario are assumptions"
    },
-   "ms": 397
+   "ms": 201
   },
   {
    "gate": "A",
@@ -402,7 +402,7 @@
     },
     "unknownPlaced": 44
    },
-   "ms": 292
+   "ms": 122
   },
   {
    "gate": "A",
@@ -417,7 +417,7 @@
     ],
     "maxOverhangM": 0.4939
    },
-   "ms": 279
+   "ms": 240
   },
   {
    "gate": "A",
@@ -447,7 +447,7 @@
     "hexEstimate": 121,
     "minSlackM": 0
    },
-   "ms": 5576
+   "ms": 4659
   },
   {
    "gate": "A",
@@ -476,7 +476,7 @@
      1.0074
     ]
    },
-   "ms": 379
+   "ms": 374
   },
   {
    "gate": "A",
@@ -496,7 +496,7 @@
      42
     ]
    },
-   "ms": 671
+   "ms": 677
   },
   {
    "gate": "A",
@@ -509,7 +509,7 @@
     "removed": 41,
     "added": 38
    },
-   "ms": 651
+   "ms": 688
   },
   {
    "gate": "P",
@@ -549,7 +549,7 @@
     ],
     "note": "the shares moved because one plant of the mix is known not to fit the part-shade ground of this bed; the engine reports it and does not fill those points with the other plant"
    },
-   "ms": 52
+   "ms": 68
   },
   {
    "gate": "P",
@@ -561,7 +561,7 @@
     "at45": 222,
     "spacingM": 0.556
    },
-   "ms": 43
+   "ms": 35
   },
   {
    "gate": "P",
@@ -586,7 +586,7 @@
     ],
     "noGrid": "this mix sets no grid (placementRules.pointPattern) and the assignment supplies no points: there is nothing to place on"
    },
-   "ms": 134
+   "ms": 81
   },
   {
    "gate": "P",
@@ -603,7 +603,7 @@
     "substituted": 9,
     "overlappingPairs": 105
    },
-   "ms": 5
+   "ms": 7
   },
   {
    "gate": "R",
@@ -634,7 +634,7 @@
     },
     "justifyStretch": 1.1806
    },
-   "ms": 2
+   "ms": 4
   },
   {
    "gate": "R",
@@ -665,7 +665,7 @@
     },
     "hairpinGaps": 3
    },
-   "ms": 11
+   "ms": 10
   },
   {
    "gate": "M",
@@ -793,11 +793,11 @@
     },
     "ms": [
      0,
-     31,
-     406
+     19,
+     519
     ]
    },
-   "ms": 947
+   "ms": 1010
   },
   {
    "gate": "M",
@@ -815,7 +815,7 @@
      "V01 id twice"
     ]
    },
-   "ms": 704
+   "ms": 683
   },
   {
    "gate": "S",
@@ -865,7 +865,7 @@
      }
     }
    },
-   "ms": 3949
+   "ms": 4733
   },
   {
    "gate": "B",
@@ -878,7 +878,7 @@
     "crownsOverTheLine": 2,
     "furthestOverM": 0.256
    },
-   "ms": 5
+   "ms": 14
   },
   {
    "gate": "B",
@@ -904,7 +904,7 @@
      "note": "on or against an existing tree trunk"
     }
    },
-   "ms": 13
+   "ms": 9
   },
   {
    "gate": "B",
@@ -1014,7 +1014,7 @@
      "overPath": 0
     }
    },
-   "ms": 843
+   "ms": 777
   },
   {
    "gate": "E",
@@ -1037,7 +1037,7 @@
      "seed": 99
     }
    },
-   "ms": 621
+   "ms": 580
   },
   {
    "gate": "E",
@@ -1061,7 +1061,7 @@
     ],
     "placed": 33
    },
-   "ms": 12
+   "ms": 11
   },
   {
    "gate": "E",
@@ -1086,7 +1086,7 @@
      "outside"
     ]
    },
-   "ms": 469
+   "ms": 477
   },
   {
    "gate": "E",
@@ -1104,7 +1104,7 @@
      ]
     }
    },
-   "ms": 328
+   "ms": 406
   },
   {
    "gate": "E",
@@ -1116,7 +1116,7 @@
     "patternOnZone": 57,
     "fillLeft": 27
    },
-   "ms": 751
+   "ms": 485
   },
   {
    "gate": "T",
@@ -1147,7 +1147,7 @@
     ],
     "trialPlants": 85
    },
-   "ms": 1761
+   "ms": 1489
   },
   {
    "gate": "T",
@@ -1195,7 +1195,94 @@
      ]
     ]
    },
-   "ms": 449
+   "ms": 276
+  },
+  {
+   "gate": "T",
+   "name": "a trial is apart from the design: a trial row laid through a committed fill moves no plant and no count of it, and says how many plants committing it would take; cancelling leaves the design as it was and undo restores the file exactly; only confirming the numbers and re-checking commits it, and then exactly those plants make room",
+   "ok": true,
+   "detail": "",
+   "evidence": {
+    "fill": 85,
+    "trialRow": 3,
+    "wouldDisplace": 28,
+    "afterCommit": {
+     "fill": 57,
+     "row": 3,
+     "madeRoom": 28
+    }
+   },
+   "ms": 2210
+  },
+  {
+   "gate": "T",
+   "name": "a trial does not come back by itself, and it yields to the committed design: once its numbers are confirmed the assignment is an ordinary one; a committed row applied later is placed as if the trial fill were not there, and the trial is set out again around it",
+   "ok": true,
+   "detail": "",
+   "evidence": {
+    "trialFill": 85,
+    "afterTheRow": 57,
+    "row": 3
+   },
+   "ms": 2133
+  },
+  {
+   "gate": "T",
+   "name": "how an area fill ended is reported from its result, and changes nothing: the ground being full is a normal end; conditions that keep the due plant out while ground stays open are an early end; a fill that leaves a tenth of its ground open or closed is clearly underfilled; shares away from the mix are named",
+   "ok": true,
+   "detail": "",
+   "evidence": {
+    "capacity": {
+     "plants": 85,
+     "ground": {
+      "targetM2": 69.5769,
+      "examinedM2": 69.5498,
+      "crownsM2": 48.6348,
+      "coverShare": 0.699,
+      "openM2": 0.1092,
+      "openShare": 0.0016,
+      "noPlantFitsM2": 0,
+      "noPlantFitsShare": 0,
+      "dueClosedByConditionsM2": 0,
+      "dueClosedByConditionsShare": 0
+     }
+    },
+    "early": {
+     "plants": 20,
+     "ground": {
+      "targetM2": 75.3441,
+      "examinedM2": 75.3561,
+      "crownsM2": 10.9343,
+      "coverShare": 0.1451,
+      "openM2": 21.133,
+      "openShare": 0.2804,
+      "noPlantFitsM2": 22.9228,
+      "noPlantFitsShare": 0.3042,
+      "dueClosedByConditionsM2": 46.8796,
+      "dueClosedByConditionsShare": 0.6221
+     },
+     "lines": [
+      "Ended early because of the conditions: Arctostaphylos uva-ursi was due next and is known not to fit 62 % of this ground, while 21.1 m² could still take another plant of the mix. The fill stopped there to keep the mix.",
+      "Clearly underfilled: 21.1 m² (28 %) could still take a plant; on 22.9 m² (30 %) no plant of this mix is known to fit. The crowns placed cover 15 % of the ground."
+     ]
+    },
+    "continued": {
+     "plants": 94,
+     "maxDeviation": 0.4415,
+     "lines": [
+      "Ended when every plant of the mix had run out of positions (it went on past the first plant that ran out).",
+      "Clearly underfilled: on 22.9 m² (30 %) no plant of this mix is known to fit. The crowns placed cover 38 % of the ground.",
+      "Proportions off the mix: Arctostaphylos uva-ursi is 26 % of the crown area where the mix asks for 70 %."
+     ]
+    },
+    "thresholds": {
+     "earlyOpenShare": 0.02,
+     "underfillShare": 0.1,
+     "shareDeviation": 0.05,
+     "note": "early end: the due plant is known not to fit part of the ground AND at least earlyOpenShare of the ground could still take another plant of the mix. Underfilled: at least underfillShare of the ground could still take a plant, or is closed to every plant of the mix by the conditions. Proportions off: a share differs from the mix by more than shareDeviation (and, for count shares, by at least one whole plant)."
+    }
+   },
+   "ms": 661
   },
   {
    "gate": "F",
@@ -1206,7 +1293,7 @@
     "bytes": 125411,
     "plants": 185
    },
-   "ms": 899
+   "ms": 909
   },
   {
    "gate": "F",
@@ -1219,7 +1306,7 @@
     ],
     "placedAgain": 67
    },
-   "ms": 3039
+   "ms": 2165
   },
   {
    "gate": "F",
@@ -1265,7 +1352,7 @@
     "areaM2": 138.5375,
     "rowLengthM": 12.9861
    },
-   "ms": 1268
+   "ms": 430
   },
   {
    "gate": "N",
@@ -1283,7 +1370,7 @@
     ],
     "modelRequests": 0
    },
-   "ms": 35
+   "ms": 27
   }
  ],
  "engine": {
@@ -1300,7 +1387,7 @@
  },
  "knowledge": "kb-7a960ebedad7",
  "contract": "0.3.0",
- "wallSeconds": 44.5,
+ "wallSeconds": 37.0,
  "consoleErrors": [],
  "byGate": {
   "C · contract and assignments": "8/8",
@@ -1311,11 +1398,11 @@
   "S · stale inputs": "1/1",
   "B · boundary policy": "5/5",
   "E · edits of a placed design": "6/6",
-  "T · trial, blocked and exhausted": "2/2",
+  "T · trial, blocked and exhausted": "5/5",
   "F · the Composition file and the schedule": "3/3",
   "N · no network, no model": "1/1"
  },
- "ran": "2026-12-01 11:20:43",
+ "ran": "2026-12-01 12:18:46",
  "runner": "headless Chrome over CDP, 127.0.0.1 only",
  "label": "Real Main Mall site model and demo beds, public knowledge seed alone, hand-written example mixes (not AI). Tests marked SYNTHETIC use made-up outlines, sizes or conditions and say so. No model was called; no ecological performance was validated."
 }
