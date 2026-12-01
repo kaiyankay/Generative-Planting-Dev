@@ -43,13 +43,13 @@ export class PlantLayer {
     for (const q of plants) { const st = styleOf(q), kk = st.color + '|' + st.form + '|' + (q.fit !== 'unknown') + '|' + (st.dim ? 1 : 0); let e = by.get(kk); if (!e) by.set(kk, e = { st, known: q.fit !== 'unknown', list: [] }); e.list.push(q); }
     for (const e of by.values()) {
       const mat = new THREE.MeshBasicMaterial({ map: this._texture(e.st.color, e.st.form, e.known), transparent: true, opacity: e.st.dim ? 0.3 : 1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, side: THREE.DoubleSide });
-      const mesh = new THREE.InstancedMesh(this.quad, mat, e.list.length); mesh.renderOrder = 21; mesh.frustumCulled = false;
+      const mesh = new THREE.InstancedMesh(this.quad, mat, e.list.length); mesh.renderOrder = 19.2; mesh.frustumCulled = false;      // before the crowns of the existing trees (their depth pass is 20): planting under a crown is seen through its veil, like the bed itself
       // each symbol lies ON the ground where it stands: tilted to the slope under it (four heights at its rim), a little above it
       e.list.forEach((q, i) => { const r = q.radiusM, z0 = sc.zAt(q.x, q.y), zE = sc.zAt(q.x + r, q.y), zW = sc.zAt(q.x - r, q.y), zN = sc.zAt(q.x, q.y + r), zS = sc.zAt(q.x, q.y - r), w = sc.W(q.x, q.y, Math.max(z0, (zE + zW + zN + zS) / 4) + 0.08 + r * 0.03);
         N.set(-(zE - zW) / (2 * r), 1, (zN - zS) / (2 * r)).normalize(); Q.setFromUnitVectors(up, N); Q2.setFromAxisAngle(up, hash(q.id) * 6.2832); Q.multiply(Q2); S.set(r, 1, r); M.compose(T.copy(w), Q, S); mesh.setMatrixAt(i, M); }); mesh.instanceMatrix.needsUpdate = true; this.group.add(mesh); this.count += e.list.length;
       const tall = volumes ? e.list.filter((q) => typeof q.heightM === 'number' && q.heightM > 0) : []; if (volumes) this.flat += e.list.length - tall.length;
       if (tall.length) { const c = hex(e.st.color).lerp(new THREE.Color('#ffffff'), e.known ? 0.22 : 0.55), body = new THREE.InstancedMesh(this.dome, new THREE.MeshBasicMaterial({ color: c, vertexColors: true, transparent: !!e.st.dim, opacity: e.st.dim ? 0.3 : 1 }), tall.length), rim = new THREE.InstancedMesh(this.dome, new THREE.MeshBasicMaterial({ color: e.st.dim ? '#c3cdbd' : e.known ? '#5f7558' : '#8d9f85', side: THREE.BackSide }), tall.length);
-        body.renderOrder = 23; rim.renderOrder = 22; body.frustumCulled = rim.frustumCulled = false; Q.identity();
+        body.renderOrder = 19.6; rim.renderOrder = 19.4; body.frustumCulled = rim.frustumCulled = false; Q.identity();
         tall.forEach((q, i) => { const z = sc.zAt(q.x, q.y) + 0.02, w = sc.W(q.x, q.y, z), ed = Math.max(0.012, Math.min(0.04, q.radiusM * 0.05)); S.set(q.radiusM, q.heightM, q.radiusM); M.compose(T.copy(w), Q, S); body.setMatrixAt(i, M); S.set(q.radiusM + ed, q.heightM + ed, q.radiusM + ed); M.compose(T.copy(w), Q, S); rim.setMatrixAt(i, M); });
         body.instanceMatrix.needsUpdate = rim.instanceMatrix.needsUpdate = true; this.group.add(rim, body); this.volumes += tall.length; }
     }

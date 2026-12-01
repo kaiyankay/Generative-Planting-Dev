@@ -1,0 +1,1051 @@
+{
+ "ok": 24,
+ "total": 24,
+ "ran": "2026-11-30 22:54:58",
+ "page": "https://kaiyankay.github.io/Generative-Planting-Dev/index.html?layers=public",
+ "runner": "headless Chrome over CDP: real mouse clicks on the page and on the site canvas",
+ "label": "Real Main Mall site model; the three sample beds of Phase 02; the public knowledge seed alone; hand-written example mixes (not AI). Every count is computed on the page by the placement engine. No model was called; no ecological performance was validated.",
+ "pictures": {
+  "00_Empty": "00_Empty.png",
+  "02_Planting": "02_Planting.png",
+  "03_Pattern_Review": "03_Pattern_Review.png",
+  "04_Empty_Points": "04_Empty_Points.png",
+  "05_Linear": "05_Linear.png",
+  "06_Plant_Inspector": "06_Plant_Inspector.png",
+  "06b_Plant_Kept": "06b_Plant_Kept.png",
+  "12_Axo": "12_Axo.png",
+  "12b_Axo_all": "12b_Axo_all.png",
+  "13_Section_row": "13_Section_row.png",
+  "13_Section": "13_Section.png",
+  "07_Schedule": "07_Schedule.png",
+  "08_Missing_Parameters": "08_Missing_Parameters.png",
+  "09_Parameter_Dialog": "09_Parameter_Dialog.png",
+  "01_Assign": "01_Assign.png",
+  "20_Zone_target": "20_Zone_target.png",
+  "21_Region_drawn": "21_Region_drawn.png",
+  "21b_Region_placed": "21b_Region_placed.png",
+  "22_Centreline_drawn": "22_Centreline_drawn.png",
+  "22b_Row_placed": "22b_Row_placed.png",
+  "23_Replaced": "23_Replaced.png",
+  "24_Refine_preview": "24_Refine_preview.png",
+  "25_Moved": "25_Moved.png",
+  "26_Trial_question": "26_Trial_question.png",
+  "26b_Schedule_with_trial": "26b_Schedule_with_trial.png",
+  "27_Out_of_date": "27_Out_of_date.png",
+  "10_Area_Only": "10_Area_Only.png",
+  "11b_Desktop_1440": "11b_Desktop_1440.png",
+  "11b_Desktop_1440_assign": "11b_Desktop_1440_assign.png",
+  "11_Desktop_1024": "11_Desktop_1024.png",
+  "11_Desktop_1024_assign": "11_Desktop_1024_assign.png"
+ },
+ "steps": [
+  {
+   "id": "1.01",
+   "what": "a new browser: open 04 Composition from the stage bar",
+   "expected": "the stage opens on the same site; with no bed and no saved mix it says so, places nothing, and each message leads back to the stage that makes what is missing",
+   "ok": true,
+   "evidence": {
+    "step": "compose",
+    "noBeds": true,
+    "noMix": true,
+    "apply": false,
+    "plants": 0,
+    "operations": [],
+    "toSpatial": "conditions",
+    "toMix": "mix",
+    "backFromMix": "compose",
+    "picture": "00_Empty.png"
+   },
+   "seconds": 5.8,
+   "consoleErrors": []
+  },
+  {
+   "id": "1.02",
+   "what": "Load demo design: read the question, cancel, then load",
+   "expected": "the loader asks before it replaces anything and cancelling changes nothing; then the three example mixes are placed by the engine on this page: 85, 95 and 5 plants, the same plants a fresh project gives for the same inputs, and the independent check passes",
+   "ok": true,
+   "evidence": {
+    "question": "COMPOSITION Load the demo design? A worked example, placed by the engine on this page: the three sample beds of Spatial Design, three hand-written example mixes (not AI, not a recommendation) and one mix left as a concept. This replaces working data. Three sam",
+    "bedsAfterCancel": 0,
+    "counts": [
+     [
+      "Low dry carpet",
+      "area_fill",
+      85
+     ],
+     [
+      "Flowering rhythm",
+      "points",
+      95
+     ],
+     [
+      "Dogwood row",
+      "row",
+      5
+     ]
+    ],
+    "sameAsFresh": true,
+    "verify": [
+     true,
+     12,
+     true
+    ],
+    "palette": [
+     "area_fill",
+     "points",
+     "row"
+    ],
+    "beds": [
+     "bed.001",
+     "bed.002",
+     "bed.003"
+    ],
+    "engine": "1.0.0"
+   },
+   "seconds": 4.7,
+   "consoleErrors": []
+  },
+  {
+   "id": "1.03",
+   "what": "Planting, Plan, fit all (picture 02)",
+   "expected": "the plan shows the real beds with every placed plant at its own radius; the inspector reads the selected bed's result: 85 placed, the ground share against its target, counts per plant",
+   "ok": true,
+   "evidence": {
+    "inspector": "SELECTED BED Low dry carpet Area fill Sample across the path · 69.6 m² 85 Placed plants 85 Fit unknown 0 supported by recorded conditions · 85 unverified Ground-share target retained 70 / 30 target · 69.7 / 30.3 achieved (nominal crown area). PLANTS IN THIS MIX Kinnikinnick 23 Yarrow 62 Placement details Change assignmentRefine placementClear assignment",
+    "drawn": {
+     "symbols": 185,
+     "volumes": 0,
+     "flat": 0,
+     "visible": true
+    },
+    "picture": "02_Planting.png"
+   },
+   "seconds": 1.0,
+   "consoleErrors": []
+  },
+  {
+   "id": "1.04",
+   "what": "click the pattern bed on the plan (pictures 03 and 04)",
+   "expected": "the bed is focused; 95 of 210 points are filled, 115 stay empty for stated reasons (66 known mismatch, 49 too close to the edge), nothing is substituted, and the changed proportions are said",
+   "ok": true,
+   "evidence": {
+    "inspector": "SELECTED BED Flowering rhythm Pattern fill Sample bands · Lawn 03 · 69.0 m² 95 Placed plants 95 Fit unknown 0 supported by recorded conditions · 95 unverified 115 points remain empty 66 environment conflicts · 49 edge restrictions. The mix is not silently substituted. Review empty points PLANTS IN T",
+    "dialog": "COMPOSITION Review empty pattern points 95 of 210 candidate points were filled. The intended 50 / 50 count share becomes 85.3 / 14.7 because some planned plants cannot be placed. × Known environmental mismatch 66 Too close to bed edge 49 Keep the empty points, choose a different compatible mix, or return to Intention & Mix. No species is substituted and the changed proportions are not hidden. Cancel Open in Intention",
+    "filled": 95,
+    "candidates": 210,
+    "by": {
+     "environment": 66,
+     "edge": 49
+    },
+    "shares": [
+     [
+      0.5,
+      0.8526
+     ],
+     [
+      0.5,
+      0.1474
+     ]
+    ],
+    "substituted": 0,
+    "markers": [
+     true,
+     true
+    ],
+    "pictures": [
+     "03_Pattern_Review.png",
+     "04_Empty_Points.png"
+    ]
+   },
+   "seconds": 2.5,
+   "consoleErrors": []
+  },
+  {
+   "id": "1.05",
+   "what": "click the island on the plan (picture 05)",
+   "expected": "the row: 5 plants on a 13.0 m centreline at the spacing of the mix, the length left over, how many crowns reach over the edge; 2 stand where their fit is recorded, 3 where it is unknown",
+   "ok": true,
+   "evidence": {
+    "inspector": "SELECTED BED Dogwood row Linear planting Sample island · 13.0 m line 5 Placed plants 3 Fit unknown 2 supported by recorded conditions · 3 unverified 13.0 m centreline 2.75 m spacing · 1.99 m remaining. 1 crown reaches over the bed edge by up to 0.04 m. PLANTS IN THIS MIX Red osier dogwood 5 Placement details Change assignmentClear assignment",
+    "row": {
+     "lengthM": 12.9861,
+     "remainderM": 1.9861,
+     "pitches": [
+      2.75
+     ],
+     "gaps": 0
+    },
+    "edge": {
+     "rule": "centre_inside",
+     "policy": "the edge rule is measured against the physical outline of the bed; the centre of a plant stays inside its assignment, its crown may reach over an internal line",
+     "overhanging": 1,
+     "maxOverhangM": 0.0404,
+     "overPath": 0,
+     "maxOverPathM": 0,
+     "overInternal": 0,
+     "maxOverInternalM": 0
+    },
+    "fit": [
+     2,
+     3
+    ],
+    "picture": "05_Linear.png"
+   },
+   "seconds": 2.7,
+   "consoleErrors": []
+  },
+  {
+   "id": "1.06",
+   "what": "click one shrub of the row, then one plant of the area fill (picture 06)",
+   "expected": "a plant is inspected with the numbers of its mix and its recorded fit; in a row it cannot be moved or kept and the page says why; in an area fill it can be kept where it is, and is drawn as kept",
+   "ok": true,
+   "evidence": {
+    "rowPlant": "← Back to bed SELECTED PLANT Red osier dogwood Cornus sericea Operational radius 1.375 m Height Not on record Recorded fit Unknown Unknown because no record for: light. Sample island · Dogwood row · instance 5 Its position follows the order and spacing of the row. Moving it would break the row.",
+    "lock": false,
+    "move": false,
+    "note": "Its position follows the order and spacing of the row. Moving it would break the row.",
+    "fillPlant": "← Back to bed SELECTED PLANT Kinnikinnick Arctostaphylos uva-ursi Operational radius 0.685 m Height 0.15 m Recorded fit Unknown Unknown because no record for: moisture. Sample across the path · Low dr",
+    "locks": [
+     "asg.001:p0013"
+    ],
+    "flag": true,
+    "ring": true,
+    "button": "Unlock location",
+    "pictures": [
+     "06_Plant_Inspector.png",
+     "06b_Plant_Kept.png"
+    ]
+   },
+   "seconds": 4.1,
+   "consoleErrors": []
+  },
+  {
+   "id": "1.07",
+   "what": "Axo and Section of the same design",
+   "expected": "the same 185 plants in the site scene from the side: volumes at the recorded height, footprints only where no height is recorded; the section cuts the selected bed on the real ground and draws the plants of the cut, those without a height marked as such",
+   "ok": true,
+   "evidence": {
+    "drawingsKeptAsText": {
+     "docs/phase-04/review/Composition_plan.svg": 185,
+     "docs/phase-04/review/Composition_section.svg": 50
+    },
+    "axo": {
+     "symbols": 185,
+     "volumes": 180,
+     "flat": 5,
+     "visible": true
+    },
+    "axoNote": "Volumes stand at the recorded height. 5 plants have no recorded height: footprint only.",
+    "sectionThroughRow": {
+     "view": "section",
+     "plants": 5,
+     "cut": 5,
+     "noHeight": 5,
+     "bed": "bed.002"
+    },
+    "sectionThroughFill": {
+     "plants": 50,
+     "cut": 10,
+     "noHeight": 0,
+     "ids": true
+    },
+    "pictures": [
+     "12_Axo.png",
+     "12b_Axo_all.png",
+     "13_Section_row.png",
+     "13_Section.png"
+    ]
+   },
+   "seconds": 17.2,
+   "consoleErrors": []
+  },
+  {
+   "id": "1.08",
+   "what": "Schedule (picture 07) and Export CSV",
+   "expected": "counted from the placed plants: 185 plants of 4 species, yarrow one line for both mixes, the area of the two fills apart from the 13.0 m of the row, unknown fit counted apart; the CSV holds the same numbers",
+   "ok": true,
+   "evidence": {
+    "plants": "185",
+    "species": "4",
+    "area": "138.5 m²",
+    "row": "13.0 m",
+    "rows": [
+     "Yarrow Achillea millefolium Low dry carpet · Flowering rhythm 0.275 m 143 143",
+     "Kinnikinnick Arctostaphylos uva-ursi Low dry carpet 0.685 m 23 23",
+     "Blanketflower Gaillardia aristata Flowering rhythm 0.278 m 14 14",
+     "Red osier dogwood Cornus sericea Dogwood row 1.375 m 5 3"
+    ],
+    "foot": "Total 185 183",
+    "asg": [
+     "Sample across the path Low dry carpet Area fill 69.6 m² 85 Placed · stopped to keep the mix",
+     "Sample bands · Lawn 03 Flowering rhythm Pattern fill 69.0 m² 95 115 empty points",
+     "Sample island Dogwood row Linear planting 13.0 m 5 1.99 m of the line left"
+    ],
+    "scroll": "auto",
+    "csvHead": [
+     "Plant,Scientific name,Plant id,Mixes,Radius (m),Quantity,Fit unknown",
+     "Yarrow,Achillea millefolium,achillea-millefolium,Low dry carpet / Flowering rhythm,0.275,143,143",
+     "Kinnikinnick,Arctostaphylos uva-ursi,arctostaphylos-uva-ursi,Low dry carpet,0.685,23,23",
+     "Blanketflower,Gaillardia aristata,gaillardia-aristata,Flowering rhythm,0.278,14,14",
+     "Red osier dogwood,Cornus sericea,cornus-sericea,Dogwood row,1.375,5,3",
+     "Total,,,,,185,183",
+     ""
+    ],
+    "picture": "07_Schedule.png"
+   },
+   "seconds": 1.3,
+   "consoleErrors": []
+  },
+  {
+   "id": "1.09",
+   "what": "Assign: a mix without placement numbers (pictures 08 and 09), assigned all the same",
+   "expected": "the palette lists the saved mixes with their own arrangement; the concept mix says it needs parameters, lists the reader's blockers, leads to Intention & Mix; assigned, it places nothing and is in no total; coming back from stage 03 the design is as it was",
+   "ok": true,
+   "evidence": {
+    "cards": [
+     [
+      "Low dry carpet",
+      "area_fill",
+      "validated_input"
+     ],
+     [
+      "Flowering rhythm",
+      "points",
+      "validated_input"
+     ],
+     [
+      "Dogwood row",
+      "row",
+      "validated_input"
+     ],
+     [
+      "Grass matrix",
+      "area_fill",
+      "concept"
+     ]
+    ],
+    "inspector": "SELECTED MIX Grass matrix Area fill A continuous fine-grass layer with scattered flowering accents. Needs placement parameters Some members have no confirmed radius or spacing. You can assign the mix, but no plant count is available. Review missing parameters ",
+    "dialog": "COMPOSITION Before placing Grass matrix A mix can be assigned before it is ready to place. Complete the missing operational sizes and spacing in Intention & Mix. The size a plant is drawn at is never used as an input. m1 (Sporobolus heterolepis): a ground share was chosen; its count cannot be derived without a radius m1 (Sporobolus heterolepis): no operational radius m1 (Sporobolus heterolepis): no spacing selected m2 (Echinacea purpurea): a ground share was chosen; its count cannot be derived without a radius m2 (",
+    "blockers": 13,
+    "assigned": {
+     "id": "asg.004",
+     "mix": "Grass matrix",
+     "pattern": "area_fill",
+     "target": "Sample island",
+     "state": "blocked",
+     "plants": 0,
+     "areaM2": 75.3441
+    },
+    "toast": "Assignment saved. Placement parameters are missing: no plant was placed.",
+    "scheduleTotalsAndBlocked": [
+     185,
+     1
+    ],
+    "pictures": [
+     "08_Missing_Parameters.png",
+     "09_Parameter_Dialog.png"
+    ]
+   },
+   "seconds": 8.2,
+   "consoleErrors": []
+  },
+  {
+   "id": "1.10",
+   "what": "Clear, look at Assign with nothing assigned (picture 01), Undo",
+   "expected": "clearing asks first and is one step; Assign shows the saved mixes, the real beds and the selected target with nothing placed; Undo brings back every assignment, every plant and the kept plant",
+   "ok": true,
+   "evidence": {
+    "tab": "assign",
+    "plants": 0,
+    "assigned": "0 / 3",
+    "beds": "3 beds · 213.9 m²",
+    "target": "Sample island",
+    "un": true,
+    "axo": true,
+    "afterUndo": [
+     3,
+     1
+    ],
+    "picture": "01_Assign.png"
+   },
+   "seconds": 2.9,
+   "consoleErrors": []
+  },
+  {
+   "id": "1.11",
+   "what": "reload the page; then save the Composition file, clear, and open the file",
+   "expected": "after a reload the design is there as it was saved: the same coordinates, the kept plant, and no plant placed again (every result keeps the time it was solved); the file round trip gives the same again",
+   "ok": true,
+   "evidence": {
+    "restored": {
+     "assignments": 3,
+     "plants": 185,
+     "stale": 0
+    },
+    "sameCoordinatesAfterReload": true,
+    "solvedAtUnchanged": true,
+    "fileDialog": "COMPOSITION Composition file The composition is saved in this browser as you work. A Composition file holds the assignments, every placed plant with its coordinates, trial and lock states. Opening one restores the plants as saved: nothing is placed again. Assignments 3 Placed plants 185 Kept (locked",
+    "file": {
+     "schema": "planting-intelligence/composition",
+     "version": "1.0.0",
+     "bytes": 187843,
+     "keys": [
+      "schema",
+      "schemaVersion",
+      "savedAt",
+      "engine",
+      "siteId",
+      "fingerprints",
+      "seq",
+      "assignments",
+      "results",
+      "locks",
+      "note"
+     ]
+    },
+    "afterOpeningTheFile": {
+     "sig": "323f29cb",
+     "solved": true,
+     "locks": [
+      "asg.001:p0013"
+     ],
+     "verify": true,
+     "tab": "planting"
+    }
+   },
+   "seconds": 7.5,
+   "consoleErrors": []
+  },
+  {
+   "id": "1.12",
+   "what": "what the page asked for",
+   "expected": "only static files of this origin: no API path, no model, no private knowledge layer",
+   "ok": true,
+   "evidence": {
+    "requests": 83,
+    "bad": [],
+    "model": 0,
+    "live": false
+   },
+   "seconds": 0.0,
+   "consoleErrors": []
+  },
+  {
+   "id": "2.01",
+   "what": "Area fill on one environment zone: choose the mix, click the bed, choose Environment zone, click a zone on the plan, Apply",
+   "expected": "Same class names every zone of that class across the beds; the zone target is that zone of that bed, not the whole bed; every plant's centre lies inside the zone, every whole plant inside the bed, some crowns reach over the zone's line and are recorded; the independent check passes",
+   "ok": true,
+   "evidence": {
+    "sameClassOffered": {
+     "target": "class",
+     "info": "71.5 m² · 10 parts · 3 beds",
+     "engine": [
+      "bed.001",
+      "bed.002",
+      "bed.003"
+     ]
+    },
+    "zones": [
+     [
+      "Sun 3 – < 6 h · Open sky · Moist · pH 6 – < 7 · Winter waterlogging unknown",
+      43.2432
+     ],
+     [
+      "Sun ≥ 6 h · Open sky · Moist · pH 6 – < 7 · Winter waterlogging unknown",
+      26.3337
+     ]
+    ],
+    "picked": "Sun ≥ 6 h · Open sky · Moist · pH 6 – < 7 · Winter waterlogging unknown",
+    "targetArea": "26.3 m² · 5 parts",
+    "assignment": {
+     "id": "asg.004",
+     "mix": "Low dry carpet",
+     "pattern": "area_fill",
+     "target": "Sample across the path · Sun ≥ 6 h · Open sky · Moist · pH 6 – < 7 · Winter waterlogging unknown",
+     "state": "placed",
+     "plants": 42,
+     "areaM2": 26.3337
+    },
+    "target": {
+     "kind": "zone",
+     "zoneId": "bed.003/sunExposure:b2|underCrown:open|soilMoisture:moist|soilPH:b1|custom.fld.winter_waterlogging:unknown@rule.ad3cbd47"
+    },
+    "inZone": true,
+    "inBed": true,
+    "overLine": 22,
+    "overEdge": 0,
+    "verify": true,
+    "tab": "planting",
+    "picture": "20_Zone_target.png"
+   },
+   "seconds": 4.0,
+   "consoleErrors": []
+  },
+  {
+   "id": "2.02",
+   "what": "Pattern fill on a region drawn by hand, the grid turned 45 degrees: click four corners, close, Apply",
+   "expected": "the region is cut to the bed; the grid is the mix's, its direction is this placement's; plants stand only where the drawn region and the bed overlap",
+   "ok": true,
+   "evidence": {
+    "corners": 4,
+    "applyDisabledBeforeClosing": true,
+    "target": "48.1 m² · 1 part · cut to the bed",
+    "assignment": {
+     "id": "asg.005",
+     "mix": "Flowering rhythm",
+     "pattern": "points",
+     "target": "Sample island · drawn region",
+     "state": "placed",
+     "plants": 27,
+     "areaM2": 48.1455
+    },
+    "kind": "region",
+    "clipped": true,
+    "drawnM2": 76.8,
+    "areaM2": 48.1455,
+    "inBoth": true,
+    "turned": 45,
+    "spacingM": 0.556,
+    "layout": "square",
+    "candidates": 157,
+    "filled": 27,
+    "verify": true,
+    "pictures": [
+     "21_Region_drawn.png",
+     "21b_Region_placed.png"
+    ]
+   },
+   "seconds": 6.0,
+   "consoleErrors": []
+  },
+  {
+   "id": "2.03",
+   "what": "Linear planting: click a start and an end in one part of a bed; first try an end in the other part",
+   "expected": "a line from one part of a bed to the other is refused and nothing is assigned; a line inside one part is placed by arc length, every plant on it; the fill of the zone it crosses made room: only plants next to the row went, the others did not move",
+   "ok": true,
+   "evidence": {
+    "hintAtFirst": "Click the start and the end of the centreline inside one bed part. It may not cross a path or a hole.",
+    "lineAcrossThePath": [
+     "The centreline must remain in one connected bed part.",
+     1,
+     2
+    ],
+    "hintWhenDrawn": "Centreline ready · 4.3 m. Apply to place the row.",
+    "assignment": {
+     "id": "asg.006",
+     "mix": "Dogwood row",
+     "pattern": "row",
+     "target": "Sample across the path",
+     "state": "placed",
+     "plants": 2,
+     "areaM2": null
+    },
+    "onLine": true,
+    "placed": 2,
+    "lengthM": 4.25,
+    "remainderM": 1.5,
+    "part": 0,
+    "verify": true,
+    "fillPlantsThatWent": 3,
+    "fillPlantsThatMoved": 0,
+    "toast": "Dogwood row placed · 2 plants",
+    "pictures": [
+     "22_Centreline_drawn.png",
+     "22b_Row_placed.png"
+    ]
+   },
+   "seconds": 4.2,
+   "consoleErrors": []
+  },
+  {
+   "id": "2.04",
+   "what": "Apply a mix over ground that is taken: Cancel, then Keep existing, Undo, then Replace, Undo",
+   "expected": "the page asks what should happen; Cancel changes nothing; Keep existing gives the new mix only the free ground; Replace takes the shared ground from the earlier fill, whose remaining plants do not move; each is one step that Undo takes back whole",
+   "ok": true,
+   "evidence": {
+    "question": "COMPOSITION Replace this assignment? Low dry carpet is already assigned to this ground (26.3 m² shared). Replace it there, or keep it and give Flowering rhythm only the free ground. The bed boundary and the saved mixes stay unchanged. Cancel Keep existing Repl",
+    "afterCancel": true,
+    "keepExisting": {
+     "new": {
+      "id": "asg.007",
+      "mix": "Flowering rhythm",
+      "pattern": "points",
+      "target": "Sample across the path",
+      "state": "placed",
+      "plants": 38,
+      "areaM2": 43.2432
+     },
+     "zoneFill": {
+      "id": "asg.004",
+      "mix": "Low dry carpet",
+      "pattern": "area_fill",
+      "target": "Sample across the path · Sun ≥ 6 h · Open sky · Moist · pH 6 – < 7 · Winter waterlogging unknown",
+      "state": "placed",
+      "plants": 26,
+      "areaM2": 26.3337
+     },
+     "bedAreaM2": 69.5769,
+     "sharedM2": 0
+    },
+    "afterUndo": true,
+    "replace": {
+     "assignments": [
+      {
+       "id": "asg.005",
+       "mix": "Flowering rhythm",
+       "pattern": "points",
+       "target": "Sample island · drawn region",
+       "state": "placed",
+       "plants": 27,
+       "areaM2": 48.1455
+      },
+      {
+       "id": "asg.006",
+       "mix": "Dogwood row",
+       "pattern": "row",
+       "target": "Sample across the path",
+       "state": "placed",
+       "plants": 2,
+       "areaM2": null
+      },
+      {
+       "id": "asg.007",
+       "mix": "Flowering rhythm",
+       "pattern": "points",
+       "target": "Sample across the path",
+       "state": "placed",
+       "plants": 104,
+       "areaM2": 69.5769
+      }
+     ],
+     "sharedM2": 0
+    },
+    "afterSecondUndo": true,
+    "picture": "23_Replaced.png"
+   },
+   "seconds": 8.9,
+   "consoleErrors": []
+  },
+  {
+   "id": "2.05",
+   "what": "Keep a plant, then Refine placement: draw a region, preview, Discard; again, Apply; Undo",
+   "expected": "a preview changes nothing and shows what would go and what would come; Discard leaves the design as it was; Apply places again only inside the region, the kept plant and everything outside it stay at their coordinates, and the whole design passes the independent check; Undo restores it",
+   "ok": true,
+   "evidence": {
+    "preview": {
+     "drawing": false,
+     "preview": {
+      "ok": true,
+      "added": 10,
+      "removed": 9
+     }
+    },
+    "previewPanel": "PREVIEW · NOT APPLIED 9 Taken out 10 Placed anew 30 plants stay exactly where they are (1 kept by you). The independent check of the whole design passes. Apply Try another Discard",
+    "designUnchangedByPreview": true,
+    "unchangedAfterDiscard": true,
+    "keptPlantStayed": true,
+    "placedAnew": 10,
+    "verify": [
+     true,
+     true
+    ],
+    "undoRestores": true,
+    "picture": "24_Refine_preview.png"
+   },
+   "seconds": 13.3,
+   "consoleErrors": []
+  },
+  {
+   "id": "2.06",
+   "what": "Move one plant of the area fill by clicking: first onto another plant, then onto free ground",
+   "expected": "a position that fails is refused with the reason and nothing moves; a position that passes is taken: the plant keeps its identity, is kept there, counts stay, and the design passes the independent check",
+   "ok": true,
+   "evidence": {
+    "refused": "It cannot stand there: too close to a plant that is already there.",
+    "nothingMoved": true,
+    "moved": {
+     "id": "asg.004:p0001",
+     "from": [
+      19.1489,
+      -25.4336
+     ],
+     "to": [
+      19.1889,
+      -25.3536
+     ],
+     "locked": true
+    },
+    "verify": [
+     true,
+     true
+    ],
+    "plantsBeforeAndAfter": [
+     39,
+     39
+    ],
+    "picture": "25_Moved.png"
+   },
+   "seconds": 3.0,
+   "consoleErrors": []
+  },
+  {
+   "id": "2.07",
+   "what": "A mix whose numbers are proposed and not confirmed: assign it, then place it as a trial",
+   "expected": "assigned, it places nothing and says why; as an explicit trial it is placed and marked, listed apart in the schedule and counted in no total; the fit of its plants is not changed by accepting the numbers",
+   "ok": true,
+   "evidence": {
+    "mix": {
+     "id": "mix.005",
+     "state": "provisional"
+    },
+    "assigned": {
+     "id": "asg.007",
+     "mix": "Low dry carpet",
+     "pattern": "area_fill",
+     "target": "Sample bands · Lawn 03",
+     "state": "provisional",
+     "plants": 0,
+     "areaM2": 68.9606
+    },
+    "toast": "Assignment saved. Its numbers are proposed, not confirmed: place it as a trial or confirm them in Intention & Mix.",
+    "question": "COMPOSITION Place Low dry carpet as a trial? These numbers of the mix were proposed and not confirmed: m1.spacing (provisional) m1.proportion (designer_choice, by the model) m2.spacing (provisional) m2.proportion (designer_choice, by the model) A trial shows what those numbers would give. It is marked as a trial on the plan, lis",
+    "asTrial": {
+     "id": "asg.007",
+     "mix": "Low dry carpet",
+     "pattern": "area_fill",
+     "target": "Sample bands · Lawn 03",
+     "state": "trial",
+     "plants": 78,
+     "areaM2": 68.9606
+    },
+    "schedule": {
+     "plants": 68,
+     "trials": [
+      [
+       "Low dry carpet",
+       78
+      ]
+     ],
+     "table": true
+    },
+    "result": {
+     "trial": true,
+     "unknown": 78,
+     "plants": 78,
+     "note": "a TRIAL: some numbers of this mix were proposed and not confirmed. The positions show what those numbers would give; they are not a confirmed placement."
+    },
+    "pictures": [
+     "26_Trial_question.png",
+     "26b_Schedule_with_trial.png"
+    ]
+   },
+   "seconds": 5.6,
+   "consoleErrors": []
+  },
+  {
+   "id": "2.08",
+   "what": "Go to Spatial Design, change the outline of one bed there, come back",
+   "expected": "what stands on the changed bed is out of date: its plants stay on the plan, marked, and leave the schedule; nothing was placed again by the visit; a re-check here says the mix itself must be re-checked in stage 03 first (nothing is placed with a stale mix); after that it is placed on the bed as it is now",
+   "ok": true,
+   "evidence": {
+    "afterFirstRecheck": {
+     "states": [
+      [
+       "Low dry carpet",
+       "placed"
+      ],
+      [
+       "Flowering rhythm",
+       "blocked"
+      ],
+      [
+       "Dogwood row",
+       "placed"
+      ],
+      [
+       "Low dry carpet",
+       "trial"
+      ]
+     ],
+     "blockedBecause": [
+      "the mix is stale: the design or the knowledge changed after it was validated; re-check it first"
+     ]
+    },
+    "bedAfterEdit": {
+     "areaM2": 64.1105
+    },
+    "plantsUntouchedByTheVisit": true,
+    "outOfDate": [
+     "asg.005"
+    ],
+    "tag": "1 to re-check",
+    "scheduleBefore": 68,
+    "scheduleWhileOutOfDate": 41,
+    "card": "Out of date bed bed.002 changed (revision 2 -> 3): its outline or its fragments are not what this was placed on. These plants are the last result; they are in no total.",
+    "afterRecheck": {
+     "stale": 0,
+     "verify": true,
+     "total": 65,
+     "assignments": [
+      [
+       "Low dry carpet",
+       "placed",
+       39
+      ],
+      [
+       "Flowering rhythm",
+       "placed",
+       24
+      ],
+      [
+       "Dogwood row",
+       "placed",
+       2
+      ],
+      [
+       "Low dry carpet",
+       "trial",
+       78
+      ]
+     ]
+    },
+    "picture": "27_Out_of_date.png"
+   },
+   "seconds": 8.1,
+   "consoleErrors": []
+  },
+  {
+   "id": "2.09",
+   "what": "A palette that holds only area fills (picture 10): remove the pattern and the row from the palette in stage 03, come back",
+   "expected": "Composition offers what the saved palette uses and nothing else: no centreline and no grid control anywhere; assignments of the removed mixes are out of date and say so; an area fill is applied from start to finish",
+   "ok": true,
+   "evidence": {
+    "cards": [
+     [
+      "Low dry carpet",
+      "area_fill"
+     ],
+     [
+      "Grass matrix",
+      "area_fill"
+     ],
+     [
+      "Low dry carpet",
+      "area_fill"
+     ]
+    ],
+    "operations": "area_fill",
+    "help": "Choose a mix, then select an existing planting bed.",
+    "controlsPerCard[line, grid, selection]": [
+     [
+      false,
+      false,
+      true
+     ],
+     [
+      false,
+      false,
+      true
+     ],
+     [
+      false,
+      false,
+      true
+     ]
+    ],
+    "assignment": {
+     "id": "asg.008",
+     "mix": "Low dry carpet",
+     "pattern": "area_fill",
+     "target": "Sample across the path",
+     "state": "placed",
+     "plants": 85,
+     "areaM2": 69.5769
+    },
+    "schedule": [
+     85,
+     2,
+     69.5769,
+     0
+    ],
+    "picture": "10_Area_Only.png"
+   },
+   "seconds": 6.9,
+   "consoleErrors": []
+  },
+  {
+   "id": "3.00",
+   "what": "Load demo design a second time",
+   "expected": "the example mixes that are already in the palette are used again (no duplicate is added), re-checked against the beds that were just replaced, and the engine places the same 185 plants",
+   "ok": true,
+   "evidence": {
+    "savedMixes": [
+     4,
+     4
+    ],
+    "samePlants": true,
+    "assignments": [
+     [
+      "Low dry carpet",
+      "placed",
+      85
+     ],
+     [
+      "Flowering rhythm",
+      "placed",
+      95
+     ],
+     [
+      "Dogwood row",
+      "placed",
+      5
+     ]
+    ]
+   },
+   "seconds": 2.3,
+   "consoleErrors": []
+  },
+  {
+   "id": "3.01",
+   "what": "window 1440 x 900: Planting and Assign",
+   "expected": "a fixed-height working canvas; the palette and the inspector keep their own room; no action control is covered or outside the window; the inspector scrolls by itself; all beds are on screen after Fit all; the schedule scrolls",
+   "ok": true,
+   "evidence": {
+    "planting": {
+     "window": [
+      1440,
+      900
+     ],
+     "pageScroll": [
+      true,
+      true
+     ],
+     "canvasInFrame": true,
+     "canvas": [
+      1113,
+      479
+     ],
+     "applyInWindow": true,
+     "tabsInWindow": true,
+     "viewsInWindow": true,
+     "menuInWindow": true,
+     "inspectorAboveTray": true,
+     "inspectorScrollsItself": true,
+     "canvasNotUnderInspector": true,
+     "canvasNotUnderTray": true,
+     "toolsOnCanvas": true,
+     "cards": true,
+     "bedsOnScreen": true
+    },
+    "assign": {
+     "window": [
+      1440,
+      900
+     ],
+     "pageScroll": [
+      true,
+      true
+     ],
+     "canvasInFrame": true,
+     "canvas": [
+      1113,
+      482
+     ],
+     "applyInWindow": true,
+     "tabsInWindow": true,
+     "viewsInWindow": true,
+     "menuInWindow": true,
+     "inspectorAboveTray": true,
+     "inspectorScrollsItself": true,
+     "canvasNotUnderInspector": true,
+     "canvasNotUnderTray": true,
+     "toolsOnCanvas": true,
+     "cards": true,
+     "bedsOnScreen": true
+    },
+    "schedule": {
+     "scrolls": true,
+     "overflow": "auto",
+     "csv": true
+    },
+    "pictures": [
+     "11b_Desktop_1440.png",
+     "11b_Desktop_1440_assign.png"
+    ]
+   },
+   "seconds": 5.9,
+   "consoleErrors": []
+  },
+  {
+   "id": "3.02",
+   "what": "window 1024 x 768: Planting and Assign",
+   "expected": "a fixed-height working canvas; the palette and the inspector keep their own room; no action control is covered or outside the window; the inspector scrolls by itself; all beds are on screen after Fit all; the schedule scrolls",
+   "ok": true,
+   "evidence": {
+    "planting": {
+     "window": [
+      1024,
+      768
+     ],
+     "pageScroll": [
+      true,
+      true
+     ],
+     "canvasInFrame": true,
+     "canvas": [
+      733,
+      385
+     ],
+     "applyInWindow": true,
+     "tabsInWindow": true,
+     "viewsInWindow": true,
+     "menuInWindow": true,
+     "inspectorAboveTray": true,
+     "inspectorScrollsItself": true,
+     "canvasNotUnderInspector": true,
+     "canvasNotUnderTray": true,
+     "toolsOnCanvas": true,
+     "cards": true,
+     "bedsOnScreen": true
+    },
+    "assign": {
+     "window": [
+      1024,
+      768
+     ],
+     "pageScroll": [
+      true,
+      true
+     ],
+     "canvasInFrame": true,
+     "canvas": [
+      733,
+      385
+     ],
+     "applyInWindow": true,
+     "tabsInWindow": true,
+     "viewsInWindow": true,
+     "menuInWindow": true,
+     "inspectorAboveTray": true,
+     "inspectorScrollsItself": true,
+     "canvasNotUnderInspector": true,
+     "canvasNotUnderTray": true,
+     "toolsOnCanvas": true,
+     "cards": true,
+     "bedsOnScreen": true
+    },
+    "schedule": {
+     "scrolls": true,
+     "overflow": "auto",
+     "csv": true
+    },
+    "pictures": [
+     "11_Desktop_1024.png",
+     "11_Desktop_1024_assign.png"
+    ]
+   },
+   "seconds": 5.9,
+   "consoleErrors": []
+  }
+ ]
+}
