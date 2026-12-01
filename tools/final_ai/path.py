@@ -116,7 +116,7 @@ def offline():
 
     def step(sid, what, fn):
         t = time.time()
-        if REC: P.X.caption(f"{sid} · {what}")
+        if REC: P.X.caption(f"OFFLINE · scripted test fixture, not AI · {sid} · {what}")
         try: ev = fn() or {}; ok = bool(ev.pop("ok", True))
         except Exception as e: ev = {"error": f"{type(e).__name__}: {e}"[:900], "trace": traceback.format_exc()[-700:]}; ok = False
         results.append({"id": sid, "what": what, "ok": ok, "evidence": ev, "seconds": round(time.time() - t, 1), "consoleErrors": c.errors[:4]}); print(("PASS " if ok else "FAIL ") + f"{sid} {what}" + ("" if ok else "\n      -> " + json.dumps(ev, ensure_ascii=False)[:2400]), flush=True); c.errors.clear()
@@ -166,7 +166,7 @@ def offline():
         step("P06", "Plan, Axo, Section, Schedule and the Composition file hold the same plants", s06)
         step("P07", "Reload: the same plants at the same coordinates, the palette, the added plant and its accepted statements", s07)
         step("P08", "What the page asked for: this origin only, no turn was posted (the fixture is in the page), no private file", s08)
-        if REC: json.dump(P4.captions, open(os.path.join(REC, "captions.json"), "w"), ensure_ascii=False)
+        if REC: json.dump({"captions": P4.captions}, open(os.path.join(REC, "captions.json"), "w"), ensure_ascii=False)
     srv.shutdown(); ok = sum(1 for r in results if r["ok"])
     doc = {"ran": time.strftime("%Y-%m-%d %H:%M:%S"), "seconds": round(time.time() - t0, 1), "runner": "headless Chrome over CDP with real mouse and keyboard input, 127.0.0.1 only, served by tools/serve.py (no AI endpoint)", "knowledge": "tracked public seed alone (?layers=public)", "sentence": SENTENCE, "passed": ok, "total": len(results),
            "label": "OFFLINE. The reply that stands for a model is a scripted test fixture written by hand (tools/final_ai/path.py): not model output, not a recommendation; its statements about the new plant are test text. Everything else is real: the beds were drawn by hand, the engine validated the mix, the placement engine placed the plants.", "results": results}
@@ -194,7 +194,7 @@ def live():
                 except Exception as e: res = {"ok": False, "error": f"{type(e).__name__}: {e}"[:1500], "trace": traceback.format_exc()[-1500:]}
                 res["consoleErrors"] = c.errors[:6]; c.errors.clear(); json.dump(res, open(os.path.join(cmd, name[:-3] + ".json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False, default=str); print("ran", name, "ok" if res["ok"] else "FAILED", flush=True)
             time.sleep(0.4)
-        if REC: json.dump(P4.captions, open(os.path.join(REC, "captions.json"), "w"), ensure_ascii=False)
+        if REC: json.dump({"captions": P4.captions}, open(os.path.join(REC, "captions.json"), "w"), ensure_ascii=False)
     srv.shutdown(); srv.server_close(); print("stopped", flush=True)
 
 
