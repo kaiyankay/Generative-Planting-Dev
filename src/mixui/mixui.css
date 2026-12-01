@@ -240,3 +240,25 @@ aside#mixplace { position: absolute; right: 36px; border: 0; padding: 0; backgro
 .mx .mixinsp .gnote{color:var(--mut)}
 @media(max-height:830px){.mx .arrangement-row{margin-bottom:8px;padding-bottom:8px}}
 @media(max-width:1100px){.mx .arrangement-row{flex-wrap:wrap}}
+
+/* ---- Final AI Integration · "To confirm": one review of what a model turn prepared. The pending card's language, as a panel of its own
+   so that it is there on every step of the stage (Intention, Discover, Customize). */
+#mixreview { position: absolute; z-index: 46; right: 18px; top: 140px; width: min(340px, calc(100% - 36px)); max-height: calc(100% - 300px); overflow: auto; background: #f7f9f5; border: 1px solid #b9c7b3; border-radius: 10px; padding: 14px 16px 16px; box-shadow: 0 10px 34px #2e442b1a; font-size: 12px; line-height: 1.5; color: #28342c; }
+#mixreview[hidden] { display: none; }
+#app[data-step="mix"][data-mixview="focus"] #mixreview { top: 150px; }
+#mixreview header h3 { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: #798775; font-weight: 600; margin: 0; }
+#mixreview .rvfrom { margin: 2px 0 0; font-size: 11px; color: #6c766b; }
+#mixreview .rvpart { border-top: 1px solid #dce1d8; margin-top: 12px; padding-top: 10px; } #mixreview .rvpart.bad { opacity: .75; }
+#mixreview h4 { font-size: 13px; font-weight: 600; margin: 0 0 4px; } #mixreview h4 label { display: flex; gap: 7px; align-items: baseline; cursor: pointer; }
+#mixreview h5 { font-size: 11px; font-weight: 600; color: #56624f; margin: 10px 0 2px; }
+#mixreview ul { list-style: none; margin: 4px 0 0; padding: 0; } #mixreview li { padding: 3px 0; } #mixreview .rvchanges li { padding-left: 12px; position: relative; } #mixreview .rvchanges li::before { content: '·'; position: absolute; left: 2px; }
+#mixreview .rvstmt label { display: flex; gap: 7px; align-items: flex-start; cursor: pointer; } #mixreview .rvstmt input { margin-top: 3px; flex: none; }
+#mixreview .rvstmt small, #mixreview .rvplants small, #mixreview .rvpref small { display: block; color: #7d8878; font-size: 11px; } #mixreview .rvstmt label + small { margin-left: 20px; }
+#mixreview .cap { color: #6c766b; font-size: 11px; margin: 6px 0 0; } #mixreview .hint.warn { margin: 6px 0 0; }
+#mixreview .rvstate { display: inline-flex; gap: 5px; vertical-align: baseline; } #mixreview .stt { display: inline-block; font-size: 10.5px; padding: 1px 7px; border: 1px solid #cfd8c9; border-radius: 10px; background: #fff; color: #4d5a47; } #mixreview .stt.warn { border-color: #d7b9a2; color: #8a4f2c; }
+#mixreview .acts { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 12px; align-items: center; } #mixreview .acts.small { margin-top: 6px; } #mixreview .acts .btn { font-size: 12px; padding: 7px 12px; cursor: pointer; } #mixreview .acts .btn[disabled] { opacity: .5; cursor: default; }
+#mixreview button.link { border: 0; background: none; padding: 0; font-size: 12px; color: #526b46; cursor: pointer; } #mixreview button.link[disabled] { color: #a3ab9e; cursor: default; }
+.mx .card .fit.rules i { background: #9fb295; } .mx .card .fit.rules.warn i { background: #c9a183; } .mx .card button.link.keepc { border: 0; background: none; padding: 0; margin-top: 8px; font-size: 12px; color: #526b46; cursor: pointer; text-align: left; }
+#aibar[data-step="mix"] .aiinfo .sm button.link { border: 0; background: none; padding: 0; font: inherit; color: #526b46; cursor: pointer; text-decoration: underline; }
+@media (max-width: 760px) { #mixreview { left: 12px; right: 12px; width: auto; top: 112px; max-height: 46%; } }
+#mixreview .rvwhy small { color: #6c766b; font-size: 11px; font-style: italic; }
