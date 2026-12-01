@@ -2,7 +2,7 @@
 
 线上：<https://kaiyankay.github.io/Generative-Planting-Dev/?step=mix>
 进入方式：`02 Spatial Design → Beds → Files → Load demo design`，再点 `03 Intention & Mix`。
-源码分支：`release/phase-03-2-public` · 截图：[`review/`](review/)（从线上页面真实点击截取，文件名与定稿包一致）
+源码分支：`release/phase-03-2-public`（线上运行的代码是提交 `f42963b`；它之后的一个提交只加入截图和本说明，没有再部署） · 截图：[`review/`](review/)（从线上页面真实点击截取，文件名与定稿包一致）
 
 验收规格是 `Phase03_Final_Visual_Handoff`（`Phase03_Visual_Prototype.html` + 八张 PNG + `IMPLEMENTATION.md`）。本轮没有重新设计：版式、CSS 和 SVG 画法直接取自原型，原型里的示意数据全部换成真实的 Engine、Knowledge、Spatial Context 和 Mix。Engine、知识库、后端没有改动；API 关闭，0 次模型请求；没有进入 Phase 04；没有合并 main。
 
@@ -49,9 +49,22 @@
 | 阶段 03 验收（本机，含私有层）| 24 / 24，控制台无报错 |
 | 阶段 03 验收（仅公开种子）| 21 / 24（未过的 B01、B02、E02fix 与之前相同：都要用到本机知识层里的植物），控制台无报错 |
 | 之前各阶段回归 | 全部通过：Phase 01 45/45 · 28/28 · 23 项；Phase 02 42/42 · 13 项；02.1 23/23；02.2 20/20 · 68/68；后端 48 项；Engine 89/89（仅公开种子 49/89，按设计如此）；工具 schema 与页面一致 |
-| 线上检查 | REPLACE_LIVE |
+| 线上检查 | 13 / 13（线上代码提交 `f42963b`，与 `preview.json` 一致，记录在 `qa/live.json`）；12 张截图全部从线上页面截取，控制台无报错，请求计数为 0 |
 
 验收脚本随界面改了读取方式，检查的内容没有变：比例改用滑杆的百分比；选植物点植物卡而不是表格行；My Palette 里的 Mix 从卡片打开；收起的内容用文本读取。
+
+## 4b. 视觉通过后的四项修复（冻结前）
+
+| 问题 | 修复 |
+|---|---|
+| Intention 的问题卡遮住 bed | 进入 Intention、切换 scope 或展开 This place 时，相机把当前 scope 的 bed 放进卡片、步骤栏和 This place 留出的空白里（用工作区原有的避让面板的取景）。离开阶段 03 时把 Spatial Design 原来的视图放回去 |
+| Discover 一屏放不下 | 1440×900 和 1024×768 下，标题、三张卡片和脚注都在一屏内，不需要滚动；窗口矮时立面和 Swatch 按窗口高度缩小，卡片文字收紧 |
+| LLM bar 遮住按钮 | Discover 和 Customize 里，内容区在 bar 上方结束并在自己的区域内滚动；bar 有自己的一条位置，不再盖在卡片和按钮上 |
+| Site fit 状态有歧义 | 把两件事分开写：**Target place**（这个 Mix 是为哪种地方设计的，scope 里有多少这样的地方）和 **Plant fit**（地图和三个面积：所有植物都已知适配 / 有植物已知不适配 / 未知）。地图始终是整个 Mix，不再随选中的植物变化；状态词改为 “Known not to fit on part of the scope”“Fit unverified” 等，不再出现 “Fits part of the scope” 同时已知适配面积为 0 的说法。卡片上写成 “40.5 m² of this scope is such a place · plant fit unverified” |
+
+验收脚本相应改了两处：相机不再要求进入阶段 03 时不动，改为检查 Intention 上 bed 没有被面板盖住，以及去过阶段 03 之后 Spatial Design 的视图不变。
+
+冻结：tag `phase-03-offline-stable`（公开分支）。剩余的 AI 接口问题记在 [`docs/FINAL_INTEGRATION_TODO.md`](../FINAL_INTEGRATION_TODO.md)。
 
 ## 5. 仍未解决
 
@@ -59,7 +72,7 @@
 2. **俗名不全。** 只有名称的那批植物没有俗名，页面显示学名，所以同一行里会同时出现 “Yarrow” 和 “Echinacea purpurea”。
 3. **示例 Mix 是离线手写的**，不是模型输出，也不是适宜性结论，植物搭配仍需你审核。
 4. **自由输入没有回应**，要等真实模型接入；专用 system prompt、轮次上限、批量修改的工具回路都留到 Live AI Validation。
-5. **Intention 的问题卡会盖住一部分 bed。** 进入阶段 03 时相机保持 Spatial Design 的位置（这是已有的约定和测试）；1024×768 时 bed 基本被卡片遮住，需要拖动地图。
+5. （已修复，见 4b）Intention 的问题卡遮住 bed。
 6. **植物的颜色是识别色。** 有花色记录时取同色系，没有记录时从固定的低饱和色里取一个，用来在比例条、立面和 Swatch 里区分成员，不代表花色。页面脚注写了 “colours identify the plants”。
 7. **关系图**在成员多、关系多时连线会交叉；没有做布局优化。
 8. 没有做手机版（按说明不做）。
