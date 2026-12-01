@@ -37,6 +37,8 @@ import { describeEvent } from './store.js';
 import { MixError, clone, slug, mark } from './util.js';
 import { memberOrderOf } from './shape.js';
 
+export const CONVO_KEPT = 16;   // entries of the conversation that are kept and sent along
+
 export const SESSION_FORMAT = 'planting-intelligence/mix-session';
 export const QUESTIONS = {
   empty: { question: 'Draw a planting bed first.', placeholder: 'A mix needs a bed to refer to. Go back to Spatial Design › Beds.' },
@@ -54,7 +56,10 @@ export class MixSession {
     this.scope = { kind: 'allBeds' }; this.intents = []; this.intent = null; this.retrieval = null; this.proposals = []; this.proposalInfo = null;
     this.mixes = []; this.palette = []; this.openMixId = null; this.memberId = null; this.mixSeq = 0;
     this.undoStack = []; this.redoStack = []; this.draft = null; this.cache = new Map(); this._ctx = new Map(); this._out = null; this.log = []; this.listeners = new Set();
-    this.requests = { model: 0, network: 0 };       // counters of this session: nothing increments them in this phase
+    this.requests = { model: 0, network: 0 };       // turns this page sent to a connected model
+    // Final AI Integration: a submission waiting for the designer (it names plants the base does not hold), what was said in
+    // this stage (for the context of the next turn), and the note of a draft that was put back after a reload
+    this.held = null; this.heldSeq = 0; this.convo = []; this.restored = null;
   }
   now() { return this._clock ? this._clock() : new Date().toISOString(); }
   on(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
@@ -111,8 +116,8 @@ export class MixSession {
     const mixes = this._buildProposals(chk, method, null, null, this.mixSeq + 1);
     return { ok: true, stage: 'ok', errors: [], warnings: chk.warnings, newPlants: [], needsKnowledge: [], cards: mixes.map((m) => this._card(m)), mixes };
   }
-  _buildProposals(chk, method, label, source, idStart) { const by = method === 'manual' ? 'user' : 'model';
-    return chk.proposals.map((R, i) => this._derive(buildProposedMix(R, { store: this.store, region: this.region, id: 'mix.' + String(idStart + i).padStart(3, '0'), method, intentId: this.intent ? this.intent.id : null, scope: this.scope, by, label, source, warnings: chk.warnings.filter((w) => w.proposal === i) }))); }
+  _buildProposals(chk, method, label, source, idStart, scope = this.scope) { const by = method === 'manual' ? 'user' : 'model';
+    return chk.proposals.map((R, i) => this._derive(buildProposedMix(R, { store: this.store, region: this.region, id: 'mix.' + String(idStart + i).padStart(3, '0'), method, intentId: this.intent ? this.intent.id : null, scope, by, label, source, warnings: chk.warnings.filter((w) => w.proposal === i) }))); }
   // Take a submission: one or several independent mixes, all or none. `addPlants: true` is the user's confirmation that names
   // the base does not hold may be added as provisional plants (a knowledge change, recorded and undone on its own).
   submitProposals(doc, { method = 'test_fixture', label = null, source = null, addPlants = false } = {}) {
@@ -124,9 +129,11 @@ export class MixSession {
     let knowledge = null;
     if (chk.newPlants.length) { if (!addPlants) throw new MixError('NEEDS_KNOWLEDGE', `the submission names ${chk.newPlants.length} plant(s) the knowledge base does not hold: ${chk.newPlants.join(', ')}. Adding them is a knowledge change the user confirms (addPlants: true).`, { newPlants: chk.newPlants });
       const ev = chk.newPlants.map((name) => ({ type: 'add_plant', plant: { name } })); this._checkpoint('add ' + chk.newPlants.join(', '), 1); this.store.apply(ev.length === 1 ? ev[0] : { type: 'batch', events: ev }); knowledge = chk.newPlants.slice(); }
-    const mixes = this._buildProposals(chk, method, label, source, this.mixSeq + 1);
-    this.proposals = mixes; this.proposalInfo = { notProposed: [], leftOut: [], method, label: label || PROPOSAL_METHODS[method], role: 'the design path: a complete mix proposal, validated by the engine', order: 'not_ranked', note: 'Independent mixes side by side. Not ranked, not scored.', submission: { note: doc.note || null, warnings: chk.warnings, source }, intentId: this.intent ? this.intent.id : null, contextKey: ctx.key, knowledgeAdded: knowledge };
-    this._emit('proposals'); return { ...this.proposalInfo, proposals: mixes, warnings: chk.warnings };
+    const idStart = this.mixSeq + 1, mixes = this._buildProposals(chk, method, label, source, idStart);
+    this.proposals = mixes; this.proposalInfo = { notProposed: [], leftOut: [], method, label: label || PROPOSAL_METHODS[method], role: 'the design path: a complete mix proposal, validated by the engine', order: 'not_ranked', note: 'Independent mixes side by side. Not ranked, not scored.', submission: { note: doc.note || null, warnings: chk.warnings, source }, intentId: this.intent ? this.intent.id : null, contextKey: ctx.key, knowledgeAdded: knowledge,
+      draft: { doc: clone(doc), labelArg: label, idStart, scope: clone(this.scope), at: this.now() } };
+    this.held = null; this.restored = null;   // a new submission replaces the draft, also one that was waiting
+    this._emit('proposals'); const { draft, ...info } = this.proposalInfo; void draft; return { ...info, proposals: mixes, warnings: chk.warnings };
   }
   _derive(mix) { const ctx = this.context(mix.scope); mix.validation = validateMix(mix, ctx, this.store, { cache: this.cache }); mix.relationships = ctx.ok ? relationshipsForContract(deriveRelationships(mix, ctx, this.store)) : []; if (!mix.claimPins) mix.claimPins = pinClaims(mix, this.store); return mix; }
   mix(id) { return this.mixes.find((m) => m.id === id) || this.proposals.find((m) => m.id === id) || null; }
@@ -212,6 +219,7 @@ export class MixSession {
         if (isSaved) this.mixes[this.mixes.indexOf(cur)] = mix; else this.proposals[this.proposals.indexOf(cur)] = mix;
         if (this.memberId && !mix.members.some((x) => x.id === this.memberId)) this.memberId = null; }
       else if (events.length) for (const m of this.mixes) this._flagKnowledge(m);
+      if (events.length && turn.rebuildDrafts && this.proposalInfo && this.proposalInfo.draft) { cp.rebuild = true; this.rebuildProposals(); }
       // which members the new knowledge is about: the ones to refresh (planRefresh). Nothing is refreshed by itself.
       const touched = events.length ? KnowledgeStore.plantsTouched(this.store.events[this.store.events.length - 1]) : [];
       const affects = touched.length ? [...this.mixes, ...this.proposals].map((m) => ({ mixId: m.id, memberIds: m.members.filter((x) => touched.includes(x.plantId)).map((x) => x.id) })).filter((a) => a.memberIds.length) : [];
@@ -221,8 +229,10 @@ export class MixSession {
   }
   // knowledge moved on under a saved mix: say so, change nothing in the mix (a knowledge-only edit never rewrites a mix)
   _flagKnowledge(m) { const moved = Object.entries(m.claimPins || {}).filter(([id, rev]) => this.store.claimRev(id) !== rev).map(([id]) => id); m.knowledgeNote = { revisionNow: this.store.revision, madeWith: m.validation ? m.validation.knowledgeRevision : null, pinnedClaimsChanged: moved, note: moved.length ? 'claims this mix leans on have changed; re-check it' : 'the knowledge has grown since this mix was validated; none of its pinned claims changed' }; }
-  undo() { const u = this.undoStack.pop(); if (!u) return null; this.redoStack.push({ label: u.label, state: this._snap(), knowledge: u.knowledge }); this._restore(u.state); if (u.knowledge) this.store.undo(); this._emit('undo'); return { undone: u.label, knowledgeRevision: this.store.revision }; }
-  redo() { const u = this.redoStack.pop(); if (!u) return null; this.undoStack.push({ label: u.label, state: this._snap(), knowledge: u.knowledge }); this._restore(u.state); if (u.knowledge) this.store.redo(); this._emit('redo'); return { redone: u.label, knowledgeRevision: this.store.revision }; }
+  _draftState() { return { held: this.held, proposals: this.proposals, proposalInfo: this.proposalInfo }; }
+  _swapDraft(u) { if (!u.extra) return null; const now = this._draftState(); this.held = u.extra.held; this.proposals = u.extra.proposals; this.proposalInfo = u.extra.proposalInfo; return now; }
+  undo() { const u = this.undoStack.pop(); if (!u) return null; const back = { label: u.label, state: this._snap(), knowledge: u.knowledge, rebuild: u.rebuild }; this._restore(u.state); if (u.knowledge) this.store.undo(); const x = this._swapDraft(u); if (x) back.extra = x; else if (u.rebuild) this.rebuildProposals(); this.redoStack.push(back); this._emit('undo'); return { undone: u.label, knowledgeRevision: this.store.revision }; }
+  redo() { const u = this.redoStack.pop(); if (!u) return null; const back = { label: u.label, state: this._snap(), knowledge: u.knowledge, rebuild: u.rebuild }; this._restore(u.state); if (u.knowledge) this.store.redo(); const x = this._swapDraft(u); if (x) back.extra = x; else if (u.rebuild) this.rebuildProposals(); this.undoStack.push(back); this._emit('redo'); return { redone: u.label, knowledgeRevision: this.store.revision }; }
 
   // turns for the things the diagrams show; each returns a turn to preview / apply, and applies nothing by itself
   // "Replace B with <name>": resolve the name; an unknown plant becomes a provisional entity in the same turn. No preference is recorded.
@@ -234,7 +244,7 @@ export class MixSession {
     return turn;
   }
   // "I use this grass a lot; it flops after heavy rain in my projects": an observation of the user, tied to the plant, not a fact about the species
-  planObservation(text, { plantId, mixId = null, scope = 'personal', place = null, conditions = [], time = [] } = {}) { return { label: 'record an observation', knowledge: [{ type: 'add_observation', claim: { subjects: [plantId], statement: text, original: text, place, context: { scope, conditions, time }, mixRef: mixId, extraction: { method: 'not_run', note: 'kept as written; no model structured it' } } }] }; }
+  planObservation(text, { plantId, newPlantName = null, mixId = null, scope = 'personal', place = null, conditions = [], time = [], by = null } = {}) { return { label: 'record an observation', knowledge: [...(newPlantName ? [{ type: 'add_plant', plant: { name: newPlantName, ...(String(newPlantName).trim().split(/\s+/).length === 1 ? { taxonRank: 'genus_or_unresolved' } : {}) } }] : []), { type: 'add_observation', claim: { subjects: [plantId], statement: text, original: text, place, context: { scope, conditions, time }, mixRef: mixId, extraction: by === 'model' ? { method: 'model_relayed', note: 'the designer\'s words, handed in by the model; shown to the designer before it was kept' } : { method: 'not_run', note: 'kept as written; no model structured it' } } }] }; }
   // only on an explicit "remember this"
   planRemember(text, { kind = 'prefer', scope = 'personal', query = null, plantIds = [], mixId = null } = {}) { return { label: 'remember a preference', knowledge: [{ type: 'add_preference', preference: { text, kind, scope, query, plantIds, mixId, projectId: scope === 'project' ? this.region.siteId : null, consent: true } }] }; }
 
@@ -292,7 +302,95 @@ export class MixSession {
   // geometry (R2): the line, points or area of ONE application of the mix in Composition; never written into the mix
   placementInput(mixId, { geometry = null } = {}) { return readPlacementInput(this.exportPalette({ includeDelta: false }), mixId, { spatialOutput: this.out, geometry }); }
   // local persistence of this browser: palette and intents; the knowledge delta is saved by the store itself
-  state() { return { format: SESSION_FORMAT, version: '1.0.0', savedAt: this.now(), siteId: this.region.siteId, scope: this.scope, intents: this.intents, mixes: this.mixes, palette: this.palette, mixSeq: this.mixSeq, knowledgeRevision: this.store.revision }; }
+  state() { const I = this.proposalInfo, d = I && I.draft && this.proposals.length ? { doc: I.draft.doc, method: I.method, labelArg: I.draft.labelArg, source: I.submission ? I.submission.source : null, idStart: I.draft.idStart, scope: I.draft.scope, at: I.draft.at, intentId: I.intentId } : null;
+    return { format: SESSION_FORMAT, version: '1.0.0', savedAt: this.now(), siteId: this.region.siteId, scope: this.scope, intents: this.intents, mixes: this.mixes, palette: this.palette, mixSeq: this.mixSeq, knowledgeRevision: this.store.revision, draft: d, held: this.held, convo: this.convo.slice(-CONVO_KEPT) }; }
   save() { if (!this.storage) return false; try { this.storage.setItem(this.storageKey, JSON.stringify(this.state())); this.store.save(); return true; } catch { return false; } }
-  load() { if (!this.storage) return false; let raw = null; try { raw = this.storage.getItem(this.storageKey); } catch { return false; } if (!raw) return false; const s = JSON.parse(raw); if (s.format !== SESSION_FORMAT || s.siteId !== this.region.siteId) return false; this.store.load(); this.mixes = s.mixes; this.palette = s.palette; this.intents = s.intents; this.mixSeq = s.mixSeq; this.scope = checkScope(s.scope, this.out).length ? { kind: 'allBeds' } : s.scope; this.recheck(); return true; }
+  // ================================================================ Final AI Integration
+  // ---- drafts: rebuilt from the submission itself, never patched --------------------------------------------------------------
+  // The proposals on the board are DRAFTS. They are rebuilt from the submission that made them when the knowledge they lean on
+  // has grown (a statement was accepted, a plant was added) and after a reload: same ids, validated again on what is there now.
+  rebuildProposals() {
+    const I = this.proposalInfo, D = I && I.draft; if (!D) return { rebuilt: false };
+    const chk = checkMixProposals(D.doc, { store: this.store, out: this.out, scope: D.scope, intent: this.intent });
+    if (!chk.ok || chk.newPlants.length || !this.context(D.scope).ok) { this.proposals = []; this.proposalInfo = null; this._emit('proposals'); return { rebuilt: false, dropped: true, errors: chk.errors }; }
+    this.proposals = this._buildProposals(chk, I.method, D.labelArg, I.submission ? I.submission.source : null, D.idStart, D.scope); if (I.submission) I.submission.warnings = chk.warnings;
+    if (this.openMixId && !this.mix(this.openMixId)) { this.openMixId = null; this.memberId = null; }
+    this._emit('proposals'); return { rebuilt: true };
+  }
+  _restoreDraft(s) {
+    this.restored = null; this.held = null;
+    if (s.held && s.held.doc && !checkScope(s.held.scope, this.out).length) { this.held = s.held; this.heldSeq = Math.max(this.heldSeq, Number(String(s.held.id).split('.')[1]) || 0); this.restored = { what: 'held', at: s.held.at }; }
+    const d = s.draft; if (!d || !d.doc || !this.out.beds.length || checkScope(d.scope, this.out).length) return;
+    this.intent = this.intents.find((x) => x.id === d.intentId) || null;
+    this.proposalInfo = { notProposed: [], leftOut: [], method: d.method, label: d.labelArg || PROPOSAL_METHODS[d.method], role: 'the design path: a complete mix proposal, validated by the engine', order: 'not_ranked', note: 'Independent mixes side by side. Not ranked, not scored.', submission: { note: d.doc.note || null, warnings: [], source: d.source || null }, intentId: d.intentId || null, contextKey: null, knowledgeAdded: null, draft: { doc: d.doc, labelArg: d.labelArg || null, idStart: d.idStart, scope: d.scope, at: d.at } };
+    const r = this.rebuildProposals(); this.restored = r.rebuilt ? { what: this.held ? 'held and proposals' : 'proposals', at: d.at, count: this.proposals.length } : this.restored || { what: 'dropped', at: d.at, why: 'the design or the knowledge changed and the earlier proposals no longer check' };
+  }
+  // put the board back as it was (a turn that ended without a new proposal must not have cost the designer the old one)
+  draftSnapshot() { return { intent: this.intent, retrieval: this.retrieval, proposals: this.proposals, proposalInfo: this.proposalInfo, held: this.held }; }
+  restoreDraft(d) { this.intent = d.intent; this.retrieval = d.retrieval; this.proposals = d.proposals; this.proposalInfo = d.proposalInfo; this.held = d.held; this._emit('proposals'); }
+
+  // ---- a submission that names plants the base does not hold: kept whole until the designer decides -----------------------------
+  // Nothing is added to the knowledge and no mix is built. The submission, the plants it would add and the statements a model
+  // made about them wait together; heldPreview() shows what confirming would give; confirmHeld() does it as one undoable step.
+  holdSubmission(doc, { method = 'test_fixture', label = null, source = null } = {}) {
+    const ctx = this.context(); if (!ctx.ok) throw new MixError(ctx.reason, ctx.message);
+    const chk = checkMixProposals(doc, { store: this.store, out: this.out, scope: this.scope, intent: this.intent });
+    if (!chk.ok) throw new MixError('BAD_PROPOSAL', `the submission was refused whole (${chk.errors.length} error(s)): ${chk.errors.slice(0, 3).map((x) => `${x.path} ${x.message}`).join(' · ')}`, { errors: chk.errors, warnings: chk.warnings });
+    if (!chk.newPlants.length) throw new MixError('NO_CHANGE', 'this submission names no new plant; hand it in as it is');
+    const before = this.held && this.held.knowledge ? this.held.knowledge.filter((k) => chk.newPlants.some((n) => 'my:' + slug(n) === k.plantId)) : [];
+    this.held = { id: 'held.' + ++this.heldSeq, doc: clone(doc), method, label, source, scope: clone(this.scope), intentId: this.intent ? this.intent.id : null, at: this.now(), newPlants: chk.newPlants.map((name) => ({ name, plantId: 'my:' + slug(name) })), knowledge: before, mixes: chk.proposals.map((p) => p.name), warnings: chk.warnings };
+    this._emit('held'); return this.held;
+  }
+  // a plant of the waiting submission, by the name it was given or by the id it will get
+  heldPlant(nameOrId) { const H = this.held; if (!H) return null; const k = String(nameOrId || '').trim().toLowerCase(); return H.newPlants.find((p) => p.plantId === nameOrId || p.name.toLowerCase() === k || p.plantId === 'my:' + slug(nameOrId)) || null; }
+  // statements about a plant of the waiting submission (from a model: pending until the designer accepts them)
+  holdKnowledge(nameOrId, items, { by = 'model' } = {}) {
+    const p = this.heldPlant(nameOrId); if (!p) throw new MixError('UNKNOWN_PLANT', `"${nameOrId}" is not a plant of the submission that is waiting`);
+    const events = enrichmentEvents(this.store, p.plantId, items, { by }), all = [...this.held.knowledge.filter((k) => k.plantId !== p.plantId).flatMap((k) => k.events), ...events];
+    const chk = this.store.preview({ type: 'batch', events: [...this.held.newPlants.map((x) => ({ type: 'add_plant', plant: { name: x.name } })), ...all] }); if (!chk.ok) throw new MixError(chk.errors[0].code, chk.errors[0].message);
+    this.held.knowledge = [...this.held.knowledge.filter((k) => k.plantId !== p.plantId), { plantId: p.plantId, name: p.name, by, events }]; this._emit('held'); return this.heldPreview();
+  }
+  _heldBatch(accept = 'all') {
+    const H = this.held; if (!H) throw new MixError('NO_HELD', 'no submission is waiting');
+    const base = [...H.newPlants.map((p) => ({ type: 'add_plant', plant: { name: p.name } })), ...H.knowledge.flatMap((k) => k.events)], p = this.store.preview({ type: 'batch', events: base });
+    if (!p.ok) throw new MixError(p.errors[0].code, p.errors[0].message);
+    const claims = p.event.events.filter((e) => e.type === 'add_claim'), take = claims.filter((e) => e.claim.proposedBy === 'model' && (accept === 'all' || (accept || []).includes(e.claim.id))).map((e) => e.claim.id);
+    return { events: [...base, ...take.map((target) => ({ type: 'accept_claim', target }))], accepted: take,
+      statements: claims.map((e) => ({ claimId: e.claim.id, plantId: e.claim.subject, plantName: (H.newPlants.find((x) => x.plantId === e.claim.subject) || {}).name || e.claim.subject, field: e.claim.field, value: e.claim.value, statement: e.claim.statement, status: e.claim.evidenceStatus, byModel: e.claim.proposedBy === 'model', neededFor: e.claim.neededFor || null })) };
+  }
+  // run fn with knowledge events applied, then take them back (the same scratch the turn preview uses)
+  _scratch(events, fn) { const before = this.store.events.length, redo0 = this.store.redoStack.slice(), seq0 = this.store.seq; try { if (events.length) this.store.apply(events.length === 1 ? events[0] : { type: 'batch', events }); return fn(); } finally { while (this.store.events.length > before) this.store.undo(); this.store.redoStack.length = 0; this.store.redoStack.push(...redo0); this.store.seq = seq0; } }
+  // what confirming would give: the plants added, each statement, and the mixes as the engine would validate them
+  heldPreview({ accept = 'all' } = {}) {
+    const H = this.held; if (!H) return null; let B; try { B = this._heldBatch(accept); } catch (e) { if (!(e instanceof MixError)) throw e; return { ok: false, errors: [{ code: e.code, message: e.message }], heldId: H.id, newPlants: H.newPlants, statements: [], mixes: [] }; }
+    return this._scratch(B.events, () => { const chk = checkMixProposals(H.doc, { store: this.store, out: this.out, scope: H.scope, intent: this.intent });
+      if (!chk.ok || chk.newPlants.length) return { ok: false, errors: chk.errors.length ? chk.errors : [{ code: 'NEEDS_KNOWLEDGE', message: 'a plant of the submission could not be added' }], heldId: H.id, newPlants: H.newPlants, statements: B.statements, mixes: [] };
+      const mixes = this._buildProposals(chk, H.method, H.label, H.source, this.mixSeq + 1, H.scope); return { ok: true, errors: [], heldId: H.id, newPlants: H.newPlants, statements: B.statements, accepted: B.accepted, mixes, warnings: chk.warnings }; });
+  }
+  // the designer's confirmation: the plants are added as provisional names, the statements they ticked are accepted to work
+  // with (still unverified), the others stay pending, and the mixes of the submission are built. One undoable step.
+  confirmHeld({ accept = 'all' } = {}) {
+    const H = this.held, B = this._heldBatch(accept), cp = this._checkpoint(`add ${H.newPlants.map((p) => p.name).join(', ')} and build the proposals`, 1); cp.extra = this._draftState();
+    try {
+      this.store.apply({ type: 'batch', events: B.events });
+      const chk = checkMixProposals(H.doc, { store: this.store, out: this.out, scope: H.scope, intent: this.intent }); if (!chk.ok || chk.newPlants.length) throw new MixError('BAD_PROPOSAL', 'the submission no longer checks: ' + chk.errors.slice(0, 2).map((x) => x.message).join(' · '));
+      const idStart = this.mixSeq + 1, mixes = this._buildProposals(chk, H.method, H.label, H.source, idStart, H.scope);
+      this.proposals = mixes; this.proposalInfo = { notProposed: [], leftOut: [], method: H.method, label: H.label || PROPOSAL_METHODS[H.method], role: 'the design path: a complete mix proposal, validated by the engine', order: 'not_ranked', note: 'Independent mixes side by side. Not ranked, not scored.', submission: { note: H.doc.note || null, warnings: chk.warnings, source: H.source }, intentId: H.intentId, contextKey: this.context(H.scope).key, knowledgeAdded: H.newPlants.map((p) => p.name), draft: { doc: H.doc, labelArg: H.label, idStart, scope: H.scope, at: H.at } };
+      this.held = null; this.restored = null; this._emit('proposals'); this.note('apply', cp.label);
+      return { applied: true, proposals: mixes, added: H.newPlants, accepted: B.accepted, pendingLeft: B.statements.filter((x) => x.byModel && !B.accepted.includes(x.claimId)).map((x) => x.claimId), knowledgeRevision: this.store.revision, undo: cp.label };
+    } catch (e) { const i = this.undoStack.indexOf(cp); if (i >= 0) this.undoStack.splice(i, 1); const last = this.store.events[this.store.events.length - 1]; if (last && last.type === 'batch' && last.events.some((x) => x.type === 'add_plant' && H.newPlants.some((p) => p.plantId === x.plant.id))) { this.store.undo(); this.store.redoStack.length = 0; } throw e; }
+  }
+  discardHeld() { if (!this.held) return false; this.held = null; this._emit('held'); return true; }
+
+  // ---- what the designer brought: preferences and observations, for the context of every request --------------------------------
+  designerNotes({ max = 24 } = {}) {
+    const prefs = this.personal().map((p) => ({ id: p.id, text: p.text, kind: p.kind, scope: p.scope, plantIds: p.plantIds || [] }));
+    const obs = this.store.observations().slice(-max).map((c) => ({ claimId: c.id, plantId: c.subject, plantName: (this.store.plant(c.subject) || {}).name || c.subject, statement: String(c.statement).slice(0, 400), scope: c.context ? c.context.scope : 'personal' }));
+    return { preferences: prefs.slice(-max), observations: obs, note: 'The designer\'s own. An observation is what they saw in their practice, about that plant in that context: not a fact about the species. A preference was remembered because they asked for it.' };
+  }
+  // ---- what was said in this stage (kept short; travels with the next request so that a follow-up can refer to it) --------------
+  say(role, text, did = null) { const e = { at: this.now(), role, text: String(text || '').slice(0, 700), ...(did ? { did } : {}) }; this.convo.push(e); if (this.convo.length > CONVO_KEPT) this.convo.splice(0, this.convo.length - CONVO_KEPT); return e; }
+
+  load() { if (!this.storage) return false; let raw = null; try { raw = this.storage.getItem(this.storageKey); } catch { return false; } if (!raw) return false; const s = JSON.parse(raw); if (s.format !== SESSION_FORMAT || s.siteId !== this.region.siteId) return false; this.store.load(); this.mixes = s.mixes; this.palette = s.palette; this.intents = s.intents; this.mixSeq = s.mixSeq; this.scope = checkScope(s.scope, this.out).length ? { kind: 'allBeds' } : s.scope; this.recheck();
+    this.convo = Array.isArray(s.convo) ? s.convo.slice(-CONVO_KEPT) : []; this._restoreDraft(s); return true; }
 }
