@@ -10,7 +10,7 @@
 | 审核用的案例 | `lab/place/main-mall-case.js`：真实场地 + Phase 02 演示 bed + 公开知识种子 + Phase 03 的三个手写示例 Mix |
 | 引擎预览页（不是 Phase 04 界面）| `lab/place/index.html`，`?focus=bed.001 \| bed.002 \| bed.003 \| all`，`?seed=<n>` |
 | 测试 | `tests/placement-tests.html`、`.js` · `tools/phase04/run_tests.py` → [qa/placement_tests.json](qa/placement_tests.json)（**28 / 28**，每项带证据）|
-| 截图 | [review/](review/)：4 张，由 `tools/phase04/shots.py` 从预览页截取，每张对应的结果都通过了独立核查（`review/shots.json`）|
+| 图 | [review/](review/)：4 张，由 `tools/phase04/shots.py` 从预览页取得，每张对应的结果都通过了独立核查（`review/shots.json`）。公开分支里是平面图本身的 **SVG**（文本，能被公开检查逐字扫描）；整页 PNG 截图只留在本机，因为公开检查不接受它读不了的图片 |
 | Land Kit 官方文档的阅读记录 | [LANDKIT_NOTES.md](LANDKIT_NOTES.md) |
 
 ```bash
@@ -49,7 +49,9 @@ python3 -I tools/serve.py --port 8801           # 然后打开 http://127.0.0.1:
 
 ## 5. 真实 Main Mall 上的结果（seed 20261130）
 
-![three methods](review/01_MainMall_three_methods.png)
+![three methods](review/01_MainMall_three_methods.svg)
+
+分图：[Area fill](review/02_Area_fill_bed003.svg) · [Pattern](review/03_Pattern_bed001.svg) · [Row](review/04_Row_bed002.svg)。实心 = 条件已知适配，浅色 = 适配未知；红色 × = 该点应放的植物在那里已知不适配，留空；○ = 离边界太近；虚线圆 = 现有树冠（背景），灰点 = 树干。
 
 | | 目标 | 结果 |
 |---|---|---|

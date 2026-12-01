@@ -1,11 +1,12 @@
 {
- "taken": "2026-11-30 21:15:41",
+ "taken": "2026-11-30 21:19:07",
  "from": "lab/place/index.html on 127.0.0.1 (engine preview, not the Composition workspace)",
  "note": "Real site model, the demo beds of Phase 02 read from the Spatial Design output, the public knowledge seed. Mixes are hand-written examples, not AI. No model was called.",
  "consoleErrors": [],
  "shots": [
   {
    "file": "01_MainMall_three_methods.png",
+   "drawing": "01_MainMall_three_methods.svg",
    "shows": "The three sample beds of the Phase 02 demo design on the Main Mall site model, with one method each: a pattern on Sample bands, a row on Sample island, an area fill on Sample across the path.",
    "page": {
     "ready": true,
@@ -191,6 +192,7 @@
   },
   {
    "file": "02_Area_fill_bed003.png",
+   "drawing": "02_Area_fill_bed003.svg",
    "shows": "Area fill: Low dry carpet on the whole of Sample across the path (two parts either side of the path). No plant between the parts.",
    "page": {
     "ready": true,
@@ -376,6 +378,7 @@
   },
   {
    "file": "03_Pattern_bed001.png",
+   "drawing": "03_Pattern_bed001.svg",
    "shows": "Pattern fill: Flowering rhythm on the whole of Sample bands (two parts), a square grid turned to the axis of Main Mall. A point whose plant is known not to fit there is left empty.",
    "page": {
     "ready": true,
@@ -561,6 +564,7 @@
   },
   {
    "file": "04_Row_bed002.png",
+   "drawing": "04_Row_bed002.svg",
    "shows": "Linear planting: Dogwood row on a centreline inside Sample island, positions by arc length.",
    "page": {
     "ready": true,
