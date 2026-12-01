@@ -1,10 +1,10 @@
 {
- "ran": "2026-11-30 17:57:04",
- "seconds": 120.8,
+ "ran": "2026-11-30 20:53:14",
+ "seconds": 147.0,
  "runner": "headless Chrome over CDP, 127.0.0.1 only",
  "knowledge": "tracked public seed alone (?layers=public)",
- "passed": 21,
- "total": 24,
+ "passed": 25,
+ "total": 28,
  "consoleErrors": 0,
  "label": "Real page, real engine, real Main Mall data with the three sample beds. Proposals come from listed offline demo inputs (test input, NOT a live model). No model was called; no ecological performance was validated.",
  "results": [
@@ -110,14 +110,14 @@
    "journey": "3",
    "id": "B04",
    "variant": "visit1",
-   "title": "Selecting is not saving; keep, duplicate, remove; export and import; a reload brings everything back; contract 0.2.0, 0.1.0 still read",
+   "title": "Selecting is not saving; keep, duplicate, remove; export and import; a reload brings everything back; contract 0.3.0, 0.1.0 still read",
    "ok": true
   },
   {
    "journey": "3",
    "id": "B04",
    "variant": "visit2",
-   "title": "Selecting is not saving; keep, duplicate, remove; export and import; a reload brings everything back; contract 0.2.0, 0.1.0 still read",
+   "title": "Selecting is not saving; keep, duplicate, remove; export and import; a reload brings everything back; contract 0.3.0, 0.1.0 still read",
    "ok": true
   },
   {
@@ -139,6 +139,34 @@
    "id": "B05",
    "variant": null,
    "title": "A bed with ground under tree crowns next to an open one: the area is shown; a mix meant for under trees says how much of the scope is such a place, and on the open bed says that there is none",
+   "ok": true
+  },
+  {
+   "journey": "7",
+   "id": "R01",
+   "variant": null,
+   "title": "Arrangement follows the intention: the meadow example is three area fills and its palette offers Area fill only; a rhythm is a point pattern, a line is a row; neither is given an area fit",
+   "ok": true
+  },
+  {
+   "journey": "7",
+   "id": "R02",
+   "variant": null,
+   "title": "Customize: a proposal is not changed before it is kept; the arrangement is previewed, discarded, applied and undone; plants and proportions stay; the drawing changes in kind",
+   "ok": true
+  },
+  {
+   "journey": "7",
+   "id": "R03",
+   "variant": null,
+   "title": "Rules apart from geometry: a row lists what the mix lacks, not the missing line; provisional spacing completes its rules; the reader is ready only with the line of an application, and the mix is not changed by it; Site fit is context only",
+   "ok": true
+  },
+  {
+   "journey": "7",
+   "id": "R04",
+   "variant": null,
+   "title": "My Palette shows each arrangement and offers Composition only what the palette uses; the page scrolls; looking saves nothing; contract 0.3.0 export, import, export is unchanged",
    "ok": true
   },
   {
