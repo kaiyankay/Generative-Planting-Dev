@@ -18,6 +18,13 @@
 
 小问题复核：Intention 的 bed 可见且不覆盖 Phase 02 的相机（A02 / A03）；Discover 加了一行 arrangement 后在 1440×900、1280×800、1024×768 仍一屏放下，命令栏不遮挡按钮（重新调了图的高度）；Target place 与 Plant fit 分开；My Palette 可滚动（R04）。
 
+## 发布与检查点
+
+- 线上：<https://kaiyankay.github.io/Generative-Planting-Dev/>（`preview.json` 指向公开分支 `release/phase-03-2-public` 的代码提交 `ff7345e`；线上检查 13 / 13，`qa/live.json`）。
+- 截图：`docs/phase-03-2/review/`，17 张，全部由 `tools/phase03_2/review_shots.py` 在**线上公开页面**上真实点击后截取（公开种子数据）。原有 12 张按新状态重截；新增 `09_Discover_Pattern`、`10_Customize_Pattern`、`11_Customize_Linear`、`12_Arrangement_Preview`、`13_My_Palette_Arrangements`。
+- 检查点：tag `phase-03-arrangement-stable`（公开分支）。之前的 `phase-03-offline-stable` 原样保留，没有移动。
+- 未合并到 `main`；API 未启用；公开检查（树与历史）均为 clean。
+
 ## 数据说明
 
 - 两个新示例只用公开种子里**有尺寸记录**的植物：*Achillea millefolium* + *Gaillardia aristata*（点阵），*Cornus sericea*（列植）。它们与其它示例一样标注 “Example · hand-authored, not AI”。
