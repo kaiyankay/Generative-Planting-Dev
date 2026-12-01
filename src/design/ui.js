@@ -49,7 +49,7 @@ class DesignUI {
     // Phase 02.2 · what was clicked in the Inspector (references of the shared context), and the state of the Inspector and the command bar
     this.fieldRef = null; this.classFocus = null; this.zoneClass = null; this.lastSpatial = 'conditions'; this.drawer = null;
     this.insp = { min: false, info: false, absent: false, details: false, allZones: false };
-    this.ai = { drafts: { site: { text: '', target: null }, conditions: { text: '', target: null }, beds: { text: '', target: null }, mix: { text: '', target: null }, compose: { text: '', target: null } }, open: false, info: false, focused: false, note: null, noteKind: 'info', lastSuggestion: null };
+    this.ai = { drafts: { site: { text: '', target: null }, conditions: { text: '', target: null }, beds: { text: '', target: null }, mix: { text: '', target: null } }, open: false, info: false, focused: false, note: null, noteKind: 'info', lastSuggestion: null };
     this._dom(); this._bind();
     this.cam = new DesignCamera(this); this.provider = providerForPage(typeof location !== 'undefined' ? location : null, this.Q); this.assistant = new AssistantTools(this.ws, { ui: () => this.assistantUi() });
     this.chat = new AssistantSession({ ws: this.ws, tools: this.assistant, provider: this.provider, target: () => this.aiTarget(), ui: () => this.assistantUi(), onChange: () => this._aiChanged() });
@@ -565,7 +565,7 @@ class DesignUI {
 
   // ---------------------------------------------------------------- the command bar (aibar.js). Typing, suggesting and keeping are local: nothing is sent.
   focusAi() { const t = this.ai.input; if (!t || this.ai.el.hidden) return; t.focus(); const i = t.value.indexOf('…'); if (i >= 0) t.setSelectionRange(i, i + 1); else t.setSelectionRange(t.value.length, t.value.length); }
-  _draft() { return this.ai.drafts[this.S.step]; }
+  _draft() { return this.ai.drafts[this.S.step] || { text: '', target: null }; }      // Composition has no command bar and keeps no draft
   aiTyped(text) { if (this.S.step === 'mix') return this.mix.typed(text); const d = this._draft(), has = !!text.trim(); d.text = text; if (has && !d.target) d.target = this.aiTarget(); if (!has) d.target = null; this.ai.note = null; this.chat.typed(has); renderAiBar(this); }
   aiSuggest(s) {
     if (s.kind === 'dismiss') { this.fieldRef = null; this.ai.note = 'Left unknown. Nothing was written.'; this.ai.noteKind = 'info'; this.refresh(); return; }
