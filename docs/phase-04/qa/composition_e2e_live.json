@@ -1,7 +1,7 @@
 {
  "ok": 24,
  "total": 24,
- "ran": "2026-11-30 22:54:58",
+ "ran": "2026-11-30 23:03:47",
  "page": "https://kaiyankay.github.io/Generative-Planting-Dev/index.html?layers=public",
  "runner": "headless Chrome over CDP: real mouse clicks on the page and on the site canvas",
  "label": "Real Main Mall site model; the three sample beds of Phase 02; the public knowledge seed alone; hand-written example mixes (not AI). Every count is computed on the page by the placement engine. No model was called; no ecological performance was validated.",
@@ -56,7 +56,7 @@
     "backFromMix": "compose",
     "picture": "00_Empty.png"
    },
-   "seconds": 5.8,
+   "seconds": 5.4,
    "consoleErrors": []
   },
   {
@@ -102,7 +102,7 @@
     ],
     "engine": "1.0.0"
    },
-   "seconds": 4.7,
+   "seconds": 4.1,
    "consoleErrors": []
   },
   {
@@ -157,7 +157,7 @@
      "04_Empty_Points.png"
     ]
    },
-   "seconds": 2.5,
+   "seconds": 2.6,
    "consoleErrors": []
   },
   {
@@ -191,7 +191,7 @@
     ],
     "picture": "05_Linear.png"
    },
-   "seconds": 2.7,
+   "seconds": 2.6,
    "consoleErrors": []
   },
   {
@@ -216,7 +216,7 @@
      "06b_Plant_Kept.png"
     ]
    },
-   "seconds": 4.1,
+   "seconds": 4.0,
    "consoleErrors": []
   },
   {
@@ -256,7 +256,7 @@
      "13_Section.png"
     ]
    },
-   "seconds": 17.2,
+   "seconds": 17.3,
    "consoleErrors": []
   },
   {
@@ -478,7 +478,7 @@
     "tab": "planting",
     "picture": "20_Zone_target.png"
    },
-   "seconds": 4.0,
+   "seconds": 3.9,
    "consoleErrors": []
   },
   {
@@ -623,7 +623,7 @@
     "afterSecondUndo": true,
     "picture": "23_Replaced.png"
    },
-   "seconds": 8.9,
+   "seconds": 9.0,
    "consoleErrors": []
   },
   {
@@ -652,7 +652,7 @@
     "undoRestores": true,
     "picture": "24_Refine_preview.png"
    },
-   "seconds": 13.3,
+   "seconds": 13.2,
    "consoleErrors": []
   },
   {
@@ -739,7 +739,7 @@
      "26b_Schedule_with_trial.png"
     ]
    },
-   "seconds": 5.6,
+   "seconds": 5.7,
    "consoleErrors": []
   },
   {
@@ -902,7 +902,7 @@
      ]
     ]
    },
-   "seconds": 2.3,
+   "seconds": 2.4,
    "consoleErrors": []
   },
   {
@@ -973,7 +973,7 @@
      "11b_Desktop_1440_assign.png"
     ]
    },
-   "seconds": 5.9,
+   "seconds": 6.0,
    "consoleErrors": []
   },
   {
