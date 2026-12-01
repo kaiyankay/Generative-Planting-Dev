@@ -1,7 +1,7 @@
 {
  "ok": 26,
  "total": 26,
- "ran": "2026-12-01 11:51:19",
+ "ran": "2026-12-01 13:52:41",
  "page": "https://kaiyankay.github.io/Generative-Planting-Dev/index.html?layers=public",
  "runner": "headless Chrome over CDP: real mouse moves, presses, drags and key presses on the page and on the site canvas",
  "label": "Real Main Mall site model; the public knowledge seed alone. Journeys 1 and 2: beds drawn by hand, a mix made by hand, three hand-written example mixes (not AI). Journey 3: the demo design, loaded on request. Every count is computed on the page by the placement engine. No model was called; no ecological performance was validated.",
@@ -24,7 +24,7 @@
      {
       "id": "bed.002",
       "name": "Bed B",
-      "areaM2": 27.2,
+      "areaM2": 26.8387,
       "lawns": [
        "cp.mm.03b"
       ]
@@ -40,7 +40,7 @@
     ],
     "picture": "r2_01_Beds_drawn_by_hand.png"
    },
-   "seconds": 35.6,
+   "seconds": 11.3,
    "consoleErrors": []
   },
   {
@@ -96,7 +96,7 @@
     ],
     "picture": "r2_02_My_Palette.png"
    },
-   "seconds": 33.2,
+   "seconds": 15.0,
    "consoleErrors": []
   },
   {
@@ -143,7 +143,7 @@
     "help": "Pick up a mix in My Palette, then click beds to plant them. Or drag a mix onto a bed. With no mix in hand, a click only selects.",
     "picture": "r2_03_Composition_open.png"
    },
-   "seconds": 3.9,
+   "seconds": 2.1,
    "consoleErrors": []
   },
   {
@@ -191,7 +191,7 @@
      "r2_05_Parameters_by_plant.png"
     ]
    },
-   "seconds": 7.3,
+   "seconds": 2.5,
    "consoleErrors": []
   },
   {
@@ -241,7 +241,7 @@
     "toast": "Fern and salal placed · 20 plants",
     "picture": "r2_07_Dropped_plants_appear.png"
    },
-   "seconds": 4.5,
+   "seconds": 1.7,
    "consoleErrors": []
   },
   {
@@ -253,7 +253,7 @@
     "hoverBeforeClick": {
      "key": "{\"kind\":\"bed\",\"bedId\":\"bed.002\"}",
      "soft": false,
-     "areaM2": 27.2,
+     "areaM2": 26.8387,
      "bedIds": [
       "bed.002"
      ]
@@ -314,7 +314,9 @@
      "empty": 0,
      "emptyBy": {},
      "unknown": 60,
-     "stopped": 0
+     "stopped": 0,
+     "under": 0,
+     "off": 0
     },
     "independentCheck": {
      "ok": true,
@@ -327,7 +329,7 @@
      "r2_09_Three_beds_planted_one_after_another.png"
     ]
    },
-   "seconds": 11.7,
+   "seconds": 4.6,
    "consoleErrors": []
   },
   {
@@ -353,7 +355,7 @@
      "r2_11_One_plant.png"
     ]
    },
-   "seconds": 8.9,
+   "seconds": 3.2,
    "consoleErrors": []
   },
   {
@@ -387,7 +389,7 @@
      "r2_14_Section.png"
     ]
    },
-   "seconds": 21.0,
+   "seconds": 10.2,
    "consoleErrors": []
   },
   {
@@ -398,7 +400,7 @@
    "evidence": {
     "plants": "60",
     "species": "2",
-    "area": "81.6 m²",
+    "area": "81.2 m²",
     "tally": "60 current · Only current plants are in the totals below.",
     "rows": [
      "Salal Gaultheria shallon Fern and salal 0.375 m 30 30",
@@ -419,11 +421,11 @@
     },
     "planDrawing": {
      "plants": 60,
-     "bytes": 183132
+     "bytes": 183183
     },
     "picture": "r2_15_Schedule.png"
    },
-   "seconds": 9.8,
+   "seconds": 2.9,
    "consoleErrors": []
   },
   {
@@ -446,7 +448,7 @@
     "palette": 4,
     "picture": "r2_16_After_reload.png"
    },
-   "seconds": 6.0,
+   "seconds": 4.2,
    "consoleErrors": []
   },
   {
@@ -455,11 +457,11 @@
    "expected": "only static files of this origin: no API path, no model, no private knowledge layer",
    "ok": true,
    "evidence": {
-    "requests": 86,
+    "requests": 87,
     "outsideOrPrivate": [],
     "ai": "offline"
    },
-   "seconds": 0.2,
+   "seconds": 0.0,
    "consoleErrors": []
   },
   {
@@ -493,7 +495,7 @@
      }
     ]
    },
-   "seconds": 31.0,
+   "seconds": 30.9,
    "consoleErrors": []
   },
   {
@@ -547,12 +549,24 @@
   {
    "id": "2.02",
    "what": "Pattern: pick the pattern mix up; its values are not confirmed, so read why; place the third bed as a trial; then confirm",
-   "expected": "the dialog lists by plant what is on record and what the engine proposes (a grid, an order), in real values; a trial is asked for explicitly, is marked, and is in no total; confirming makes the same placement current",
+   "expected": "the dialog lists by plant what is on record and what the engine proposes (a grid, an order), in real values; a trial is asked for explicitly, is marked, is in no total and changes no plant and no count of the committed design; cancelling it leaves that design as it was; confirming makes the same placement current",
    "ok": true,
    "evidence": {
     "mixBefore": "provisional",
     "currentBefore": 50,
-    "note": "a pattern is set out before the fills (the engine's solving order): a fill plant whose crown stood in its way is taken out, so the current count may drop by those",
+    "note": "the trial changes no plant and no count of the committed design (same result hashes, same schedule totals); cancelling it leaves that design as it was. Only after Confirm is the pattern part of the design: then a fill plant whose crown stands in its way makes room (the pattern is set out before the fills), and the page says so",
+    "committedUnchangedByTrial": true,
+    "trialImpact": {
+     "wouldDisplace": 1,
+     "note": "Committing this trial would take 1 plant(s) out of Fern and salal; they stand untouched while it is a trial, and the gaps would be filled again where the mix allows."
+    },
+    "cancelLeavesDesign": true,
+    "checkedApart": {
+     "ok": true,
+     "trials": [
+      true
+     ]
+    },
     "overlapQuestion": "COMPOSITION Replace this assignment? Fern and salal is already assigned to this ground (11.1 m² shared). Replace it there, or keep it and give Flowering rhythm only the free ground. The bed boundary a",
     "cancelChangedNothing": true,
     "assigned": {
@@ -585,7 +599,7 @@
      "bed": "bed.001"
     },
     "tallyWithTrial": {
-     "current": 49,
+     "current": 50,
      "trial": 19,
      "stale": 0,
      "asg": {
@@ -599,11 +613,13 @@
       "edge": 10,
       "environment": 23
      },
-     "unknown": 68,
-     "stopped": 0
+     "unknown": 69,
+     "stopped": 0,
+     "under": 0,
+     "off": 0
     },
     "scheduleWithTrial": {
-     "plants": 49,
+     "plants": 50,
      "trials": 1
     },
     "confirmed": {
@@ -633,7 +649,9 @@
       "environment": 23
      },
      "unknown": 68,
-     "stopped": 0
+     "stopped": 0,
+     "under": 0,
+     "off": 0
     },
     "pictures": [
      "r2_22_Assigned_not_placed.png",
@@ -641,7 +659,7 @@
      "r2_24_Trial_placed.png"
     ]
    },
-   "seconds": 8.2,
+   "seconds": 8.1,
    "consoleErrors": []
   },
   {
@@ -801,9 +819,11 @@
        "environment": 23
       },
       "unknown": 36,
-      "stopped": 0
+      "stopped": 0,
+      "under": 0,
+      "off": 1
      },
-     "summary": "23 environment conflicts · 10 edge restrictions · 1 assignment not placed · 36 fit unknown Show diagnostics",
+     "summary": "23 environment conflicts · 10 edge restrictions · 1 assignment not placed · 1 fill off the mix proportions Show diagnostics",
      "picture": "r2_30_Assigned_without_plants.png",
      "afterUndo": {
       "assignments": 5,
@@ -812,7 +832,7 @@
     },
     "picture": "r2_29_Knowledge_gap.png"
    },
-   "seconds": 4.4,
+   "seconds": 4.3,
    "consoleErrors": []
   },
   {
@@ -839,7 +859,7 @@
     "undoBroughtEverythingBack": true,
     "picture": "r2_31_Replace_question.png"
    },
-   "seconds": 4.7,
+   "seconds": 4.6,
    "consoleErrors": []
   },
   {
@@ -888,7 +908,7 @@
     "undo": true,
     "picture": "r2_32_Refine_preview.png"
    },
-   "seconds": 8.7,
+   "seconds": 8.6,
    "consoleErrors": []
   },
   {
@@ -927,7 +947,9 @@
       "environment": 23
      },
      "unknown": 48,
-     "stopped": 0
+     "stopped": 0,
+     "under": 0,
+     "off": 0
     },
     "scheduleBefore": 56,
     "scheduleWhileOutOfDate": 48,
@@ -951,7 +973,9 @@
        "environment": 23
       },
       "unknown": 54,
-      "stopped": 0
+      "stopped": 0,
+      "under": 0,
+      "off": 0
      },
      "check": {
       "ok": true,
@@ -1028,7 +1052,7 @@
     },
     "picture": "r2_36_Restored.png"
    },
-   "seconds": 7.3,
+   "seconds": 7.2,
    "consoleErrors": []
   },
   {
@@ -1065,7 +1089,7 @@
     "mixInHand": null,
     "picture": "r2_40_Demo_design.png"
    },
-   "seconds": 6.2,
+   "seconds": 6.0,
    "consoleErrors": []
   },
   {
@@ -1181,7 +1205,7 @@
      "r2_45_Every_zone_of_a_class.png"
     ]
    },
-   "seconds": 8.2,
+   "seconds": 7.8,
    "consoleErrors": []
   },
   {
@@ -1211,7 +1235,7 @@
     },
     "picture": "r2_46_Pattern_from_the_clicked_point.png"
    },
-   "seconds": 2.3,
+   "seconds": 2.4,
    "consoleErrors": []
   },
   {
