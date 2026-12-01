@@ -23,7 +23,7 @@ import { ASSUMPTIONS } from './niche.js';
 import { WEIGHT_ASSUMPTIONS } from './compose.js';
 import { MixError, clone, isNum, uniq } from './util.js';
 
-export const ENGINE_VERSION = '0.2.0';
+export const ENGINE_VERSION = '0.3.0';
 export const PARAMETER_RULES = { 'P-S1': { field: 'spacing', text: 'Provisional spacing: where a member has an operational radius, edge gap 0 (plants of the member touch at that radius; centre distance 2 r). Proposed by the engine, marked provisional, confirmed or changed by the user. A design parameter, not a plant fact.' } };
 // a mix as it goes into the file: the contract fields first, the explanatory extras kept under `provenance`
 export function mixForContract(mix) {
