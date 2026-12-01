@@ -222,7 +222,7 @@ const paint = {
     else { const parts = toMP(b.geometry).length, here = P.inBed(b.bedId), any = here.some((a) => (P.result(a.id) || {}).ok);
       s += `<div class="section" data-cmp-inspect="${b.bedId}"><div class="eyebrow">LOOKING AT</div><h2 data-cmp-bed="${b.bedId}">${esc(b.name || b.bedId)}</h2><p class="minor">${f1(b.areaM2)} m² · ${plural(parts, 'connected part')}</p>${here.length ? here.map((a) => this.asgCard(a)).join('') : '<p class="minor" data-cmp-unassigned>Not planted yet.</p>'}${any ? '<button class="wide" data-act="tab" data-tab="planting">Inspect in Planting</button>' : ''}</div>`; }
     const done = beds.filter((x) => P.inBed(x.bedId).length).length;
-    s += `<div class="section"><div class="metric"><span>Assigned beds</span><strong data-cmp-assigned>${done} / ${beds.length}</strong></div><div class="bar"><span style="width:${beds.length ? (done / beds.length) * 100 : 0}%;background:#a4bc96"></span></div><div class="tallies stack" data-cmp-tally>${this.tallyHtml()}</div></div>`;
+    s += `<div class="section"><div class="metric"><span>Assigned beds</span><strong data-cmp-assigned>${done} / ${beds.length}</strong></div><div class="bar"><span style="width:${beds.length ? (done / beds.length) * 100 : 0}%;background:#a4bc96"></span></div><div class="tallies tcol" data-cmp-tally>${this.tallyHtml()}</div></div>`;
     return s;
   },
 
