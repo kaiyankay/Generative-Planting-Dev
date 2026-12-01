@@ -25,7 +25,7 @@ const n3 = (v) => Math.round(v * 1000) / 1000;
 // schedule, the exported plan drawing and (through a texture) the scene.
 export function symbolSvg(color, form, x, y, r, known = true, seed = 1) {
   const k = r / GR, sw = Math.max(0.012, r * 0.035);
-  return `<g transform="translate(${n3(x)} ${n3(y)})"><circle r="${n3(r)}" fill="${color}" fill-opacity="${known ? 0.16 : 0.06}" stroke="${known ? '#7f9177' : '#a3ad9d'}" stroke-width="${n3(sw)}"${known ? '' : ` stroke-dasharray="${n3(r * 0.16)} ${n3(r * 0.1)}"`}/><g transform="scale(${n3(k)})"${known ? '' : ' opacity=".5"'}>${glyph({ f: form, c: color }, 0, 0, GW, 0, seed, true)}</g></g>`;
+  return `<g transform="translate(${n3(x)} ${n3(y)})"><circle r="${n3(r)}" fill="${color}" fill-opacity="${known ? 0.24 : 0.07}" stroke="${known ? '#6f8467' : '#a3ad9d'}" stroke-width="${n3(sw)}"${known ? '' : ` stroke-dasharray="${n3(r * 0.16)} ${n3(r * 0.1)}"`}/><g transform="scale(${n3(k)})"${known ? '' : ' opacity=".5"'}>${glyph({ f: form, c: color }, 0, 0, GW, 0, seed, true)}</g></g>`;
 }
 // a plain footprint: the circle of the real radius alone (under a standing form in Axo)
 const footSvg = (color, known) => `<circle r="1" fill="${color}" fill-opacity="${known ? 0.2 : 0.07}" stroke="${known ? '#7f9177' : '#a3ad9d'}" stroke-width=".04"${known ? '' : ' stroke-dasharray=".16 .1"'}/>`;
