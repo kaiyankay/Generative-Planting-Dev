@@ -185,8 +185,10 @@ def live():
     if REC: os.makedirs(REC, exist_ok=True); P4.REC = REC
     srv = backend.make_server(PORT); threading.Thread(target=srv.serve_forever, daemon=True).start(); h = srv.ai.health()
     print(json.dumps({"url": os.environ["GP_URL"], "status": h["status"], "model": h["model"], "budget": h["budget"], "commands": cmd}), flush=True)
+    keep = os.path.join(LOCAL, "live-page-storage.json")     # the page's own storage (beds, palette, knowledge, conversation): a headless browser starts with an empty profile
     with Chrome(1440, 900, 1) as c:
-        P = Path(c); done = set()
+        if os.path.exists(keep): c.goto(os.environ["GP_URL"] + "tests/blank.html"); c.eval("(() => { const d = " + open(keep, encoding="utf-8").read() + "; localStorage.clear(); for (const k of Object.keys(d)) localStorage.setItem(k, d[k]); return Object.keys(d).length; })()")
+        P = Path(c); done = {f for f in os.listdir(cmd) if f.endswith(".py") and os.path.exists(os.path.join(cmd, f[:-3] + ".json"))}   # a command that has its answer is never run again: a restart must not send a request twice
         while not os.path.exists(os.path.join(cmd, "STOP")):
             for name in sorted(f for f in os.listdir(cmd) if f.endswith(".py") and f not in done):
                 done.add(name); ns = {"P": P, "J": P.J, "c": c, "P4": P4, "out": None, "json": json, "time": time, "os": os, "srv": srv}
@@ -194,6 +196,8 @@ def live():
                 except Exception as e: res = {"ok": False, "error": f"{type(e).__name__}: {e}"[:1500], "trace": traceback.format_exc()[-1500:]}
                 res["consoleErrors"] = c.errors[:6]; c.errors.clear(); json.dump(res, open(os.path.join(cmd, name[:-3] + ".json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False, default=str); print("ran", name, "ok" if res["ok"] else "FAILED", flush=True)
             time.sleep(0.4)
+        try: open(keep, "w", encoding="utf-8").write(c.eval("JSON.stringify(Object.assign({}, localStorage))"))
+        except Exception as e: print("the page storage could not be kept:", e, flush=True)
         if REC: json.dump({"captions": P4.captions}, open(os.path.join(REC, "captions.json"), "w"), ensure_ascii=False)
     srv.shutdown(); srv.server_close(); print("stopped", flush=True)
 

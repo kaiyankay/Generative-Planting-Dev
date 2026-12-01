@@ -25,6 +25,7 @@ TITLES = {
     "F04": "Placement readiness: a size the sources disagree on is settled as a design parameter with its basis, the designer confirms, Composition's reader takes it; the site reading does not move",
     "F05": "A draft with proposed parameters: one press adds it to the palette and confirms them; ready for Composition; site fit said apart",
     "F12": "Statements about a plant the base holds but knows little of: accepted (still unverified), the draft is rebuilt and validated again, undo takes both back",
+    "F13": "Found with the real model: a plant added to a palette mix comes with its spacing; a value set twice in one turn is one change; plain closing note; a held proposal and statements about recorded plants are confirmed in one press",
     "F06": "The designer's experience and a preference: recorded as theirs (not a species fact), each confirmed on its own, present in the next request",
     "F07a": "Visit 1: a draft on the board and a submission waiting with its statements",
     "F07b": "Visit 2 (reload): the draft, the waiting submission and the conversation are put back, validated again, labelled; the palette is untouched",
@@ -36,7 +37,7 @@ TITLES = {
 Q = "step=beds&harness=fixture&layers=public"
 JOURNEYS = [
     ("1", "New plant in a first proposal", Q + "&store=0", ["F01"]),
-    ("2", "Several edits, follow-up, placement readiness, keep and confirm", Q + "&store=0", ["F02", "F03", "F04", "F05", "F12"]),
+    ("2", "Several edits, follow-up, placement readiness, keep and confirm", Q + "&store=0", ["F02", "F03", "F04", "F05", "F12", "F13"]),
     ("3", "Designer's experience and preference", Q + "&store=0", ["F06"]),
     ("4", "Reload recovery (storage on)", Q, [("F07a", 1), ("F07b", 2)]),
     ("5", "Failures, permissions, limits", Q + "&store=0", ["F08", "F09", "F10"]),

@@ -38,17 +38,17 @@ Composition（把 Mix 放进 bed：位置、数量、bed 分配）没有开始�
 
 ## 2026-12-01 · Final AI Integration 之后的状态
 
-实现与离线验收已完成；**真实模型测试没有执行**（本机没有可用 key，见 [docs/final-ai/LIVE_TEST_REPORT.md](final-ai/LIVE_TEST_REPORT.md)）。
+实现、离线验收和**真实模型验收**都已完成（47 次真实请求，US$ 1.14，`claude-sonnet-5-5`）。记录：[docs/final-ai/LIVE_TEST_REPORT.md](final-ai/LIVE_TEST_REPORT.md)。
 
 | # | 现在 |
 |---|---|
-| A1 | 后端可启用：`.env` 放 key 并设 `AI_LIVE_ENABLED=true`；一键启动脚本、Pause、持久预算账本已就位。**尚未对真实账户发过请求** |
-| A2 | 阶段 03 有独立配置：6 轮、4096 tokens、请求体 256 KB（`AI_MIX_*`）；阶段 02 的 3 轮 / 1024 不变；页面的轮数取自服务器 |
-| A3 | 阶段 03 使用 `src/mix/prompt.js` 1.0.0（导出为 `tools/ai_backend/mix_prompt.json`）；阶段 02 仍用原来的固定文本。**未经真实模型验证** |
-| A4 | 白名单 19 个 Mix 工具（+ `resolvePlant`、`readDesignerNotes`）；仍不含空间工具 |
-| A5 | 已解决：同一回合的全部修改合成一次预览（To confirm），不丢弃、不自动应用（离线验收 F02） |
-| A6 | schema 的报错会完整返回给模型以便更正；真实拒绝率未知 |
-| A7 | 已解决：未保存的草稿和等待确认的提案在刷新后放回并重新校验（F07） |
-| A8 | 已解决（离线）：陈述逐条打勾接受，接受后仍是 unverified，未接受的保持 pending 且不参与计算（F01、F09、F12） |
-| A9 | 标注已逐处核对：示例 = hand-authored；fixture = TEST FIXTURE · not AI；真实模型 = Proposed by a language model · validated by the engine |
-| A10 | 阶段 02 的回路未改动（轮数改为读取服务器）；同样未对真实模型跑过 |
+| A1 | 已启用并用真实账户验证；一键启动脚本、Pause、持久预算账本在用。累计预算已用 47 / 50，继续使用需要 Kay 自己提高上限 |
+| A2 | 阶段 03：6 轮、4096 tokens、请求体 256 KB、effort low（`AI_MIX_*`）；真实回合用 1–6 次请求，没有截断。阶段 02 的 3 轮 / 1024 不变 |
+| A3 | 阶段 03 使用 `src/mix/prompt.js` 1.0.2，经真实模型测试并据此修订两次；阶段 02 仍用原来的固定文本 |
+| A4 | 白名单 19 个 Mix 工具；真实测试中没有一次被白名单拒绝 |
+| A5 | 已解决并用真实模型验证：同一回合的全部修改合成一次预览（To confirm） |
+| A6 | 真实测试中 `submitInterpretation` / `submitMixProposal` 没有被 schema 拒绝过（7 次提案） |
+| A7 | 已解决：未保存的草稿和等待确认的提案在刷新后放回并重新校验 |
+| A8 | 已解决并用真实模型验证：32 条模型陈述逐条可勾，接受后仍是 unverified |
+| A9 | 真实模型的结果标注为 Proposed by a language model · validated by the engine；示例与 fixture 的标注不变 |
+| A10 | 阶段 02 用真实模型跑通一次只读回合；写入提案未用真实模型验证 |
