@@ -193,7 +193,7 @@
 .mx .btn { border: 1px solid var(--line); border-radius: 6px; background: #fff; } .mx .btn.pri { background: #344b36; color: #fff; border-color: #344b36; }
 .mx label.file { position: relative; display: inline-block; border: 1px solid var(--line); border-radius: 6px; padding: 9px 14px; cursor: pointer; background: #fff; } .mx label.file:hover { background: var(--wash); border-color: #aebba7; } .mx label.file input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
 .mx .palette-card h2 button.name { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; } .mx .palette-card .actions .rm { display: flex; gap: 14px; } .mx .next .planned { font-size: 12px; color: #7d8878; border: 1px dashed #c9d2c3; border-radius: 6px; padding: 8px 12px; }
-.mx .content { padding-bottom: 116px; } #mixboard[data-view="palette"] .content { padding-bottom: 36px; }
+.mx .content { padding-bottom: max(116px, calc(var(--mixbar-h, 80px) + 44px)); } #mixboard[data-view="palette"] .content { padding-bottom: 36px; }
 @media (max-width: 1050px) { #mixplace { right: 18px; } .mx .members.many { grid-template-columns: repeat(3, 1fr); } .mx .knowledge-item ul { columns: 1; } .mx .preview-label { display: none; } .mx .top { grid-template-columns: auto 1fr; } .mx .workflow { justify-self: end; } .mx .fitlayout { grid-template-columns: 1fr; } #aibar[data-step="mix"][data-hero="true"] { padding: 18px 20px; bottom: 20px; } #aibar[data-step="mix"][data-hero="true"] .aiq { font-size: 22px; margin: 6px 0 12px; } }
 @media (max-height: 800px) { #aibar[data-step="mix"][data-hero="true"] { padding: 18px 22px; bottom: 20px; } #aibar[data-step="mix"][data-hero="true"] .aiq { margin: 6px 0 12px; } #aibar[data-step="mix"][data-hero="true"] .aisugs { margin-bottom: 14px; } }
 /* the workspace's own rules for bare h2, aside and .card do not belong on this page */
@@ -264,3 +264,5 @@ aside#mixplace { position: absolute; right: 36px; border: 0; padding: 0; backgro
 #mixreview .rvwhy small { color: #6c766b; font-size: 11px; font-style: italic; }
 #app[data-step="mix"][data-mixview="site"] #mixreview { left: 18px; right: auto; top: 148px; width: min(300px, calc(100% - 36px)); max-height: calc(100% - 190px); }
 @media (max-width: 760px) { #app[data-step="mix"][data-mixview="site"] #mixreview { left: 12px; right: 12px; width: auto; } }
+/* a long closing text of a model does not push the bar over the page: it scrolls inside its note */
+#aibar[data-step="mix"] .aimsg { max-height: 5.4em; overflow-y: auto; overscroll-behavior: contain; }
