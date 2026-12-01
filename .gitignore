@@ -19,3 +19,9 @@ docs/phase-03-2/qa-local/
 
 # Phase 04: pictures of the acceptance run (the public-release check accepts no picture it cannot read)
 docs/phase-04/qa-local/
+
+# Local AI backend: the usage ledger and the audit trace (tools/ai_backend/ledger.py, trace.py). Never tracked, never served.
+.ai-usage/
+
+# Final AI Integration: pictures of the offline acceptance run
+docs/final-ai/qa-local/

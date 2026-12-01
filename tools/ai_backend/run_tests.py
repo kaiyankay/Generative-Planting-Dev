@@ -2,8 +2,8 @@
 
     .venv/bin/python tools/ai_backend/run_tests.py          (from the repository root; python3 -I works too)
 
-Exits 0 only when every test passed, no attempt to leave this computer was recorded and the vendor transport
-handed nothing to the network.
+Exits 0 only when every test passed, no attempt to leave this computer was recorded, the vendor transport handed
+nothing to the network, the repository's own .env was never opened and its .ai-usage/ folder is as it was.
 """
 import datetime
 import json
@@ -57,8 +57,11 @@ def main():
     result = unittest.TextTestRunner(verbosity=2, resultclass=Recording).run(suite)
 
     from ai_backend import provider
-    totals = getattr(sys.modules.get("test_backend"), "TOTALS", None) or {}
+    harness = sys.modules.get("test_backend")
+    totals = getattr(harness, "TOTALS", None) or {}
     external = totals.get("externalNetworkAttempts")
+    env_opens = totals.get("realEnvOpens")
+    usage_untouched = harness is not None and harness.usage_dir_state() == harness.USAGE_DIR_BEFORE
     record = {
         "suite": "tools/ai_backend/tests",
         "command": "python tools/ai_backend/run_tests.py",
@@ -71,9 +74,12 @@ def main():
         "passed": result.wasSuccessful(),
         "externalNetworkAttempts": external,
         "vendorRequests": provider.VENDOR_REQUESTS,
+        "realEnvOpens": env_opens,
+        "realUsageFolderUntouched": usage_untouched,
         "guardSelfTest": "%s deliberate attempts to reserved test addresses (192.0.2.1, example.invalid) were blocked by the guard before anything was sent; they are not counted above" % totals.get("guardSelfTestBlocked"),
         "transport": "replies came from tools/ai_backend/tests/fake_transport.py: fixtures, not model output",
         "liveRequests": "none: no request was made to any model provider, and no real key was read",
+        "isolation": "every test used a temporary .env path, ledger and trace; the repository's own .env was never opened and .ai-usage/ was neither created nor changed",
         "tests": [{"name": name, "outcome": outcome} for name, outcome in sorted(result.outcomes.items())],
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
@@ -81,7 +87,7 @@ def main():
         json.dump(record, fh, indent=1)
         fh.write("\n")
     print("wrote %s" % os.path.relpath(OUT, REPO))
-    clean = result.wasSuccessful() and external == 0 and provider.VENDOR_REQUESTS == 0
+    clean = result.wasSuccessful() and external == 0 and provider.VENDOR_REQUESTS == 0 and env_opens == 0 and usage_untouched
     sys.exit(0 if clean else 1)
 
 

@@ -12,15 +12,18 @@ FIXTURE_MODEL = "fixture-not-a-model"
 
 class FakeTransport:
     def __init__(self, replies):
-        self.replies = list(replies)   # dicts returned in order, or exceptions raised in order
-        self.calls = []                # what the server handed over, for assertions
+        self.replies = list(replies)   # dicts returned in order, exceptions raised in order, or functions called with the body
+        self.calls = []                # the request bodies the server built (what the real transport would send), for assertions
+        self.timeouts = []             # the time limit handed over with each of them
 
-    def send(self, messages, tools, config):
-        self.calls.append({"messages": copy.deepcopy(messages), "tools": copy.deepcopy(tools),
-                           "model": config.model, "max_tokens": config.max_output_tokens})
+    def send(self, body, config, timeout_seconds):
+        self.calls.append(copy.deepcopy(body))
+        self.timeouts.append(timeout_seconds)
         if not self.replies:
             raise AssertionError("the fixture script has no reply left: the server sent more requests than the test scripted")
         reply = self.replies.pop(0)
+        if callable(reply):
+            reply = reply(body)
         if isinstance(reply, Exception):
             raise reply
         return copy.deepcopy(reply)
@@ -30,6 +33,16 @@ def _reply(content, stop_reason, **extra):
     out = {"id": "msg_fixture", "type": "message", "role": "assistant", "model": FIXTURE_MODEL, "content": content,
            "stop_reason": stop_reason, "usage": {"input_tokens": 0, "output_tokens": 0}}
     out.update(extra)
+    return out
+
+
+def with_usage(reply, input_tokens=0, output_tokens=0, cache_read=0, cache_write=0, model=None):
+    """The same fixture reply with invented token counts (and, if given, an invented model id)."""
+    out = copy.deepcopy(reply)
+    out["usage"] = {"input_tokens": input_tokens, "output_tokens": output_tokens,
+                    "cache_read_input_tokens": cache_read, "cache_creation_input_tokens": cache_write}
+    if model is not None:
+        out["model"] = model
     return out
 
 
