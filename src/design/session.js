@@ -1,7 +1,7 @@
 // Phase 02.2 · one conversation turn with a model, from the request to a validated proposal, and the proposal's life after that.
 //
-// OFFLINE IN THIS PHASE: with the provider not live, send() refuses before anything leaves the page. The loop below is the
-// protocol a live phase will use; here it is exercised only by the test harness with scripted fixture replies.
+// With the provider not live, send() refuses before anything leaves the page. Live, the loop below talks to the project's own
+// local server; the test harness exercises it with scripted fixture replies.
 //
 //   request ─▶ reply with READ tool calls ─▶ the browser answers them from the real design ─▶ next round   (at most MAX_ROUNDS)
 //           └▶ reply with WRITE tool calls ─▶ ONE proposal of all of them ─▶ dry run in a transaction that is rolled back
@@ -49,9 +49,11 @@ export class AssistantSession {
     const target = this.target(), step = target.step, turnId = 't' + ++this.turns, pending = refine && this.proposal ? this.describe(this.proposal) : null;
     this.note('user', t, { target: targetLabel(target), fixture: this.provider.fixture || null }); this.lastError = null;
     let body = { sessionId: this.sessionId, turnId, step, text: t, context: { target: this._lean(target), design: assistantContext(this.ws, this.ui()), ...(pending ? { pendingProposal: pending } : {}) } };
+    // the rounds of a turn are the server's to state (GET api/ai/health -> caps.steps.default); the constant when it says nothing
+    const caps = this.provider.caps, max = caps && caps.default && caps.default.maxRounds ? caps.default.maxRounds : MAX_ROUNDS;
     try {
       for (let round = 1; ; round++) {
-        if (round > MAX_ROUNDS) throw new AiError('ROUND_LIMIT', `No proposal after ${MAX_ROUNDS} rounds. Nothing was changed.`);
+        if (round > max) throw new AiError('ROUND_LIMIT', `No proposal after ${max} rounds. Nothing was changed.`);
         const reply = await this.provider.send(body);
         if (!sameTarget(target, this.target())) throw new AiError('TARGET_CHANGED', 'The selection changed while the request was running. Its answer was dropped; nothing was changed.');
         if (reply.stop === 'refusal') throw new AiError('REFUSED', reply.message || 'The model declined this request. Nothing was changed.');
