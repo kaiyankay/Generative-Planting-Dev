@@ -23,6 +23,24 @@
 // break what the mix asks for, so it is not offered. A move is tested like any position of the solver (outline, kept
 // elements, trunks, conditions, every other plant) and refused with the reason when it fails; nothing is nudged to fit.
 // After every edit the independent check (verify.js) runs over the whole design, and an edit that does not pass is undone.
+//
+// TRIAL, APART FROM THE DESIGN (R2 freeze). A trial is an assignment placed with numbers that were proposed and not confirmed
+// (options.trial, and the mix still reads provisional). It is a question, not a part of the design, so:
+//   - no plant of the committed design is moved, removed or placed again because a trial exists, starts, changes or ends.
+//     The committed assignments are settled among themselves, as if the trial were not there; the trial is settled after
+//     them, at its own place in the solving order, so it shows exactly what committing it would give;
+//   - where committing it would take plants of the committed design out (a row laid through a fill), those plants STAY, and
+//     the trial says how many it would take (trialImpact). The trial's plants are drawn over them until then;
+//   - totals, the schedule, edits and the independent check of the committed design do not see the trial. The trial is
+//     checked apart, in the design it would be committed into;
+//   - it becomes part of the design only when its numbers are confirmed in the mix and the assignment is re-checked: an
+//     explicit act of the designer. Then, and only then, the committed plants in its way make room, and the note says so;
+//   - cancelTrial (or undo, or clearing the assignment) ends it: the committed design is what it was, plant for plant.
+//
+// HOW AN AREA FILL ENDED (R2 freeze). The solver ends a fill when the plant that is due has no position left; that is its
+// normal end and stays so. fillReportOf reads the result the solver wrote and says, without solving anything, whether that
+// end was the ground being full, or the conditions keeping the due plant out while ground stayed open (an early end), whether
+// the fill is clearly underfilled, and whether the shares came out away from what the mix asks for.
 import { PlaceError, r4, hashText, DiscIndex, partAt, areaMP, requiredDistance } from './geometry.js';
 import { makeContext, checkPosition, plantOut, checkLine, REASONS, STORE_TOL } from './solvers.js';
 import { staleness, resolveTarget, fingerprintFor, SOLVE_ORDER } from './assignment.js';
@@ -35,6 +53,35 @@ export const COMPOSITION_DOC = { schema: 'planting-intelligence/composition', sc
 export const ARRANGEMENT_NAME = { area_fill: 'Area fill', points: 'Pattern fill', row: 'Linear planting' };
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const MIN_M2 = 1e-4, UNDO_MAX = 40;
+const pc = (v) => `${Math.round(v * 100)} %`, sq = (v) => `${Math.round(v * 10) / 10} m²`;
+
+// What counts as worth saying about the end of an area fill. Choices of the reporting, not of the solver: nothing here changes
+// where a plant stands.
+export const FILL_REPORT = { earlyOpenShare: 0.02, underfillShare: 0.1, shareDeviation: 0.05,
+  note: 'early end: the due plant is known not to fit part of the ground AND at least earlyOpenShare of the ground could still take another plant of the mix. Underfilled: at least underfillShare of the ground could still take a plant, or is closed to every plant of the mix by the conditions. Proportions off: a share differs from the mix by more than shareDeviation (and, for count shares, by at least one whole plant).' };
+// Read one area-fill result as the solver wrote it. Nothing is solved and nothing is changed. -> null for anything but an area fill
+export function fillReportOf(r) {
+  if (!r || !r.ok || !r.area || !r.area.unresolved) return null;
+  const A = r.area, U = A.unresolved, S = r.stopped || null, cell = (A.candidateStepM || 0) ** 2, ground = A.sampledM2 || A.targetM2 || 0, sh = (v) => (ground > 0 ? r4(v / ground) : 0), N = r.plants.length;
+  const due = S && S.policy === 'stop' && S.memberId ? S.memberId : null, bc = (due && (A.blockedCandidates || []).find((b) => b.memberId === due)) || {}, dueClosedM2 = r4((bc.environment || 0) * cell), openM2 = U.openCentresM2 || 0, noFitM2 = U.noPlantFitsM2 || 0;
+  const early = !!due && dueClosedM2 > 0 && sh(openM2) >= FILL_REPORT.earlyOpenShare, end = !S ? 'not_ended' : due ? (early ? 'environment' : 'capacity') : 'all_ran_out';
+  const by = r.counts.byMember, cover = by.length > 0 && by.every((x) => typeof x.targetCoverShare === 'number'), rows = by.map((x) => ({ memberId: x.memberId, plantId: x.plantId, name: x.name, count: x.count, expectedCount: x.expectedCount, target: cover ? x.targetCoverShare : x.targetCountShare, achieved: cover ? x.achievedCoverShare : x.achievedCountShare, deviation: cover ? x.coverDeviation : x.deviation }));
+  const maxDev = r4(Math.max(0, ...rows.map((x) => Math.abs(x.deviation || 0)))), offBy = r4(Math.max(0, ...by.map((x) => Math.abs(x.count - x.expectedCount)))), sharesOff = N > 0 && maxDev > FILL_REPORT.shareDeviation && (cover || offBy >= 1);
+  const underOpen = sh(openM2) >= FILL_REPORT.underfillShare, underClosed = sh(noFitM2) >= FILL_REPORT.underfillShare, underfilled = underOpen || underClosed, name = S && S.name ? S.name : null, worst = rows.slice().sort((x, y) => Math.abs(y.deviation || 0) - Math.abs(x.deviation || 0))[0];
+  const flags = [early ? 'ended_early_environment' : '', underfilled ? 'underfilled' : '', sharesOff ? 'shares_off' : ''].filter(Boolean), lines = [];
+  if (early) lines.push(`Ended early because of the conditions: ${name} was due next and is known not to fit ${pc(sh(dueClosedM2))} of this ground, while ${sq(openM2)} could still take another plant of the mix. The fill stopped there to keep the mix.`);
+  else if (end === 'capacity') lines.push(`Ended at capacity: ${name} was due next and no room is left for it.`);
+  else if (end === 'all_ran_out') lines.push('Ended when every plant of the mix had run out of positions (it went on past the first plant that ran out).');
+  if (underfilled) lines.push(`Clearly underfilled: ${[underOpen ? `${sq(openM2)} (${pc(sh(openM2))}) could still take a plant` : '', underClosed ? `on ${sq(noFitM2)} (${pc(sh(noFitM2))}) no plant of this mix is known to fit` : ''].filter(Boolean).join('; ')}. The crowns placed cover ${pc(A.targetM2 > 0 ? A.discsM2 / A.targetM2 : 0)} of the ground.`);
+  if (sharesOff && worst) lines.push(`Proportions off the mix: ${worst.name} is ${pc(worst.achieved)} of the ${cover ? 'crown area' : 'plants'} where the mix asks for ${pc(worst.target)}.`);
+  const word = { ended_early_environment: 'ended early: conditions', underfilled: 'clearly underfilled', shares_off: 'proportions off the mix' };
+  return { assignmentId: r.assignmentId, end, endedEarly: early, normal: flags.length === 0, flags, summary: flags.map((f) => word[f]).join(' · '), lines, plants: N, ...(r.refined && !r.refined.whole ? { partial: true, partialNote: 'the last solve covered a part of this assignment only: the open and closed ground below is of that part' } : {}),
+    stoppedAt: S && S.memberId ? { memberId: S.memberId, name: S.name, policy: S.policy } : null,
+    ground: { targetM2: A.targetM2, examinedM2: ground, crownsM2: A.discsM2, coverShare: A.targetM2 > 0 ? r4(A.discsM2 / A.targetM2) : 0, openM2, openShare: sh(openM2), noPlantFitsM2: noFitM2, noPlantFitsShare: sh(noFitM2), dueClosedByConditionsM2: dueClosedM2, dueClosedByConditionsShare: sh(dueClosedM2) },
+    underfilled, underfilledBecause: [underOpen ? 'open_ground' : '', underClosed ? 'closed_by_conditions' : ''].filter(Boolean),
+    shares: { basis: cover ? 'cover' : 'count', maxDeviation: maxDev, offByPlants: offBy, off: sharesOff, byMember: rows }, thresholds: { earlyOpenShare: FILL_REPORT.earlyOpenShare, underfillShare: FILL_REPORT.underfillShare, shareDeviation: FILL_REPORT.shareDeviation },
+    note: 'Read from the placement result: areas are areas of possible plant centres on the candidate lattice, not uncovered ground. A report of how the fill ended, not a judgement of the planting.' };
+}
 const keyOf = (a) => hashText(JSON.stringify([a.mixId, a.mixRevision, a.pattern, a.target || null, a.line || null, a.points || null, a.region || null, a.seed, a.options]));
 
 export class CompositionProject {
@@ -94,18 +141,45 @@ export class CompositionProject {
   // (every plant that still stands clear is kept and the gaps are filled). Any other assignment is left exactly as it is
   // unless a plant of it now stands in the way of what is solved before it. -> notes for the designer
   _settle(dirty = new Map()) {
-    const notes = [], before = [], ordered = this.plan.ordered(), lockedOf = (a) => { const r = this.results.get(a.id); return r && r.ok ? r.plants.filter((q) => this.locks.has(q.id)) : []; };
-    for (let i = 0; i < ordered.length; i++) { const a = ordered[i], prev = this.results.get(a.id), how = dirty.get(a.id) || null;
-      if (staleness(a, this.E).stale && !how) { if (prev && prev.ok) before.push(...prev.plants); continue; }   // kept as it is, visibly stale; its plants still stand on the plan
-      const later = ordered.slice(i + 1).flatMap(lockedOf), fixed = [...before, ...later]; let need = !!how || !prev, keep = [];
+    const notes = [], ordered = this.plan.ordered(), trial = new Map(ordered.map((a) => [a.id, this._isTrial(a)])), lockedOf = (a) => { const r = this.results.get(a.id); return r && r.ok ? r.plants.filter((q) => this.locks.has(q.id)) : []; }, standing = (a) => { const r = this.results.get(a.id); return r && r.ok ? r.plants : []; };
+    // one assignment among `peers` (those it shares the ground with, in the solving order): the old rule, unchanged
+    const step = (a, peers) => { const i = peers.indexOf(a), prev = this.results.get(a.id), how = dirty.get(a.id) || null;
+      if (staleness(a, this.E).stale && !how) return;   // kept as it is, visibly stale; its plants still stand on the plan
+      const fixed = [...peers.slice(0, i).flatMap(standing), ...peers.slice(i + 1).flatMap(lockedOf)]; let need = !!how || !prev, keep = [];
       if (prev && prev.ok && prev.plants.length) { const idx = new DiscIndex(1); for (const q of fixed) idx.add(q); const clash = new Set();
         for (const q of prev.plants) idx.near(q.x, q.y, q.radiusM + idx.maxR + 3, (d, dist) => { if (dist < requiredDistance(q, d) - STORE_TOL) clash.add(q.id); });
         const gone = a.pattern === 'row' ? [] : prev.plants.filter((q) => partAt(a.region, q.x, q.y) < 0);
-        if ((clash.size || gone.length) && !how) { need = true; notes.push({ kind: 'resettled', assignmentId: a.id, mix: a.mixName, removed: clash.size + gone.length, note: `${a.mixName}: ${clash.size + gone.length} plant(s) stood in the way of what is set out before it and were taken out; the others stay where they were` }); }
+        if ((clash.size || gone.length) && !how) { need = true; notes.push({ kind: 'resettled', assignmentId: a.id, mix: a.mixName, removed: clash.size + gone.length, ...(trial.get(a.id) ? { trial: true } : {}), note: `${a.mixName}${trial.get(a.id) ? ' (trial)' : ''}: ${clash.size + gone.length} plant(s) stood in the way of what is set out before it and were taken out; the others stay where they were` }); }
         if (a.pattern === 'area_fill') keep = how === 'fresh' ? prev.plants.filter((q) => this.locks.has(q.id)) : prev.plants.filter((q) => !clash.has(q.id) && partAt(a.region, q.x, q.y) >= 0); }
-      if (need) notes.push(...this._solve(a, { fixed, keep }));
-      const r = this.results.get(a.id); if (r && r.ok) before.push(...r.plants); }
+      if (need) notes.push(...this._solve(a, { fixed, keep })); };
+    // 1. the committed design, among itself: a trial is not there for it
+    const formal = ordered.filter((a) => !trial.get(a.id)); for (const a of formal) step(a, formal);
+    // 2. each trial at its own place in the whole order, against the committed design as it now stands. Nothing committed is touched.
+    for (const a of ordered) if (trial.get(a.id)) step(a, ordered);
     return notes;
+  }
+  // ---- trial, apart from the design ---------------------------------------------------------------------------------------------
+  // is this assignment a trial: the designer asked for one, and its mix still has numbers that are not confirmed
+  _isTrial(a) { if (!a || !a.options || a.options.trial !== true) return false; const r = this.results.get(a.id); if (staleness(a, this.E).stale) return !!(r && r.ok && r.trial); try { return this.E.read(a).state === 'provisional'; } catch (e) { if (!(e instanceof PlaceError)) throw e; return false; } }
+  trials() { return this.plan.list.filter((a) => this._isTrial(a)).map((a) => a.id); }
+  // the plants an edit or a check of assignment `a` has to respect: a committed assignment does not see the trials
+  _worldPlants(a) { const tr = this._isTrial(a), out = []; for (const x of this.plan.list) { if (!tr && x.id !== a.id && this._isTrial(x)) continue; const r = this.results.get(x.id); if (r && r.ok) out.push(...r.plants); } return out; }
+  // What committing this trial would take out of the committed design: the plants of assignments solved AFTER it that stand
+  // closer to its plants than the spacing allows. They stay where they are while it is a trial. Locked plants are never taken
+  // (the trial left room for them). Nothing is changed. -> null when it is not a trial that holds plants
+  trialImpact(id) {
+    const a = this.plan.get(id), r = this.results.get(id); if (!a || !r || !r.ok || !r.trial) return null; const ordered = this.plan.ordered(), i = ordered.indexOf(a), idx = new DiscIndex(1), by = []; for (const q of r.plants) idx.add(q);
+    for (const x of ordered.slice(i + 1)) { if (this._isTrial(x)) continue; const rx = this.results.get(x.id); if (!rx || !rx.ok) continue; const hit = [];
+      for (const q of rx.plants) { if (this.locks.has(q.id)) continue; let c = false; idx.near(q.x, q.y, q.radiusM + idx.maxR + 3, (d, dist) => { if (dist < requiredDistance(q, d) - STORE_TOL) c = true; }); if (c) hit.push(q.id); }
+      if (hit.length) by.push({ assignmentId: x.id, mix: x.mixName, target: this.targetLabel(x), plants: hit.length, plantIds: hit }); }
+    const n = by.reduce((k, b) => k + b.plants, 0);
+    return { assignmentId: id, wouldDisplace: n, byAssignment: by, note: n ? `Committing this trial would take ${n} plant(s) out of ${by.map((b) => b.mix).join(', ')}; they stand untouched while it is a trial, and the gaps would be filled again where the mix allows.` : 'Committing this trial would take no plant out of the committed design.' };
+  }
+  // End a trial without committing it: the assignment goes back to "numbers not confirmed" and holds no plant. One step of undo.
+  // The committed design is not read and not written: it is what it was before, during and after the trial.
+  cancelTrial(id) {
+    const a = this.plan.get(id); if (!a) throw new PlaceError('NO_ASSIGNMENT', `no assignment ${id}`); if (!a.options || a.options.trial !== true) throw new PlaceError('NOT_A_TRIAL', 'this assignment is not a trial');
+    return this._do('cancel the trial', () => { const o = { ...a.options }; delete o.trial; a.options = o; a.revision++; a.key = keyOf(a); const notes = this._settle(new Map([[id, 'fresh']])); return { result: this.results.get(id), notes }; });
   }
 
   // ---- assignments ------------------------------------------------------------------------------------------------------------
@@ -123,7 +197,7 @@ export class CompositionProject {
   preview(spec, { overlap = 'reject' } = {}) {
     const before = this._snap(), nu = this.undoStack.length, redo = this.redoStack.slice(), rev = this.rev, pu = this.plan.undoStack.slice(), pr = this.plan.redoStack.slice();
     try { const r = this.plan.add(spec, { overlap }), a = r.assignment, gone = new Set(r.replaced.filter((x) => x.removed).map((x) => x.id)), fixed = [];
-      for (const x of this.plan.ordered()) { if (x.id === a.id || gone.has(x.id)) continue; const res = this.results.get(x.id); if (!res || !res.ok) continue; const first = SOLVE_ORDER[x.pattern] < SOLVE_ORDER[a.pattern] || (SOLVE_ORDER[x.pattern] === SOLVE_ORDER[a.pattern] && x.order < a.order); fixed.push(...(first ? res.plants : res.plants.filter((q) => this.locks.has(q.id)))); }
+      const tr = this._isTrial(a); for (const x of this.plan.ordered()) { if (x.id === a.id || gone.has(x.id) || (!tr && this._isTrial(x))) continue; const res = this.results.get(x.id); if (!res || !res.ok) continue; const first = SOLVE_ORDER[x.pattern] < SOLVE_ORDER[a.pattern] || (SOLVE_ORDER[x.pattern] === SOLVE_ORDER[a.pattern] && x.order < a.order); fixed.push(...(first ? res.plants : res.plants.filter((q) => this.locks.has(q.id)))); }
       const result = this.E.solveOne(a, { fixed, idStart: 0 }); return { ok: true, assignment: clone(a), result, replaced: r.replaced, clipped: r.clipped }; }
     catch (e) { if (!(e instanceof PlaceError)) throw e; return { ok: false, code: e.code, message: e.message, detail: e.detail || null }; }
     finally { this._restore(before); this.undoStack.length = nu; this.redoStack = redo; this.rev = rev; this.plan.undoStack = pu; this.plan.redoStack = pr; }
@@ -145,7 +219,11 @@ export class CompositionProject {
       if (a.pattern === 'row') { const T = resolveTarget(this.out, { kind: 'bed', bedId: a.line.bedId }), chk = checkLine(T.mp, a.line.coordinates); if (!chk.ok) throw new PlaceError('BAD_LINE', 'the centreline no longer lies inside one part of the bed: ' + chk.errors.join('; ')); a.line.part = chk.part; a.line.lengthM = chk.lengthM; a.bedIds = [a.line.bedId]; }
       else { const T = resolveTarget(this.out, a.target); let region = T.mp; for (const x of this.plan.list) if (x.id !== a.id && x.pattern !== 'row') region = difference(region, x.region); if (areaMP(region) < MIN_M2) throw new PlaceError('EMPTY_TARGET', 'nothing of this target is free any more');
         a.region = region; a.areaM2 = r4(areaMP(region)); a.targetAreaM2 = T.areaM2; a.bedIds = T.bedIds; a.pattern = pattern; if (pattern === 'points' && !a.points) a.points = { source: 'generated', grid: { angleDeg: 0, origin: null, originRule: 'the centre of the target\'s bounding box' } }; if (pattern !== 'points') delete a.points; }
-      a.mixRevision = mix.revision; a.mixName = mix.name; a.fingerprint = fingerprintFor(this.out, this.palette, mix, a.bedIds); a.revision++; a.key = keyOf(a);
+      a.mixRevision = mix.revision; a.mixName = mix.name; a.fingerprint = fingerprintFor(this.out, this.palette, mix, a.bedIds);
+      // a trial was asked for the numbers that were unconfirmed then. Once the mix reads otherwise (confirmed, or no longer placeable) the
+      // assignment is an ordinary one again: a later proposal does not become a trial without the designer asking for it
+      if (a.options && a.options.trial === true && this.E.read(a).state !== 'provisional') { const o = { ...a.options }; delete o.trial; a.options = o; }
+      a.revision++; a.key = keyOf(a);
       const notes = this._settle(new Map([[id, 'fresh']])); return { result: this.results.get(id), notes }; });
   }
 
@@ -160,7 +238,7 @@ export class CompositionProject {
   // would this plant pass at (x, y)? The solver's own tests on one point. Nothing is changed.
   checkMove(plantId, x, y) {
     const e = this.editable(plantId); if (!e.ok) return e; const { a, q } = e, { C, plants, widen } = this._ctx(a), plant = plants.find((p) => p.memberId === q.memberId); if (!plant) return { ok: false, reason: 'member', note: 'its member is no longer in the mix' };
-    x = r4(x); y = r4(y); const idx = new DiscIndex(1); for (const o of this.plants()) if (o.id !== plantId) idx.add(o);
+    x = r4(x); y = r4(y); const idx = new DiscIndex(1); for (const o of this._worldPlants(a)) if (o.id !== plantId) idx.add(o);
     const chk = checkPosition(plant, x, y, C, { index: idx, req: (p, d) => requiredDistance(p, d) * (d.assignmentId === a.id ? widen : 1) });
     return chk.ok ? { ok: true, x, y, fit: chk.J.fit.state, a, q, plant, chk } : { ok: false, reason: chk.reason, detail: chk.detail, note: REASONS[chk.reason] || chk.reason };
   }
@@ -168,7 +246,7 @@ export class CompositionProject {
   move(plantId, x, y) {
     const m = this.checkMove(plantId, x, y); if (!m.ok) throw new PlaceError('BAD_MOVE', m.note || m.reason, m);
     return this._do('move a plant', () => { const { a, q, plant, chk } = m, r = this.results.get(a.id), moved = { ...plantOut(a, plant, m.x, m.y, chk.P, chk.J, 0), id: q.id, locked: true, moved: { from: (q.moved && q.moved.from) || [q.x, q.y], times: ((q.moved && q.moved.times) || 0) + 1 }, ...(q.cluster ? { cluster: q.cluster } : {}) };
-      this.locks.add(plantId); this.results.set(a.id, this._recount({ ...r, plants: r.plants.map((p) => (p.id === plantId ? moved : p)), edited: { moves: ((r.edited && r.edited.moves) || 0) + 1, at: this.now() } }));
+      this.locks.add(plantId); this.results.set(a.id, this._recount({ ...r, plants: r.plants.map((p) => (p.id === plantId ? moved : p)), edited: { moves: ((r.edited && r.edited.moves) || 0) + 1, at: this.now() } })); if (this.trials().length) this._settle();
       const V = this.verify(); if (!V.ok) throw new PlaceError('VERIFY_FAILED', 'the move did not pass the independent check: ' + V.checks.filter((c) => !c.ok).map((c) => c.title).join(', '), V); return { plant: moved, verification: V }; });
   }
   _recount(r) { const unknown = r.plants.filter((q) => q.fit === 'unknown').length, over = r.plants.filter((q) => q.overhangM > 1e-6), overPath = r.plants.filter((q) => q.overPathM > 1e-6), overIn = r.plants.filter((q) => q.overInternalM > 1e-6);
@@ -182,26 +260,35 @@ export class CompositionProject {
     const a = this.plan.get(id), prev = this.results.get(id); if (!a || a.pattern !== 'area_fill') throw new PlaceError('BAD_OPTION', 'placing again in one place is for an area fill: a pattern and a row are set by their points and their order');
     if (staleness(a, this.E).stale) throw new PlaceError('STALE', 'this assignment is stale: re-check it first'); if (!prev || !prev.ok) throw new PlaceError('NO_RESULT', 'there is no placement to refine yet');
     const W = withinMP ? intersection(a.region, clean(withinMP)) : a.region; if (areaMP(W) < MIN_M2) throw new PlaceError('EMPTY_TARGET', 'the region drawn does not touch this assignment');
-    const keep = prev.plants.filter((q) => partAt(W, q.x, q.y) < 0 || this.locks.has(q.id)), keepIds = new Set(keep.map((q) => q.id)), fixed = this.plants().filter((q) => q.assignmentId !== id), a2 = { ...a, seed: Number.isInteger(seed) ? seed : (prev.seed || a.seed) + 1 };
+    const keep = prev.plants.filter((q) => partAt(W, q.x, q.y) < 0 || this.locks.has(q.id)), keepIds = new Set(keep.map((q) => q.id)), fixed = this._worldPlants(a).filter((q) => q.assignmentId !== id), a2 = { ...a, seed: Number.isInteger(seed) ? seed : (prev.seed || a.seed) + 1 };
     const res = this.E.solveOne(a2, { fixed, locked: keep, within: W, idStart: Math.max(a.idSeq || 0, prev.idSeq || 0) }); if (!res.ok) return { ok: false, id, reason: res.blocked.code, reasons: res.blocked.reasons };
     for (const q of res.plants) q.locked = this.locks.has(q.id);
     const refused = res.locked.refused; if (refused.length) return { ok: false, id, reason: 'KEPT_PLANT_REFUSED', reasons: refused.map((b) => `${b.id}: ${REASONS[b.reason] || b.reason}`), refused, note: 'a plant that was to stay where it is no longer passes there. Nothing was changed.' };
     res.refined = { withinM2: r4(areaMP(W)), whole: !withinMP, kept: keep.length, removed: prev.plants.length - keep.length, added: res.plants.length - keep.length, seed: a2.seed };
-    const V = verifyPlacement({ results: { ...this._currentResults(), [id]: res } }, { out: this.out, palette: this.palette, plan: this.plan, obstacles: this.E.obstacles() });
+    const V = verifyPlacement({ results: { ...this._currentResults({ trials: this._isTrial(a) }), [id]: res } }, { out: this.out, palette: this.palette, plan: this.plan, obstacles: this.E.obstacles() });
     return { ok: V.ok, id, rev: this.rev, result: res, within: W, kept: keep.length, removed: prev.plants.filter((q) => !keepIds.has(q.id)), added: res.plants.filter((q) => !keepIds.has(q.id)), verification: V, ...(V.ok ? {} : { reason: 'VERIFY_FAILED', reasons: V.checks.filter((c) => !c.ok).map((c) => c.title) }) };
   }
   commitRefine(P) { if (!P || !P.ok) throw new PlaceError('BAD_PREVIEW', 'this preview did not pass and cannot be applied'); if (P.rev !== this.rev) throw new PlaceError('OUTDATED_PREVIEW', 'the design changed since this preview was made: preview again');
-    return this._do('refine placement', () => { const a = this.plan.get(P.id); a.idSeq = Math.max(a.idSeq || 0, P.result.idSeq || 0); this.results.set(P.id, P.result); return { result: P.result }; }); }
+    return this._do('refine placement', () => { const a = this.plan.get(P.id); a.idSeq = Math.max(a.idSeq || 0, P.result.idSeq || 0); this.results.set(P.id, P.result); const notes = this.trials().length ? this._settle() : []; return { result: P.result, notes }; }); }
 
   // ---- checking ---------------------------------------------------------------------------------------------------------------
-  _currentResults() { const o = {}; for (const a of this.plan.list) { const r = this.results.get(a.id); if (r && r.ok && !staleness(a, this.E).stale) o[a.id] = r; } return o; }
-  // the independent check over every current result, and the bookkeeping of this project
+  _currentResults({ trials = true } = {}) { const o = {}; for (const a of this.plan.list) { const r = this.results.get(a.id); if (r && r.ok && !staleness(a, this.E).stale && (trials || !r.trial)) o[a.id] = r; } return o; }
+  // The independent check and the bookkeeping of this project. The committed design is checked by itself. Each trial is
+  // checked apart, in the design it would be committed into: the committed results solved before it, the trials before it
+  // and itself; against the kept (locked) plants solved after it, which it has to leave standing.
   verify() {
-    const V = verifyPlacement({ results: this._currentResults() }, { out: this.out, palette: this.palette, plan: this.plan, obstacles: this.E.obstacles() }), ids = new Set(), dup = [], all = [...this.results.values()].filter((r) => r.ok).flatMap((r) => r.plants);
+    const ctx = { out: this.out, palette: this.palette, plan: this.plan, obstacles: this.E.obstacles() }, cur = this._currentResults(), formal = Object.fromEntries(Object.entries(cur).filter(([, r]) => !r.trial)), ordered = this.plan.ordered(), trials = [];
+    const V = verifyPlacement({ results: formal }, ctx), ids = new Set(), dup = [], all = [...this.results.values()].filter((r) => r.ok).flatMap((r) => r.plants);
+    for (const a of ordered) { const r = cur[a.id]; if (!r || !r.trial) continue; const i = ordered.indexOf(a), world = { [a.id]: r }; for (const x of ordered.slice(0, i)) if (cur[x.id]) world[x.id] = cur[x.id];
+      const T = verifyPlacement({ results: world }, ctx), idx = new DiscIndex(1), onKept = []; for (const q of r.plants) idx.add(q);
+      for (const x of ordered.slice(i + 1)) { const rx = cur[x.id]; if (!rx) continue; for (const q of rx.plants) if (this.locks.has(q.id)) idx.near(q.x, q.y, q.radiusM + idx.maxR + 3, (d, dist) => { if (dist < requiredDistance(q, d) - STORE_TOL) onKept.push({ kept: q.id, trialPlant: d.id }); }); }
+      trials.push({ assignmentId: a.id, ok: T.ok && !onKept.length, plants: r.plants.length, failed: T.checks.filter((c) => !c.ok).map((c) => ({ id: c.id, title: c.title, failureCount: c.failureCount })), onKeptPlants: onKept }); }
     for (const q of all) { if (ids.has(q.id)) dup.push(q.id); ids.add(q.id); } const lost = [...this.locks].filter((id) => !ids.has(id)), flag = all.filter((q) => !!q.locked !== this.locks.has(q.id)).map((q) => q.id), orphan = [...this.results.keys()].filter((id) => !this.plan.get(id));
     const book = { ok: !dup.length && !lost.length && !flag.length && !orphan.length, duplicateIds: dup, locksWithoutPlant: lost, lockFlagDiffers: flag, resultsWithoutAssignment: orphan };
-    return { ...V, ok: V.ok && book.ok, book };
+    return { ...V, ok: V.ok && book.ok && trials.every((t) => t.ok), book, trials };
   }
+  // how the area fill of one assignment ended, read from its result (fillReportOf). null for a pattern, a row, or no result
+  fillReport(id) { const a = this.plan.get(id), r = this.results.get(id); return a && a.pattern === 'area_fill' ? fillReportOf(r) : null; }
 
   // ---- schedule: counted from the plants that stand, never from a swatch --------------------------------------------------------
   schedule() {
@@ -209,13 +296,13 @@ export class CompositionProject {
     for (const a of this.plan.list) { const r = this.results.get(a.id), st = this.stateOf(a.id), base = { assignmentId: a.id, target: this.targetLabel(a), bedIds: a.bedIds, mixId: a.mixId, mix: a.mixName, pattern: a.pattern, arrangement: ARRANGEMENT_NAME[a.pattern], areaM2: a.pattern === 'row' ? null : a.areaM2, lengthM: a.pattern === 'row' ? a.line.lengthM : null, state: st.state };
       if (st.state === 'stale') { stale.push({ ...base, plants: st.plants, reasons: st.reasons }); rows.push({ ...base, placed: null, unknown: null }); continue; }
       if (st.state === 'blocked' || st.state === 'provisional' || st.state === 'unsolved') { blocked.push({ ...base, code: st.code || null, reasons: st.reasons || [] }); rows.push({ ...base, placed: null, unknown: null }); continue; }
-      const n = r.plants.length, u = r.plants.filter((q) => q.fit === 'unknown').length, row = { ...base, placed: n, unknown: u, trial: !!r.trial, ...(r.points ? { emptyPoints: r.points.unfilled.length, candidatePoints: r.points.candidates, emptyByReason: r.points.unfilledByReason } : {}), ...(r.row ? { remainderM: r.row.remainderM, gaps: r.row.gaps.length } : {}), ...(r.stopped ? { stopped: r.stopped.reason } : {}), ...(r.area ? { openCentresM2: r.area.unresolved.openCentresM2 } : {}) }; rows.push(row);
-      if (r.trial) { trials.push({ ...row, provisional: r.provisional || [], byPlant: r.counts.byMember.map((b) => ({ plantId: b.plantId, name: b.name, count: b.count })) }); continue; }   // a trial is shown apart and counted in no total
+      const n = r.plants.length, u = r.plants.filter((q) => q.fit === 'unknown').length, row = { ...base, placed: n, unknown: u, trial: !!r.trial, ...(r.points ? { emptyPoints: r.points.unfilled.length, candidatePoints: r.points.candidates, emptyByReason: r.points.unfilledByReason } : {}), ...(r.row ? { remainderM: r.row.remainderM, gaps: r.row.gaps.length } : {}), ...(r.stopped ? { stopped: r.stopped.reason } : {}), ...(r.area ? { openCentresM2: r.area.unresolved.openCentresM2 } : {}), ...(a.pattern === 'area_fill' && fillReportOf(r) ? { fill: (({ end, endedEarly, underfilled, flags, summary, lines, ground, shares }) => ({ end, endedEarly, underfilled, sharesOff: shares.off, maxDeviation: shares.maxDeviation, flags, summary, lines, openShare: ground.openShare, noPlantFitsShare: ground.noPlantFitsShare, coverShare: ground.coverShare }))(fillReportOf(r)) } : {}) }; rows.push(row);
+      if (r.trial) { trials.push({ ...row, impact: this.trialImpact(a.id), provisional: r.provisional || [], byPlant: r.counts.byMember.map((b) => ({ plantId: b.plantId, name: b.name, count: b.count })) }); continue; }   // a trial is shown apart and counted in no total
       if (a.pattern === 'row') rowM += a.line.lengthM; else areaM2 += a.areaM2; plants += n; unknown += u;
       for (const q of r.plants) { let s = species.get(q.plantId); if (!s) species.set(q.plantId, s = { plantId: q.plantId, name: q.name, quantity: 0, unknown: 0, radii: new Set(), mixes: new Map(), assignments: new Set() }); s.quantity++; if (q.fit === 'unknown') s.unknown++; s.radii.add(q.radiusM); s.mixes.set(q.mixId, a.mixName); s.assignments.add(a.id); } }
     const sp = [...species.values()].map((s) => ({ plantId: s.plantId, name: s.name, quantity: s.quantity, unknown: s.unknown, radiiM: [...s.radii].sort((x, y) => x - y), mixes: [...s.mixes.values()], mixIds: [...s.mixes.keys()], assignments: [...s.assignments] })).sort((x, y) => y.quantity - x.quantity || String(x.name).localeCompare(String(y.name)));
     return { plants, species: sp.length, unknown, areaM2: r4(areaM2), rowLengthM: r4(rowM), bySpecies: sp, assignments: rows, trials, blocked, stale,
-      note: 'Counted from the plants of the current placement results by plant id. A plant used by several mixes is one line. The assigned area is the ground the fills hold (no ground twice); a row has a length, not an area. Trials, blocked and stale assignments are listed apart and are in no total. A placement snapshot: not a confirmation of establishment or performance.' };
+      note: 'Counted from the plants of the current placement results by plant id. A plant used by several mixes is one line. The assigned area is the ground the fills hold (no ground twice); a row has a length, not an area. Trials, blocked and stale assignments are listed apart and are in no total; a trial changes no plant and no count of the committed design. For an area fill, `fill` says how it ended (capacity, or early because of the conditions), whether it is clearly underfilled and whether its shares are off the mix. A placement snapshot: not a confirmation of establishment or performance.' };
   }
   csv(names = null) {
     const S = this.schedule(), cell = (v) => { v = v === null || v === undefined ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }, L = [], nm = (id, fb) => (names && names(id)) || { common: fb, latin: '' };
@@ -223,7 +310,7 @@ export class CompositionProject {
     for (const s of S.bySpecies) { const n = nm(s.plantId, s.name); L.push([n.common || s.name, n.latin || '', s.plantId, s.mixes.join(' / '), s.radiiM.join(' / '), s.quantity, s.unknown].map(cell).join(',')); }
     L.push(['Total', '', '', '', '', S.plants, S.unknown].join(',')); L.push('');
     L.push(['Target', 'Mix', 'Arrangement', 'Area (m2)', 'Row length (m)', 'Placed', 'Fit unknown', 'State', 'Note'].join(','));
-    for (const r of S.assignments) L.push([r.target, r.mix, r.arrangement, r.areaM2 ?? '', r.lengthM ?? '', r.placed ?? '', r.unknown ?? '', r.trial ? 'trial (not in totals)' : r.state, r.emptyPoints ? `${r.emptyPoints} of ${r.candidatePoints} points empty` : r.remainderM !== undefined ? `${r.remainderM} m of the line left` : r.stopped || ''].map(cell).join(','));
+    for (const r of S.assignments) L.push([r.target, r.mix, r.arrangement, r.areaM2 ?? '', r.lengthM ?? '', r.placed ?? '', r.unknown ?? '', r.trial ? 'trial (not in totals)' : r.state, r.emptyPoints ? `${r.emptyPoints} of ${r.candidatePoints} points empty` : r.remainderM !== undefined ? `${r.remainderM} m of the line left` : r.fill ? r.fill.summary : r.stopped || ''].map(cell).join(','));
     return L.join('\n') + '\n';
   }
 

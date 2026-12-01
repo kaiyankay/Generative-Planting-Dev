@@ -19,7 +19,7 @@
 // in Phase 03's forms, at their real position and radius. Mix areas and Diagnostics are layers on request. The design view
 // never fills a position the engine left empty; what is wrong is always named in a short summary on the map and in the
 // inspector, and the Diagnostics layer shows where.
-import { ARRANGEMENT_NAME, PlaceError, checkLine, areaMP, r4, targetPreview } from '../place/index.js';
+import { ARRANGEMENT_NAME, PlaceError, checkLine, areaMP, r4, targetPreview, fillReportOf } from '../place/index.js';
 import { toMP, difference } from '../design/geomops.js';
 import { plan as mixPlan } from '../mixui/forms.js';
 import { PlantLayer } from './plants3d.js';
@@ -142,20 +142,23 @@ const paint = {
   // current: placed and counted · trial: placed with unconfirmed numbers, in no total · stale: the last result of an assignment
   // that is out of date, in no total · open: assigned, nothing placed
   tally() {
-    const P = this.P, t = { current: 0, trial: 0, stale: 0, asg: { current: 0, trial: 0, stale: 0, open: 0 }, empty: 0, emptyBy: {}, unknown: 0, stopped: 0 };
+    const P = this.P, t = { current: 0, trial: 0, stale: 0, asg: { current: 0, trial: 0, stale: 0, open: 0 }, empty: 0, emptyBy: {}, unknown: 0, stopped: 0, under: 0, off: 0 };
     for (const a of P.plan.list) { const st = P.stateOf(a.id), r = P.result(a.id), k = st.state === 'placed' ? 'current' : st.state === 'trial' ? 'trial' : st.state === 'stale' ? 'stale' : 'open'; t.asg[k]++; if (k !== 'open') t[k] += st.plants || 0;
-      if (r && r.ok && k !== 'stale') { const list = r.points ? r.points.unfilled : r.row ? r.row.gaps : []; t.empty += list.length; for (const u of list) t.emptyBy[u.reason] = (t.emptyBy[u.reason] || 0) + 1; t.unknown += r.plants.filter((q) => q.fit === 'unknown').length; if (this.heldBack(r)) t.stopped++; } }
+      if (r && r.ok && k !== 'stale') { const list = r.points ? r.points.unfilled : r.row ? r.row.gaps : []; t.empty += list.length; for (const u of list) t.emptyBy[u.reason] = (t.emptyBy[u.reason] || 0) + 1; t.unknown += r.plants.filter((q) => q.fit === 'unknown').length; const hb = this.heldBack(r); if (hb) { if (hb.endedEarly) t.stopped++; if (hb.underfilled) t.under++; if (hb.shares.off) t.off++; } } }
     return t;
   },
   // An area fill always ends when the plant that is due finds no room: that is its normal end and no fault. It is reported
   // only where the ENVIRONMENT kept that plant out (the engine's own count of refused positions), or where ground is left on
   // which no plant of the mix is known to fit.
-  heldBack(r) { if (!r || !r.ok || !r.area) return null; const w = (r.stopped && r.stopped.why) || {}, no = r.area.unresolved ? r.area.unresolved.noPlantFitsM2 || 0 : 0; return (w.environment > 0 && r.stopped.policy === 'stop') || no > 0.5 ? { memberId: r.stopped ? r.stopped.memberId : null, noFitM2: no, openM2: r.area.unresolved ? r.area.unresolved.openCentresM2 : 0 } : null; },
+  // how an area fill ended, as the project reports it (src/place/project.js · fillReportOf). null when there is nothing to say
+  heldBack(r) { const F = fillReportOf(r); return F && !F.normal ? F : null; },
+  // the report's sentences with the plant named as the page names it
+  fillLines(a, F) { const nm = F.stoppedAt && F.stoppedAt.memberId ? this.memberName(a.mixId, F.stoppedAt.memberId) : null, sw = (t) => (nm && F.stoppedAt.name ? t.split(F.stoppedAt.name).join(nm) : t); return F.lines.map((t) => { for (const b of F.shares.byMember) { const k = this.memberName(a.mixId, b.memberId); if (k && b.name) t = t.split(b.name).join(k); } return sw(t); }); },
   tallyHtml(t = this.tally()) { return [`<span data-cmp-current="${t.current}"><b>${t.current}</b> current</span>`, t.trial || t.asg.trial ? `<span class="trialc" data-cmp-trialn="${t.trial}"><b>${t.trial}</b> trial</span>` : '', t.stale || t.asg.stale ? `<span class="stalec" data-cmp-stalen="${t.stale}"><b>${t.stale}</b> out of date</span>` : '', t.asg.open ? `<span class="openc" data-cmp-openn="${t.asg.open}"><b>${t.asg.open}</b> not placed</span>` : ''].filter(Boolean).join('<i>·</i>'); },
   // the short summary of what is not as the mixes ask, for the map (the Diagnostics layer shows where)
-  issueParts(t = this.tally()) { const env = t.emptyBy.environment || 0, edge = t.emptyBy.edge || 0, rest = t.empty - env - edge; return [env ? `${env} environment conflict${env === 1 ? '' : 's'}` : '', edge ? `${edge} edge restriction${edge === 1 ? '' : 's'}` : '', rest ? `${plural(rest, 'empty position')}` : '', t.asg.open ? `${plural(t.asg.open, 'assignment')} not placed` : '', t.asg.stale ? `${t.asg.stale} out of date` : '', t.stopped ? `${plural(t.stopped, 'fill')} held back by the conditions` : '', t.unknown ? `${t.unknown} fit unknown` : ''].filter(Boolean); },
+  issueParts(t = this.tally()) { const env = t.emptyBy.environment || 0, edge = t.emptyBy.edge || 0, rest = t.empty - env - edge; return [env ? `${env} environment conflict${env === 1 ? '' : 's'}` : '', edge ? `${edge} edge restriction${edge === 1 ? '' : 's'}` : '', rest ? `${plural(rest, 'empty position')}` : '', t.asg.open ? `${plural(t.asg.open, 'assignment')} not placed` : '', t.asg.stale ? `${t.asg.stale} out of date` : '', t.stopped ? `${plural(t.stopped, 'fill')} ended early: conditions` : '', t.under ? `${plural(t.under, 'fill')} clearly underfilled` : '', t.off ? `${plural(t.off, 'fill')} off the mix proportions` : '', t.unknown ? `${t.unknown} fit unknown` : ''].filter(Boolean); },
   // one assignment's own short summary
-  asgIssues(a) { const r = this.P.result(a.id); if (!r || !r.ok) return ''; const list = r.points ? r.points.unfilled : r.row ? r.row.gaps : [], u = r.plants.filter((q) => q.fit === 'unknown').length; return [list.length ? `${plural(list.length, a.pattern === 'row' ? 'position' : 'point')} left empty` : '', (() => { const hb = this.heldBack(r); return hb ? `${hb.memberId ? (this.memberName(a.mixId, hb.memberId) || 'one plant') + ' is known not to fit part of this ground' : 'no plant of the mix fits part of this ground'}: the fill stopped to keep the mix` : ''; })(), u ? `${u} fit unknown` : ''].filter(Boolean).join(' · '); },
+  asgIssues(a) { const r = this.P.result(a.id); if (!r || !r.ok) return ''; const list = r.points ? r.points.unfilled : r.row ? r.row.gaps : [], u = r.plants.filter((q) => q.fit === 'unknown').length; return [list.length ? `${plural(list.length, a.pattern === 'row' ? 'position' : 'point')} left empty` : '', (() => { const hb = this.heldBack(r); return hb ? this.fillLines(a, hb).join(' ') : ''; })(), u ? `${u} fit unknown` : ''].filter(Boolean).join(' · '); },
 
   // ================================================================ drawing the page: head, tools, foot, tray, inspector
   renderHead() {
