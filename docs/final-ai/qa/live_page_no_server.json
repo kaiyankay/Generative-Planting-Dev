@@ -1,5 +1,5 @@
 {
- "ran": "2026-12-01 13:49:34",
+ "ran": "2026-12-01 16:05:15",
  "seconds": 7.0,
  "runner": "headless Chrome over CDP against the deployed page",
  "knowledge": "tracked public seed alone (?layers=public)",
