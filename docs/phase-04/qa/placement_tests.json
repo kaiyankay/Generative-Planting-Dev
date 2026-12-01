@@ -85,7 +85,7 @@
      ]
     }
    },
-   "ms": 15
+   "ms": 6
   },
   {
    "gate": "C",
@@ -118,7 +118,7 @@
      80
     ]
    },
-   "ms": 722
+   "ms": 663
   },
   {
    "gate": "C",
@@ -130,7 +130,7 @@
     "heldM2": 35.9784,
     "bedM2": 75.3441
    },
-   "ms": 11
+   "ms": 7
   },
   {
    "gate": "C",
@@ -164,7 +164,7 @@
      "rows": []
     }
    },
-   "ms": 135
+   "ms": 115
   },
   {
    "gate": "C",
@@ -189,7 +189,7 @@
      "lengthM": 12.9861
     }
    },
-   "ms": 4
+   "ms": 3
   },
   {
    "gate": "C",
@@ -212,7 +212,7 @@
     ],
     "trialPlants": 78
    },
-   "ms": 1534
+   "ms": 1586
   },
   {
    "gate": "C",
@@ -253,7 +253,7 @@
      }
     }
    },
-   "ms": 591
+   "ms": 2024
   },
   {
    "gate": "A",
@@ -310,9 +310,9 @@
      "notSupportedPlaced": 0,
      "note": "85 plant(s) stand where their fit is unknown (a site value or a plant record is missing). Unknown is not verified."
     },
-    "ms": 351
+    "ms": 2331
    },
-   "ms": 360
+   "ms": 2346
   },
   {
    "gate": "A",
@@ -327,7 +327,7 @@
      85
     ]
    },
-   "ms": 973
+   "ms": 5508
   },
   {
    "gate": "A",
@@ -350,7 +350,7 @@
      "plants": 27
     }
    },
-   "ms": 872
+   "ms": 5683
   },
   {
    "gate": "A",
@@ -382,7 +382,7 @@
     "stopped": "Arctostaphylos uva-ursi is due next and has no position left",
     "note": "soil values of the demo scenario are assumptions"
    },
-   "ms": 135
+   "ms": 397
   },
   {
    "gate": "A",
@@ -402,7 +402,7 @@
     },
     "unknownPlaced": 44
    },
-   "ms": 97
+   "ms": 292
   },
   {
    "gate": "A",
@@ -417,7 +417,7 @@
     ],
     "maxOverhangM": 0.4939
    },
-   "ms": 191
+   "ms": 279
   },
   {
    "gate": "A",
@@ -447,7 +447,7 @@
     "hexEstimate": 121,
     "minSlackM": 0
    },
-   "ms": 4064
+   "ms": 5576
   },
   {
    "gate": "A",
@@ -476,7 +476,7 @@
      1.0074
     ]
    },
-   "ms": 281
+   "ms": 379
   },
   {
    "gate": "A",
@@ -496,7 +496,7 @@
      42
     ]
    },
-   "ms": 513
+   "ms": 671
   },
   {
    "gate": "A",
@@ -509,7 +509,7 @@
     "removed": 41,
     "added": 38
    },
-   "ms": 584
+   "ms": 651
   },
   {
    "gate": "P",
@@ -549,7 +549,7 @@
     ],
     "note": "the shares moved because one plant of the mix is known not to fit the part-shade ground of this bed; the engine reports it and does not fill those points with the other plant"
    },
-   "ms": 49
+   "ms": 52
   },
   {
    "gate": "P",
@@ -561,7 +561,7 @@
     "at45": 222,
     "spacingM": 0.556
    },
-   "ms": 20
+   "ms": 43
   },
   {
    "gate": "P",
@@ -586,7 +586,7 @@
     ],
     "noGrid": "this mix sets no grid (placementRules.pointPattern) and the assignment supplies no points: there is nothing to place on"
    },
-   "ms": 71
+   "ms": 134
   },
   {
    "gate": "P",
@@ -603,7 +603,7 @@
     "substituted": 9,
     "overlappingPairs": 105
    },
-   "ms": 4
+   "ms": 5
   },
   {
    "gate": "R",
@@ -665,7 +665,7 @@
     },
     "hairpinGaps": 3
    },
-   "ms": 2
+   "ms": 11
   },
   {
    "gate": "M",
@@ -793,11 +793,11 @@
     },
     "ms": [
      0,
-     8,
-     331
+     31,
+     406
     ]
    },
-   "ms": 737
+   "ms": 947
   },
   {
    "gate": "M",
@@ -815,7 +815,7 @@
      "V01 id twice"
     ]
    },
-   "ms": 464
+   "ms": 704
   },
   {
    "gate": "S",
@@ -865,7 +865,7 @@
      }
     }
    },
-   "ms": 2601
+   "ms": 3949
   },
   {
    "gate": "B",
@@ -878,7 +878,7 @@
     "crownsOverTheLine": 2,
     "furthestOverM": 0.256
    },
-   "ms": 6
+   "ms": 5
   },
   {
    "gate": "B",
@@ -904,7 +904,7 @@
      "note": "on or against an existing tree trunk"
     }
    },
-   "ms": 6
+   "ms": 13
   },
   {
    "gate": "B",
@@ -988,7 +988,7 @@
      ]
     ]
    },
-   "ms": 200
+   "ms": 273
   },
   {
    "gate": "B",
@@ -998,7 +998,7 @@
    "evidence": {
     "warning": "5 pair(s) of plants of the pattern overlap (by up to 0.3 m): the points are closer than the plants are wide"
    },
-   "ms": 1
+   "ms": 0
   },
   {
    "gate": "E",
@@ -1014,7 +1014,7 @@
      "overPath": 0
     }
    },
-   "ms": 749
+   "ms": 843
   },
   {
    "gate": "E",
@@ -1037,7 +1037,7 @@
      "seed": 99
     }
    },
-   "ms": 546
+   "ms": 621
   },
   {
    "gate": "E",
@@ -1061,7 +1061,7 @@
     ],
     "placed": 33
    },
-   "ms": 6
+   "ms": 12
   },
   {
    "gate": "E",
@@ -1086,7 +1086,7 @@
      "outside"
     ]
    },
-   "ms": 385
+   "ms": 469
   },
   {
    "gate": "E",
@@ -1104,7 +1104,7 @@
      ]
     }
    },
-   "ms": 275
+   "ms": 328
   },
   {
    "gate": "E",
@@ -1116,7 +1116,7 @@
     "patternOnZone": 57,
     "fillLeft": 27
    },
-   "ms": 483
+   "ms": 751
   },
   {
    "gate": "T",
@@ -1147,7 +1147,7 @@
     ],
     "trialPlants": 85
    },
-   "ms": 1518
+   "ms": 1761
   },
   {
    "gate": "T",
@@ -1195,7 +1195,7 @@
      ]
     ]
    },
-   "ms": 289
+   "ms": 449
   },
   {
    "gate": "F",
@@ -1203,10 +1203,10 @@
    "ok": true,
    "detail": "",
    "evidence": {
-    "bytes": 125410,
+    "bytes": 125411,
     "plants": 185
    },
-   "ms": 780
+   "ms": 899
   },
   {
    "gate": "F",
@@ -1219,7 +1219,7 @@
     ],
     "placedAgain": 67
    },
-   "ms": 1784
+   "ms": 3039
   },
   {
    "gate": "F",
@@ -1265,7 +1265,7 @@
     "areaM2": 138.5375,
     "rowLengthM": 12.9861
    },
-   "ms": 405
+   "ms": 1268
   },
   {
    "gate": "N",
@@ -1283,7 +1283,7 @@
     ],
     "modelRequests": 0
    },
-   "ms": 1
+   "ms": 35
   }
  ],
  "engine": {
@@ -1300,7 +1300,7 @@
  },
  "knowledge": "kb-7a960ebedad7",
  "contract": "0.3.0",
- "wallSeconds": 24.3,
+ "wallSeconds": 44.5,
  "consoleErrors": [],
  "byGate": {
   "C · contract and assignments": "8/8",
@@ -1315,7 +1315,7 @@
   "F · the Composition file and the schedule": "3/3",
   "N · no network, no model": "1/1"
  },
- "ran": "2026-11-30 23:00:11",
+ "ran": "2026-12-01 11:20:43",
  "runner": "headless Chrome over CDP, 127.0.0.1 only",
  "label": "Real Main Mall site model and demo beds, public knowledge seed alone, hand-written example mixes (not AI). Tests marked SYNTHETIC use made-up outlines, sizes or conditions and say so. No model was called; no ecological performance was validated."
 }
