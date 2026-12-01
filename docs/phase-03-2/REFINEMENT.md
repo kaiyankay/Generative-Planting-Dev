@@ -1,5 +1,7 @@
 # Phase 03 · Design Experience Refinement（变更说明）
 
+> 这一轮的界面已被下一轮取代：见 [FINAL_VISUAL.md](FINAL_VISUAL.md)（按定稿原型实现）。本文保留为上一轮的记录，文中的截图链接指向的旧图已不在 `review/` 里。
+
 线上：<https://kaiyankay.github.io/Generative-Planting-Dev/?step=mix>（先在 `02 Spatial Design → Beds → Files → Load demo design` 载入示例 bed，再进入 `03 Intention & Mix`）
 源码分支：`release/phase-03-2-public` · 截图：[`review/`](review/)（从线上页面真实点击截取）
 
