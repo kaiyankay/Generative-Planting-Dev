@@ -1,91 +1,61 @@
-# Phase 04 · Placement Engine（核心，待审核）
+# Phase 04 · Composition
 
-2026-11-30 · 任务包 `Phase03_Arrangement_Phase04_MainMall_R2` 的 B 部分。**只有算法核心**：没有 Composition 工作区界面，没有发布到线上页面，没有调用任何模型。按任务包的要求，停在“三种算法在真实 Main Mall 几何上的结果”这一步，等审核后再定最终界面。
+2026-11-30 · 任务包 `Phase04_Final_Composition_Handoff`。第四个阶段已接入同一个工作区：Phase 03 保存的 Mix 被放到 Phase 02 的真实 bed 上，得到每一株的坐标、三种视图和数量表。界面按定稿原型实现；页面上的每个数字都由本页的 Placement Engine 当场算出，没有回放，没有调用任何模型。
 
-## 1. 交付了什么
+## 1. 怎么用
 
-| | 位置 |
+`01 Assign` 选一个保存的 Mix，再选真实的地：整个 bed、bed 内的一个环境 zone、同一 class 的所有 zone、手绘的区域（自动裁到 bed 内），或者在一个连通部分内点两下画中心线（Linear）。Pattern 的网格与次序来自 Mix，方向与原点属于这一次放置。`Apply mix` 调用引擎；与已有 assignment 重叠时询问 Replace / Keep existing / Cancel。
+
+`02 Planting` 是结果：Plan（每株按真实半径）、Axo（有记录高度的按高度成体，没有的只画占地并说明）、Section（沿所选 bed 的真实地形剖切，A / A′ 可拖动）。点 bed 看数量、份额（按冠幅面积或株数，照 Mix 的口径）、适配与空点原因；点单株看它自己的数据。Area fill 可以 Keep / Move 单株，可以 Refine（整块或手绘区域重排，先预览，再 Apply / Discard，可 Undo）。
+
+`03 Schedule` 从当前有效结果按植物 id 计数，可导出 CSV。右上 `⋯` 保存 / 打开 Composition 文件；`Load demo design` 是带确认的示例入口（三个示例 bed + 手写示例 Mix，由引擎现场配置，得到 85 / 95 / 5）。
+
+工具随保存的 Palette 出现：Palette 里只有 Area fill 时，页面上没有中心线和网格控件。Arrangement 只读自 Mix，这里不能改，也没有密度 / 聚集控件。
+
+## 2. 位置
+
+| | |
 |---|---|
-| 引擎 | `src/place/`：`geometry.js`（几何、带种子的随机数、间距）· `environment.js`（fragment 查找、环境比较、树干与保留物）· `solvers.js`（Area fill · Pattern · Row）· `assignment.js`（assignment、重叠处理、撤销、过期）· `verify.js`（独立核查）· `index.js`（`createPlacementEngine`）|
-| 审核用的案例 | `lab/place/main-mall-case.js`：真实场地 + Phase 02 演示 bed + 公开知识种子 + Phase 03 的三个手写示例 Mix |
-| 引擎预览页（不是 Phase 04 界面）| `lab/place/index.html`，`?focus=bed.001 \| bed.002 \| bed.003 \| all`，`?seed=<n>` |
-| 测试 | `tests/placement-tests.html`、`.js` · `tools/phase04/run_tests.py` → [qa/placement_tests.json](qa/placement_tests.json)（**28 / 28**，每项带证据）|
-| 图 | [review/](review/)：4 张，由 `tools/phase04/shots.py` 从预览页取得，每张对应的结果都通过了独立核查（`review/shots.json`）。公开分支里是平面图本身的 **SVG**（文本，能被公开检查逐字扫描）；整页 PNG 截图只留在本机，因为公开检查不接受它读不了的图片 |
-| Land Kit 官方文档的阅读记录 | [LANDKIT_NOTES.md](LANDKIT_NOTES.md) |
+| 界面 | `src/compose/`：`compose.js`（三个状态、对话框、保存）· `compose.css`（定稿原型的样式，限定在 `.cx`）· `plants3d.js`（场景里的植株）· `demo.js` |
+| 引擎 | `src/place/`：原有六个文件 + `project.js`（assignment、结果、锁定三者一起改、一起撤销；单株编辑；Schedule；Composition 文件） |
+| 既有文件的改动 | `src/design/ui.js` 等只加了阶段入口；`src/site/sectionview.js` 增加可选的植株层。Phase 01–03 的界面与数据没有重做 |
+| 测试 | `tools/phase04/run_tests.py`（引擎 44 项）· `tools/phase04/e2e.py`（页面 23 步，真实鼠标点击）|
 
 ```bash
-.venv/bin/python tools/phase04/run_tests.py     # 28 项，约 15 秒
-.venv/bin/python tools/phase04/shots.py         # 重新截图
-python3 -I tools/serve.py --port 8801           # 然后打开 http://127.0.0.1:8801/lab/place/index.html
+.venv/bin/python tools/phase04/run_tests.py     # 引擎，约 25 秒 → qa/placement_tests.json
+.venv/bin/python tools/phase04/e2e.py           # 页面验收，约 4 分钟 → qa/composition_e2e.json，截图在 qa-local/shots/
+GP_URL=https://kaiyankay.github.io/Generative-Planting-Dev/ .venv/bin/python tools/phase04/e2e.py   # 同样的步骤跑线上页面
 ```
 
-## 2. 沿用了什么，没有新造什么
+## 3. 引擎这一轮修了什么
 
-- **场地与 bed**：只读 Phase 02 的 Spatial Design output。演示设计的三个 bed、五个不相连的部分（68.96 / 75.34 / 69.58 m²，与任务包的参考几何一致，测试 C1 核对）。引擎**不能创建 bed**：不存在的 bed 被拒绝，画出 bed 外的区域被裁到 bed 内，要改边界回 Phase 02。
-- **Mix**：只通过 Mix Contract 的读取器 `readPlacementInput(palette, mixId, { spatialOutput, geometry })` 读取（0.3.0）。读取器阻塞的，引擎也不配置。palette 文件在整个过程中逐字节不变（测试 C3、M1）。
-- **环境**：一株植物落在哪个 bed × cell fragment，就用那个 fragment 的原始值，和 Phase 03 Site fit 用**同一个函数**（`evalFragment`）比较。已知不适配 → 不放；未知 → 按策略放并标记 `unknown`，从不算作已验证。
-- **尺寸**：半径、高度、间距全部来自 Mix。Phase 03 图里的 glyph 尺寸不是输入（`inputs.glyphSizesUsed = false`）。
-- **现有树木**：场地模型里实测的树干位置与胸径（树干半径 = dbh / 2）作为障碍；树冠只作背景显示。没有任何现有树被计数、移动或分配给 Mix。
+审核时确认的默认值不变（packing 1、buffer 0、空点留空、未知标记、row → pattern → fill、可撤销的替换）。三个审核案例仍是 **85 / 95 / 5**，逐株与修改前相同。
 
-## 3. Assignment：Mix 与几何只在这里相遇
+1. **边界分两种。** 物理边界（bed 外沿、洞、两部分之间）之外是铺装或草地；内部边界（zone、手绘区域、另一个 assignment 的分界）只决定这株属于谁。现在：中心必须在自己的 assignment 内；edge rule 与 buffer 只对物理边界量；树冠可以越过内部边界，前提是间距成立，越过多少记在每株上（`overInternalM`）。之前 zone / 区域目标把内部边界也当成墙，窄 zone 里放不进大植物。
+2. **障碍一律避开整株。** 现有树干与保留物在任何 edge rule 下都按整个半径避让；之前 row（centre_inside）只避开中心。
+3. **Row 越界分开报告。** 越出 bed 边缘多少、其中越到铺装上多少（`overPathM`，读场地模型的 hardscape）。
+4. **保留的植株重新检查。** 锁定或“区域外保留”的植株在重排时会对场地、别的 assignment、彼此再查一遍；不通过的逐个点名说明原因，不会悄悄留下，也不会悄悄丢掉。
+5. **单株编辑有真实约束。** Move 用与求解器相同的检查（边界、障碍、环境、所有其它植株），不通过就拒绝并说原因，不做自动挪位；编号不变、自动锁定。Pattern 与 Row 的位置就是图案与次序本身，所以不提供移动 / 锁定 / 局部重排。每次编辑后独立核查（`verify.js`，12 项）再跑一遍，不通过则整步撤回。
+6. **新植株不占用旧编号。** 同一 assignment 内编号只增不复用，导入文件后也一样。
+7. **后加的 row 压在已有 fill 上：** 只拿走挡路的植株，其余原地不动，空隙补上；锁定的植株不让，row 在那里留空并报告。
+8. **停止与继续。** Area fill 停止时写明是哪一种植物没有位置、被什么挡住；“继续放其它植物”必须在对话框里明确接受份额偏离，已有植株不动。
 
-`{ id, revision, mixId, mixRevision, pattern, target | line | points, region, seed, options, fingerprint { spatial, knowledge, mix } }`
+新增 16 项测试（B 边界 5 · E 编辑 6 · T trial / 停止 2 · F 文件与 Schedule 3），原有 28 项中 2 项按新规则改写（zone 目标的边界断言、版本号）。
 
-- Area / Pattern 的 target：整个 bed（含它不相连的各部分）· zone · class group · bed 内裁出的区域。Row：完全位于**一个连通部分**内的线；跨路径、跨洞、跨两个部分的线被拒绝并说明原因。
-- 同一个 Mix 可以用在多个 bed；Mix 不因任何 assignment 而改变。
-- **重叠必须明说**：两个占地的 assignment 不能占同一块地。默认拒绝；`replace`（新的拿走重叠部分，旧的保留其余或被整体替换）或 `keep_existing`（新的只拿空地），都是一步，可撤销。没有面积被算两次（`ledger().sharedM2 = 0`）。Row 躺在 fill 的地面上：先解 row，fill 与 row 的植株保持间距。
-- **过期**：bed 被编辑、条件 / scenario 改变、Mix 改了 revision、知识改了 → 对应 assignment 过期，求解被阻塞（`STALE`）；其它 bed 上的不受影响；线和区域保持原样，不会被悄悄改到新边界上（测试 S1）。
-- `operationsFor(palette)`：Composition 该提供哪些操作，**只看保存的 Palette 里实际有哪些 arrangement**。全是 Area fill 就只有 Area fill（测试 C2）。三种算法都存在并各自通过测试，这一点不决定界面上出现什么。
+## 4. Composition 文件（`planting-intelligence/composition` 1.0.0）
 
-## 4. 三种算法（独立实现）
+`assignments`（Mix、几何、seed、选项）· `results`（每个 assignment 的结果原样：每株坐标、适配、trial 状态）· `locks` · `fingerprints`（spatial / knowledge / mixes）。浏览器里自动保存，刷新或导入时**原样恢复，不重新配置**（测试核对坐标与每个结果的求解时间）。bed、条件、知识或 Mix 变了的 assignment 显示为 Out of date：原结果留在图上、变淡、不进任何合计，由设计者点 Re-check 才在当前几何上重排。Phase 03 自己判为 stale 的 Mix 不会被配置，页面会指回 Intention & Mix。
 
-**Area fill** · 目标内按步长 h（最小中心距的 1/6，5–25 cm）生成带种子抖动的候选中心；每个成员对每个候选做一次边界 / 保留物 / 树干 / 已有植株 / 环境检查；然后一次放一株：轮到的是**离它的株数份额最远**的成员；它选周围余量最小的位置（贴着边或邻株，兼顾第二近的邻株），小植物优先去“不占用大植物剩余位置”的地方。有 cluster radius 时，成员成组，每株在本组第一株的该半径内。packing ratio ρ 把组内中心距放大 1/√ρ。**轮到的成员没有位置了就停**（默认），并报告还空着多少地：继续放别的成员会改变 Mix。
+## 5. 验收
 
-**Pattern** · 候选点是真实的格点：Mix 给出网格（正方 / 三角、间距），assignment 给出方向与原点；或者直接提供点。点在目标外 → 拒绝并列出。哪一点放哪个成员在检查之前就定了（显式重复单元，或按份额均匀穿插）；**那株放不了，这个点就空着并写明原因，不拿别的成员顶替**（要顶替必须在 assignment 上明说 `pointUnfit: substitute`）。不应用单株 self spacing（点决定间距），重叠会报告。
+- 引擎 44 / 44；页面 23 / 23（1440×900 与 1024×768，含定稿 01–11 对应的状态、Axo、Section、刷新、文件往返、过期、仅 Area fill 的 Palette）。
+- 截图是实际页面。公开分支的检查不接受它读不了的图片，所以 PNG 不入库：本机在 `docs/phase-04/qa-local/shots/`，每一步的文字证据在 `qa/composition_e2e.json`。
 
-**Row** · 沿真实中心线按**弧长**取位置：第一株在线的起点，之后按合同的中心距（rA + rB + 较大的边距）；次序是 Mix 的（显式单元或按份额）；`from_start` 保持间距并报告线尾余长，`justify` 把同样的植株拉开到最后一株落在线尾。某个位置放不了 → 留空并报告，次序继续。
+## 6. 遗留
 
-三种的共同点：坐标是 bed 内的真实米制坐标，不吸附到 1 m 格；同样的输入 + seed → 同样的结果（含 id 与顺序）；返回每株的 `plantId / memberId / x / y / radiusM / heightM / bedId / fragmentId / fit / assignmentId`，以及株数、目标份额、实际份额与偏差、未解决的面积 / 点 / 位置、所用规则及其来源。
-
-## 5. 真实 Main Mall 上的结果（seed 20261130）
-
-![three methods](review/01_MainMall_three_methods.svg)
-
-分图：[Area fill](review/02_Area_fill_bed003.svg) · [Pattern](review/03_Pattern_bed001.svg) · [Row](review/04_Row_bed002.svg)。实心 = 条件已知适配，浅色 = 适配未知；红色 × = 该点应放的植物在那里已知不适配，留空；○ = 离边界太近；虚线圆 = 现有树冠（背景），灰点 = 树干。
-
-| | 目标 | 结果 |
-|---|---|---|
-| Area fill · Low dry carpet | Sample across the path 整个 bed（路径两侧两部分，69.6 m²）| 85 株（44 + 41，路径上 0 株）。熊果 r 0.685 m：23 株（要求 27.3 % → 27.1 %）；蓍草 r 0.275 m：62 株。地面份额 69.7 / 30.3（Mix 要求 70 / 30）。停止原因：熊果已无位置；剩余可放中心 0.1 m² |
-| Pattern · Flowering rhythm | Sample bands 整个 bed（两部分），正方网格 0.556 m，方向对齐 Main Mall 轴线 | 210 个候选点，95 个放了，115 个空着：66 个因为该点应放的天人菊在半阴地**已知不适配**，49 个离边界太近。没有顶替。份额因此是 85 / 15 而不是 50 / 50，结果里如实写着 |
-| Row · Dogwood row | Sample island 内 13.0 m 的中心线 | 5 株红瑞木（r 1.375 m，中心距 2.75 m），线尾余 1.99 m；其中 2 株所在位置条件已知适配，3 株未知 |
-
-- 独立核查 12 / 12（`verify.js`：用工作区自己的几何函数、直接读 palette、逐对比较，与求解器不共用代码）。测试 M2 证明它不是摆设：把一株移到界外、把两株挤在一起、改一个株数、把植物放到已知不适配的格子上，都被抓到。
-- 同一个 carpet 放到 Sample island（偏湿偏阴）：熊果在 64 m² 上已知不适配，只放出 20 株并说明原因。**这不是算法失败，是这个 Mix 不适合那块地**——引擎的回答是“放不下，原因是什么”，而不是硬填。
-- 三个 Mix 是 Phase 03 的手写示例（不是 AI，不是推荐）。熊果的 spread 两个来源不一致，审核用例选了其中一个记录值；间距、次序、网格是引擎的初步提议，经确认后使用——这些都记录在结果里，都不是植物事实。演示 bed 是假设的；演示 scenario 的土壤值是假设值。
-
-## 6. 引擎替“配置步骤”做的选择（都写在结果的 `inputs.rules` 里，带来源；请确认）
-
-| | 现在的做法 | 备选 |
-|---|---|---|
-| 1 `packingRatio` 未设 | 1：间距照 Mix 写的来 | Mix 或 assignment 给出其它值 |
-| 2 `bufferM` 未设 | 0 | 同上 |
-| 3 边界规则 | fill / pattern：`radius_inside`（整株在目标内）；row：`centre_inside`（线就是几何，冠幅越界多少会报告）| 每个 assignment 可改 |
-| 4 轮到的成员放不下 | `stop`：保住 Mix，留空并报告 | `continue`：继续放其它成员，报告份额偏移 |
-| 5 Pattern 上某点放不了 | 留空 | `substitute` |
-| 6 适配未知 | 放，并标记 unknown | `skip` |
-| 7 Row 的起止 | 第一株在线起点，间距照写，报告余长 | `justify`、`startOffsetM` |
-| 8 求解顺序 | row → pattern → fill；先解的固定，后解的避让 | – |
-| 9 不同 Mix 的植株之间 | 同一条合同规则 rA + rB + max(边距) | – |
-| 10 树干 | 只避开树干本身（实测半径）；不加根区缓冲，树冠不是约束 | 需要的话加一个明确的净距参数 |
-| 11 网格原点 | 目标包围盒中心（方向由 assignment 给）| assignment 给原点 |
-| 12 清除一个 assignment | 它之前从别人那里拿走的地不自动归还 | – |
-
-## 7. 没做的 / 已知问题
-
-1. **没有 Phase 04 界面**。预览页只是带图的测试台。任务包截图 05–08 的交互（选 bed、点阵预览、两点画线、Focus）在引擎里都有对应的数据与校验，但没有做成界面。
-2. Area fill 的密度：单一植物约为最密排列的 83 %（9 × 9 m、r 0.4 m：100 株，六方估计 121）。它是“逐株生长”的排法，不是全局最优。
-3. 半径相差很大的 Mix 较慢（0.9 / 0.4 / 0.15 m 在 81 m² 上约 4 秒）；真实案例 0.3 秒以内。
-4. 局部重算（`regenerateWithin`）只做了 area fill；手动拖动 / 锁定单株等编辑没有做。
-5. cluster radius 实现了并有测试（合成数据）；公开种子里没有任何 Mix 带这个值，所以真实案例没有用到。
-6. 结果没有持久化格式的定稿（`placement-result` 0.1.0 只在内存与测试记录里），等界面定稿时一起定。
-7. 核查的是几何、间距、数量和有记录的条件。成活、生长、竞争、养护、地下情况都不在其中。
+1. 公开知识种子里只有少数植物有高度与冠幅：Axo 中没有高度的只画占地，Section 中按该形态的典型高度淡显并标 “?”。
+2. 满铺的 bed 里几乎没有空位，Move 只能在邻株留出的余量内移动；没有做“删除单株”。
+3. bed 被改过以后要先到 Intention & Mix 重新检查 Mix，再回来 Re-check：两步，页面会提示，但没有合成一步。
+4. 清除一个 assignment 不会把它之前让出的地自动还给别的 assignment（审核时确认的做法）。
+5. Area fill 是逐株生长的排法，密度约为最密排列的 83 %；半径相差很大的 Mix 较慢。很大的设计存进浏览器可能超出容量，页面会提示改用文件。
+6. 核查的是几何、间距、数量和有记录的条件。成活、生长、竞争、养护、地下情况都不在其中。
