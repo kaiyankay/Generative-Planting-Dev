@@ -24,10 +24,10 @@ export const icon = (name) => { const s = document.createElementNS('http://www.w
 
 // ---------------------------------------------------------------- workflow: project stages (top), and the two editing modes of Spatial Design
 // Stages 03 and 04 are named so that the place of this stage in the whole is visible; they are not links and open nothing.
-export const STAGES = [['site', '01', 'Site Setup', 'The real site and its plantable framework'], ['spatial', '02', 'Spatial Design', 'Conditions and beds; planting zones are derived from both'], ['mix', '03', 'Intention & Mix', 'One preference, living knowledge, editable planting mixes'], ['composition', '04', 'Composition', null]];      // Phase 03.2: stage 03 opens; 04 is named only
+export const STAGES = [['site', '01', 'Site Setup', 'The real site and its plantable framework'], ['spatial', '02', 'Spatial Design', 'Conditions and beds; planting zones are derived from both'], ['mix', '03', 'Intention & Mix', 'One preference, living knowledge, editable planting mixes'], ['composition', '04', 'Composition', 'Saved mixes placed on the beds: plants with positions, and their schedule']];
 export const MODES = [['conditions', 'Conditions', 'What is known about the ground, what you can add, and how it is classed'], ['beds', 'Beds', 'Draw and edit planting beds; read their planting zones']];
 export function renderFlow(ui) {
-  const h = ui.h, S = ui.S, stage = S.step === 'site' ? 'site' : S.step === 'mix' ? 'mix' : 'spatial', n = ui.ws.beds.length, recs = ui.ws.scenario.records.filter((r) => r.level === 'user').length, demo = ui.ws.activeScenarioId !== 'observed';
+  const h = ui.h, S = ui.S, stage = S.step === 'site' ? 'site' : S.step === 'mix' ? 'mix' : S.step === 'compose' ? 'composition' : 'spatial', n = ui.ws.beds.length, recs = ui.ws.scenario.records.filter((r) => r.level === 'user').length, demo = ui.ws.activeScenarioId !== 'observed';
   ui.flow.replaceChildren(...STAGES.map(([id, num, label, tip]) => (tip
     ? h('button', { 'data-stage': id, 'aria-current': stage === id ? 'step' : null, title: tip, onclick: () => ui.setStage(id) }, h('i', {}, num), h('span', {}, label))
     : h('span', { class: 'planned', 'data-stage': id, 'aria-disabled': 'true', title: 'Planned for a later phase. Nothing to open yet.' }, h('i', {}, num), h('span', {}, label), h('small', {}, 'planned')))));
@@ -54,6 +54,7 @@ export function renderHint(ui) {
 export function renderPanel(ui) {
   const el = ui.panel, step = ui.S.step, h = ui.h, keep = el.scrollTop, was = el.dataset.key;
   if (step === 'site' || ui.S.view === 'section') { el.hidden = true; el.replaceChildren(); return; }
+  if (step === 'compose') { el.hidden = true; el.replaceChildren(); return; }
   if (step === 'mix') { ui.mix.renderPanel(el); return; }      // Phase 03.2: the third stage draws its own panel (src/mixui)
   el.hidden = false; el.dataset.step = step; el.dataset.mode = step === 'beds' ? ui.mode : ui.cond.entry || ''; el.classList.toggle('min', !!ui.panelHidden);
   const ws = ui.ws, sb = ui.bed(), doing = step === 'conditions' ? ({ fill: 'Manual input', import: 'Import data', field: 'Custom field', demo: 'Demo scenario' }[ui.cond.entry] || 'Conditions')
