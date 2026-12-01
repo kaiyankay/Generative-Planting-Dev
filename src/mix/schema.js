@@ -8,6 +8,10 @@
 //   + placementRules.basis; validation: warnings, assumed, fit, contextKey, fingerprint, knowledgeRevision
 //   + top level: producedBy, exportedAt, spatialRef, sources, assumptions, knowledgeDelta (the user's own additions a mix refers to)
 // 0.2.0 (R1), additive: a 0.1.0 file is still read (palette.js upgrades it on reading).
+// 0.3.0 (R2), additive: 0.1.0 and 0.2.0 files are still read.
+//   + placementRules.memberOrder   { kind: proportional_sequence | explicit, memberIds? } | null   the order of several plants on a line / a point pattern
+//   + placementRules.pointPattern  { layout: square | triangular, spacingM } | null                 the grid of a point pattern (direction and position are set where it is applied)
+//   + validation.ruleState, ruleBlockers, geometry     the rules of the mix apart from the geometry Composition supplies
 //   + member: weight may be null while a cover share waits for a radius; proportion { intent: count | cover, value, basis, by,
 //     confirmed }; sizeOptions; requested; parameterBasis kinds provisional, model_proposed, size_derived
 //   + niche rule: operator light_class; disputed; conditions
@@ -16,8 +20,8 @@
 //   + validation: placementState (concept | provisional | validated_input), suitability, completeness, premise, members
 // The schema checks STRUCTURE only. References, weights, scope and staleness are checked at run time (palette.js checkPalette).
 export const PALETTE_SCHEMA_ID = 'planting-intelligence/mix-palette';
-export const PALETTE_VERSION = '0.2.0';
-export const PALETTE_VERSIONS_READ = ['0.1.0', '0.2.0'];
+export const PALETTE_VERSION = '0.3.0';
+export const PALETTE_VERSIONS_READ = ['0.1.0', '0.2.0', '0.3.0'];
 
 const refs = { type: 'array', uniqueItems: true, items: { type: 'string', minLength: 1 } };
 const nullablePositive = { type: ['number', 'null'], exclusiveMinimum: 0 };
@@ -36,11 +40,11 @@ const mix = { type: 'object', required: ['id', 'revision', 'name', 'method', 'in
   roles: { type: 'array', items: { type: 'object', required: ['id', 'name', 'required'], properties: { id: { type: 'string', minLength: 1 }, name: { type: 'string', minLength: 1 }, required: { type: 'boolean' } } } }, requiredAnyOf: { type: 'array' }, rationale: { type: ['object', 'null'] }, premise: { type: ['array', 'null'] }, compositionRefs: refs,
   proposedRelationships: { type: 'array', items: { type: 'object', required: ['kind', 'memberRefs', 'basis'], properties: { kind: { type: 'string' }, memberRefs: refs, basis: { const: 'design_proposal' } } } },
   relationships: { type: 'array', items: { type: 'object', required: ['kind', 'memberRefs', 'basis', 'refs'], properties: { kind: { type: 'string' }, memberRefs: refs, basis: { enum: ['recorded', 'derived', 'design_proposal'] }, refs, method: { type: 'string' } } } },
-  placementRules: { type: 'object', required: ['pattern', 'packingRatio', 'seed'], properties: { pattern: { enum: ['area_fill', 'points', 'row', 'custom', 'unknown'] }, spatialInput: { enum: ['area', 'line', 'points', 'unknown'] }, packingRatio: nullablePositive, seed: { type: ['integer', 'null'] }, bufferM: nullableNonnegative, layerSequence: { type: 'array', items: { type: 'string' } }, geometryRef: { type: ['string', 'null'] } } },
-  validation: { type: 'object', required: ['readiness', 'checks', 'blockers'], properties: { readiness: { enum: ['draft', 'conditional', 'parameter_ready', 'stale'] }, placementState: { enum: ['invalid', 'concept', 'provisional', 'validated_input'] }, suitability: { type: 'object', required: ['state'], properties: { state: { enum: ['known_mismatch', 'partial_mismatch', 'provisional_concept', 'no_known_mismatch'] }, personalDraft: { type: 'boolean' } } }, completeness: { type: 'object' }, checks: { type: 'array', items: check }, blockers: { type: 'array', items: { type: 'string' } }, warnings: { type: 'array', items: { type: 'string' } } } },
+  placementRules: { type: 'object', required: ['pattern', 'packingRatio', 'seed'], properties: { pattern: { enum: ['area_fill', 'points', 'row', 'custom', 'unknown'] }, spatialInput: { enum: ['area', 'line', 'points', 'unknown'] }, packingRatio: nullablePositive, seed: { type: ['integer', 'null'] }, bufferM: nullableNonnegative, layerSequence: { type: 'array', items: { type: 'string' } }, geometryRef: { type: ['string', 'null'] }, memberOrder: { type: ['object', 'null'], properties: { kind: { enum: ['proportional_sequence', 'explicit'] }, memberIds: { type: 'array', items: { type: 'string' } } } }, pointPattern: { type: ['object', 'null'], properties: { layout: { enum: ['square', 'triangular'] }, spacingM: { type: 'number', exclusiveMinimum: 0 } } } } },
+  validation: { type: 'object', required: ['readiness', 'checks', 'blockers'], properties: { readiness: { enum: ['draft', 'conditional', 'parameter_ready', 'stale'] }, placementState: { enum: ['invalid', 'concept', 'provisional', 'validated_input'] }, ruleState: { enum: ['invalid', 'concept', 'provisional', 'validated_input'] }, ruleBlockers: { type: 'array', items: { type: 'string' } }, geometry: { type: 'object' }, suitability: { type: 'object', required: ['state'], properties: { state: { enum: ['known_mismatch', 'partial_mismatch', 'provisional_concept', 'no_known_mismatch'] }, personalDraft: { type: 'boolean' } } }, completeness: { type: 'object' }, checks: { type: 'array', items: check }, blockers: { type: 'array', items: { type: 'string' } }, warnings: { type: 'array', items: { type: 'string' } } } },
   claimPins: { type: 'object' } } };
 export const PALETTE_SCHEMA = {
-  $schema: 'https://json-schema.org/draft/2020-12/schema', $id: 'urn:planting-intelligence:mix-palette:0.2.0', title: 'Planting Intelligence · Mix Palette (Phase 03 -> Phase 04)',
+  $schema: 'https://json-schema.org/draft/2020-12/schema', $id: 'urn:planting-intelligence:mix-palette:0.3.0', title: 'Planting Intelligence · Mix Palette (Phase 03 -> Phase 04)',
   description: 'Reusable mixes chosen by one user for one site: members, roles, relative counts, operational parameters, placement rules, and what is and is not known. No plant position, no bed assignment. Structural validation only; it is not ecological or placement validation.',
   type: 'object', required: ['schema', 'schemaVersion', 'siteRegion', 'spatialFingerprint', 'knowledgeRevision', 'intents', 'mixes', 'palette'],
   properties: {

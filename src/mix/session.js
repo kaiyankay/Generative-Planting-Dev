@@ -35,6 +35,7 @@ import { exportPalette, readPalette, staleness, checkPalette } from './palette.j
 import { readPlacementInput } from './placement.js';
 import { describeEvent } from './store.js';
 import { MixError, clone, slug, mark } from './util.js';
+import { memberOrderOf } from './shape.js';
 
 export const SESSION_FORMAT = 'planting-intelligence/mix-session';
 export const QUESTIONS = {
@@ -253,8 +254,16 @@ export class MixSession {
   // recorded gives a basis for one.
   planProvisionalParameters(mixId) { const m = this._need(mixId), ops = [], skipped = [];
     for (const x of m.members) { if (x.spacing) continue; if (typeof x.radiusM === 'number' && x.radiusM > 0) ops.push({ type: 'set_parameter', memberId: x.id, field: 'spacing', value: { kind: 'edge_gap_m', valueM: 0 }, basis: 'provisional', note: `P-S1: plants of this member touch at the operational radius (centre distance ${Math.round(2 * x.radiusM * 1000) / 1000} m); provisional, proposed by the engine from the radius; not a plant fact` }); else skipped.push({ memberId: x.id, name: x.plantName, why: x.sizeOptions && x.sizeOptions.radiusM ? 'no agreed radius: the sources are apart; choose one of the recorded values first' : 'no radius: no spread is recorded' }); }
+    // R2 · the rules an arrangement needs beyond single plants, proposed as PROVISIONAL and recorded as such (never silently final):
+    //   P-O1  several plants on a line or a point pattern, no order stated: each as often as its share, spread evenly
+    //   P-G1  a point pattern without a grid: a square grid at the largest centre distance of its plants (2 r + edge gap; 2 r where no spacing is set)
+    const P = m.placementRules, act = m.members.filter((x) => (typeof x.weight === 'number' && x.weight > 0) || (x.proportion && x.proportion.value > 0)), rules = [];
+    if ((P.pattern === 'row' || P.pattern === 'points') && act.length > 1 && !memberOrderOf(m)) { ops.push({ type: 'set_placement', patch: { memberOrder: { kind: 'proportional_sequence' } }, basis: 'provisional' }); rules.push('P-O1'); }
+    if (P.pattern === 'points' && !P.pointPattern) { const d = act.map((x) => (typeof x.radiusM === 'number' && x.radiusM > 0 ? 2 * x.radiusM + Math.max(0, x.spacing ? (x.spacing.kind === 'edge_gap_m' ? x.spacing.valueM : x.spacing.valueM - 2 * x.radiusM) : 0) : null));
+      if (d.length && d.every((v) => v !== null)) { ops.push({ type: 'set_placement', patch: { pointPattern: { layout: 'square', spacingM: Math.round(Math.max(...d) * 1000) / 1000 } }, basis: 'provisional' }); rules.push('P-G1'); } else skipped.push({ memberId: null, name: 'point grid', why: 'a plant of the pattern has no radius: no grid can be derived' }); }
     if (!ops.length) throw new MixError('NO_CHANGE', skipped.length ? 'no member has both a radius and no spacing; nothing can be proposed' : 'every member has a spacing already');
-    return { label: 'propose provisional spacing (rule P-S1)', mixId, expectRevision: m.revision, edit: { type: 'batch', ops }, skipped, rule: 'P-S1', note: 'cluster radius is not proposed: nothing recorded gives a basis for one' }; }
+    const sp = ops.some((o) => o.type === 'set_parameter');
+    return { label: sp && !rules.length ? 'propose provisional spacing (rule P-S1)' : `propose provisional ${[sp ? 'spacing (P-S1)' : null, rules.includes('P-O1') ? 'order of the plants (P-O1)' : null, rules.includes('P-G1') ? 'point grid (P-G1)' : null].filter(Boolean).join(', ')}`, mixId, expectRevision: m.revision, edit: { type: 'batch', ops }, skipped, rule: 'P-S1', rules: [...(sp ? ['P-S1'] : []), ...rules], note: 'cluster radius is not proposed: nothing recorded gives a basis for one' }; }
   // everything provisional in the mix becomes the user's choice, in one step
   planConfirm(mixId, memberId = null) { const m = this._need(mixId); return { label: memberId ? `confirm the parameters of ${memberId}` : 'confirm all provisional parameters of the mix', mixId, expectRevision: m.revision, edit: { type: 'confirm', ...(memberId ? { memberId } : {}) } }; }
 
@@ -280,7 +289,8 @@ export class MixSession {
     for (const m of this.mixes) { if (mixId ? m.id !== mixId : !(m.validation && m.validation.readiness === 'stale')) { skipped.push(m.id); continue; } const before = mark(m.members.map((x) => [x.id, x.plantId, x.role, x.weight])); this._derive(m); done.push({ mixId: m.id, readiness: m.validation.readiness, scopeOk: m.validation.scopeOk, compositionUnchanged: before === mark(m.members.map((x) => [x.id, x.plantId, x.role, x.weight])) }); }
     return { revalidated: done, untouched: skipped };
   }
-  placementInput(mixId) { return readPlacementInput(this.exportPalette({ includeDelta: false }), mixId, { spatialOutput: this.out }); }
+  // geometry (R2): the line, points or area of ONE application of the mix in Composition; never written into the mix
+  placementInput(mixId, { geometry = null } = {}) { return readPlacementInput(this.exportPalette({ includeDelta: false }), mixId, { spatialOutput: this.out, geometry }); }
   // local persistence of this browser: palette and intents; the knowledge delta is saved by the store itself
   state() { return { format: SESSION_FORMAT, version: '1.0.0', savedAt: this.now(), siteId: this.region.siteId, scope: this.scope, intents: this.intents, mixes: this.mixes, palette: this.palette, mixSeq: this.mixSeq, knowledgeRevision: this.store.revision }; }
   save() { if (!this.storage) return false; try { this.storage.setItem(this.storageKey, JSON.stringify(this.state())); this.store.save(); return true; } catch { return false; } }

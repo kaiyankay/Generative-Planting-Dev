@@ -16,6 +16,15 @@
 //   size not on record  the member is drawn at a typical height for its form and is marked as such (typical: true);
 //                       nothing is written back to the knowledge
 // The section and the swatch are concept sketches: not a planting plan, no positions, no number of plants, no bed.
+//
+// R2 · ARRANGEMENT. The same renderer draws the three arrangements a mix can have, and they differ in kind, not in label:
+//   area_fill   the section as a continuous stand, the swatch as plants spread over an area (set by the proportions: modeOf)
+//   points      the section as an even beat, the swatch as a regular point pattern with the members in their order
+//   row         the section as an ELEVATION ALONG THE LINE, the swatch as a plan with the centreline and the plants on it
+//   other       (custom / unknown: no reader) the members side by side and an empty swatch that says so; never drawn as a fill
+// The order of the members on a pattern or a line is the mix's own (placementRules.memberOrder): an explicit repeating unit,
+// or each member as often as its share, spread evenly. All of it is a concept sketch: the real geometry, the real spacing and
+// the real number of plants exist only after placement.
 
 // seeded hash, as in the planting-db workspace (design/js/plantforms.js)
 export function hashId(id) { let h = 2166136261; for (const ch of String(id)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -40,7 +49,7 @@ export function formOf(m) {
 }
 // members: [{ id, name, plantId, growthForm, heightM, share, flowerColours }] -> what the drawings use
 // p = { id, f (form), c (identifying colour), h (height in m), typical (the height is not on record), pct }
-export function sceneModel(members) {
+export function sceneModel(members, { arrangement = 'area_fill', order = null } = {}) {
   const known = members.filter((m) => typeof m.share === 'number' && m.share > 0), tot = known.reduce((a, m) => a + m.share, 0), used = new Set();
   const ps = members.map((m) => { const f = formOf(m), set = TONE[f], key = hashId(m.plantId || m.name || m.id);
     let c = null; if (f === 'Perennial') for (const w of m.flowerColours || []) { const k = FLOWER[String(w).toLowerCase()]; if (k && !used.has(k)) { c = k; break; } }
@@ -52,7 +61,7 @@ export function sceneModel(members) {
   const raw = ps.map((p) => p.share * 100), fl = raw.map(Math.floor); let left = 100 - fl.reduce((a, b) => a + b, 0);
   raw.map((v, i) => [v - fl[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0) { fl[i]++; left--; } });
   ps.forEach((p, i) => { p.pct = ps.length ? fl[i] : 0; });
-  return { ps, mode: modeOf(ps) };
+  return { ps, mode: modeOf(ps), arr: ['area_fill', 'points', 'row'].includes(arrangement) ? arrangement : 'other', arrangement, order: order && order.kind === 'explicit' && Array.isArray(order.memberIds) ? order.memberIds.slice() : null };
 }
 // How the members are set in the sketches, read from the proportions the mix records (no layout rule is invented):
 //   matrix  one member carries the mix (45 % or more): it runs through, the others are scattered in it
@@ -109,7 +118,42 @@ export const specimenOfForm = (f) => specimen({ f, c: TONE[f][0], h: TYPICAL_H[f
 
 // the members repeated by their share: n marks, every member at least once
 function seq(M, n) { const a = []; M.ps.forEach((p, i) => { for (let j = 0; j < Math.max(1, Math.round(p.pct * n / 100)); j++) a.push(i); }); return a; }
+// n positions in the order of the mix: its explicit repeating unit, or each member as often as its share, spread evenly
+// (the same rule as the engine's proportionalSequence; kept here so the drawing file stays free of engine imports)
+function ordered(M, n) {
+  const idx = new Map(M.ps.map((p, i) => [p.id, i]));
+  if (M.order) { const unit = M.order.filter((id) => idx.has(id)).map((id) => idx.get(id)); if (unit.length) return Array.from({ length: n }, (_, i) => unit[i % unit.length]); }
+  const S = M.ps.map((p, i) => ({ i, v: p.share })).filter((x) => x.v > 0), tot = S.reduce((a, x) => a + x.v, 0); if (!S.length) return M.ps.length ? Array.from({ length: n }, (_, i) => i % M.ps.length) : [];
+  const want = S.map((x) => (x.v / tot) * n), cnt = want.map(Math.floor); let left = n - cnt.reduce((a, b) => a + b, 0);
+  want.map((v, i) => [v - cnt[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).forEach(([, i]) => { if (left > 0) { cnt[i]++; left--; } });
+  const used = cnt.map(() => 0), out = [];
+  for (let k = 0; k < n; k++) { let best = -1, bv = Infinity; for (let i = 0; i < S.length; i++) { if (used[i] >= cnt[i]) continue; const due = (used[i] + 0.5) / cnt[i]; if (due < bv - 1e-12) { bv = due; best = i; } } out.push(S[best].i); used[best]++; }
+  return out;
+}
+// how many marks a line shows: fewer and wider for trees and shrubs, so the elevation reads at their size
+const rowCount = (M) => { const big = M.ps.some((p) => p.f === 'Tree'), mid = M.ps.some((p) => p.f === 'Shrub' || p.f === 'Fern'); return big ? 7 : mid ? 9 : 11; };
+function structuredSection(M, cls) {
+  const W = 500, H = 190, base = 170, row = M.arr === 'row', n = row ? rowCount(M) : 12, a = ordered(M, n); if (!a.length) return svg('', W, H, cls);
+  const max = Math.max(...M.ps.map((p) => p.h)); let s = '';
+  for (let i = 0; i < a.length; i++) { const p = M.ps[a[i]]; let h = 35 + Math.sqrt(p.h / max) * 95; const w = row ? (p.f === 'Tree' ? 55 : p.f === 'Shrub' ? 46 : 38) : 31; if (p.f === 'Groundcover') h = 23;
+    s += `<g data-member="${esc(p.id)}">${glyph(p, 30 + i * 440 / (n - 1 || 1), base, w, h, 1)}</g>`; }
+  s += path(`M10 ${base + 1}H490`, '#a6afa0', 0.65);
+  return svg(s, W, H, cls, row ? 'Elevation along the line: concept form and order, not a scaled layout' : 'Section study of the pattern: concept form and order, not a scaled layout');
+}
+function structuredPlan(M, cls) {
+  const W = 500, H = 180, row = M.arr === 'row', n = row ? rowCount(M) : 60, a = ordered(M, n); let s = `<rect x="10" y="7" width="480" height="166" rx="3" fill="#fafbf8" stroke="#dce2d7" stroke-width=".7"/>`; if (!a.length) return svg(s, W, H, cls);
+  if (row) s += path('M26 90H474', '#95a88b', 0.9, 'none', 'stroke-dasharray="5 4" data-centreline=""');
+  for (let i = 0; i < n; i++) { const p = M.ps[a[i]], x = row ? 38 + i * 424 / (n - 1 || 1) : 35 + i % 12 * 39, y = row ? 90 : 25 + Math.floor(i / 12) * 32, w = row ? (p.f === 'Tree' ? 54 : p.f === 'Shrub' ? 46 : 36) : 27;
+    s += `<g data-member="${esc(p.id)}">${glyph(p, x, y, w, 0, 1, true)}</g>`; }
+  return svg(s, W, H, cls, row ? 'Plan with the centreline: a concept, not positions or quantities' : 'Point pattern: a concept, not positions or quantities');
+}
+// an arrangement without a reader (custom / unknown): the members once each, and a swatch that says there is none
+function plainSection(M, cls) { const W = 500, H = 190, base = 170, n = M.ps.length; if (!n) return svg('', W, H, cls); const max = Math.max(...M.ps.map((p) => p.h)); let s = '';
+  M.ps.forEach((p, i) => { let h = 35 + Math.sqrt(p.h / max) * 95; if (p.f === 'Groundcover') h = 23; s += `<g data-member="${esc(p.id)}">${glyph(p, n === 1 ? 250 : 90 + i * 320 / (n - 1), base, 38, h, 1)}</g>`; });
+  return svg(s + path(`M10 ${base + 1}H490`, '#a6afa0', 0.65), W, H, cls, 'The plants of the mix, once each: its arrangement has no reader'); }
+function plainPlan(M, cls) { return svg(`<rect x="10" y="7" width="480" height="166" rx="3" fill="#fafbf8" stroke="#dce2d7" stroke-width=".7" stroke-dasharray="4 4"/><text x="250" y="94" text-anchor="middle" font-size="12" fill="#8a9485" data-noplan="">No plan sketch · this arrangement has no reader</text>`, 500, 180, cls, 'No plan sketch: the arrangement of this mix has no reader'); }
 export function section(M, { cls = 'section' } = {}) {
+  if (M.arr === 'points' || M.arr === 'row') return structuredSection(M, cls); if (M.arr === 'other') return plainSection(M, cls);
   const W = 500, H = 190, base = 170, n = 20, a = seq(M, n); if (!a.length) return svg('', W, H, cls);
   let klist = M.mode === 'drift' ? a : a.map((_, i) => a[(i * 7) % a.length]);
   if (new Set(klist).size !== new Set(a).size || klist.some((k) => klist.filter((x) => x === k).length !== a.filter((x) => x === k).length)) klist = a.map((k, i) => ({ k, r: Math.sin((i + 1) * 91.7) })).sort((x, y) => x.r - y.r).map((x) => x.k);
@@ -122,6 +166,7 @@ export function section(M, { cls = 'section' } = {}) {
   return svg(s, W, H, cls, 'Section study: concept form and proportion, not a scaled layout');
 }
 export function plan(M, { cls = 'plan' } = {}) {
+  if (M.arr === 'points' || M.arr === 'row') return structuredPlan(M, cls); if (M.arr === 'other') return plainPlan(M, cls);
   const W = 500, H = 180; let s = `<rect x="10" y="7" width="480" height="166" rx="3" fill="#fafbf8" stroke="#dce2d7" stroke-width=".7"/>`;
   const cols = 16, rows = 5, n = cols * rows, a = seq(M, n); if (!a.length) return svg(s, W, H, cls);
   const order = Array.from({ length: n }, (_, i) => i);

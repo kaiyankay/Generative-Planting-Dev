@@ -1,8 +1,8 @@
 {
  "format": "gp-starter-mixes",
- "version": "0.2.0",
+ "version": "0.3.0",
  "label": "Example · hand-authored, not AI-generated",
- "note": "Starting points for the stage Intention & Mix while no model is connected. Each has a sentence, a hand-written reading of it, and whole mixes written offline by the development agent from plants the public knowledge seed already holds. They go through the same engine path as any proposal (interpretation, submitProposals, validation), so everything shown about them is computed, and they are labelled as examples everywhere. They add no plant and no record to the knowledge.",
+ "note": "Starting points for the stage Intention & Mix while no model is connected. Each has a sentence, a hand-written reading of it, and whole mixes written offline by the development agent from plants the public knowledge seed already holds. They go through the same engine path as any proposal (interpretation, submitProposals, validation), so everything shown about them is computed, and they are labelled as examples everywhere. They add no plant and no record to the knowledge. R2: the arrangement of every example follows its sentence. The meadow, woodland and carpet examples are area fills; one sentence asks for an even rhythm (a point pattern) and one for a line (a row). No example was given an arrangement to show that it exists.",
  "fixtures": [
   {
    "id": "S1-meadow",
@@ -649,6 +649,153 @@
    },
    "heading": "Low, spreading planting with seasonal accents",
    "form": "Groundcover"
+  },
+  {
+   "id": "S4-rhythm",
+   "title": "Flowering rhythm",
+   "hint": "Perennials · even beat",
+   "form": "Perennial",
+   "text": "An even, repeating rhythm of two flowering perennials in full sun.",
+   "heading": "A regular rhythm of flowering perennials",
+   "interpretation": {
+    "requests": [
+     {
+      "text": "an even, repeating rhythm",
+      "kind": "prefer",
+      "facet": "arrangement",
+      "compose": {
+       "pattern": "points"
+      }
+     },
+     {
+      "text": "flowering perennials",
+      "kind": "prefer",
+      "facet": "style / form",
+      "query": {
+       "forms": [
+        "forb"
+       ]
+      }
+     },
+     {
+      "text": "full sun",
+      "kind": "open",
+      "facet": "place"
+     }
+    ]
+   },
+   "submission": {
+    "proposals": [
+     {
+      "name": "Flowering rhythm",
+      "rationale": "Two perennials set on a regular pattern, one after the other.",
+      "roles": [
+       {
+        "id": "beat",
+        "name": "Repeating plants",
+        "required": true
+       }
+      ],
+      "members": [
+       {
+        "ref": "A",
+        "plantId": "achillea-millefolium",
+        "role": "beat",
+        "proportion": {
+         "share": 0.5,
+         "of": "count"
+        }
+       },
+       {
+        "ref": "B",
+        "plantId": "gaillardia-aristata",
+        "role": "beat",
+        "proportion": {
+         "share": 0.5,
+         "of": "count"
+        }
+       }
+      ],
+      "placement": {
+       "pattern": "points",
+       "memberOrder": {
+        "kind": "proportional_sequence"
+       },
+       "note": "A point pattern, because the sentence asks for an even rhythm. No grid is set: it is proposed or chosen in Customize, or the points are supplied in Composition."
+      },
+      "intendedFor": [
+       {
+        "field": "sunHours",
+        "min": 6,
+        "label": "six hours of direct sun or more"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "S5-line",
+   "title": "Dogwood line",
+   "hint": "One shrub · along a line",
+   "form": "Shrub",
+   "text": "A single line of red-osier dogwood following the edge of the path.",
+   "heading": "A line of dogwood along a centreline",
+   "interpretation": {
+    "requests": [
+     {
+      "text": "a single line following the edge of the path",
+      "kind": "prefer",
+      "facet": "arrangement",
+      "compose": {
+       "pattern": "row"
+      }
+     },
+     {
+      "text": "red-osier dogwood",
+      "kind": "require",
+      "facet": "plant",
+      "query": {
+       "plants": [
+        {
+         "name": "Cornus sericea"
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "submission": {
+    "proposals": [
+     {
+      "name": "Dogwood row",
+      "rationale": "One shrub repeated along a planting centreline.",
+      "roles": [
+       {
+        "id": "row",
+        "name": "Row",
+        "required": true
+       }
+      ],
+      "members": [
+       {
+        "ref": "A",
+        "plantId": "cornus-sericea",
+        "role": "row",
+        "proportion": {
+         "share": 1,
+         "of": "count"
+        },
+        "requestedByUser": true
+       }
+      ],
+      "placement": {
+       "pattern": "row",
+       "note": "A row, because the sentence asks for a line. Its centreline is drawn in Composition."
+      }
+     }
+    ]
+   }
   }
  ]
 }

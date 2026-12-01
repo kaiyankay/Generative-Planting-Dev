@@ -23,7 +23,7 @@ def main():
     srv.shutdown(); by = {}
     for r in res["results"]:
         print(("PASS " if r["ok"] else "FAIL ") + f"[{r['gate']}] " + r["name"] + ("" if r["ok"] else "\n      -> " + r["detail"][:900])); g = by.setdefault(r["gate"], [0, 0]); g[1] += 1; g[0] += 1 if r["ok"] else 0
-    order = lambda g: (2, g) if g.startswith("R1") else (1, g) if g == "D" else (0, f"{int(g[1:] or 0):03d}")
+    order = lambda g: (2, g) if g.startswith("R1") else (3, g) if g.startswith("R2") else (1, g) if g == "D" else (0, f"{int(g[1:] or 0):03d}")
     res["byGate"] = {k: f"{v[0]}/{v[1]}" for k, v in sorted(by.items(), key=lambda kv: order(kv[0]))}
     print(f"\n{res['ok']}/{res['total']} passed in {res['wallSeconds']} s; by gate {res['byGate']}; console errors: {res['consoleErrors']}")
     if "--public" in sys.argv:
