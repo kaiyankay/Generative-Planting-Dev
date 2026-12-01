@@ -32,32 +32,57 @@ export const EXHAUSTED_POLICIES = ['stop', 'continue'];
 export const REASONS = { outside: 'outside the target', edge: 'too close to the outline for this plant', obstacle: 'on or against an existing tree trunk', fixed_element: 'on or against a kept element of the site', environment: 'known not to fit the conditions here', unknown_environment: 'fit unknown here, and the assignment skips unknown positions', neighbour: 'too close to a plant that is already there', own: 'too close to a plant of this assignment', order: 'the plant due here by the order of the mix could not stand here' };
 
 // ---- what is at a position (once), and whether one plant may stand there ------------------------------------------------------
-// C = { region, edges, env: { fragAt, fit }, obstacles: { discs, polygons }, fixed: DiscIndex, rules, reach, maxGap }
-export function makeContext({ region, env, obstacles = null, fixed = null, rules, plants }) {
+// C = { region, physical, edges, inner, env: { fragAt, fit }, obstacles: { discs, polygons, paths }, fixed: DiscIndex, rules, reach, maxGap }
+//
+// BOUNDARY POLICY (Phase 04 final). Two kinds of line bound a plant, and they are not the same thing:
+//   PHYSICAL   the outline of the bed itself: its outer edge, its holes, the gap between its parts. Beyond it is paving, lawn
+//              or a kept element. The edge rule and the buffer are measured against THIS line, and only this line.
+//   INTERNAL   the outline of the assignment where it runs INSIDE a bed: the limit of a zone, a class group, a drawn region,
+//              or the line where another assignment took its ground. It decides whose plant a position belongs to: the
+//              CENTRE of a plant stays inside its assignment. Its crown may reach over an internal line, as far as the
+//              physical outline and the spacing to every other plant allow. How far it reaches is recorded per plant.
+// `physical` is the bed (all parts, with holes) the region lies in; when it is not given the region is taken as physical,
+// which is what a whole-bed target is.
+export function makeContext({ region, physical = null, env, obstacles = null, fixed = null, rules, plants }) {
   if (!region || !region.length) throw new PlaceError('NO_REGION', 'the target has no area');
-  const maxR = Math.max(...plants.map((p) => p.radiusM)), maxGap = Math.max(0, ...plants.map(gapOf));
-  return { region, edges: edgeIndex(region, 1), env, obstacles: obstacles || { discs: [], polygons: [] }, fixed: fixed || new DiscIndex(1), rules, reach: (rules.bufferM || 0) + maxR + 0.01, maxR, maxGap };
+  const maxR = Math.max(...plants.map((p) => p.radiusM)), maxGap = Math.max(0, ...plants.map(gapOf)), phys = physical && physical.length ? physical : region;
+  return { region, physical: phys, edges: edgeIndex(phys, 1), inner: phys === region ? null : edgeIndex(region, 1), env, obstacles: { discs: [], polygons: [], paths: [], ...(obstacles || {}) }, fixed: fixed || new DiscIndex(1), rules, reach: (rules.bufferM || 0) + maxR + 0.01, maxR, maxGap };
 }
 export function probe(x, y, C) {
   const part = partAt(C.region, x, y); if (part < 0) return { inside: false, part };
-  const P = { inside: true, part, dB: C.edges.dist(x, y, C.reach), frag: C.env.fragAt(x, y), discs: [], inFixed: null, dFixed: Infinity };
+  // dB: to the physical outline of the bed. dR: to the outline of the assignment (the same line for a whole bed)
+  const P = { inside: true, part, dB: C.edges.dist(x, y, C.reach), dR: C.inner ? C.inner.dist(x, y, C.reach) : null, frag: C.env.fragAt(x, y), discs: [], inFixed: null, dFixed: Infinity, dPath: Infinity };
+  if (P.dR === null) P.dR = P.dB; if (C.inner && partAt(C.physical, x, y) < 0) return { inside: false, part: -1 };
   for (const o of C.obstacles.discs) { const d = Math.hypot(o.x - x, o.y - y); if (d <= o.radiusM + C.reach) P.discs.push({ o, d }); }
   for (const f of C.obstacles.polygons) for (const poly of f.mp) { if (inPoly(poly, x, y)) P.inFixed = f.id; const d = distToPoly(poly, x, y); if (d < P.dFixed) { P.dFixed = d; P.fixedId = f.id; } }
+  // paving next to the bed: only where a crown could reach it (near the physical outline)
+  if (P.dB <= C.reach) for (const f of C.obstacles.paths || []) { if (f.box && (x < f.box[0] - C.reach || x > f.box[2] + C.reach || y < f.box[1] - C.reach || y > f.box[3] + C.reach)) continue; for (const poly of f.mp) { const d = inPoly(poly, x, y) ? 0 : distToPoly(poly, x, y); if (d < P.dPath) { P.dPath = d; P.pathId = f.id; } } }
   return P;
 }
-// -> { ok, reason?, detail?, slack, fit, overhangM }   slack = the room left to the nearest thing of the site (not to plants)
+// -> { ok, reason?, detail?, slack, fit, overhangM, overPathM, overInternalM }   slack = the room left to the nearest thing of the site (not to plants)
+// The edge rule is about the PHYSICAL outline (radius_inside: the whole plant inside the bed; centre_inside: its centre).
+// A kept element and an existing trunk are kept clear by the WHOLE plant under either rule: a row may reach over the edge
+// of its bed, it may not stand in a trunk or on a kept element.
 export function judge(plant, P, C, edge = C.rules.edgeRule) {
   if (!P.inside) return { ok: false, reason: 'outside' };
   const r = plant.radiusM, body = edge === 'radius_inside' ? r : 0, need = (C.rules.bufferM || 0) + body; let slack = P.dB - need;
   if (P.dB < need - EPS) return { ok: false, reason: 'edge', detail: { distanceM: r4(P.dB), neededM: r4(need) } };
   if (P.inFixed) return { ok: false, reason: 'fixed_element', detail: { id: P.inFixed } };
-  if (P.dFixed < body - EPS) return { ok: false, reason: 'fixed_element', detail: { id: P.fixedId, distanceM: r4(P.dFixed) } };
-  if (P.dFixed - body < slack) slack = P.dFixed - body;
-  for (const { o, d } of P.discs) { const n = o.radiusM + body; if (d < n - EPS || (o.radiusM === 0 && d < 1e-6)) return { ok: false, reason: 'obstacle', detail: { id: o.id, distanceM: r4(d), neededM: r4(n) } }; if (d - n < slack) slack = d - n; }
+  if (P.dFixed < r - EPS) return { ok: false, reason: 'fixed_element', detail: { id: P.fixedId, distanceM: r4(P.dFixed), neededM: r4(r) } };
+  if (P.dFixed - r < slack) slack = P.dFixed - r;
+  for (const { o, d } of P.discs) { const n = o.radiusM + r; if (d < n - EPS || (o.radiusM === 0 && d < 1e-6)) return { ok: false, reason: 'obstacle', detail: { id: o.id, distanceM: r4(d), neededM: r4(n) } }; if (d - n < slack) slack = d - n; }
   const fit = C.env.fit(plant, P.frag);
   if (fit.state === 'not_supported') return { ok: false, reason: 'environment', detail: { fragmentId: P.frag ? P.frag.fragmentId : null, checks: fit.checks }, fit };
   if (fit.state === 'unknown' && C.rules.unknownPolicy === 'skip') return { ok: false, reason: 'unknown_environment', detail: { why: fit.why }, fit };
-  return { ok: true, slack, fit, overhangM: Math.max(0, r - Math.min(P.dB, P.dFixed)) };
+  // what the crown reaches over: the physical outline (overhangM), paving beyond it (overPathM), an internal line (overInternalM)
+  return { ok: true, slack, fit, overhangM: Math.max(0, r - P.dB), overPathM: Number.isFinite(P.dPath) ? Math.max(0, r - P.dPath) : 0, overInternalM: C.inner ? Math.max(0, Math.min(r, P.dB) - P.dR) : 0, ...(P.pathId && r > P.dPath ? { pathId: P.pathId } : {}) };
+}
+// One position for one plant against everything: the site (judge) and every plant that stands (index). Used by the solvers'
+// callers for a single edit (a plant moved by hand): the same tests a solver makes, on one point. -> { ok, reason?, detail?, J?, P? }
+export function checkPosition(plant, x, y, C, { index = null, req = requiredDistance, ignoreId = null } = {}) {
+  const P = probe(x, y, C), J = judge(plant, P, C); if (!J.ok) return { ok: false, reason: J.reason, detail: J.detail || null, P };
+  let hit = null; if (index) index.near(x, y, plant.radiusM + index.maxR + Math.max(C.maxGap, 2), (d, dist) => { if (d.id === ignoreId || hit) return; const n = req(plant, d); if (dist < n - EPS) hit = { id: d.id, distanceM: r4(dist), neededM: r4(n), assignmentId: d.assignmentId || null }; });
+  return hit ? { ok: false, reason: 'neighbour', detail: hit, P } : { ok: true, J, P };
 }
 // the plants that were there before this assignment: is the position clear of them -> null, or the one in the way
 export function clearOf(index, plant, x, y, C, req = requiredDistance) {
@@ -65,10 +90,10 @@ export function clearOf(index, plant, x, y, C, req = requiredDistance) {
   return { hit, margin };
 }
 // one finished plant of a result
-function plantOut(a, plant, x, y, P, J, n, extra = {}) {
+export function plantOut(a, plant, x, y, P, J, n, extra = {}) {
   return { id: `${a.id}:p${String(n).padStart(4, '0')}`, assignmentId: a.id, mixId: a.mixId, memberId: plant.memberId, memberKey: plant.memberKey, plantId: plant.plantId, name: plant.name, x: r4(x), y: r4(y), radiusM: plant.radiusM, heightM: plant.heightM ?? null, gapM: plant.gapM ?? null,
     bedId: P.frag ? P.frag.bedId : null, fragmentId: P.frag ? P.frag.fragmentId : null, cellId: P.frag ? P.frag.cellId : null, part: P.part, fit: J.fit.state === 'supported' ? 'supported' : 'unknown', ...(J.fit.state === 'unknown' ? { fitUnknownBecause: J.fit.why } : {}),
-    edgeDistanceM: Number.isFinite(P.dB) ? r4(P.dB) : null, overhangM: r4(J.overhangM || 0), locked: false, ...extra };
+    edgeDistanceM: Number.isFinite(P.dB) ? r4(P.dB) : null, overhangM: r4(J.overhangM || 0), ...(J.overPathM > 0 ? { overPathM: r4(J.overPathM), pathId: J.pathId || null } : {}), ...(J.overInternalM > 0 ? { overInternalM: r4(J.overInternalM) } : {}), locked: false, ...extra };
 }
 // counts, shares and their distance from what the mix asks for
 export function tally(plants, placed) {
@@ -105,7 +130,7 @@ function due(w, n, N, live) { let best = -1, bv = -Infinity; for (let i = 0; i <
 //    out: going on with the others would change the mix. Under "continue" the others go on and the result says by how much
 //    the shares moved.
 export function solveArea(spec) {
-  const { assignment: a, plants, region, within = null, seed, rules, locked = [] } = spec, m = plants.length; if (!m) throw new PlaceError('NO_PLANTS', 'no plant with a share');
+  const { assignment: a, plants, region, within = null, seed, rules, locked = [], idStart = 0 } = spec, m = plants.length; if (!m) throw new PlaceError('NO_PLANTS', 'no plant with a share');
   const C = makeContext(spec), rho = rules.packingRatio, widen = 1 / Math.sqrt(rho), req = (p, q) => requiredDistance(p, q) * widen;
   const pitch = plants.map((p) => req(p, p)), minPitch = Math.min(...pitch), hAsked = rules.candidateStepM; let h = isNum(hAsked) ? hAsked : Math.min(STEP_MAX, Math.max(STEP_MIN, minPitch / STEP_DIV));
   const box = bboxOfMP(region), MAXC = 600000; while (((box[2] - box[0]) / h + 2) * ((box[3] - box[1]) / h + 2) > MAXC * 4) h *= 1.25;
@@ -134,12 +159,19 @@ export function solveArea(spec) {
   const mark = (k0, x, y) => { for (let k = 0; k < m; k++) { const need = req(plants[k], plants[k0]), S = slack[k], S2 = slack2[k]; around(x, y, need + care, (c, d) => { if (d < need - EPS) drop(k, c); else { const v = d - need; if (v < S[c]) { S2[c] = S[c]; S[c] = v; } else if (v < S2[c]) S2[c] = v; } }); } };
   // plants kept from an earlier result of this assignment: they stay where they are, are counted, and are checked again
   const lockedOut = [], lockedBad = [];
-  for (const q of locked) { const k = plants.findIndex((p) => p.memberKey === q.memberKey); if (k < 0) { lockedBad.push({ id: q.id, reason: 'its member is no longer in the mix' }); continue; }
+  // Each is tested again like any position: against the site, against the plants of OTHER assignments (fixed), and against
+  // the kept plants before it. One that no longer passes is NOT kept and is NOT dropped in silence: it is listed in
+  // `locked.refused` with the reason, and the caller decides (index.js refuses the whole edit when a lock was asked for).
+  for (const q of locked) { const k = plants.findIndex((p) => p.memberKey === q.memberKey); if (k < 0) { lockedBad.push({ id: q.id, reason: 'member', note: 'its member is no longer in the mix' }); continue; }
     const pr = probe(q.x, q.y, C), J = judge(plants[k], pr, C); if (!J.ok) { lockedBad.push({ id: q.id, reason: J.reason, detail: J.detail || null }); continue; }
-    lockedOut.push({ ...q, locked: true }); own.add({ ...q, radiusM: plants[k].radiusM, gapM: plants[k].gapM }); n[k]++; mark(k, q.x, q.y); }
-  let N = lockedOut.length, seq = lockedOut.length, stopped = null; const exhausted = [];
+    const nb = clearOf(C.fixed, plants[k], q.x, q.y, C); if (nb.hit) { lockedBad.push({ id: q.id, reason: 'neighbour', detail: nb.hit }); continue; }
+    const ow = clearOf(own, plants[k], q.x, q.y, C, req); if (ow.hit && ow.hit.neededM - ow.hit.distanceM > STORE_TOL) { lockedBad.push({ id: q.id, reason: 'own', detail: ow.hit }); continue; }
+    lockedOut.push({ ...q, bedId: pr.frag ? pr.frag.bedId : q.bedId, fragmentId: pr.frag ? pr.frag.fragmentId : q.fragmentId, cellId: pr.frag ? pr.frag.cellId : q.cellId, part: pr.part, fit: J.fit.state === 'supported' ? 'supported' : 'unknown', edgeDistanceM: Number.isFinite(pr.dB) ? r4(pr.dB) : null, overhangM: r4(J.overhangM || 0), locked: true }); own.add({ ...q, radiusM: plants[k].radiusM, gapM: plants[k].gapM }); n[k]++; mark(k, q.x, q.y); }
+  // a new plant never takes the number of a plant that is or was in this assignment: ids stay the identity of one plant
+  const numOf = (id) => { const k = /:[pr](\d+)$/.exec(String(id)); return k ? Number(k[1]) : 0; };
+  let N = lockedOut.length, seq = Math.max(idStart, 0, ...locked.map((q) => numOf(q.id))), stopped = null; const exhausted = [];
   for (;;) {
-    const k = due(w, n, N, live); if (k < 0) { stopped = stopped || { reason: 'every plant of the mix has run out of positions' }; break; }
+    const k = due(w, n, N, live); if (k < 0) { stopped = stopped || { reason: 'every plant of the mix has run out of positions', policy: rules.onExhausted, ...(exhausted.length ? { continuedPast: exhausted.map((e) => e.name), note: 'the plants that ran out first stopped; the others went on, so the shares moved (see counts)' } : {}) }; break; }
     const V = valid[k], S0 = slack[k], S2 = slack2[k], eps = JITTER * h, Rc = plants[k].clusterRadiusM, cap2 = 4 * h, sc = (c) => S0[c] + SETTLE * Math.min(S2[c], cap2); let best = -1, bv = Infinity, newCluster = false;
     if (isNum(Rc) && Rc > 0) { const cc = current[k]; if (cc) for (let c = 0; c < Cn; c++) { if (!V[c] || Math.hypot(cx[c] - cc[0], cy[c] - cc[1]) > Rc) continue; const s = sc(c) + noise[c] * eps; if (s < bv) { bv = s; best = c; } }
       if (best < 0) { newCluster = true; bv = -Infinity; for (let c = 0; c < Cn; c++) { if (!V[c]) continue; let dmin = BIG; for (const q of centres[k]) { const d = Math.hypot(cx[c] - q[0], cy[c] - q[1]); if (d < dmin) dmin = d; } const s = (centres[k].length ? dmin : -sc(c)) + noise[c] * eps; if (s > bv) { bv = s; best = c; } } } }
@@ -147,7 +179,7 @@ export function solveArea(spec) {
       const H = harm[k]; let bh = Infinity; for (let c = 0; c < Cn; c++) { if (!V[c]) continue; const hv = H[c]; if (hv > bh) continue; const s = sc(c) + noise[c] * eps; if (hv < bh || s < bv) { bh = hv; bv = s; best = c; } } }
     else for (let c = 0; c < Cn; c++) { if (!V[c]) continue; const s = sc(c) + noise[c] * eps; if (s < bv) { bv = s; best = c; } }
     if (best < 0) { live[k] = false; if (useHarm && smaller[k].length) for (let c = 0; c < Cn; c++) if (valid[k][c]) harmOf(k, c, -1); exhausted.push({ memberId: plants[k].memberId, name: plants[k].name, afterPlants: N, count: n[k] });
-      if (rules.onExhausted === 'stop') { stopped = { reason: `${plants[k].name} is due next and has no position left`, memberId: plants[k].memberId, policy: 'stop', note: 'the fill ends here: placing more of the other plants would change the mix' }; break; } continue; }
+      if (rules.onExhausted === 'stop') { stopped = { reason: `${plants[k].name} is due next and has no position left`, memberId: plants[k].memberId, name: plants[k].name, policy: 'stop', why: blocked[k], note: 'the fill ends here: placing more of the other plants would change the mix' }; break; } continue; }
     const x = cx[best], y = cy[best], J = judge(plants[k], P[best], C); if (newCluster) { current[k] = [x, y]; centres[k].push([x, y]); }
     const q = plantOut(a, plants[k], x, y, P[best], J, ++seq, isNum(Rc) && Rc > 0 ? { cluster: centres[k].length } : {}); placed.push(q); own.add(q); n[k]++; N++; mark(k, x, y);
   }
@@ -160,7 +192,7 @@ export function solveArea(spec) {
       unresolved: { openCentresM2: r4(open * cell), openCentresByMember: plants.map((p, k) => ({ memberId: p.memberId, m2: r4(openBy[k] * cell) })), noPlantFitsM2: r4(envAll * cell), fitUnknownM2: r4(unkAny * cell),
         note: 'areas of possible CENTRES, counted on the candidate lattice: where one more plant could still stand (left open so the mix stays as asked), where every plant of the mix is known not to fit, and where a fit is unknown' },
       blockedCandidates: plants.map((p, k) => ({ memberId: p.memberId, ...blocked[k] })) },
-    locked: { kept: lockedOut.length, refused: lockedBad }, rulesUsed: { ...rules, candidateStepM: r4(h), widening: r4(widen) }, warnings: [] };
+    locked: { kept: lockedOut.length, refused: lockedBad }, idSeq: seq, rulesUsed: { ...rules, candidateStepM: r4(h), widening: r4(widen) }, warnings: [] };
 }
 
 // ============================================================================================================ POINT PATTERN
