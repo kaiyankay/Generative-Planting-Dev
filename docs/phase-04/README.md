@@ -39,6 +39,10 @@ Trial 是“用还没确认的数值试一下”，是一个问题，不是设�
 
 `src/place/project.js`（Project 层：Trial 隔离、`cancelTrial`、`trialImpact`、`fillReportOf`、`fillReport`）· `src/compose/paint.js`、`compose.js`、`readiness.js`（只把上面两份报告的文字接进已有的摘要、卡片、提示条；无布局与控件改动）· `tests/placement-tests.js`（+3 项）· `tools/phase04/e2e.py`（旅程 2 第 02 步改为严格断言）· 本文件。`src/place/` 的求解器六个文件（`solvers.js`、`index.js`、`geometry.js`、`environment.js`、`assignment.js`、`verify.js`）与 `data/` 无任何改动；引擎版本仍是 1.0.0，85 / 95 / 5 逐株不变。
 
+### 0.5 验收
+
+引擎与 Project 层 47 / 47 · 页面 26 / 26（本机与线上各一遍）· 线上检查 13 / 13 · Phase 01–03 回归全部通过 · 公开发布扫描 clean。汇总与证据位置：[review/R2_FREEZE_REVIEW.md](review/R2_FREEZE_REVIEW.md)。
+
 ## 1. 怎么用（R2 · Paint by Mix，2026-12-01）
 
 **拿起一个 Mix，点 bed；或者把它从 Palette 拖到 bed 上。真实植物立刻出现。** 没有 Apply，不换页面，相机不动，Mix 一直在手里，可以接着点下一块。

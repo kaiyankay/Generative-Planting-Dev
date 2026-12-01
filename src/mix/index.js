@@ -33,8 +33,9 @@ export * from './shape.js';
 export * from './proposal.js';
 export * from './enrich.js';
 export * from './prompt.js';
+export * from './review.js';
 
-export const MIX_ENGINE = { name: 'mix-engine', version: '0.3.0', phase: '03 R2 (arrangement)', live: false, note: 'offline: deterministic engine and labelled fixtures only; no model is called. The design path is a complete mix proposal validated by the engine; the composer is an offline prototype and test tool.' };
+export const MIX_ENGINE = { name: 'mix-engine', version: '0.4.0', phase: 'Final AI Integration', live: false, note: 'the engine itself calls no model: a model reaches it only through the tools of src/mix/tools.js. The design path is a complete mix proposal validated by the engine; the composer is an offline prototype and test tool.' };
 
 // One engine for one workspace. `spatial` re-reads the Phase 02 output on demand; the workspace itself is never changed from here.
 export async function createMixEngine({ workspace = null, spatial = null, base = '/', storage = null, clock = null, adapter = null, provider = null, selection = null, store = null, region = null, layers = undefined } = {}) {

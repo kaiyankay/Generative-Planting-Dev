@@ -1,5 +1,5 @@
 {
- "version": "03.2-17ee210bb33c",
+ "version": "03.2-2bd3bd5ea7f7",
  "generatedFrom": "src/design/assistant.js + src/mix/tools.js (MODEL_TOOLS)",
  "generatedBy": "tools/phase02_2/export_tool_schemas.py",
  "note": "Generated. The version is a digest of the definitions; regenerate after changing the tools of the page.",
@@ -46,6 +46,8 @@
    "readMixContext",
    "searchKnowledge",
    "readPlant",
+   "resolvePlant",
+   "readDesignerNotes",
    "readMix",
    "readMixView",
    "submitInterpretation",
@@ -800,6 +802,36 @@
    "step": "mix"
   },
   {
+   "name": "resolvePlant",
+   "description": "Whether a plant name stands for an entity of the knowledge base: known (its stable id), candidate (a bare name with little on record), ambiguous (the candidates), or unknown, with related cultivars or selections. Call it before you treat a plant as new, so that a synonym, a common name or a cultivar of a recorded plant is not added twice.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "name"
+    ],
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 120
+     }
+    }
+   },
+   "writes": false,
+   "step": "mix"
+  },
+  {
+   "name": "readDesignerNotes",
+   "description": "The designer's own notes: preferences they asked to be remembered and observations from their practice, each with the plant it is about and its scope. Theirs, not facts about a species. Read them before choosing plants.",
+   "input_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   },
+   "writes": false,
+   "step": "mix"
+  },
+  {
    "name": "readMix",
    "description": "One mix: members, roles, relative counts, parameters with their basis, readiness, blockers.",
    "input_schema": {
@@ -847,7 +879,7 @@
   },
   {
    "name": "submitInterpretation",
-   "description": "Hand in the user's words as explicit requests (prefer / require / exclude / open). Keep their wording in `text`. Do not add requests they did not make.",
+   "description": "Hand in the designer's words as explicit requests (prefer / require / exclude / open). Keep their wording in `text`. Do not add requests they did not make. A request may carry a `query` the engine can check; its keys: forms = growth forms (tree, shrub, forb, grass, sedge, fern, bulb) · traits = facts a claim must state: [{ fact, anyOf | equals }] · flowering = { minMonths } | { months: [1..12] } | { seasons: [spring ...] }, with optional display: flower | inflorescence | any (a grass has an inflorescence). Months are read only from sources that give months; season words alone never meet minMonths · colors = { anyOf, avoid } against recorded flower colours · heightM = { min, max } against the operational height · plants = [{ name }] named plants · keywords = literal words to look for in names and claims. Facts usable in traits: ecology, uses, tolerates, habit, light, water, soil, evergreen, winterPresence, origin, spreading, maintenance. Example: { text: \"grasses\", kind: \"prefer\", facet: \"form\", query: { forms: [\"grass\", \"sedge\"] } }; a plant asked for by name: { text: \"...\", kind: \"require\", query: { plants: [{ name: \"...\" }] } }. A wish with no checkable form (a mood, low maintenance where no record states it) is kind \"open\" with no query: it is kept and shown, and met by nothing.",
    "input_schema": {
     "type": "object",
     "additionalProperties": false,
@@ -982,7 +1014,7 @@
   },
   {
    "name": "submitMixProposal",
-   "description": "Hand in one or several COMPLETE, independent mixes in one submission: name and rationale, members by stable plant id, the roles this mix defines (required or optional), proportions (a share of the count or of the ground, with your basis), the relationships you intend, placement parameters. You design; the engine checks identity and every reference and computes the site comparison, the regional check and readiness. Do not state plant facts, areas, fit or readiness: there is no field for them and an unknown key is refused. Every reference must be an id you read from a tool. Refused whole on any error, with all errors listed. Returns the validated mixes as cards; nothing is kept until the user keeps it.",
+   "description": "Hand in one or several COMPLETE, independent mixes in one submission: name and rationale, members by stable plant id, the roles this mix defines (required or optional), proportions (a share of the count or of the ground, with your basis), the relationships you intend, placement parameters. You design; the engine checks identity and every reference and computes the site comparison, the regional check and readiness. Do not state plant facts, areas, fit or readiness: there is no field for them and an unknown key is refused. Every reference must be an id you read from a tool. Refused whole on any error, with all errors listed. Returns every mix as the engine validated it: completeness, placement state with what is still missing, the site comparison, warnings. A new submission replaces the draft proposals on the board; nothing is kept until the designer adds a mix to their palette. If the submission names plants the knowledge base does not hold (plantName), it is HELD: nothing is built until the designer confirms adding them; the answer then lists those plants and shows the mixes as they would be, and you should hand in what the mix needs to know about each new plant with previewKnowledge in your next step.",
    "input_schema": {
     "type": "object",
     "additionalProperties": false,
@@ -1423,7 +1455,7 @@
   },
   {
    "name": "previewMixEdit",
-   "description": "Preview one edit of a mix (replace, add or remove a member, role, weight, parameter, placement rule). Returns what would change, what is kept and what stays unknown. Does not apply.",
+   "description": "Prepare a change to a mix that is in the designer's palette, for them to confirm. Put everything one request asks for into ONE call: { type: \"batch\", ops: [ ... ] }. The edits: replace_member { memberId, plant: { id } or { name } } · add_member { plant: { id } or { name }, role, weight (a share of the count) or coverShare (a share of the ground) } · remove_member { memberId } · set_role { memberId, role } · set_weight { memberId, weight } · set_cover_share { memberId, coverShare } · set_parameter { memberId, field: radiusM | heightM | spacing | clusterRadiusM, value, note, refs: [claim ids] } where radiusM / heightM / clusterRadiusM are metres and spacing is { kind: \"edge_gap_m\" | \"center_to_center_m\", valueM } · set_placement { patch: { pattern, memberOrder: { kind: \"proportional_sequence\" } or { kind: \"explicit\", memberIds }, pointPattern: { layout: \"square\" | \"triangular\", spacingM }, packingRatio, bufferM } } · set_roles { roles: [{ id, name, required }] } · rename { name } · refresh_member { memberId }. A plant given by a name the base does not hold is added as a provisional plant in the same change. What you set is recorded as proposed by the model; you cannot confirm. A draft proposal that is not in the palette is not edited: hand in a corrected submission instead. Returns what would change, what is kept, what stays unknown and how the engine would then validate the mix. Does not apply.",
    "input_schema": {
     "type": "object",
     "additionalProperties": false,
@@ -1454,14 +1486,40 @@
          "set_weight",
          "set_cover_share",
          "set_parameter",
-         "confirm",
          "set_roles",
          "set_premise",
          "set_placement",
          "rename",
-         "set_scope",
          "batch"
         ]
+       },
+       "ops": {
+        "type": "array",
+        "maxItems": 24,
+        "items": {
+         "type": "object",
+         "required": [
+          "type"
+         ],
+         "properties": {
+          "type": {
+           "enum": [
+            "replace_member",
+            "refresh_member",
+            "add_member",
+            "remove_member",
+            "set_role",
+            "set_weight",
+            "set_cover_share",
+            "set_parameter",
+            "set_roles",
+            "set_premise",
+            "set_placement",
+            "rename"
+           ]
+          }
+         }
+        }
        }
       }
      }
@@ -1499,7 +1557,7 @@
   },
   {
    "name": "previewObservation",
-   "description": "Preview recording something the user reports from their own practice about one plant. Stored as their observation with its scope, never as a fact about the species.",
+   "description": "Prepare recording something the designer reports from their own practice about one plant, in their words. Stored as THEIR observation with its scope, never as a fact about the species. `plant` is a plant id or the name as they gave it; a name the base does not hold (also a bare genus) is kept as a provisional name with nothing known about it.",
    "input_schema": {
     "type": "object",
     "additionalProperties": false,
@@ -1563,7 +1621,7 @@
   },
   {
    "name": "previewKnowledge",
-   "description": "Preview adding claims on one plant. From you (the model) a claim is a STATEMENT, not a fact: with no source it is kept as model_unsourced, with a source you name as model_cited_unverified. Either way it is pending and nothing is computed from it until the user accepts it; it is never marked verified. Only what the current mix needs. Do not invent a citation.",
+   "description": "Prepare statements about one plant for the designer to accept: only what the current mix needs to compute with (exposure, water_drainage, mature_spread, mature_height, hardiness_zone). `plant` is a plant id, or the name of a plant your proposal or edit of this turn adds. From you a claim is a STATEMENT from general training knowledge, not a fact: it is kept as unsourced and pending, nothing is computed from it until the designer accepts it, and it is never marked verified. A source may be named only if it is a source id of the knowledge base or was given by the designer in this conversation; any other source is dropped. Value shapes: exposure { kind: \"categorical\", data: [\"exposure:full_sun\" | \"exposure:part_sun_part_shade\" | \"exposure:filtered_shade\" | \"exposure:deep_shade\"] } · water_drainage { kind: \"categorical\", data: [\"water:dry\" | \"water:average\" | \"water:moist\" | \"water:wet\"] } · mature_spread / mature_height { kind: \"quantitative\", data: { min, max, unit: \"m\" } } · hardiness_zone { kind: \"quantitative\", data: { min, max, unit: \"USDA\" } }. The answer shows how the mixes would validate if the designer accepts.",
    "input_schema": {
     "type": "object",
     "additionalProperties": false,

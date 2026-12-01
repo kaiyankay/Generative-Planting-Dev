@@ -8,8 +8,14 @@ Fail-closed rules
   - Only the literal string `true` (any letter case) turns live mode on. Anything else is off.
   - A key that is present never turns live mode on by itself.
   - A number that is not a plain positive integer inside its allowed range disables live mode and is named in
-    the health reason; the default value is used for request validation meanwhile.
+    the health reason; the default value is used for request validation meanwhile. The same holds for a decimal
+    (budget, prices) and for a word that is not one of the listed choices.
+
+Request profiles
+  The steps site / conditions / beds use the profile "default" (AI_MAX_ROUNDS, AI_MAX_OUTPUT_TOKENS, AI_MAX_BODY_BYTES,
+  AI_REQUEST_TIMEOUT_SECONDS). The step mix has its own profile (AI_MIX_*). Changing one never changes the other.
 """
+import math
 import os
 import re
 import stat
@@ -31,11 +37,65 @@ NUMBERS = {
     "AI_MAX_REQUESTS_TOTAL": ("max_requests_total", 100, 1, 5000),
     "AI_MAX_BODY_BYTES": ("max_body_bytes", 65536, 1024, 1048576),
     "AI_MAX_TEXT_CHARS": ("max_text_chars", 2000, 1, 20000),
+    # the profile of the step "mix" (stage 03, Intention & Mix)
+    "AI_MIX_MAX_ROUNDS": ("mix_max_rounds", 6, 1, 8),
+    "AI_MIX_MAX_OUTPUT_TOKENS": ("mix_max_output_tokens", 4096, 1, 16000),
+    "AI_MIX_MAX_BODY_BYTES": ("mix_max_body_bytes", 262144, 1024, 1048576),
+    "AI_MIX_REQUEST_TIMEOUT_SECONDS": ("mix_request_timeout_seconds", 120, 1, 300),
+    # the persistent budget (ledger.py): provider requests since the ledger was started, whatever the restarts
+    "AI_BUDGET_MAX_REQUESTS": ("budget_max_requests", 50, 1, 100000),
 }
-KNOWN_KEYS = ("AI_LIVE_ENABLED", "ANTHROPIC_API_KEY", "ANTHROPIC_MODEL") + tuple(NUMBERS)
+# key -> (attribute, default, allowed words)
+CHOICES = {
+    "AI_MIX_EFFORT": ("mix_effort", "medium", ("low", "medium", "high")),
+    "AI_MIX_THINKING": ("mix_thinking", "adaptive", ("adaptive", "between_tools")),
+}
+# key -> (attribute, default, lowest allowed, highest allowed). Plain decimals: 5, 5.00, 0.10
+DECIMALS = {
+    "AI_BUDGET_USD": ("budget_usd", 5.0, 0.01, 10000.0),
+    "AI_PRICE_INPUT_PER_MTOK": ("price_input_per_mtok", 2.0, 0.0, 1000.0),
+    "AI_PRICE_OUTPUT_PER_MTOK": ("price_output_per_mtok", 10.0, 0.0, 1000.0),
+    "AI_PRICE_CACHE_READ_PER_MTOK": ("price_cache_read_per_mtok", 0.1, 0.0, 1000.0),
+    "AI_PRICE_CACHE_WRITE_PER_MTOK": ("price_cache_write_per_mtok", 2.5, 0.0, 1000.0),
+}
+# key -> attribute. Only the word `true` (any letter case) switches one on.
+FLAGS = {"AI_TRACE_CONTENT": "trace_content"}
+KNOWN_KEYS = (("AI_LIVE_ENABLED", "ANTHROPIC_API_KEY", "ANTHROPIC_MODEL") + tuple(NUMBERS) + tuple(CHOICES)
+              + tuple(DECIMALS) + tuple(FLAGS))
 SECRET_KEYS = ("ANTHROPIC_API_KEY",)
 
 _MODEL_ID = re.compile(r"^[A-Za-z0-9._:@-]{1,100}$")
+_DECIMAL = re.compile(r"^[0-9]{1,6}(\.[0-9]{1,6})?$")
+
+
+def _number_error(key, low, high):
+    return "%s must be a whole number from %d to %d." % (key, low, high)
+
+
+def _choice_error(key, words):
+    return "%s must be one of: %s." % (key, ", ".join(words))
+
+
+def _decimal_error(key, low, high):
+    return "%s must be a plain decimal number from %g to %g (for example 5 or 5.00)." % (key, low, high)
+
+
+@dataclass(frozen=True)
+class Profile:
+    """The limits and request options of one step group. Built by Config.profile(step); the page cannot change it."""
+    name: str                       # 'default' (site, conditions, beds) | 'mix'
+    max_rounds: int
+    max_output_tokens: int
+    max_body_bytes: int
+    max_context_bytes: int
+    request_timeout_seconds: int
+    effort: object = None           # None: no output_config is sent
+    thinking: object = None         # None: the `thinking` field is omitted (the model's adaptive default)
+    prompt: str = "default"         # 'default' | 'mix': which system prompt the server uses
+
+    def public(self):
+        return {"maxRounds": self.max_rounds, "maxOutputTokens": self.max_output_tokens, "maxBodyBytes": self.max_body_bytes,
+                "maxContextBytes": self.max_context_bytes, "requestTimeoutSeconds": self.request_timeout_seconds}
 
 
 @dataclass(frozen=True)
@@ -50,16 +110,45 @@ class Config:
     max_requests_total: int = 100
     max_body_bytes: int = 65536
     max_text_chars: int = 2000
+    mix_max_rounds: int = 6
+    mix_max_output_tokens: int = 4096
+    mix_max_body_bytes: int = 262144
+    mix_request_timeout_seconds: int = 120
+    mix_effort: str = "medium"
+    mix_thinking: str = "adaptive"
+    budget_max_requests: int = 50
+    budget_usd: float = 5.0
+    price_input_per_mtok: float = 2.0
+    price_output_per_mtok: float = 10.0
+    price_cache_read_per_mtok: float = 0.1
+    price_cache_write_per_mtok: float = 2.5
+    trace_content: bool = False     # true: the local trace also keeps the raw content (see trace.py)
     errors: tuple = ()      # sentences; any entry keeps the gate closed
     warnings: tuple = ()    # sentences; shown in health, do not close the gate
 
     def __post_init__(self):
         # A Config built in code (tests) gets the same checks as one loaded from the environment.
+        # An invalid value is named in `errors` (the gate stays closed) and replaced by its default, as load() does,
+        # so that request validation and the health report keep working with it.
         found = list(self.errors)
-        for key, (attr, _default, low, high) in NUMBERS.items():
+        for key, (attr, default, low, high) in NUMBERS.items():
             value = getattr(self, attr)
             if isinstance(value, bool) or not isinstance(value, int) or not (low <= value <= high):
-                found.append("%s must be a whole number from %d to %d." % (key, low, high))
+                found.append(_number_error(key, low, high))
+                object.__setattr__(self, attr, default)
+        for key, (attr, default, words) in CHOICES.items():
+            value = getattr(self, attr)
+            if not isinstance(value, str) or value not in words:
+                found.append(_choice_error(key, words))
+                object.__setattr__(self, attr, default)
+        for key, (attr, default, low, high) in DECIMALS.items():
+            value = getattr(self, attr)
+            if (isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)
+                    or not (low <= value <= high)):
+                found.append(_decimal_error(key, low, high))
+                object.__setattr__(self, attr, default)
+            else:
+                object.__setattr__(self, attr, float(value))
         problem = model_problem(self.model)
         if problem:
             found.append(problem)
@@ -69,6 +158,7 @@ class Config:
         unique = tuple(dict.fromkeys(found))
         object.__setattr__(self, "errors", unique)
         object.__setattr__(self, "live_enabled", self.live_enabled is True)
+        object.__setattr__(self, "trace_content", self.trace_content is True)
 
     # ------------------------------------------------------------------ the gate
     @property
@@ -79,6 +169,27 @@ class Config:
     def max_context_bytes(self):
         # the context summary is one part of the body; it may use at most three quarters of it
         return self.max_body_bytes * 3 // 4
+
+    @property
+    def largest_body_bytes(self):
+        # what the HTTP layer reads before it knows the step; the step's own cap is enforced right after parsing
+        return max(self.max_body_bytes, self.mix_max_body_bytes)
+
+    def profile(self, step):
+        """The request profile of a step: 'mix' has its own, every other step shares 'default'."""
+        if step == "mix":
+            return Profile(name="mix", max_rounds=self.mix_max_rounds, max_output_tokens=self.mix_max_output_tokens,
+                           max_body_bytes=self.mix_max_body_bytes, max_context_bytes=self.mix_max_body_bytes * 3 // 4,
+                           request_timeout_seconds=self.mix_request_timeout_seconds, effort=self.mix_effort,
+                           thinking=None if self.mix_thinking == "adaptive" else self.mix_thinking, prompt="mix")
+        return Profile(name="default", max_rounds=self.max_rounds, max_output_tokens=self.max_output_tokens,
+                       max_body_bytes=self.max_body_bytes, max_context_bytes=self.max_context_bytes,
+                       request_timeout_seconds=self.request_timeout_seconds, effort=None, thinking=None, prompt="default")
+
+    def prices(self):
+        """USD per million tokens, as configured. Used by the ledger to turn usage into cost."""
+        return {"input": self.price_input_per_mtok, "output": self.price_output_per_mtok,
+                "cacheRead": self.price_cache_read_per_mtok, "cacheWrite": self.price_cache_write_per_mtok}
 
     def live_ready(self):
         """True only when a request to the provider is allowed at all."""
@@ -107,6 +218,11 @@ class Config:
             "maxBodyBytes": self.max_body_bytes,
             "maxTextChars": self.max_text_chars,
             "maxContextBytes": self.max_context_bytes,
+            # per step group; the flat keys above are the "default" profile and stay for older pages
+            "steps": {
+                "default": self.profile("beds").public(),
+                "mix": dict(self.profile("mix").public(), effort=self.mix_effort, thinking=self.mix_thinking),
+            },
         }
 
     def public(self):
@@ -189,7 +305,27 @@ def load(environ=None, env_file=None):
             numbers[attr] = int(raw)
         else:
             numbers[attr] = default        # the default keeps request validation working; the error closes the gate
-            errors.append("%s must be a whole number from %d to %d." % (key, low, high))
+            errors.append(_number_error(key, low, high))
+    for key, (attr, default, words) in CHOICES.items():
+        raw = values.get(key, "").strip().lower()
+        if raw == "":
+            numbers[attr] = default
+        elif raw in words:
+            numbers[attr] = raw
+        else:
+            numbers[attr] = default
+            errors.append(_choice_error(key, words))
+    for key, (attr, default, low, high) in DECIMALS.items():
+        raw = values.get(key, "").strip()
+        if raw == "":
+            numbers[attr] = default
+        elif _DECIMAL.match(raw) and low <= float(raw) <= high:
+            numbers[attr] = float(raw)
+        else:
+            numbers[attr] = default
+            errors.append(_decimal_error(key, low, high))
+    for key, attr in FLAGS.items():
+        numbers[attr] = values.get(key, "false").strip().lower() == "true"
 
     model = values.get("ANTHROPIC_MODEL", "").strip() or DEFAULT_MODEL
     return Config(live_enabled=flag, api_key=values.get("ANTHROPIC_API_KEY", "").strip(), model=model,

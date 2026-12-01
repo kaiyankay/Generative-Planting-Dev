@@ -15,13 +15,15 @@
 //   view 'palette'  4 MY PALETTE  the mixes the designer keeps, as one sheet: what Composition (Phase 04) is handed
 //   pending         a previewed change waiting for Apply / Discard; a stale mix keeps its composition
 //
-// NO MODEL IS CALLED. The bar says "AI not enabled" and never answers. Two honest routes exist: composing and editing by hand,
-// and STARTING POINTS (src/mixui/starters.json): a sentence, a hand-written reading of it and whole mixes written offline
+// A MODEL IS REACHED ONLY THROUGH THE LOCAL SERVER, when its owner has switched it on (Final AI Integration). Then a sentence in
+// the bar starts one bounded turn (src/mixui/live.js): what comes back are draft proposals on the board and ONE review of every
+// change it prepared (`review`), for the designer to confirm. On the public page there is no server: the bar says "AI not
+// enabled" and never answers. Two honest routes exist without a model: composing and editing by hand, and STARTING POINTS (src/mixui/starters.json): a sentence, a hand-written reading of it and whole mixes written offline
 // from plants the public seed holds, fed through the same engine path as any proposal and labelled as examples, not AI.
 // With ?demo=fixtures the test inputs of the development harness are listed as well.
-import { createMixEngine, fixtureAdapter, plantFacts, regionalEvidence, coverageOf, MONTHS, MixError, PLACEMENT_STATE_LABEL, ARRANGEMENTS, ARRANGEMENT_LABEL, ARRANGEMENT_INPUT, arrangementLabel, arrangementNeeds, memberOrderOf } from '../mix/index.js';
+import { createMixEngine, fixtureAdapter, plantFacts, regionalEvidence, coverageOf, MONTHS, MixError, PLACEMENT_STATE_LABEL, ARRANGEMENTS, ARRANGEMENT_LABEL, ARRANGEMENT_INPUT, arrangementLabel, arrangementNeeds, memberOrderOf, buildReview, previewPart, applyPart, reviewStale } from '../mix/index.js';
 import { sceneModel, section, plan, glyph, specimen, specimenOfForm, shareBarHtml, MODE_WORD } from './forms.js';
-import { runMixTurn } from './live.js';
+import { runMixTurn, mixLimits } from './live.js';
 import { icon } from '../design/panels.js';
 
 export const MIX_TABS = [['composition', 'Composition'], ['season', 'Season'], ['relationships', 'Relationships'], ['conditions', 'Site fit'], ['sources', 'Knowledge']];
@@ -33,7 +35,7 @@ const FIT_SHORT = { known_mismatch: 'plants known not to fit', partial_mismatch:
 // R2 · the arrangement of a mix in the words of the page; the geometry itself is chosen in Composition (stage 04)
 const ARR_FIT = { points: 'Fit checked at placement, on the points', row: 'Fit checked at placement, along the line' };
 const ARR_CAPS = { area_fill: ['Section study', 'Plan swatch'], points: ['Section study', 'Point pattern'], row: ['Elevation along the line', 'Plan · centreline'], other: ['Plants of the mix', 'Plan swatch'] };
-const arrOf = (m) => m.placementRules.pattern, arrKnown = (m) => ARRANGEMENTS.includes(arrOf(m));
+const arrOf = (m) => m.placementRules.pattern, arrKnown = (m) => ARRANGEMENTS.includes(arrOf(m)), rs = (m) => m.validation.ruleState || m.validation.placementState;
 const METHOD_WORD = { manual: 'Made by hand', deterministic_prototype: 'Offline prototype · not AI', test_fixture: 'Example · hand-authored, not AI', live_model: 'Proposed by a model, checked by the engine' };
 const FIELD_FORMS = { exposure: 'light', water_drainage: 'water', mature_spread: 'range', mature_height: 'range', hardiness_zone: 'zone', regional_selection: 'text', seasonal_interest: 'months' };
 const m2 = (v) => (Math.round(v * 10) / 10).toFixed(1);
@@ -62,10 +64,14 @@ class MixUI {
     this.manual = null; this.find = { q: '', rows: null }; this.know = null; this.min = { panel: false, insp: false };
     this.folds = {}; this.placeOpen = false; this.showRecords = false;
     this.chrome = ui.h('div', { id: 'mixchrome', class: 'mx', hidden: true }); this.place = ui.h('aside', { id: 'mixplace', class: 'mx mixinsp', 'aria-label': 'This place', hidden: true }); this.emptyEl = ui.h('div', { id: 'mixempty', class: 'mx', hidden: true });
-    this.board = ui.h('section', { id: 'mixboard', class: 'mx', 'aria-label': 'Mixes', hidden: true }); ui.app.append(this.chrome, this.place, this.emptyEl, this.board);
+    this.board = ui.h('section', { id: 'mixboard', class: 'mx', 'aria-label': 'Mixes', hidden: true });
+    // Final AI Integration: everything a model turn prepared, in one place, waiting for the designer
+    this.review = null; this.heldAccept = 'all'; this.abort = null; this.progress = null; this.reviewEl = ui.h('aside', { id: 'mixreview', class: 'mx', 'aria-label': 'To confirm', hidden: true });
+    ui.app.append(this.chrome, this.place, this.emptyEl, this.board, this.reviewEl);
     // two things the question card has and the shared bar does not: the way to compose by hand, and the last request of an earlier visit
     this.composeLink = ui.h('button', { class: 'composelink', 'data-mix-new': '', hidden: true, onclick: () => this.compose() }, 'Compose manually'); this.earlierLink = ui.h('button', { class: 'earlier', 'data-mix-intent-earlier': '', hidden: true, title: 'Puts it back into the box. Nothing is sent.' });
-    queueMicrotask(() => { if (ui.ai && ui.ai.el) ui.ai.el.append(this.earlierLink, this.composeLink); });
+    this.stopBtn = ui.h('button', { class: 'btn', 'data-ai-stop': '', hidden: true, title: 'Gives the request up. Its answer is dropped and nothing is applied.', onclick: () => this.stop() }, 'Stop');
+    queueMicrotask(() => { if (ui.ai && ui.ai.el) { ui.ai.el.append(this.earlierLink, this.composeLink); if (ui.ai.sendBtn) ui.ai.sendBtn.before(this.stopBtn); } });
     this._load();
   }
   get s() { return this.engine ? this.engine.session : null; }
@@ -94,7 +100,7 @@ class MixUI {
     if (this.lastOpen && !s.mix(this.lastOpen)) this.lastOpen = null;
   }
   leave() { if (this.camBefore) { this.ui.cam.target = null; this.ui.scene.setCamera(this.camBefore); if (this.ui.scene._after) this.ui.scene._after(); this.camBefore = null; this.fitKey = null; }
-    this.pending = null; this.board.hidden = true; this.chrome.hidden = true; this.place.hidden = true; this.emptyEl.hidden = true; this.composeLink.hidden = true; this.earlierLink.hidden = true; this.ui.app.dataset.mixview = ''; this.ui.app.dataset.mixempty = ''; }
+    this.pending = null; this.board.hidden = true; this.reviewEl.hidden = true; this.chrome.hidden = true; this.place.hidden = true; this.emptyEl.hidden = true; this.composeLink.hidden = true; this.earlierLink.hidden = true; this.ui.app.dataset.mixview = ''; this.ui.app.dataset.mixempty = ''; }
   act(fn, ok = null) { try { const r = fn(); this.note = ok ? { kind: 'info', text: ok } : null; this.save(); this.ui.refresh(); return r; } catch (e) { if (!(e instanceof MixError)) throw e; this.note = { kind: 'warn', text: e.message, code: e.code }; this.ui.refresh(); return null; } }
   setScope(scope) { this.act(() => { this.s.setScope(scope); this.carried = null; }); }
   // a click on the site canvas while in this stage: a bed becomes the scope (focus only: nothing is assigned)
@@ -129,30 +135,119 @@ class MixUI {
   demoFixture(text) { const k = String(text).trim().toLowerCase(); return this.starter(text) || (this.demo && this.FIX ? this.FIX.fixtures.find((f) => f.text.trim().toLowerCase() === k) || null : null); }
   async send() {
     const A = this.ui.ai, text = A.drafts.mix.text.trim(); if (!text || !this.ready) return null;
-    if (this.ui.provider.describe().live) return this.sendLive(text);
+    if (this.ui.provider.describe().live) {
+      // What may leave this computer: the public knowledge seed, the public site data and what the designer typed. A knowledge layer
+      // whose licence is not settled is never sent to a model: with one loaded, a real request is refused here, before anything is built.
+      const priv = this.ui.provider.describe().backend === 'local' ? (this.store.layers || []).filter((L) => (L.visibility || 'public') !== 'public') : [];
+      if (priv.length) { A.note = `Not sent: this page has ${priv.length} local knowledge layer${priv.length === 1 ? '' : 's'} loaded whose licence is not settled, and those are never sent to a model. Open the page with ?layers=public to use Claude on the public knowledge.`; A.noteKind = 'warn'; this.lastLive = { error: 'PRIVATE_LAYERS', message: A.note, rounds: 0 }; this.renderBar(A, A.el); return this.lastLive; }
+      return this.sendLive(text);
+    }
     const f = this.demoFixture(text);
     if (!f) { A.note = this.demo ? 'Not run: the offline demo only knows its listed test inputs. Your words stay here as a draft.' : 'Not sent: AI is not enabled in this preview. Your words stay here as a draft. Choose a starting point, or compose a mix by hand.'; A.noteKind = 'warn'; this.renderBar(A, A.el); return null; }
     return this.runDemo(f.id);
   }
-  // PREPARED PATH (src/mixui/live.js): reached only when the provider is live. In this phase that is the labelled test fixture of
-  // the local harness; no model has been connected. Proposals appear on the board, one preview becomes the pending card, and
-  // nothing is kept, applied or accepted here.
+  // THE LIVE PATH (src/mixui/live.js): reached only when the provider is live: the local server with a model behind it, or the
+  // labelled test fixture of the local harness. Proposals appear on the board as drafts; EVERY change the turn prepared goes into
+  // one review; a submission with plants the base does not hold waits there too. Nothing is kept, applied or accepted here.
   async sendLive(text) {
     const A = this.ui.ai, s = this.s, fx = this.ui.provider.describe().backend === 'fixture', tag = fx ? '[test fixture, not AI] ' : ''; if (this.busy) return null;
-    this.busy = true; A.note = null; this.renderBar(A, A.el); this.liveId = this.liveId || 'mix' + Math.random().toString(36).slice(2, 10); this.liveTurns = (this.liveTurns || 0) + 1;
+    this.busy = true; A.note = null; this.abort = typeof AbortController !== 'undefined' ? new AbortController() : null; this.progress = { round: 1, of: mixLimits(this.ui.provider).rounds, phase: 'asking' }; this.renderBar(A, A.el);
+    this.liveId = this.liveId || 'mix' + Math.random().toString(36).slice(2, 10); this.liveTurns = (this.liveTurns || 0) + 1;
     if (!fx) { s.requests.network++; s.requests.model++; }
+    const had = !!this.review; s.say('user', text);
     try {
-      const r = await runMixTurn({ provider: this.ui.provider, session: s, text, sessionId: this.liveId, turnId: 't' + this.liveTurns }); this.lastLive = r;
+      const r = await runMixTurn({ provider: this.ui.provider, session: s, text, sessionId: this.liveId, turnId: 't' + this.liveTurns, signal: this.abort ? this.abort.signal : null, onProgress: (p) => { this.progress = p; this.renderBar(A, A.el); } }); this.lastLive = r;
       A.drafts.mix.text = ''; s.setDraft(''); if (r.proposalsTaken) { this.view = 'board'; this.pending = null; }
-      const said = [r.message, r.proposalsTaken ? 'Mixes were handed in and checked by the engine. They are proposals: nothing is in your palette.' : null, r.previews.length > 1 ? `${r.previews.length} changes were prepared; the first is shown.` : null,
+      // one review of everything that was prepared; a review that was still waiting is replaced, and that is said
+      this.review = null; this.pending = null; if (r.previews.length) this.review = this.makeReview(r, fx);
+      if (r.held) this.heldAccept = 'all';
+      const n = this.review ? this.review.parts.length : 0, did = [r.proposalsTaken ? `draft proposals on the board: ${s.proposals.map((m) => m.name).join(', ')}` : null, r.held && s.held ? `a submission with new plants (${s.held.newPlants.map((p) => p.name).join(', ')}) waits for the designer` : null, n ? `prepared for confirmation: ${this.review.parts.map((p) => p.title).join('; ')}` : null].filter(Boolean).join(' · ');
+      s.say('assistant', r.message || '(no text)', did || 'nothing was prepared');
+      const said = [r.message, r.proposalsTaken ? 'Mixes were handed in and checked by the engine. They are proposals: nothing is in your palette.' : null, r.held && s.held ? `The proposal uses ${s.held.newPlants.length === 1 ? 'a plant' : 'plants'} the knowledge base does not hold. It waits for you under “To confirm”.` : null,
+        n === 1 ? 'One change was prepared for you to confirm.' : n > 1 ? `${n} sets of changes were prepared; all are shown together for you to confirm.` : null, had && (n || r.held) ? 'It replaces what was waiting before.' : null, r.stop === 'round_limit' ? 'The turn used all its requests; what was prepared so far is shown.' : null, r.restoredBoard ? 'The mixes you had on the board were kept.' : null,
         r.rejected.length ? `${r.rejected.length} tool call(s) were refused (${[...new Set(r.rejected.map((x) => x.code))].join(', ')}).` : null].filter(Boolean).join(' ');
-      if (r.previews.length) this.propose(() => r.previews[0].turn);
       A.note = tag + (said || 'No change was proposed.'); A.noteKind = 'info';
-    } catch (e) { const shown = !!(e.partial && e.partial.proposalsTaken); this.lastLive = { error: e.code || 'ERROR', message: e.message, proposalsTaken: shown, rounds: e.partial ? e.partial.rounds : 0 }; if (shown) { this.view = 'board'; this.pending = null; }
+    } catch (e) { const pa = e.partial || {}, shown = !!pa.proposalsTaken; this.lastLive = { error: e.code || 'ERROR', message: e.message, proposalsTaken: shown, held: !!pa.held, rounds: pa.rounds || 0, calls: pa.calls || [], previews: pa.previews || [], usage: pa.usage || null, budget: pa.budget || null }; if (shown) { this.view = 'board'; this.pending = null; }
+      // what a turn prepared before it failed is not offered: a half-finished set of changes is not a proposal
+      s.say('assistant', `(the turn ended early: ${e.code || 'ERROR'})`, shown ? 'draft proposals were shown before that' : 'nothing was prepared');
       A.note = tag + e.message + (shown ? ' The mixes handed in before that are shown as proposals. Nothing in your palette was changed.' : ' Nothing in your palette was changed.'); A.noteKind = 'warn'; }
-    finally { this.busy = false; this.save(); this.ui.refresh(); }
+    finally { this.busy = false; this.abort = null; this.progress = null; this.save(); this.ui.refresh(); }
     return this.lastLive;
   }
+  // the designer's Stop: the request is given up, its answer is dropped, nothing is applied
+  stop() { if (this.abort) this.abort.abort(); }
+
+  // ================================================================ TO CONFIRM · one review of what a turn prepared
+  makeReview(r, fixture) { const s = this.s, R = buildReview(s, r.previews), word = { mix: (p) => `${p.ops.length} change${p.ops.length === 1 ? '' : 's'} to ${shortName(s.mix(p.mixId).name)}`, knowledge: () => 'statements about plants', observation: () => 'your observation', preference: () => 'a preference to remember' };
+    for (const p of R.parts) { p.title = word[p.kind](p); p.on = true; p.accept = 'all'; }
+    return { id: 'rv' + Date.now().toString(36), at: s.now(), fixture: !!fixture, message: r.message || null, parts: R.parts, basis: R.basis }; }
+  reviewParts() { return this.review ? this.review.parts : []; }
+  // tick or untick one model statement of a part (accepting is the designer's; unticked statements stay pending)
+  toggleAccept(part, claimId, all) { const cur = part.accept === 'all' ? all.slice() : (part.accept || []).slice(), i = cur.indexOf(claimId); if (i >= 0) cur.splice(i, 1); else cur.push(claimId); part.accept = cur; this.ui.refresh(); }
+  applyReview(partId = null) {
+    const R = this.review, s = this.s; if (!R) return null; const todo = R.parts.filter((p) => (partId ? p.id === partId : p.on)), done = [];
+    for (const p of todo) { try { const x = applyPart(s, p, { accept: p.accept }); done.push(p); s.say('event', `the designer confirmed: ${p.title}`, x.accepted.length ? `${x.accepted.length} model statement(s) accepted to work with (unverified)` : null); }
+      catch (e) { if (!(e instanceof MixError)) throw e; R.parts = R.parts.filter((q) => !done.includes(q)); this.note = { kind: 'warn', text: `${cap(p.title)} could not be applied: ${e.message}`, code: e.code }; this.save(); this.ui.refresh(); return { applied: done.length, error: e.code }; } }
+    R.parts = R.parts.filter((q) => !done.includes(q)); if (!R.parts.length) this.review = null; this.stale = s.recheck();
+    this.note = { kind: 'info', text: done.length ? `Applied: ${done.map((p) => p.title).join('; ')}. Undo takes it back${done.length > 1 ? ', one step for each' : ''}.` : 'Nothing was selected.' }; this.save(); this.ui.refresh(); return { applied: done.length };
+  }
+  discardReview(partId = null) { const R = this.review; if (!R) return; const gone = R.parts.filter((p) => !partId || p.id === partId); R.parts = R.parts.filter((p) => !gone.includes(p)); for (const p of gone) this.s.say('event', `the designer discarded: ${p.title}`); if (!R.parts.length) this.review = null; this.note = { kind: 'info', text: 'Discarded. Nothing was changed.' }; this.save(); this.ui.refresh(); }
+  // the waiting submission: add its plants, accept what is ticked, build the mixes. One step, one undo.
+  confirmHeld() { const s = this.s; if (!s.held) return null; const names = s.held.newPlants.map((p) => p.name).join(', '), r = this.act(() => s.confirmHeld({ accept: this.heldAccept }), null); if (!r) return null;
+    s.say('event', `the designer confirmed adding ${names}; the mixes of that proposal are on the board`, `${r.accepted.length} model statement(s) accepted to work with (unverified), ${r.pendingLeft.length} left pending`);
+    this.view = 'board'; this.pending = null; this.heldAccept = 'all'; this.note = { kind: 'info', text: `Added ${names} as provisional name${r.added.length === 1 ? '' : 's'}${r.accepted.length ? ` and accepted ${r.accepted.length} model statement${r.accepted.length === 1 ? '' : 's'} to work with (not verified)` : ''}. The mixes are proposals: nothing is in your palette. Undo takes all of it back.` }; this.save(); this.ui.refresh(); return r; }
+  discardHeld() { const s = this.s; if (!s.held) return; s.say('event', `the designer discarded the proposal with ${s.held.newPlants.map((p) => p.name).join(', ')}`); s.discardHeld(); this.note = { kind: 'info', text: 'Discarded. Nothing was added to the knowledge and no mix was built.' }; this.save(); this.ui.refresh(); }
+  // add a draft to the palette and make its proposed parameters the designer's own in the same press
+  keepConfirmed(id) { const s = this.s; const r = this.act(() => { const m = s.keep(id); let n = 0; try { const a = s.apply(s.planConfirm(m.id)); n = a.changed.length; } catch (e) { if (!(e instanceof MixError) || e.code !== 'NO_CHANGE') throw e; } return { m, n }; }, null); if (!r) return null;
+    const v = s.mix(id).validation, st = v.ruleState || v.placementState; s.say('event', `the designer added ${r.m.name} to their palette and confirmed its parameters`);
+    this.note = { kind: 'info', text: `Added to My Palette${r.n ? `; ${r.n} proposed value${r.n === 1 ? ' is' : 's are'} now your choice` : ''}. ${st === 'validated_input' ? 'Its rules are complete: it can be placed in Composition.' : 'Composition will still ask for: ' + (v.ruleBlockers || v.blockers || []).slice(0, 2).join('; ') + '.'} Whether the plants fit the site is a separate reading: ${SUIT_WORD[v.suitability.state].toLowerCase()}.` }; this.save(); this.ui.refresh(); return r; }
+  renderReview() {
+    const ui = this.ui, h = ui.h, el = this.reviewEl, s = this.s, on = ui.S.step === 'mix' && this.ready && !!s && (!!s.held || !!(this.review && this.review.parts.length)) && s.context().ok;
+    el.hidden = !on; ui.app.dataset.mixreview = on ? '1' : ''; if (!on) { el.replaceChildren(); return; }
+    const fx = (this.review && this.review.fixture) || (s.held && s.held.method === 'test_fixture'), keep = el.scrollTop, stale = this.review ? reviewStale(s, this.review) : [], kids = [];
+    const stateLine = (v) => h('span', { class: 'rvstate' }, h('span', { class: 'stt', 'data-rules': v.ruleState || v.placementState, title: 'About the parameters of the mix only' }, STATE_WORD[v.ruleState || v.placementState]), h('span', { class: 'stt' + (v.suitability.state === 'known_mismatch' ? ' warn' : ''), 'data-suitability': v.suitability.state, title: v.suitability.label }, SUIT_WORD[v.suitability.state]));
+    const field = (f) => ({ exposure: 'light', water_drainage: 'soil moisture', mature_spread: 'spread', mature_height: 'height', hardiness_zone: 'hardiness', seasonal_interest: 'season', regional_selection: 'regional record', soil_type: 'soil' }[f] || String(f).replace(/_/g, ' '));
+    const stmt = (x, checked, toggle) => h('li', { class: 'rvstmt', 'data-review-statement': x.claimId }, x.byModel ? h('label', {}, h('input', { type: 'checkbox', checked, 'data-review-accept': x.claimId, onchange: toggle }), h('span', {}, h('b', {}, shortName(x.plantName) + ' · ' + field(x.field)), ' ', x.statement)) : h('span', {}, h('b', {}, shortName(x.plantName) + ' · ' + field(x.field)), ' ', x.statement),
+      h('small', { 'data-statement-status': x.status }, x.byModel ? (x.source ? 'model statement · source named, not checked · not verified' : 'model statement · no source · not verified') : x.kind === 'observation' ? 'your own observation · not a fact about the species' : 'from you'));
+    kids.push(h('header', {}, h('h3', {}, 'To confirm'), h('p', { class: 'rvfrom', 'data-review-from': fx ? 'fixture' : 'model' }, fx ? 'TEST FIXTURE · scripted, not AI' : 'Prepared by the model · checked by the engine · nothing is applied until you say so')));
+    // ---- a proposal that names plants the knowledge base does not hold
+    if (s.held) { const H = s.held, P = s.heldPreview({ accept: this.heldAccept }), all = P.statements.filter((x) => x.byModel).map((x) => x.claimId), sel = this.heldAccept === 'all' ? all : this.heldAccept;
+      kids.push(h('section', { class: 'rvpart', 'data-review-part': 'held', 'data-held': H.id }, h('h4', {}, `A proposal with ${H.newPlants.length === 1 ? 'a new plant' : H.newPlants.length + ' new plants'}`),
+        h('p', { class: 'cap' }, 'New to the knowledge base. Confirming adds each as a provisional name in your own layer; the shared base is not changed.'), h('ul', { class: 'rvplants', 'data-review-newplants': '' }, H.newPlants.map((p) => h('li', {}, h('b', {}, p.name), h('small', {}, ' provisional name · identity not reviewed')))),
+        P.statements.length ? [h('h5', {}, 'What the mix would need to know about them'), h('ul', {}, P.statements.map((x) => stmt(x, sel.includes(x.claimId), () => { const cur = sel.slice(), i = cur.indexOf(x.claimId); if (i >= 0) cur.splice(i, 1); else cur.push(x.claimId); this.heldAccept = cur; ui.refresh(); }))), h('p', { class: 'cap' }, 'A tick accepts a statement to work with. It stays unverified. Unticked statements are kept as pending and nothing is computed from them.')] : h('p', { class: 'cap', 'data-held-noknowledge': '' }, 'Nothing is stated about them yet: the mixes would be concepts until sizes and tolerances are known.'),
+        h('h5', {}, P.ok ? 'The mixes, as they would be' : 'The mixes'), P.ok ? h('ul', { 'data-held-mixes': '' }, P.mixes.map((m) => h('li', {}, h('b', {}, shortName(m.name)), ' ', stateLine(m.validation)))) : h('p', { class: 'hint warn' }, P.errors.map((e) => e.message).join(' · ')),
+        h('div', { class: 'acts' }, h('button', { class: 'btn pri', 'data-held-confirm': '', disabled: !P.ok, onclick: () => this.confirmHeld() }, 'Confirm and show the mixes'), h('button', { class: 'btn', 'data-held-discard': '', onclick: () => this.discardHeld() }, 'Discard')))); }
+    // ---- the changes a turn prepared
+    for (const p of this.reviewParts()) { const bad = stale.find((x) => x.partId === p.id); let P = null, err = bad ? bad.why : null;
+      if (!bad) { try { P = previewPart(s, p, { accept: p.accept }); if (!P.pre.ok) err = P.pre.errors.map((e) => e.message).join(' · '); } catch (e) { if (!(e instanceof MixError)) throw e; err = e.message; } }
+      const S = P ? P.statements : { statements: [], plants: [], preferences: [] }, all = S.statements.filter((x) => x.byModel).map((x) => x.claimId), sel = p.accept === 'all' ? all : p.accept || [], mx = P && P.pre.mix, m = p.kind === 'mix' ? s.mix(p.mixId) : null;
+      kids.push(h('section', { class: 'rvpart' + (err ? ' bad' : ''), 'data-review-part': p.kind, 'data-part-id': p.id, ...(p.mixId ? { 'data-part-mix': p.mixId } : {}) },
+        h('h4', {}, this.reviewParts().length > 1 || s.held ? h('label', {}, h('input', { type: 'checkbox', checked: p.on && !err, disabled: !!err, 'data-review-on': p.id, onchange: (e) => { p.on = e.target.checked; ui.refresh(); } }), ' ', cap(p.title)) : cap(p.title)),
+        err ? h('p', { class: 'hint warn', 'data-review-error': '' }, err) : null,
+        S.plants.length ? h('ul', { class: 'rvplants', 'data-review-newplants': '' }, S.plants.map((x) => h('li', {}, h('b', {}, x.name), h('small', {}, ' new to the knowledge base · added as a provisional name')))) : null,
+        mx ? h('ul', { class: 'rvchanges', 'data-review-changes': '' }, mx.changed.map((c) => this.changeLine(c, mx))) : null,
+        p.kind === 'mix' && p.ops.some((o) => o.note) ? h('ul', { class: 'rvwhy', 'data-review-why': '' }, p.ops.filter((o) => o.note).map((o) => { const mem = o.memberId && m ? m.members.find((k) => k.id === o.memberId) : null; return h('li', {}, h('small', {}, (mem ? shortName(mem.plantName) + ': ' : '') + String(o.note).slice(0, 300))); })) : null,
+        S.statements.length ? h('ul', {}, S.statements.map((x) => stmt(x, sel.includes(x.claimId), () => this.toggleAccept(p, x.claimId, all)))) : null,
+        (S.preferences || []).map((x) => h('p', { class: 'rvpref', 'data-review-preference': x.id }, 'Remember for later designs: “' + x.text + '”', h('small', {}, ` ${x.kind} · ${x.scope} · yours to change or remove`))),
+        all.length ? h('p', { class: 'cap' }, 'A tick accepts a model statement to work with; it stays unverified. Unticked, it is kept as pending.') : null,
+        mx && mx.after ? h('p', { class: 'cap', 'data-review-after': '' }, 'After this: ', stateLine(mx.after.validation), mx.unknown && mx.unknown.length ? ' · stays unknown: ' + mx.unknown.map((u) => u.field).join(', ') : '') : null,
+        this.reviewParts().length > 1 ? h('div', { class: 'acts small' }, h('button', { class: 'link', 'data-part-apply': p.id, disabled: !!err, onclick: () => this.applyReview(p.id) }, 'Apply this'), h('button', { class: 'link', 'data-part-discard': p.id, onclick: () => this.discardReview(p.id) }, 'Leave this out')) : null));
+    }
+    if (this.reviewParts().length) { const n = this.reviewParts().filter((p) => p.on).length; kids.push(h('div', { class: 'acts', 'data-mix-pending': '' }, h('button', { class: 'btn pri', 'data-pending-apply': '', disabled: !n, onclick: () => this.applyReview() }, this.reviewParts().length > 1 ? `Apply ${n === this.reviewParts().length ? 'all' : n + ' selected'}` : 'Apply'), h('button', { class: 'btn', 'data-pending-discard': '', onclick: () => this.discardReview() }, this.reviewParts().length > 1 ? 'Discard all' : 'Discard'))); }
+    el.replaceChildren(...kids.flat(3).filter(Boolean)); el.scrollTop = keep;
+  }
+  // one line of a previewed change, in the words of the page (shared by the review and the pending card)
+  changeLine(c, mx) { const h = this.ui.h, mem = c.memberId ? (mx.after.members || []).find((k) => k.id === c.memberId) : null, who = mem ? shortName(mem.plantName) + ' · ' : c.memberId ? c.memberId.toUpperCase() + ' ' : '', share = /coverShare/i.test(String(c.what)) && typeof c.to === 'number', nm = (id) => { const x = this.store.plant(id); return x ? shortName(x.name) : id; };
+    const val = (q) => (share && typeof q === 'number' ? Math.round(q * 100) + ' %' : q && typeof q === 'object' && q.kind && typeof q.valueM === 'number' ? `${q.valueM} m ${q.kind === 'edge_gap_m' ? 'between plants' : 'centre to centre'}` : typeof q === 'number' ? String(q) : q === null || q === undefined ? 'not set' : JSON.stringify(q));
+    if (c.what === 'placement.pattern') return h('li', { 'data-pending-arrangement': c.to }, `Arrangement: ${arrangementLabel(c.from)} → ${arrangementLabel(c.to)} (plants and proportions are kept)`);
+    if (c.what === 'placement.memberOrder') return h('li', {}, `Order of the plants: ${c.to ? (c.to.kind === 'explicit' ? 'a set repeating order' : 'each as often as its share, spread evenly') : 'not set'}${c.why ? ' (' + c.why + ')' : ''}`);
+    if (c.what === 'placement.pointPattern') return h('li', {}, `Point grid: ${c.to ? `${c.to.layout}, ${c.to.spacingM} m between points` : 'not set'}`);
+    if (c.what === 'plant') return h('li', {}, `${nm(c.from)} → ${nm(c.to)}`);
+    if (c.what === 'added') return h('li', {}, `Adds ${nm(c.to)}`);
+    if (c.what === 'removed') return h('li', {}, `Removes ${c.from ? nm(c.from) : who}`);
+    if (c.what === 'claimRefs' || c.what === 'nicheRules') return h('li', {}, `${who}${c.what === 'claimRefs' ? 'records it leans on' : 'tolerances compared with the site'}: read again${c.why ? ' (' + c.why + ')' : ''}`);
+    const label = { radiusM: 'radius (m)', heightM: 'height (m)', spacing: 'spacing', clusterRadiusM: 'cluster radius (m)', weight: 'share of the count', name: 'name', role: 'role' }[c.what] || c.what;
+    return h('li', {}, `${who}${share ? 'ground share' : label}${c.to !== undefined ? ': ' + val(c.from) + ' → ' + val(c.to) : ''}${c.why ? ' (' + c.why + ')' : ''}`); }
   // OFFLINE DEMO: a listed test input goes through the same engine path a model's answer would take. Labelled everywhere.
   async runDemo(intentId, proposalId = null) {
     if (!this.ready) return null; const s = this.s, st = this.ST ? this.ST.fixtures.find((x) => x.id === intentId) : null, f = st || (this.demo && this.FIX ? this.FIX.fixtures.find((x) => x.id === intentId) : null); if (!f) return null;
@@ -229,7 +324,7 @@ class MixUI {
   // ================================================================ BOTTOM · the same command bar, about the scope, the mix or the member
   renderBar(A, el) {
     const ui = this.ui, h = ui.h, pv = ui.provider.describe(), d = A.drafts.mix; el.dataset.step = 'mix'; el.dataset.live = String(pv.live); el.dataset.backend = pv.backend; el.dataset.state = pv.live ? (this.busy ? 'busy' : 'ready') : 'offline';
-    A.status.replaceChildren(h('i', { class: 'dot ' + pv.state }), h('b', {}, 'Claude'), h('span', { 'data-ai-label': '' }, this.demo && !pv.live ? 'AI not enabled · offline demo' : this.busy ? 'Working…' : pv.label)); A.status.setAttribute('aria-expanded', String(!!A.info)); A.status.title = pv.detail || pv.label;
+    A.status.replaceChildren(h('i', { class: 'dot ' + pv.state }), h('b', {}, 'Claude'), h('span', { 'data-ai-label': '' }, this.demo && !pv.live ? 'AI not enabled · offline demo' : this.busy ? (this.progress ? (this.progress.phase === 'tools' ? `Reading and checking · request ${this.progress.round} of ${this.progress.of}` : `Thinking · request ${this.progress.round} of ${this.progress.of}`) : 'Working…') : pv.label)); A.status.setAttribute('aria-expanded', String(!!A.info)); A.status.title = pv.detail || pv.label;
     A.infoEl.hidden = !A.info; if (A.info) A.infoEl.replaceChildren(h('p', { 'data-ai-detail': '' }, pv.detail || pv.label), h('p', { class: 'sm' }, pv.backend === 'fixture' ? 'Scripted test fixture of the local harness: no model is involved and nothing leaves this computer. What it hands in is checked by the engine like anything else.' : pv.live ? 'When you send, your words and a summary of the scope go to this project’s local server, which passes them to the model. What comes back is a proposal or a preview: nothing is kept or applied without you.' : this.demo ? 'Offline demo: listed test inputs only, run through the real engine. Nothing is sent anywhere and nothing here is AI output.' : 'Claude is not connected in this preview: nothing you type, select or open is sent anywhere. The starting points are examples written by hand; mixes can also be composed and edited by hand.'));
     A.prop.hidden = true; A.pin.hidden = true; A.hist.hidden = true; A.histBtn.hidden = true;
     if (!this.ready) { A.chips.replaceChildren(h('span', { class: 'chip step', 'data-chip': 'step' }, 'Intention & Mix')); A.q.textContent = this.error ? 'The knowledge could not be loaded.' : 'Reading the knowledge…'; A.q.hidden = false; A.sugs.hidden = true; A.sendBtn.disabled = true; A.keepBtn.hidden = true; return; }
@@ -253,14 +348,21 @@ class MixUI {
       ...hand.map(([t, fn]) => h('button', { class: 'sug hand', 'data-manual': t, onclick: fn }, t)), ...(hand.length && starts.length ? [h('span', { class: 'sep', 'aria-hidden': 'true' })] : []), ...starts.map((t) => h('button', { class: 'sug', 'data-suggest': t, title: 'Puts this into the box for you to edit. Nothing is sent.', onclick: () => { this.typed(t); ui.focusAi(); } }, t)));
     if (A.input.value !== d.text) A.input.value = d.text; A.input.disabled = false; A.input.placeholder = b.level === 'empty' ? 'Draw a bed in Spatial Design first' : hero ? 'Describe your planting preferences…' : b.level === 'site' || b.level === 'proposals' ? 'Describe a different planting direction…' : b.level === 'mix' ? 'Replace a plant or describe a change…' : b.placeholder;
     const has = !!d.text.trim(), fx = has ? this.demoFixture(d.text) : null;
-    A.sendBtn.textContent = pv.live ? (pv.backend === 'fixture' ? 'Run fixture' : 'Send') : fx && this.starter(d.text) ? 'Show mixes' : this.demo ? 'Run demo input' : 'Send'; A.sendBtn.disabled = pv.live ? (!has || !!this.busy) : !fx; A.sendBtn.dataset.demo = String(!pv.live && !!fx);
-    A.sendBtn.title = pv.live ? (pv.backend === 'fixture' ? 'Runs the scripted test fixture. Not AI.' : 'Sends your words and a summary of the scope to the local server.') : this.demo ? (fx ? 'Runs this listed test input through the engine. Not AI.' : 'The offline demo only knows its listed test inputs.') : 'AI is not enabled. Nothing is sent; the text stays here as a draft.';
-    A.keepBtn.hidden = true; A.msg.hidden = !A.note; A.msg.textContent = A.note || ''; A.msg.dataset.kind = A.noteKind || 'info';
+    A.sendBtn.textContent = pv.live ? (pv.backend === 'fixture' ? 'Run fixture' : 'Send') : fx && this.starter(d.text) ? 'Show mixes' : this.demo ? 'Run demo input' : 'Send'; A.sendBtn.disabled = pv.live ? (!has || !!this.busy || !!pv.exhausted) : !fx; A.sendBtn.dataset.demo = String(!pv.live && !!fx);
+    A.sendBtn.title = pv.live ? (pv.backend === 'fixture' ? 'Runs the scripted test fixture. Not AI.' : pv.exhausted ? 'The budget of the local server is used up. Nothing is sent.' : 'Sends your words and the context of this stage to the local server, which asks the model.') : this.demo ? (fx ? 'Runs this listed test input through the engine. Not AI.' : 'The offline demo only knows its listed test inputs.') : 'AI is not enabled. Nothing is sent; the text stays here as a draft.';
+    // while a request runs, Stop stands beside Send
+    A.keepBtn.hidden = true; this.stopBtn.hidden = !(this.busy && pv.live);
+    A.msg.hidden = !A.note; A.msg.textContent = A.note || ''; A.msg.dataset.kind = A.noteKind || 'info';
+    // what the local server has spent and may still spend, and the switch that stops it (only where there is a local server)
+    if (A.info && pv.backend === 'local') { const B = pv.budget, hl = ui.provider.health || {};
+      put(A.infoEl, B ? h('p', { class: 'sm', 'data-ai-budget': B.exhausted ? 'exhausted' : 'open' }, `Used on this computer since ${String(B.since || '').slice(0, 10)}: ${B.usedRequests} of ${B.maxRequests} requests, about US$ ${Number(B.usedUsd).toFixed(2)} of ${Number(B.maxUsd).toFixed(2)}.${B.exhausted ? ' The limit is reached: nothing more is sent until its owner raises it.' : ''}`) : null,
+        hl.model ? h('p', { class: 'sm', 'data-ai-model': '' }, `Model: ${hl.modelSeen || hl.model}${hl.modelVerified ? '' : ' (not yet confirmed by a reply)'} · at most ${mixLimits(ui.provider).rounds} requests for one of your messages.`) : null,
+        hl.liveEnabled ? h('p', { class: 'sm' }, h('button', { class: 'link', 'data-ai-pause': pv.paused ? 'resume' : 'pause', onclick: async () => { try { await ui.provider.control(pv.paused ? 'resume' : 'pause'); } catch (e) { A.note = e.message; A.noteKind = 'warn'; } ui.refresh(); } }, pv.paused ? 'Resume AI' : 'Pause AI'), pv.paused ? ' Paused: nothing is sent.' : ' Pausing stops every request at once; nothing else changes.') : null); }
   }
 
   // ================================================================ DISCOVER · CUSTOMIZE · MY PALETTE
   renderBoard() {
-    const ui = this.ui, h = ui.h, el = this.board; ui.app.dataset.mixview = ui.S.step === 'mix' ? this.view : ''; this.renderChrome();
+    const ui = this.ui, h = ui.h, el = this.board; ui.app.dataset.mixview = ui.S.step === 'mix' ? this.view : ''; this.renderChrome(); this.renderReview();
     const show = ui.S.step === 'mix' && this.ready && this.view !== 'site' && this.s.context().ok;
     el.hidden = !show; if (!show) { el.replaceChildren(); return; }
     el.dataset.view = this.view; const s = this.s, keep = el.firstChild ? el.firstChild.scrollTop : 0, was = el.dataset.key, key = this.view + '|' + (s.openMixId || '') + '|' + this.tab + '|' + (this.manual ? 'm' : '');
@@ -282,6 +384,9 @@ class MixUI {
     if (ARR_FIT[arrOf(m)]) return h('div', { class: 'fit', 'data-card-fit': 'at_placement' }, h('i', {}), h('span', {}, h('strong', {}, target), h('small', {}, ARR_FIT[arrOf(m)] + (S3.state === 'known_mismatch' ? ' · a plant is known not to fit these beds' : ''))));
     return h('div', { class: 'fit' + (bad ? ' warn' : ''), ...(P ? { 'data-card-premise': P.met } : {}) }, h('i', {}), h('span', {}, h('strong', {}, target), h('small', {}, P ? (P.met === 'nowhere' ? 'no such place in this scope' : `${m2(P.areaM2.supported)} m² of this scope is such a place`) + ' · ' : '', h('span', { 'data-suitability': S3.state, title: S3.label }, word))));
   }
+  // the rules of a mix on a card, apart from the site: only for mixes a model or a test fixture handed in (drafts to complete)
+  rulesLine(m) { if (m.method !== 'live_model' && !(m.method === 'test_fixture' && this.ui.provider.describe().backend === 'fixture')) return null; const h = this.ui.h, v = m.validation, st = rs(m), b = v.ruleBlockers || v.parameterBlockers || v.blockers || [];
+    return h('div', { class: 'fit rules' + (st === 'concept' ? ' warn' : ''), 'data-card-rules': st, title: 'About the parameters a placement needs. It says nothing about the site.' }, h('i', {}), h('span', {}, h('strong', {}, st === 'validated_input' ? 'Ready to place' : st === 'provisional' ? 'Ready to place once you confirm' : 'Concept'), h('small', {}, st === 'provisional' ? `${v.assumed.length} proposed value${v.assumed.length === 1 ? '' : 's'} to confirm` : st === 'concept' ? `${b.length} thing${b.length === 1 ? '' : 's'} missing for placement` : 'parameters complete'))); }
   target(m) { const P = m.validation.premise; return P ? cap(P.conditions.map((c) => c.label || String(c.field)).join(' and ')) : this.s.context(m.scope).label; }
   art(M, cls, onopen, order = ['section', 'plan']) { const d = svg(order.map((k) => (k === 'section' ? section(M) : plan(M))).join(''), cls); d.addEventListener('click', onopen); return d; }
   card(m) {
@@ -289,8 +394,9 @@ class MixUI {
     return h('article', { class: 'card', 'data-mix-card': m.id, 'data-kind': 'proposal', 'data-method': m.method }, this.art(M, 'art', () => this.open(m.id, 'board')),
       h('div', { class: 'card-body' }, this.arrName(m), h('h2', {}, shortName(m.name)), h('p', {}, m.rationale ? m.rationale.text : METHOD_WORD[m.method] || ''), html(shareBarHtml(M)),
         h('div', { class: 'legend' }, h('span', {}, `${M.ps.length} plant${M.ps.length === 1 ? '' : 's'}`), h('span', {}, '·'), h('span', {}, forms.join(' + '))),
-        V.composition.completeness.requiredOpen.length ? h('div', { class: 'fit warn' }, h('i', {}), h('span', {}, 'Still needs: ' + V.composition.completeness.requiredOpen.map((r) => r.name).join(', '))) : null, this.fitLine(m),
-        h('div', { class: 'actions' }, h('button', { 'data-mix-open': m.id, onclick: () => this.open(m.id, 'board') }, 'Customize'), h('button', { class: 'primary', 'data-mix-keep': m.id, disabled: inPal, onclick: () => this.act(() => s.keep(m.id), 'Added to My Palette.') }, inPal ? '✓ In palette' : '+ Palette'))));
+        V.composition.completeness.requiredOpen.length ? h('div', { class: 'fit warn' }, h('i', {}), h('span', {}, 'Still needs: ' + V.composition.completeness.requiredOpen.map((r) => r.name).join(', '))) : null, this.fitLine(m), this.rulesLine(m),
+        h('div', { class: 'actions' }, h('button', { 'data-mix-open': m.id, onclick: () => this.open(m.id, 'board') }, 'Customize'), h('button', { class: 'primary', 'data-mix-keep': m.id, disabled: inPal, onclick: () => this.act(() => s.keep(m.id), 'Added to My Palette.') }, inPal ? '✓ In palette' : '+ Palette')),
+        !inPal && rs(m) === 'provisional' ? h('button', { class: 'link keepc', 'data-mix-keep-confirm': m.id, title: 'Adds the mix to My Palette and makes the proposed sizes, spacing and shares your own choice, in one press. Site fit is a separate reading and is not changed by this.', onclick: () => this.keepConfirmed(m.id) }, 'Confirm its parameters and add') : null));
   }
   boardView(root) {
     const h = this.ui.h, s = this.s, I = s.proposalInfo, props = s.proposals, src = I && I.submission ? I.submission.source || '' : '', st = /^starter-mixes#/.test(src) && this.ST ? this.ST.fixtures.find((f) => 'starter-mixes#' + f.id === src) : null;
@@ -298,6 +404,8 @@ class MixUI {
     const kind = st ? 'hand-authored examples, not AI-generated' : I && I.method === 'deterministic_prototype' ? 'offline prototype composer, a test tool, not AI' : (I && I.label) || '';
     put(root, h('header', { class: 'heading' }, h('div', {}, h('div', { class: 'eyebrow' }, 'Discover'), h('h1', {}, title), h('p', { 'data-mix-proposals': '' }, n ? `${n} ${st ? 'example ' : ''}${n === 1 ? 'mix' : 'mixes'} · ${kind} · side by side, not ranked` : 'No mixes to compare yet.')),
       h('button', { 'data-mix-back': '', onclick: () => this.go('site') }, 'Change intention')), !st && s.intent && s.intent.label ? h('p', { class: 'minor fixn', style: 'margin:-12px 0 18px' }, 'Read as: ' + s.intent.requests.filter((r) => r.from !== 'remembered_preference').map((r) => r.text).join(' · ') + ' — ' + s.intent.label) : null, this.noteEl());
+    if (s.restored && n) put(root, h('p', { class: 'hint', 'data-mix-restored': s.restored.what }, 'These are the proposals of your last visit, put back and checked again on the design as it is now. They are still proposals: nothing is in your palette.'));
+    else if (s.restored && s.restored.what === 'dropped') put(root, h('p', { class: 'hint warn', 'data-mix-restored': 'dropped' }, 'The proposals of your last visit could not be put back: ' + s.restored.why + '.'));
     if (!n) { put(root, h('div', { class: 'empty' }, h('h2', { style: 'font-weight:500' }, 'Nothing to compare yet'), h('p', {}, 'Describe the planting on the Intention step, or explore one of its examples.'), h('button', { class: 'primary', onclick: () => this.go('site') }, 'Go to Intention'))); return; }
     put(root, h('div', { class: 'cards' }, props.map((m) => this.card(m))), h('p', { class: 'footer-note' }, 'Concept sketches · colours identify the plants · not actual planting positions or quantities.'));
     if (I && I.notProposed && I.notProposed.length) put(root, h('details', { class: 'more' }, h('summary', {}, `Not proposed (${I.notProposed.length})`), h('ul', { class: 'note' }, I.notProposed.map((x) => h('li', {}, h('b', {}, x.name), ': ', x.reason)))));
@@ -454,11 +562,7 @@ class MixUI {
     return h('section', { class: 'pending', 'data-mix-pending': '', role: 'alertdialog', 'aria-label': 'Change to confirm' }, h('h3', {}, 'Change to confirm'), h('p', { class: 'lead' }, p.turn.label || 'change'),
       p.turn.resolution ? h('p', { class: 'note' }, `Name: ${p.turn.resolution.status}. ${p.turn.resolution.note || ''}`) : null,
       pre.knowledge ? h('div', { 'data-pending-knowledge': '' }, h('h4', {}, 'Knowledge'), h('ul', {}, pre.knowledge.events.map((e) => h('li', {}, e))), h('p', { class: 'cap' }, 'Added to your own layer of knowledge. The shared base is not changed.')) : null,
-      mx ? h('div', { 'data-pending-mix': '' }, h('h4', {}, `Mix · revision ${mx.fromRevision} → ${mx.toRevision}`), h('ul', {}, mx.changed.map((c) => { const mem = c.memberId ? (mx.after.members || []).find((k) => k.id === c.memberId) : null, who = mem ? shortName(mem.plantName) + ' · ' : c.memberId ? c.memberId.toUpperCase() + ' ' : '', share = /coverShare/i.test(String(c.what)) && typeof c.to === 'number', val = (q) => (share && typeof q === 'number' ? Math.round(q * 100) + ' %' : JSON.stringify(q));
-          if (c.what === 'placement.pattern') return h('li', { 'data-pending-arrangement': c.to }, `Arrangement: ${arrangementLabel(c.from)} → ${arrangementLabel(c.to)} (plants and proportions are kept)`);
-          if (c.what === 'placement.memberOrder') return h('li', {}, `Order of the plants: ${c.to ? (c.to.kind === 'explicit' ? 'a set repeating order' : 'each as often as its share, spread evenly') : 'not set'}${c.why ? ' (' + c.why + ')' : ''}`);
-          if (c.what === 'placement.pointPattern') return h('li', {}, `Point grid: ${c.to ? `${c.to.layout}, ${c.to.spacingM} m between points` : 'not set'}`);
-          return h('li', {}, `${who}${share ? 'ground share' : c.what}${c.to !== undefined ? ': ' + val(c.from) + ' → ' + val(c.to) : ''}${c.why ? ' (' + c.why + ')' : ''}`); })),
+      mx ? h('div', { 'data-pending-mix': '' }, h('h4', {}, `Mix · revision ${mx.fromRevision} → ${mx.toRevision}`), h('ul', {}, mx.changed.map((c) => this.changeLine(c, mx))),
         mx.preserved && mx.preserved[0] ? h('p', { class: 'cap' }, 'Kept: ' + mx.preserved[0].kept.join(', ')) : null, mx.unknown && mx.unknown.length ? h('p', { class: 'cap' }, 'Stays unknown: ' + mx.unknown.map((u) => `${u.field} (${u.note})`).join(' · ')) : null,
         h('p', { class: 'cap' }, `Rules of the mix: ${STATE_WORD[mx.after.validation.ruleState || mx.after.validation.placementState]} · ${SUIT_WORD[mx.after.validation.suitability.state]} · other members untouched: ${mx.untouchedMembers.length}`)) : null,
       p.turn.needs ? h('p', { class: 'cap' }, 'Still needed afterwards: ' + p.turn.needs.join('; ')) : null,
@@ -536,6 +640,7 @@ class MixUI {
       h('div', { class: 'acts' }, h('button', { class: 'btn pri', 'data-know-preview': '', onclick: () => this.propose(() => this.s.planEnrichment(x.plantId, build(), { by: 'user', mixId: m.id })) }, 'Preview'), h('button', { class: 'btn', onclick: () => { this.know = null; this.ui.refresh(); } }, 'Cancel')));
   }
   // what tests and the next stage can ask this stage (GP.design.mix)
-  api() { const self = this; return { ready: () => self.ready, error: () => self.error, demo: () => self.demo, session: () => self.s, engine: () => self.engine, state: () => (self.ready ? { view: self.view, tab: self.tab, scope: self.s.scope, level: self.s.target().level, openMixId: self.s.openMixId, memberId: self.s.memberId, proposals: self.s.proposals.map((m) => m.id), palette: self.s.palette.slice(), pending: !!self.pending, note: self.note, requests: self.s.requests, knowledgeRevision: self.store.revision, events: self.store.events.length, draft: self.ui.ai.drafts.mix.text, lastExport: self.lastExport || null, lastLive: self.lastLive || null } : { ready: false, error: self.error }),
+  api() { const self = this; return { ready: () => self.ready, error: () => self.error, demo: () => self.demo, session: () => self.s, engine: () => self.engine, state: () => (self.ready ? { view: self.view, tab: self.tab, scope: self.s.scope, level: self.s.target().level, openMixId: self.s.openMixId, memberId: self.s.memberId, proposals: self.s.proposals.map((m) => m.id), palette: self.s.palette.slice(), pending: !!self.pending || !!(self.review && self.review.parts.length), review: self.review ? self.review.parts.map((p) => ({ id: p.id, kind: p.kind, title: p.title, mixId: p.mixId || null, ops: p.ops ? p.ops.map((o) => o.type) : [], on: p.on })) : [], held: self.s.held ? { id: self.s.held.id, newPlants: self.s.held.newPlants, mixes: self.s.held.mixes } : null, restored: self.s.restored, busy: !!self.busy, note: self.note, requests: self.s.requests, knowledgeRevision: self.store.revision, events: self.store.events.length, draft: self.ui.ai.drafts.mix.text, lastExport: self.lastExport || null, lastLive: self.lastLive || null } : { ready: false, error: self.error }),
+    applyReview: (id) => self.applyReview(id || null), discardReview: (id) => self.discardReview(id || null), confirmHeld: () => self.confirmHeld(), keepConfirmed: (id) => self.keepConfirmed(id), stop: () => self.stop(), go: (v) => self.go(v),
     open: (id) => self.open(id), select: (id) => self.select(id), setScope: (sc) => self.setScope(sc), runDemo: (a, b) => self.runDemo(a, b), exportDoc: () => self.s.exportPalette(), placement: (id) => self.s.placementInput(id) }; }
 }

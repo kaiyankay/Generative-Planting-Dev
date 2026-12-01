@@ -10,7 +10,15 @@ At the end of each test and of the whole module the record must be empty and pro
 No real key is read: every Config here is built from an explicit dictionary or in code, never from the process
 environment and never from the repository's own .env. The key used is the literal text "test-not-a-key".
 Replies "from the provider" are hand-written fixtures (fake_transport.py), not model output.
+
+Three more belts, because the repository may hold a real .env and a real usage ledger while the tests run:
+  - during every test the default .env path of config.py points into a temporary folder, the known keys are taken
+    out of the process environment, and any attempt to open the repository's own .env is refused and recorded;
+  - the default paths of the ledger and the trace point into the test's temporary folder, and every server of a
+    test is given explicit temporary paths anyway;
+  - the suite records the state of <repo root>/.ai-usage/ before the first test and fails if it differs afterwards.
 """
+import builtins
 import http.client
 import io
 import json
@@ -36,19 +44,51 @@ for _p in (TOOLS_DIR, TESTS):
         sys.path.insert(0, _p)
 
 from ai_backend import config as config_mod  # noqa: E402
+from ai_backend import ledger as ledger_mod  # noqa: E402
 from ai_backend import provider  # noqa: E402
 from ai_backend import server as server_mod  # noqa: E402
 from ai_backend import tools as tools_mod  # noqa: E402
+from ai_backend import trace as trace_mod  # noqa: E402
 import fake_transport as ft  # noqa: E402
 
 FAKE_KEY = "test-not-a-key"
+REAL_ENV = os.path.join(REPO, ".env")
+REAL_USAGE_DIR = os.path.join(REPO, ".ai-usage")
+FIXTURE_PROMPT_TEXT = "FIXTURE MIX PROMPT (fixture, not the real prompt). You compose planting mixes through tools only."
+FIXTURE_PROMPT_VERSION = "fixture-1"
 FIXTURE_SCHEMAS = os.path.join(TESTS, "fixtures", "tool_schemas.json")
 LOOPBACK = ("127.0.0.1", "localhost", "::1")
 VENDOR_HOST = "api." + "anthropic" + ".com"          # written in pieces: the name itself lives only in provider.py
 KEY_LIKE = re.compile("sk-" + "ant-" + r"[A-Za-z0-9_-]{4,}")
 
-# Totals over the whole module, read by run_tests.py.
-TOTALS = {"externalNetworkAttempts": 0, "guardSelfTestBlocked": 0}
+# Totals over the whole suite, read by run_tests.py.
+TOTALS = {"externalNetworkAttempts": 0, "guardSelfTestBlocked": 0, "realEnvOpens": 0}
+
+
+def usage_dir_state():
+    """What <repo root>/.ai-usage/ holds (names, sizes, change times), or None when it does not exist. Nothing is opened."""
+    if not os.path.lexists(REAL_USAGE_DIR):
+        return None
+    found = []
+    for folder, dirs, names in os.walk(REAL_USAGE_DIR):
+        dirs.sort()
+        for name in sorted(names + dirs):
+            st = os.lstat(os.path.join(folder, name))
+            found.append((os.path.relpath(os.path.join(folder, name), REAL_USAGE_DIR), st.st_size, st.st_mtime_ns))
+    return found
+
+
+USAGE_DIR_BEFORE = usage_dir_state()
+
+
+def is_real_env(path):
+    try:
+        name = os.fspath(path)
+    except TypeError:
+        return False                     # a file descriptor
+    if isinstance(name, bytes):
+        name = os.fsdecode(name)
+    return os.path.realpath(os.path.abspath(name)) == os.path.realpath(REAL_ENV)
 
 
 class BlockedNetwork(AssertionError):
@@ -106,7 +146,23 @@ class NetworkGuard:
         def provider_open(request, timeout):
             guard._block("provider._open %s" % urlsplit(request.full_url).hostname)
 
+        real_builtin_open, real_os_open = builtins.open, os.open
+
+        def guarded_open(file, *a, **k):
+            if is_real_env(file):
+                TOTALS["realEnvOpens"] += 1
+                raise BlockedNetwork("blocked by the test guard: the repository's own .env must never be opened by a test")
+            return real_builtin_open(file, *a, **k)
+
+        def guarded_os_open(path, *a, **k):
+            if is_real_env(path):
+                TOTALS["realEnvOpens"] += 1
+                raise BlockedNetwork("blocked by the test guard: the repository's own .env must never be opened by a test")
+            return real_os_open(path, *a, **k)
+
         self._patches = [
+            mock.patch.object(builtins, "open", guarded_open),
+            mock.patch.object(os, "open", guarded_os_open),
             mock.patch.object(socket.socket, "connect", connect),
             mock.patch.object(socket.socket, "connect_ex", connect_ex),
             mock.patch.object(socket, "create_connection", create_connection),
@@ -122,6 +178,16 @@ class NetworkGuard:
         for p in reversed(self._patches):
             p.stop()
         self._patches = []
+
+
+def write_prompt_file(path, text=FIXTURE_PROMPT_TEXT, version=FIXTURE_PROMPT_VERSION, sha256=None):
+    """A mix prompt file in the generated format, with fixture text."""
+    import hashlib
+    doc = {"version": version, "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest() if sha256 is None else sha256,
+           "generatedFrom": "fixture", "generatedBy": "tests", "text": text}
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh)
+    return doc
 
 
 def offline_config(environ=None, env_text=None, folder=None):
@@ -149,6 +215,22 @@ class GuardedCase(unittest.TestCase):
         self.bodies, self.header_sets, self.servers = [], [], []
         self.tmp = tempfile.TemporaryDirectory()
         self.registry = tools_mod.load(FIXTURE_SCHEMAS)
+        # Nothing of the real configuration, ledger or trace is reachable by default while a test runs.
+        self.usage_dir = os.path.join(self.tmp.name, "usage")
+        self.ledger_path = os.path.join(self.usage_dir, "ledger.json")
+        self.trace_path = os.path.join(self.usage_dir, "trace.jsonl")
+        self.mix_prompt_path = os.path.join(self.tmp.name, "mix_prompt.json")
+        write_prompt_file(self.mix_prompt_path)
+        self._defaults = [
+            mock.patch.object(config_mod, "ENV_FILE", os.path.join(self.tmp.name, "no-env-here", ".env")),
+            mock.patch.object(ledger_mod, "DEFAULT_PATH", self.ledger_path),
+            mock.patch.object(trace_mod, "DEFAULT_PATH", self.trace_path),
+            mock.patch.dict(os.environ),
+        ]
+        for p in self._defaults:
+            p.start()
+        for name in config_mod.KNOWN_KEYS:
+            os.environ.pop(name, None)
         self.addCleanup(self._finish)
 
     def _finish(self):
@@ -156,8 +238,12 @@ class GuardedCase(unittest.TestCase):
             srv.shutdown()
             srv.server_close()
         sys.stderr = self._stderr
+        leaked = self.files_holding(FAKE_KEY, self.usage_dir)
         self.guard.uninstall()
+        for p in reversed(self._defaults):
+            p.stop()
         self.tmp.cleanup()
+        self.assertEqual(leaked, [], "the key reached the ledger or the trace")
         attempts = list(self.guard.attempts)
         TOTALS["externalNetworkAttempts"] += len(attempts)
         self.assertEqual(attempts, [], "something tried to leave this computer")
@@ -174,10 +260,22 @@ class GuardedCase(unittest.TestCase):
                 fh.write("<!doctype html><title>fixture page</title>")
         return root
 
-    def start(self, cfg=None, transport=None, root=None, registry=None):
+    @staticmethod
+    def files_holding(needle, folder):
+        found = []
+        for base, _dirs, names in os.walk(folder):
+            for name in names:
+                with open(os.path.join(base, name), "rb") as fh:
+                    if needle.encode("utf-8") in fh.read():
+                        found.append(os.path.join(base, name))
+        return found
+
+    def start(self, cfg=None, transport=None, root=None, registry=None, ledger_path=None, trace_path=None, mix_prompt_path=None):
+        """A server over temporary files only: its ledger and trace live in this test's folder, its mix prompt is a fixture."""
         cfg = offline_config() if cfg is None else cfg
         srv = server_mod.make_server(0, root=root or self.site(), config=cfg, transport=transport,
-                                     tool_registry=registry or self.registry)
+                                     tool_registry=registry or self.registry, ledger_path=ledger_path or self.ledger_path,
+                                     trace_path=trace_path or self.trace_path, mix_prompt_path=mix_prompt_path or self.mix_prompt_path)
         threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True).start()
         self.servers.append(srv)
         self.srv, self.port = srv, srv.server_address[1]
@@ -220,10 +318,22 @@ class GuardedCase(unittest.TestCase):
         self.assertEqual((answer[0], answer[1].get("error", {}).get("code")), (status, code), answer[1])
         self.assertIsInstance(answer[1]["error"]["message"], str)
 
+    def ledger(self, path=None):
+        with open(path or self.ledger_path, encoding="utf-8") as fh:
+            return json.load(fh)
+
+    def trace_lines(self, path=None):
+        path = path or self.trace_path
+        if not os.path.exists(path):
+            return []
+        with open(path, encoding="utf-8") as fh:
+            return [json.loads(line) for line in fh if line.strip()]
+
     def assertKeyNeverShown(self, cfg=None):
         for data in self.bodies:
             self.assertNotIn(FAKE_KEY.encode(), data)
         self.assertNotIn(FAKE_KEY, self.captured.getvalue())
+        self.assertEqual(self.files_holding(FAKE_KEY, self.usage_dir), [])
         if cfg is not None:
             self.assertNotIn(FAKE_KEY, repr(cfg))
             self.assertNotIn(FAKE_KEY, json.dumps(cfg.public()))
@@ -740,8 +850,9 @@ class VendorTransportGate(GuardedCase):
                   offline_config({"AI_LIVE_ENABLED": "true", "ANTHROPIC_API_KEY": FAKE_KEY, "AI_MAX_ROUNDS": "x"}),
                   config_mod.Config(live_enabled="true", api_key=FAKE_KEY), None)
         for cfg in closed:
+            body = provider.build_request(self.MESSAGES, self.registry.tools_for("site"), live_config(), "site")
             with self.assertRaises(provider.AIDisabled):
-                provider.VendorTransport().send(self.MESSAGES, self.registry.tools_for("site"), cfg)
+                provider.VendorTransport().send(body, cfg, 30)
             with self.assertRaises(provider.AIDisabled):
                 provider.require_live(cfg)
         self.assertEqual(self.guard.attempts, [])
@@ -749,8 +860,9 @@ class VendorTransportGate(GuardedCase):
 
     def test_the_request_is_built_from_server_configuration_only(self):
         cfg = live_config(max_output_tokens=512)
-        body = provider.build_request(self.MESSAGES, self.registry.tools_for("beds"), cfg)      # builds a dictionary; sends nothing
-        self.assertEqual(sorted(body), ["max_tokens", "messages", "model", "system", "tool_choice", "tools"])
+        body = provider.build_request(self.MESSAGES, self.registry.tools_for("beds"), cfg, "beds")   # builds a dictionary; sends nothing
+        self.assertEqual(sorted(body), ["cache_control", "max_tokens", "messages", "model", "system", "tool_choice", "tools"])
+        self.assertEqual(body["cache_control"], {"type": "ephemeral"})
         self.assertEqual((body["model"], body["max_tokens"], body["tool_choice"]), ("claude-sonnet-5-5", 512, {"type": "auto"}))
         self.assertEqual([t["name"] for t in body["tools"]], ["getContext", "queryAt", "createBed", "buffer", "validate"])
         self.assertTrue(all(sorted(t) == ["description", "input_schema", "name"] for t in body["tools"]))
@@ -770,7 +882,8 @@ class VendorTransportGate(GuardedCase):
         srv = self.start()
         self.assertEqual(srv.server_address[0], "127.0.0.1")
         import inspect
-        self.assertEqual(list(inspect.signature(server_mod.make_server).parameters), ["port", "root", "config", "transport", "tool_registry"])
+        self.assertEqual(list(inspect.signature(server_mod.make_server).parameters),
+                         ["port", "root", "config", "transport", "tool_registry", "ledger_path", "trace_path", "mix_prompt_path"])
         source = open(os.path.join(PACKAGE, "server.py"), encoding="utf-8").read()
         self.assertNotIn("--host", source)
         self.assertNotIn("Access-Control-Allow", source)
@@ -929,9 +1042,15 @@ class RepositoryChecks(GuardedCase):
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, "tools", "deploy_preview.sh")]).returncode, 0)
 
 
-def tearDownModule():
+def check_suite_totals():
     assert TOTALS["externalNetworkAttempts"] == 0, "external network attempts were recorded during the suite"
     assert provider.VENDOR_REQUESTS == 0, "the vendor transport handed a request to the network during the suite"
+    assert TOTALS["realEnvOpens"] == 0, "a test tried to open the repository's own .env"
+    assert usage_dir_state() == USAGE_DIR_BEFORE, "the repository's own .ai-usage/ folder was created or changed by the tests"
+
+
+def tearDownModule():
+    check_suite_totals()
 
 
 if __name__ == "__main__":

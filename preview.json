@@ -1,6 +1,6 @@
 {
  "preview": "development preview, not a release",
  "sourceBranch": "release/phase-04-engine-public",
- "sourceCommit": "728c4352e0e74e4d9e67ceb737dbb1dd3cbd9f73",
- "deployed": "2026-12-01T19:33:34Z"
+ "sourceCommit": "664c673ae405c9ae35fbea40e07e969ae32085ae",
+ "deployed": "2026-12-01T20:48:33Z"
 }
