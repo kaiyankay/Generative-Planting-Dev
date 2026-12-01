@@ -8,7 +8,7 @@
 
 `02 Planting` 是结果：Plan（每株按真实半径）、Axo（有记录高度的按高度成体，没有的只画占地并说明）、Section（沿所选 bed 的真实地形剖切，A / A′ 可拖动）。点 bed 看数量、份额（按冠幅面积或株数，照 Mix 的口径）、适配与空点原因；点单株看它自己的数据。Area fill 可以 Keep / Move 单株，可以 Refine（整块或手绘区域重排，先预览，再 Apply / Discard，可 Undo）。
 
-`03 Schedule` 从当前有效结果按植物 id 计数，可导出 CSV。右上 `⋯` 保存 / 打开 Composition 文件；`Load demo design` 是带确认的示例入口（三个示例 bed + 手写示例 Mix，由引擎现场配置，得到 85 / 95 / 5）。
+`03 Schedule` 从当前有效结果按植物 id 计数，可导出 CSV。右上 `⋯` 保存 / 打开 Composition 文件、导出平面图 SVG；`Load demo design` 是带确认的示例入口（三个示例 bed + 手写示例 Mix，由引擎现场配置，得到 85 / 95 / 5）。
 
 工具随保存的 Palette 出现：Palette 里只有 Area fill 时，页面上没有中心线和网格控件。Arrangement 只读自 Mix，这里不能改，也没有密度 / 聚集控件。
 
@@ -19,7 +19,7 @@
 | 界面 | `src/compose/`：`compose.js`（三个状态、对话框、保存）· `compose.css`（定稿原型的样式，限定在 `.cx`）· `plants3d.js`（场景里的植株）· `demo.js` |
 | 引擎 | `src/place/`：原有六个文件 + `project.js`（assignment、结果、锁定三者一起改、一起撤销；单株编辑；Schedule；Composition 文件） |
 | 既有文件的改动 | `src/design/ui.js` 等只加了阶段入口；`src/site/sectionview.js` 增加可选的植株层。Phase 01–03 的界面与数据没有重做 |
-| 测试 | `tools/phase04/run_tests.py`（引擎 44 项）· `tools/phase04/e2e.py`（页面 23 步，真实鼠标点击）|
+| 测试 | `tools/phase04/run_tests.py`（引擎 44 项）· `tools/phase04/e2e.py`（页面 24 步，真实鼠标点击）|
 
 ```bash
 .venv/bin/python tools/phase04/run_tests.py     # 引擎，约 25 秒 → qa/placement_tests.json
@@ -48,8 +48,9 @@ GP_URL=https://kaiyankay.github.io/Generative-Planting-Dev/ .venv/bin/python too
 
 ## 5. 验收
 
-- 引擎 44 / 44；页面 23 / 23（1440×900 与 1024×768，含定稿 01–11 对应的状态、Axo、Section、刷新、文件往返、过期、仅 Area fill 的 Palette）。
-- 截图是实际页面。公开分支的检查不接受它读不了的图片，所以 PNG 不入库：本机在 `docs/phase-04/qa-local/shots/`，每一步的文字证据在 `qa/composition_e2e.json`。
+- 引擎 44 / 44；页面 24 / 24（1440×900 与 1024×768，含定稿 01–11 对应的状态、Axo、Section、刷新、文件往返、过期、仅 Area fill 的 Palette）。
+- 全阶段回归（含本机私有知识层）：见 `qa/regression_summary.json`。Phase 01–03 各套件全部通过；公开种子上的两套与之前相同（引擎 58 / 98、页面 25 / 28：B01、B02、E02fix 需要本机知识层）。Phase 02.2 的三步（阶段条 1.1–1.3）按“04 已可进入”改写。
+- 截图是实际页面。公开分支的检查不接受它读不了的图片，所以 PNG 不入库：本机在 `docs/phase-04/qa-local/shots/`，每一步的文字证据在 `qa/composition_e2e.json`；平面与剖面另存为可读的 SVG：[review/Composition_plan.svg](review/Composition_plan.svg)（页面自己的“Save plan drawing”导出）、[review/Composition_section.svg](review/Composition_section.svg)（页面画出的剖面原样）。
 
 ## 6. 遗留
 

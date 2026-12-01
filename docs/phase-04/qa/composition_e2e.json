@@ -1,7 +1,7 @@
 {
- "ok": 23,
- "total": 23,
- "ran": "2026-11-30 22:23:24",
+ "ok": 24,
+ "total": 24,
+ "ran": "2026-11-30 22:50:23",
  "page": "http://127.0.0.1:8894/index.html?layers=public",
  "runner": "headless Chrome over CDP: real mouse clicks on the page and on the site canvas",
  "label": "Real Main Mall site model; the three sample beds of Phase 02; the public knowledge seed alone; hand-written example mixes (not AI). Every count is computed on the page by the placement engine. No model was called; no ecological performance was validated.",
@@ -56,7 +56,7 @@
     "backFromMix": "compose",
     "picture": "00_Empty.png"
    },
-   "seconds": 5.6,
+   "seconds": 5.5,
    "consoleErrors": []
   },
   {
@@ -120,7 +120,7 @@
     },
     "picture": "02_Planting.png"
    },
-   "seconds": 1.0,
+   "seconds": 1.1,
    "consoleErrors": []
   },
   {
@@ -157,7 +157,7 @@
      "04_Empty_Points.png"
     ]
    },
-   "seconds": 2.6,
+   "seconds": 2.5,
    "consoleErrors": []
   },
   {
@@ -191,7 +191,7 @@
     ],
     "picture": "05_Linear.png"
    },
-   "seconds": 2.7,
+   "seconds": 2.6,
    "consoleErrors": []
   },
   {
@@ -225,6 +225,10 @@
    "expected": "the same 185 plants in the site scene from the side: volumes at the recorded height, footprints only where no height is recorded; the section cuts the selected bed on the real ground and draws the plants of the cut, those without a height marked as such",
    "ok": true,
    "evidence": {
+    "drawingsKeptAsText": {
+     "docs/phase-04/review/Composition_plan.svg": 185,
+     "docs/phase-04/review/Composition_section.svg": 50
+    },
     "axo": {
      "symbols": 185,
      "volumes": 180,
@@ -252,7 +256,7 @@
      "13_Section.png"
     ]
    },
-   "seconds": 17.1,
+   "seconds": 17.2,
    "consoleErrors": []
   },
   {
@@ -364,7 +368,7 @@
     ],
     "picture": "01_Assign.png"
    },
-   "seconds": 2.9,
+   "seconds": 3.0,
    "consoleErrors": []
   },
   {
@@ -384,7 +388,7 @@
     "file": {
      "schema": "planting-intelligence/composition",
      "version": "1.0.0",
-     "bytes": 187843,
+     "bytes": 187842,
      "keys": [
       "schema",
       "schemaVersion",
@@ -409,7 +413,7 @@
      "tab": "planting"
     }
    },
-   "seconds": 8.3,
+   "seconds": 7.5,
    "consoleErrors": []
   },
   {
@@ -429,9 +433,18 @@
   {
    "id": "2.01",
    "what": "Area fill on one environment zone: choose the mix, click the bed, choose Environment zone, click a zone on the plan, Apply",
-   "expected": "the target is that zone of that bed, not the whole bed; every plant's centre lies inside the zone, every whole plant inside the bed, some crowns reach over the zone's line and are recorded; the independent check passes",
+   "expected": "Same class names every zone of that class across the beds; the zone target is that zone of that bed, not the whole bed; every plant's centre lies inside the zone, every whole plant inside the bed, some crowns reach over the zone's line and are recorded; the independent check passes",
    "ok": true,
    "evidence": {
+    "sameClassOffered": {
+     "target": "class",
+     "info": "71.5 m² · 10 parts · 3 beds",
+     "engine": [
+      "bed.001",
+      "bed.002",
+      "bed.003"
+     ]
+    },
     "zones": [
      [
       "Sun 3 – < 6 h · Open sky · Moist · pH 6 – < 7 · Winter waterlogging unknown",
@@ -465,7 +478,7 @@
     "tab": "planting",
     "picture": "20_Zone_target.png"
    },
-   "seconds": 3.5,
+   "seconds": 4.0,
    "consoleErrors": []
   },
   {
@@ -672,7 +685,7 @@
     ],
     "picture": "25_Moved.png"
    },
-   "seconds": 3.0,
+   "seconds": 2.9,
    "consoleErrors": []
   },
   {
@@ -726,7 +739,7 @@
      "26b_Schedule_with_trial.png"
     ]
    },
-   "seconds": 5.9,
+   "seconds": 5.7,
    "consoleErrors": []
   },
   {
@@ -798,7 +811,7 @@
     },
     "picture": "27_Out_of_date.png"
    },
-   "seconds": 8.1,
+   "seconds": 8.3,
    "consoleErrors": []
   },
   {
@@ -857,7 +870,39 @@
     ],
     "picture": "10_Area_Only.png"
    },
-   "seconds": 5.8,
+   "seconds": 7.0,
+   "consoleErrors": []
+  },
+  {
+   "id": "3.00",
+   "what": "Load demo design a second time",
+   "expected": "the example mixes that are already in the palette are used again (no duplicate is added), re-checked against the beds that were just replaced, and the engine places the same 185 plants",
+   "ok": true,
+   "evidence": {
+    "savedMixes": [
+     4,
+     4
+    ],
+    "samePlants": true,
+    "assignments": [
+     [
+      "Low dry carpet",
+      "placed",
+      85
+     ],
+     [
+      "Flowering rhythm",
+      "placed",
+      95
+     ],
+     [
+      "Dogwood row",
+      "placed",
+      5
+     ]
+    ]
+   },
+   "seconds": 2.3,
    "consoleErrors": []
   },
   {
@@ -928,7 +973,7 @@
      "11b_Desktop_1440_assign.png"
     ]
    },
-   "seconds": 6.0,
+   "seconds": 5.9,
    "consoleErrors": []
   },
   {
