@@ -6,6 +6,18 @@
   "ready": true,
   "validated": true,
   "state": "validated_input",
+  "rules": {
+   "state": "validated_input",
+   "blockers": [],
+   "note": "what the mix itself says: arrangement, sizes, spacing, order. Complete rules can be saved before any geometry exists."
+  },
+  "geometry": {
+   "required": "area",
+   "supplied": null,
+   "blockers": [],
+   "needs": "a bed, a zone of one, or a clipped part of a bed, chosen in Composition",
+   "note": "geometry belongs to one application of the mix; the reusable mix is not changed by it"
+  },
   "stateLabel": "Validated placement input",
   "blockers": [],
   "provisional": [],
@@ -20,6 +32,20 @@
    "spatialInput": "area",
    "spatialInputNote": "placed by filling an area: the scope's bed × cell fragments are the spatial input, and site fit is read as area",
    "provisional": [],
+   "arrangement": {
+    "pattern": "area_fill",
+    "label": "Area fill",
+    "memberOrder": null,
+    "pointPattern": null,
+    "notes": []
+   },
+   "geometry": {
+    "required": "area",
+    "supplied": null,
+    "blockers": [],
+    "needs": "a bed, a zone of one, or a clipped part of a bed, chosen in Composition",
+    "note": "geometry belongs to one application of the mix; the reusable mix is not changed by it"
+   },
    "roles": [
     {
      "id": "plane",
@@ -409,13 +435,29 @@
   },
   "draftInput": null,
   "readiness": "parameter_ready",
-  "contractVersion": "0.2.0",
+  "contractVersion": "0.3.0",
   "note": "parameters complete and confirmed for a placement step; nothing has been placed"
  },
  "mix.002": {
   "ready": false,
   "validated": false,
   "state": "concept",
+  "rules": {
+   "state": "concept",
+   "blockers": [
+    "m1 (Acer palmatum): no spacing selected"
+   ],
+   "note": "what the mix itself says: arrangement, sizes, spacing, order. Complete rules can be saved before any geometry exists."
+  },
+  "geometry": {
+   "required": "line",
+   "supplied": null,
+   "blockers": [
+    "a row without a centre line cannot be placed"
+   ],
+   "needs": "a centreline drawn or chosen in Composition, wholly inside one connected part of a bed",
+   "note": "geometry belongs to one application of the mix; the reusable mix is not changed by it"
+  },
   "stateLabel": "Concept mix available",
   "blockers": [
    "a row without a centre line cannot be placed",
@@ -438,6 +480,22 @@
    "provisional": [
     "m1.proportion (placeholder, by the prototype)"
    ],
+   "arrangement": {
+    "pattern": "row",
+    "label": "Linear planting",
+    "memberOrder": null,
+    "pointPattern": null,
+    "notes": []
+   },
+   "geometry": {
+    "required": "line",
+    "supplied": null,
+    "blockers": [
+     "a row without a centre line cannot be placed"
+    ],
+    "needs": "a centreline drawn or chosen in Composition, wholly inside one connected part of a bed",
+    "note": "geometry belongs to one application of the mix; the reusable mix is not changed by it"
+   },
    "roles": [
     {
      "id": "row",
@@ -605,7 +663,7 @@
    ]
   },
   "readiness": "draft",
-  "contractVersion": "0.2.0",
+  "contractVersion": "0.3.0",
   "note": "a concept mix: see blockers. The partial input is given for inspection only."
  }
 }

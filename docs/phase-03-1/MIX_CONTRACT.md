@@ -1,5 +1,22 @@
 # Mix Palette · Phase 03 → Phase 04 的数据合同
 
+> **R2（2026-11-30）· 合同版本 `0.3.0` · Arrangement**。只增不改：`0.1.0`、`0.2.0` 的文件仍可读取。测试 `R2-ARR`（9 项）与验收旅程 7（`R01`–`R04`）。
+>
+> Arrangement 是 **Mix 的属性**，不是单株植物的属性，取值就是已有的 `placementRules.pattern`：`area_fill`（Area fill）· `points`（Pattern fill）· `row`（Linear planting）。`custom` / `unknown` 原样保留并报告为“没有读取器”，任何地方都不会把它悄悄当成 area fill。三种是系统**支持的能力**，不是每次推荐必须凑齐的三类：一次回答里所有 Mix 用同一种是合法的。
+>
+> | 0.3.0 新增 | 含义 |
+> |---|---|
+> | `placementRules.memberOrder` `{ kind: proportional_sequence \| explicit, memberIds? }` 或 `null` | 多个成员在线上 / 点阵上的**次序**。`proportional_sequence`：每个成员按其目标株数份额出现，均匀穿插（最大余数法定数量，确定性）；`explicit`：设计师给出的重复单元，如 `[m1, m1, m2]`。多成员的 row / points 没有它 → 规则 blocker，不代填 |
+> | `placementRules.pointPattern` `{ layout: square \| triangular, spacingM }` 或 `null` | 点阵的网格。方向与原点属于某一次应用（Phase 04 的 assignment），不在 Mix 里。为 `null` 时点必须在 Composition 里提供 |
+> | `validation.ruleState` · `ruleBlockers` | **Mix 自身规则**的状态（concept · provisional · validated_input），不计入 Composition 才提供的几何 |
+> | `validation.geometry` `{ input, state, needs, notes }` | 这种 arrangement 需要的几何及其来处：`at_assignment`（线 / 点在 Composition 里给）· `referenced`（0.2 文件里带着 `geometryRef`）· `from_assignment_or_scope`（面积）· `unsupported` |
+>
+> **规则就绪 ≠ 几何就绪。** row / points 可以在没有任何线或点的情况下定义完整并保存；`placementState` / `readiness`（0.2 的字段）含义不变，仍把缺少的几何算作 blocker，所以旧的消费者读到的结果和以前一样。
+>
+> **读取器向后兼容地扩展：** `readPlacementInput(palette, mixId, { spatialOutput, geometry })`，`geometry = { kind: 'line' \| 'points' \| 'area', ref: '<assignment id>' }` 是某一次应用的几何。种类相符时读取器不再因为缺少 `geometryRef` 而阻塞；**palette 文件不被改写，`geometryRef` 仍为 `null`**（Phase 03 不伪造引用，Phase 04 画线也不改动可复用的 Mix）。不传 `geometry` 时返回与 0.2 完全相同。返回里新增 `rules { state, blockers }`、`geometry { required, supplied, blockers, needs }`、`input.arrangement { pattern, label, memberOrder, pointPattern, notes }`。
+>
+> **初步默认值只能明示：** `planProvisionalParameters` 现在还会提出 `P-O1`（多成员无次序 → `proportional_sequence`）和 `P-G1`（点阵无网格 → 正方网格，间距 = 成员中最大的 `2r + 边距`），都记为 `provisional`，需要用户确认；没有半径时不提出。scope 的面积读数对 row / points 只是 bed 的背景（`fit.kind = context_only`），从不称为线或点的适配。
+
 > **R1（2026-11-30）· 合同版本 `0.2.0`**。只增不改：`0.1.0` 的文件仍可读取（`readPalette` 返回 `fromVersion` 并提示重新校验；配置读取器对缺少的字段给出相同含义的默认读法）。测试 `R1-L` 用一份降回 0.1.0 的文件验证了这一点。本节之后的正文是 R0 写的 0.1.0 说明，凡与下表不同处以下表为准。
 >
 > | 0.2.0 新增 | 含义 |

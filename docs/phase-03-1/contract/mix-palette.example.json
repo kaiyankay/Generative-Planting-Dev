@@ -7,15 +7,15 @@
    "warnings": [],
    "stage": "ok"
   },
-  "bytes": 68848
+  "bytes": 69689
  },
  "schema": "planting-intelligence/mix-palette",
- "schemaVersion": "0.2.0",
+ "schemaVersion": "0.3.0",
  "exportedAt": "2026-11-30T12:00:00Z",
  "producedBy": {
   "stage": "03 Intention & Mix",
   "product": "Planting Intelligence",
-  "engine": "mix-engine@0.2.0",
+  "engine": "mix-engine@0.3.0",
   "note": "Mixes are reusable design objects. Nothing in this file places a plant or assigns a mix to a bed."
  },
  "siteRegion": {
@@ -940,6 +940,15 @@
     "readiness": "parameter_ready",
     "placementState": "validated_input",
     "placementStateLabel": "Validated placement input",
+    "ruleState": "validated_input",
+    "ruleBlockers": [],
+    "geometry": {
+     "input": "area",
+     "state": "from_assignment_or_scope",
+     "needs": "a bed, a zone of one, or a clipped part of a bed, chosen in Composition",
+     "notes": [],
+     "note": "an area fill is placed on the area chosen in Composition; the scope is the area it was checked on, not an assignment"
+    },
     "checks": [
      {
       "kind": "weights",
@@ -2520,6 +2529,17 @@
     "readiness": "draft",
     "placementState": "concept",
     "placementStateLabel": "Concept mix available",
+    "ruleState": "concept",
+    "ruleBlockers": [
+     "m1 (Acer palmatum): spacing not selected"
+    ],
+    "geometry": {
+     "input": "line",
+     "state": "at_assignment",
+     "needs": "a centreline drawn or chosen in Composition, wholly inside one connected part of a bed",
+     "notes": [],
+     "note": "this geometry belongs to one application of the mix in Composition and is never written into the mix"
+    },
     "checks": [
      {
       "kind": "weights",
@@ -2541,6 +2561,13 @@
       "state": "unknown",
       "refs": [],
       "note": "a row needs a centre line; none is referenced"
+     },
+     {
+      "kind": "arrangement_rules",
+      "group": "parameters",
+      "state": "supported",
+      "refs": [],
+      "note": "one plant: no order is needed"
      },
      {
       "kind": "plant_resolved",
