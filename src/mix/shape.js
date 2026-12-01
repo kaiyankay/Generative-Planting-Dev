@@ -33,3 +33,52 @@ export function completeness(mix) {
 }
 // does a member count as present for proportions: a positive count, or a cover share still waiting for a radius
 export const hasShare = (m) => (isNum(m.weight) && m.weight > 0) || (m.weight === null && m.proportion && m.proportion.intent === 'cover' && m.proportion.value > 0);
+
+// ---- R2 (contract 0.3.0) · ARRANGEMENT: how a mix is meant to be set out. A property of the MIX, never of one plant. ----------
+// Three arrangements have a reader: area_fill, points (a regular point pattern) and row (along a centreline). "custom" and
+// "unknown" are kept as they are and reported as unsupported; nothing turns them into one of the three.
+//
+// Two things are kept apart:
+//   the RULES of the mix   what the mix itself must say: sizes, spacing, and for several plants on a line or on a point
+//                          pattern, their ORDER (placementRules.memberOrder). A mix can be complete in its rules and saved.
+//   the GEOMETRY           where it goes: an area, a centreline, a set of points. It belongs to one application of the mix on
+//                          the site (Phase 04, "assignment") and is never written into the reusable mix.
+export const ARRANGEMENTS = ['area_fill', 'points', 'row'];
+export const ARRANGEMENT_LABEL = { area_fill: 'Area fill', points: 'Pattern fill', row: 'Linear planting' };
+export const ARRANGEMENT_INPUT = { area_fill: 'Choose a planting area', points: 'Choose area and point pattern', row: 'Choose or draw a centreline' };
+export const ARRANGEMENT_GEOMETRY = {
+  area_fill: 'a bed, a zone of one, or a clipped part of a bed, chosen in Composition',
+  points: 'candidate points inside a chosen area: generated there from the grid of this mix (placementRules.pointPattern), or supplied there',
+  row: 'a centreline drawn or chosen in Composition, wholly inside one connected part of a bed',
+};
+export const MEMBER_ORDER_KINDS = ['proportional_sequence', 'explicit'];
+export const POINT_LAYOUTS = ['square', 'triangular'];
+export const arrangementLabel = (pattern) => ARRANGEMENT_LABEL[pattern] || (pattern === 'custom' ? 'Custom arrangement · no reader' : 'Arrangement not set');
+// The order of several members along a line or over a point pattern, as the mix states it; null = not stated.
+//   proportional_sequence   one position after the other, each member as often as its target share of the count, spread evenly
+//   explicit                a repeating unit of member ids given by the designer, e.g. [m1, m1, m2]
+export function memberOrderOf(mix) {
+  const o = mix.placementRules && mix.placementRules.memberOrder; if (!o || !MEMBER_ORDER_KINDS.includes(o.kind)) return null;
+  if (o.kind === 'explicit') { const ids = new Set((mix.members || []).map((m) => m.id)), unit = (o.memberIds || []).filter((id) => ids.has(id)); return unit.length ? { kind: 'explicit', memberIds: unit, dropped: (o.memberIds || []).filter((id) => !ids.has(id)) } : null; }
+  return { kind: 'proportional_sequence' };
+}
+// What the arrangement of a mix still needs. -> { pattern, label, supported, spatialInput, ruleBlockers[], atAssignment, notes[] }
+// ruleBlockers are about the mix itself; atAssignment is the geometry Composition supplies. Nothing here is a default.
+export function arrangementNeeds(mix) {
+  const P = mix.placementRules || {}, pattern = P.pattern, supported = ARRANGEMENTS.includes(pattern), active = (mix.members || []).filter(hasShare), ruleBlockers = [], notes = [];
+  if (!supported) return { pattern, label: arrangementLabel(pattern), supported: false, spatialInput: 'unknown', ruleBlockers: [`arrangement "${pattern}" has no reader: choose Area fill, Pattern fill or Linear planting to place this mix`], atAssignment: null, notes };
+  if (pattern !== 'area_fill' && active.length > 1 && !memberOrderOf(mix)) ruleBlockers.push(pattern === 'row' ? 'a line with several plants needs their order along the line (placementRules.memberOrder)' : 'a point pattern with several plants needs their order over the points (placementRules.memberOrder)');
+  if (pattern === 'points') { const g = P.pointPattern; if (!g || !isNum(g.spacingM)) notes.push('no grid is set in this mix: its points must be supplied in Composition'); else notes.push(`${g.layout} grid, ${g.spacingM} m between points; direction and position are chosen where the mix is applied`); }
+  if (pattern === 'points') notes.push('the spacing of a single plant has no effect on a point pattern: the points set the distances');
+  return { pattern, label: ARRANGEMENT_LABEL[pattern], supported: true, spatialInput: SPATIAL_INPUTS[pattern], ruleBlockers, atAssignment: ARRANGEMENT_GEOMETRY[pattern], notes };
+}
+// n positions shared out among weighted keys and spread evenly: the deterministic sequence behind proportional_sequence.
+// shares: [{ key, share }] (any positive numbers). Counts by largest remainder; order by lowest "next due" position.
+export function proportionalSequence(shares, n) {
+  const S = shares.filter((s) => isNum(s.share) && s.share > 0), tot = S.reduce((a, s) => a + s.share, 0); if (!S.length || !(n > 0)) return [];
+  const want = S.map((s) => (s.share / tot) * n), cnt = want.map(Math.floor); let left = n - cnt.reduce((a, b) => a + b, 0);
+  want.map((v, i) => [v - cnt[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).forEach(([, i]) => { if (left > 0) { cnt[i]++; left--; } });
+  const used = cnt.map(() => 0), out = [];
+  for (let k = 0; k < n; k++) { let best = -1, bv = Infinity; for (let i = 0; i < S.length; i++) { if (used[i] >= cnt[i]) continue; const due = (used[i] + 0.5) / cnt[i]; if (due < bv - 1e-12) { bv = due; best = i; } } out.push(S[best].key); used[best]++; }
+  return out;
+}

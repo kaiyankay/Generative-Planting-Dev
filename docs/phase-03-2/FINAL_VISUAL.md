@@ -2,7 +2,7 @@
 
 线上：<https://kaiyankay.github.io/Generative-Planting-Dev/?step=mix>
 进入方式：`02 Spatial Design → Beds → Files → Load demo design`，再点 `03 Intention & Mix`。
-源码分支：`release/phase-03-2-public`（线上运行的代码是提交 `f42963b`；它之后的一个提交只加入截图和本说明，没有再部署） · 截图：[`review/`](review/)（从线上页面真实点击截取，文件名与定稿包一致）
+源码分支：`release/phase-03-2-public`（冻结为 tag `phase-03-offline-stable`。线上运行的代码是提交 `8c7e2ab`，与 `preview.json` 一致；它之后的一个提交只加入截图和记录，没有再部署） · 截图：[`review/`](review/)（从线上页面真实点击截取，文件名与定稿包一致）
 
 验收规格是 `Phase03_Final_Visual_Handoff`（`Phase03_Visual_Prototype.html` + 八张 PNG + `IMPLEMENTATION.md`）。本轮没有重新设计：版式、CSS 和 SVG 画法直接取自原型，原型里的示意数据全部换成真实的 Engine、Knowledge、Spatial Context 和 Mix。Engine、知识库、后端没有改动；API 关闭，0 次模型请求；没有进入 Phase 04；没有合并 main。
 
@@ -49,7 +49,7 @@
 | 阶段 03 验收（本机，含私有层）| 24 / 24，控制台无报错 |
 | 阶段 03 验收（仅公开种子）| 21 / 24（未过的 B01、B02、E02fix 与之前相同：都要用到本机知识层里的植物），控制台无报错 |
 | 之前各阶段回归 | 全部通过：Phase 01 45/45 · 28/28 · 23 项；Phase 02 42/42 · 13 项；02.1 23/23；02.2 20/20 · 68/68；后端 48 项；Engine 89/89（仅公开种子 49/89，按设计如此）；工具 schema 与页面一致 |
-| 线上检查 | 13 / 13（线上代码提交 `f42963b`，与 `preview.json` 一致，记录在 `qa/live.json`）；12 张截图全部从线上页面截取，控制台无报错，请求计数为 0 |
+| 线上检查 | 13 / 13（线上代码提交 `8c7e2ab`，与 `preview.json` 一致，记录在 `qa/live.json`）；12 张截图全部从线上页面截取，控制台无报错，请求计数为 0 |
 
 验收脚本随界面改了读取方式，检查的内容没有变：比例改用滑杆的百分比；选植物点植物卡而不是表格行；My Palette 里的 Mix 从卡片打开；收起的内容用文本读取。
 

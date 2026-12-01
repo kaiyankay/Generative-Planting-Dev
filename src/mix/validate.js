@@ -31,7 +31,7 @@
 import { plantFacts, regionalEvidence } from './facts.js';
 import { coverageOf, combine, conditionLedger, premiseArea, NICHE_FIELDS, FIELD_LABEL, REQUIRED_FIELDS } from './niche.js';
 import { basisOf, UNCONFIRMED_KINDS } from './member.js';
-import { completeness, rolesOf, roleKey, spatialInputOf, SPATIAL_INPUT_NOTE, hasShare } from './shape.js';
+import { completeness, rolesOf, roleKey, spatialInputOf, SPATIAL_INPUT_NOTE, hasShare, arrangementNeeds, memberOrderOf, MEMBER_ORDER_KINDS, POINT_LAYOUTS, ARRANGEMENT_GEOMETRY } from './shape.js';
 import { isNum, areaState, uniq, r4 } from './util.js';
 
 export const READINESS = ['draft', 'conditional', 'parameter_ready', 'stale'];
@@ -55,7 +55,7 @@ function hardiness(F, site, key, label) {
 }
 
 export function validateMix(mix, ctx, store, { cache = null } = {}) {
-  const checks = [], structural = [], parametric = [], warnings = [], C = (kind, group, state, extra = {}) => { checks.push({ kind, group, state, refs: [], ...extra }); return state; };
+  const checks = [], structural = [], parametric = [], geometric = [], warnings = [], C = (kind, group, state, extra = {}) => { checks.push({ kind, group, state, refs: [], ...extra }); return state; };
   const region = ctx.region, ids = new Set(), members = mix.members || [];
   // ---- structure -------------------------------------------------------------------------------------------------------
   if (!mix.name || !String(mix.name).trim()) structural.push('the mix has no name');
@@ -71,8 +71,14 @@ export function validateMix(mix, ctx, store, { cache = null } = {}) {
   const P = mix.placementRules || {}, pattern = P.pattern, spatialInput = spatialInputOf(pattern);
   if (!PATTERNS.includes(pattern)) structural.push(`unknown placement pattern "${pattern}"`);
   else if (pattern === 'custom' || pattern === 'unknown') { C('pattern', 'parameters', 'not_supported', { note: `pattern "${pattern}" has no reader: the mix stays a concept` }); parametric.push(`placement pattern "${pattern}" is not supported by the placement adapter`); }
-  else if ((pattern === 'row' || pattern === 'points') && !P.geometryRef) { C('pattern', 'parameters', 'unknown', { note: pattern === 'row' ? 'a row needs a centre line; none is referenced' : 'a point pattern needs its points; none is referenced' }); parametric.push(pattern === 'row' ? 'a row has no centre line yet (placementRules.geometryRef)' : 'a point pattern has no points yet (placementRules.geometryRef)'); }
+  else if ((pattern === 'row' || pattern === 'points') && !P.geometryRef) { C('pattern', 'parameters', 'unknown', { note: pattern === 'row' ? 'a row needs a centre line; none is referenced' : 'a point pattern needs its points; none is referenced' }); geometric.push(pattern === 'row' ? 'a row has no centre line yet (placementRules.geometryRef)' : 'a point pattern has no points yet (placementRules.geometryRef)'); parametric.push(geometric[geometric.length - 1]); }
   else C('pattern', 'parameters', 'supported', { note: pattern });
+  // R2: the rules of the arrangement itself (the order of several plants on a line or a point pattern), apart from its geometry
+  const need = arrangementNeeds(mix);
+  if (need.supported) { for (const b of need.ruleBlockers) parametric.push(b);
+    if (P.memberOrder !== null && P.memberOrder !== undefined) { const o = P.memberOrder; if (!o || !MEMBER_ORDER_KINDS.includes(o.kind)) structural.push(`memberOrder.kind is one of ${MEMBER_ORDER_KINDS.join(', ')}`); else if (o.kind === 'explicit' && (!Array.isArray(o.memberIds) || !o.memberIds.length || o.memberIds.some((id) => !members.some((m) => m.id === id)))) structural.push('memberOrder: an explicit order is a list of member ids of this mix'); }
+    if (P.pointPattern !== null && P.pointPattern !== undefined) { const g = P.pointPattern; if (!g || !POINT_LAYOUTS.includes(g.layout) || !isNum(g.spacingM) || g.spacingM <= 0) structural.push(`pointPattern is { layout: ${POINT_LAYOUTS.join(' | ')}, spacingM > 0 } or null`); }
+    if (pattern !== 'area_fill') C('arrangement_rules', 'parameters', need.ruleBlockers.length ? 'unknown' : 'supported', { note: need.ruleBlockers.length ? need.ruleBlockers.join('; ') : memberOrderOf(mix) ? `order of the plants: ${memberOrderOf(mix).kind}` : 'one plant: no order is needed' }); }
   for (const k of ['packingRatio', 'bufferM']) if (P[k] !== null && P[k] !== undefined && (!isNum(P[k]) || P[k] < 0 || (k === 'packingRatio' && P[k] === 0))) structural.push(`${k} must be a positive number or null`);
   for (const [k, kind] of Object.entries(P.basis || {})) if (UNCONFIRMED_KINDS.includes(kind) && P[k] !== null && P[k] !== undefined) warnings.push(`placement rule ${k} is ${kind}: not confirmed`);
   const cov = [], assumed = Object.entries(P.basis || {}).filter(([k, kind]) => UNCONFIRMED_KINDS.includes(kind) && P[k] !== null && P[k] !== undefined).map(([k]) => 'placement.' + k), perMember = {}, required = rolesOf(mix).filter((r) => r.required).map((r) => r.id);
@@ -131,6 +137,12 @@ export function validateMix(mix, ctx, store, { cache = null } = {}) {
   if (!ctx.ok && ctx.reason !== 'NO_BEDS') warnings.push('scope: ' + ctx.message);
   // ---- the three placement states ------------------------------------------------------------------------------------------
   const blockers = uniq([...structural, ...parametric]), state = structural.length ? 'invalid' : parametric.length ? 'concept' : assumed.length ? 'provisional' : 'validated_input';
+  // R2: the same three states for the RULES of the mix alone, leaving out the geometry Composition supplies. A row or a point
+  // pattern can be complete in its rules, and saved, before any line or point exists; placementState (above) is unchanged and
+  // still counts the missing geometry, as it did in contract 0.2.
+  const ruleBlockers = uniq(parametric.filter((b) => !geometric.includes(b))), ruleState = structural.length ? 'invalid' : ruleBlockers.length ? 'concept' : assumed.length ? 'provisional' : 'validated_input';
+  const geometry = { input: spatialInput, state: spatialInput === 'unknown' ? 'unsupported' : spatialInput === 'area' ? 'from_assignment_or_scope' : P.geometryRef ? 'referenced' : 'at_assignment', needs: ARRANGEMENT_GEOMETRY[pattern] || null, notes: need.notes || [],
+    note: spatialInput === 'area' ? 'an area fill is placed on the area chosen in Composition; the scope is the area it was checked on, not an assignment' : spatialInput === 'unknown' ? 'no reader for this arrangement' : 'this geometry belongs to one application of the mix in Composition and is never written into the mix' };
   const readiness = blockers.length ? 'draft' : assumed.length ? 'conditional' : 'parameter_ready';
   // ---- suitability: a statement, never a score ----------------------------------------------------------------------------
   const M = Object.entries(perMember), nowhere = M.filter(([, i]) => i.site && i.site.mismatchShare >= 1 - 1e-6).map(([id]) => id), partly = M.filter(([, i]) => i.site && i.site.mismatchShare > 1e-6 && i.site.mismatchShare < 1 - 1e-6).map(([id]) => id);
@@ -143,7 +155,7 @@ export function validateMix(mix, ctx, store, { cache = null } = {}) {
     provisional: sState === 'provisional_concept' ? { why: uniq([...(siteUnknown.length ? ['site conditions a comparison needs are unknown'] : []), ...(regionUnknown.length ? ['regional applicability unknown for ' + regionUnknown.join(', ')] : [])]), note: 'A provisional concept design: usable to think and draw with, clearly labelled. Unknown conditions were not counted as passed and not as failed.' } : null,
     note: onRequest.length ? `Kept as a personal draft: ${onRequest.map((id) => perMember[id].name).join(', ')} ${onRequest.length > 1 ? 'were' : 'was'} asked for by the user and ${onRequest.length > 1 ? 'are' : 'is'} known not to fit ${nowhere.some((id) => onRequest.includes(id)) ? 'this scope' : 'part of this scope'} on the records held. The mix is the user's to keep; it is not a fitting configuration.` : sState === 'known_mismatch' ? 'At least one member is known not to fit on the records held. Not a fitting configuration.' : sState === 'no_known_mismatch' ? 'Every comparable check fits. This is not a prediction of performance: quantities, layers, establishment and everything not compared are open.' : null,
     spatialInput, spatialNote: spatialInput === 'area' ? null : SPATIAL_INPUT_NOTE[spatialInput] };
-  return { readiness, placementState: state, placementStateLabel: PLACEMENT_STATE_LABEL[state], checks, blockers, structuralBlockers: uniq(structural), parameterBlockers: uniq(parametric), warnings: uniq(warnings), assumed: uniq(assumed), completeness: done, suitability, premise, members: perMember,
+  return { readiness, placementState: state, placementStateLabel: PLACEMENT_STATE_LABEL[state], ruleState, ruleBlockers, geometry, checks, blockers, structuralBlockers: uniq(structural), parameterBlockers: uniq(parametric), warnings: uniq(warnings), assumed: uniq(assumed), completeness: done, suitability, premise, members: perMember,
     fit: fit ? { ...fit, kind: spatialInput === 'area' ? 'area' : 'context_only', established: spatialInput === 'area' ? fit.allMembers.supported >= ctx.areaM2 - 1e-6 : null, note: spatialInput === 'area' ? 'site fit is reported beside readiness and is not part of it; quantities, layers and long-term behaviour are not assessed' : SPATIAL_INPUT_NOTE[spatialInput] } : null,
     contextKey: ctx.key || null, scopeOk: !!ctx.ok, fingerprint: ctx.fingerprint ? JSON.parse(JSON.stringify(ctx.fingerprint)) : null, scenario: ctx.scenario || null, hypothetical: ctx.hypothetical || [], knowledgeRevision: store.revision,
     meaning: { draft: 'a concept mix: a placement step is missing something', conditional: 'parameters complete; some are provisional and not confirmed', parameter_ready: 'adapter inputs present and confirmed; says nothing about site fit, placement feasibility or ecology', stale: 'computed for an earlier state of the design or the knowledge' }[readiness] };

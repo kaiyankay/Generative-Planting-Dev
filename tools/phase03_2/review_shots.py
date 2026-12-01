@@ -42,6 +42,14 @@ MAIN = [
     ("06_Edit_Applied", "The edit applied: drawing, bar and plant cards follow the new proportion; Undo is offered in the step bar.", "await click('[data-pending-apply]', 900); return { ...say(), shares: S().mix(S().openMixId).members.map((x) => x.proportion && x.proportion.value) };"),
     ("04_My_Palette", "My Palette: the saved mixes on a page of their own (three examples kept here), with what comes next named as planned. Nothing is placed in the beds.", "await click('[data-mix-undo]', 600); await click('[data-mix-back]', 300); await click('[data-mix-step=\"site\"]', 500); await click('[data-starter=\"S2-woodland\"]', 1400); await click(all('#mixboard [data-mix-keep]')[0], 500); await click('[data-mix-step=\"palette\"]', 900); return say();"),
 ]
+# R2 · arrangement: three more pictures of the same production page (public examples: an even rhythm is a point pattern, a line is a row)
+ARR = [
+    ("09_Discover_Pattern", "Discover, the rhythm example: one mix, a point pattern because the sentence asks for an even rhythm. The card names the arrangement and gives no area fit.", "await click('[data-mix-step=\"site\"]', 500); await click('[data-starter=\"S4-rhythm\"]', 1500); return { ...say(), arrangements: all('#mixboard [data-arrangement]').map((e) => e.dataset.arrangement) };"),
+    ("10_Customize_Pattern", "Customize, Composition, Pattern fill: the arrangement selector, the section as an even beat and the swatch as a regular point pattern in the order of the mix.", "await click('[data-mix-open]', 900); await click('#mixboard [data-mix-keep]', 700); return { ...say(), rules: S().mix(S().openMixId).validation.ruleState };"),
+    ("11_Customize_Linear", "Customize, Composition, Linear planting (the line example): elevation along the line and a plan with the centreline. The line itself is drawn in Composition.", "await click('[data-mix-leave], [data-mix-back]', 300); await click('[data-mix-step=\"site\"]', 500); await click('[data-starter=\"S5-line\"]', 1500); await click('[data-mix-open]', 900); await click('#mixboard [data-mix-keep]', 700); return { ...say(), geometry: S().mix(S().openMixId).validation.geometry.state };"),
+    ("12_Arrangement_Preview", "Changing the arrangement: previewed with Apply and Discard like every other change; plants and proportions are kept.", "await click('[data-arr=\"area_fill\"]', 900); return { ...say(), pending: !!one('[data-pending-arrangement]') };"),
+    ("13_My_Palette_Arrangements", "My Palette with mixes of different arrangements, each drawn in its own kind; what Composition will offer follows the palette.", "await click('[data-pending-discard]', 500); await click('[data-mix-step=\"palette\"]', 900); const sc = one('#mixboard > .content'); if (sc) sc.scrollTop = 0; return { ...say(), operations: one('[data-mix-operations]').dataset.mixOperations };"),
+]
 SMALL = [("07_Discover_1024x768", "Discover in a 1024 x 768 window.", "await ui().loadDemo(); await wait(700); await click('#flow [data-stage=\"mix\"]', 1300); await click('[data-starter=\"S2-woodland\"]', 1500); return say();"),
          ("08_Customize_1024x768", "Customize in a 1024 x 768 window.", "await click('[data-mix-open]', 900); await click('[data-mix-members] [data-member]', 600); return say();")]
 
@@ -64,6 +72,7 @@ def main():
     with Chrome(1440, 900, 1) as c:
         c.goto(url("store=0&step=beds")); c.wait_for(READY, timeout=120); time.sleep(1.0)
         for name, what, js in MAIN: shot(c, name, what, js)
+        for name, what, js in ARR: shot(c, name, what, js)
         errors = list(c.errors)
     with Chrome(1024, 768, 1) as c:
         c.goto(url("store=0&step=beds")); c.wait_for(READY, timeout=120); time.sleep(0.8)

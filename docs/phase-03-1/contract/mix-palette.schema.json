@@ -1,6 +1,6 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "urn:planting-intelligence:mix-palette:0.2.0",
+ "$id": "urn:planting-intelligence:mix-palette:0.3.0",
  "title": "Planting Intelligence · Mix Palette (Phase 03 -> Phase 04)",
  "description": "Reusable mixes chosen by one user for one site: members, roles, relative counts, operational parameters, placement rules, and what is and is not known. No plant position, no bed assignment. Structural validation only; it is not ecological or placement validation.",
  "type": "object",
@@ -21,7 +21,8 @@
   "schemaVersion": {
    "enum": [
     "0.1.0",
-    "0.2.0"
+    "0.2.0",
+    "0.3.0"
    ]
   },
   "exportedAt": {
@@ -621,6 +622,44 @@
          "string",
          "null"
         ]
+       },
+       "memberOrder": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "properties": {
+         "kind": {
+          "enum": [
+           "proportional_sequence",
+           "explicit"
+          ]
+         },
+         "memberIds": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        }
+       },
+       "pointPattern": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "properties": {
+         "layout": {
+          "enum": [
+           "square",
+           "triangular"
+          ]
+         },
+         "spacingM": {
+          "type": "number",
+          "exclusiveMinimum": 0
+         }
+        }
        }
       }
      },
@@ -647,6 +686,23 @@
          "provisional",
          "validated_input"
         ]
+       },
+       "ruleState": {
+        "enum": [
+         "invalid",
+         "concept",
+         "provisional",
+         "validated_input"
+        ]
+       },
+       "ruleBlockers": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "geometry": {
+        "type": "object"
        },
        "suitability": {
         "type": "object",

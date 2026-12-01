@@ -2,8 +2,8 @@
  "note": "Tool definitions prepared for a later live phase. NOT registered with tools/ai_backend and never sent to any model in this phase. modelTools lists what a model would be given: the offline prototype composer is not among them.",
  "engine": {
   "name": "mix-engine",
-  "version": "0.2.0",
-  "phase": "03.1 R1",
+  "version": "0.3.0",
+  "phase": "03 R2 (arrangement)",
   "live": false,
   "note": "offline: deterministic engine and labelled fixtures only; no model is called. The design path is a complete mix proposal validated by the engine; the composer is an offline prototype and test tool."
  },
@@ -522,7 +522,8 @@
             "area_fill",
             "row",
             "points"
-           ]
+           ],
+           "description": "how THIS mix is set out, read from the intention: area_fill over an area, points on a regular pattern, row along a line. Mixes of one answer may all use the same arrangement; do not vary it for its own sake"
           },
           "packingRatio": {
            "type": [
@@ -546,6 +547,50 @@
            "type": "string",
            "minLength": 1,
            "maxLength": 400
+          },
+          "memberOrder": {
+           "type": "object",
+           "additionalProperties": false,
+           "required": [
+            "kind"
+           ],
+           "description": "for a row or a point pattern with several members: their order. proportional_sequence = each member as often as its share, spread evenly; explicit = a repeating unit of member refs",
+           "properties": {
+            "kind": {
+             "enum": [
+              "proportional_sequence",
+              "explicit"
+             ]
+            },
+            "refs": {
+             "type": "array",
+             "maxItems": 48,
+             "items": {
+              "type": "string"
+             }
+            }
+           }
+          },
+          "pointPattern": {
+           "type": "object",
+           "additionalProperties": false,
+           "required": [
+            "layout",
+            "spacingM"
+           ],
+           "description": "for a point pattern: the grid. Its direction and position are chosen where the mix is applied",
+           "properties": {
+            "layout": {
+             "enum": [
+              "square",
+              "triangular"
+             ]
+            },
+            "spacingM": {
+             "type": "number",
+             "exclusiveMinimum": 0
+            }
+           }
           },
           "members": {
            "type": "array",
