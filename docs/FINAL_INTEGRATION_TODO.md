@@ -33,3 +33,22 @@ Composition（把 Mix 放进 bed：位置、数量、bed 分配）没有开始�
 ## 不变的约束
 
 没有你的明确授权：不启用 API、不读 key、不发模型请求、不推送私有工作分支、不合并 main。
+
+---
+
+## 2026-12-01 · Final AI Integration 之后的状态
+
+实现与离线验收已完成；**真实模型测试没有执行**（本机没有可用 key，见 [docs/final-ai/LIVE_TEST_REPORT.md](final-ai/LIVE_TEST_REPORT.md)）。
+
+| # | 现在 |
+|---|---|
+| A1 | 后端可启用：`.env` 放 key 并设 `AI_LIVE_ENABLED=true`；一键启动脚本、Pause、持久预算账本已就位。**尚未对真实账户发过请求** |
+| A2 | 阶段 03 有独立配置：6 轮、4096 tokens、请求体 256 KB（`AI_MIX_*`）；阶段 02 的 3 轮 / 1024 不变；页面的轮数取自服务器 |
+| A3 | 阶段 03 使用 `src/mix/prompt.js` 1.0.0（导出为 `tools/ai_backend/mix_prompt.json`）；阶段 02 仍用原来的固定文本。**未经真实模型验证** |
+| A4 | 白名单 19 个 Mix 工具（+ `resolvePlant`、`readDesignerNotes`）；仍不含空间工具 |
+| A5 | 已解决：同一回合的全部修改合成一次预览（To confirm），不丢弃、不自动应用（离线验收 F02） |
+| A6 | schema 的报错会完整返回给模型以便更正；真实拒绝率未知 |
+| A7 | 已解决：未保存的草稿和等待确认的提案在刷新后放回并重新校验（F07） |
+| A8 | 已解决（离线）：陈述逐条打勾接受，接受后仍是 unverified，未接受的保持 pending 且不参与计算（F01、F09、F12） |
+| A9 | 标注已逐处核对：示例 = hand-authored；fixture = TEST FIXTURE · not AI；真实模型 = Proposed by a language model · validated by the engine |
+| A10 | 阶段 02 的回路未改动（轮数改为读取服务器）；同样未对真实模型跑过 |

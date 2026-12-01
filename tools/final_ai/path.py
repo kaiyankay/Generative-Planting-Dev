@@ -52,6 +52,19 @@ class Path:
         self.X.open(Q); return self.J("({ ai: GP.design.ai.status().label, live: GP.design.ai.status().live, backend: GP.design.ai.status().backend, layers: GP.design.mix.engine().store.layers.map((l) => [l.id, l.visibility]), plants: GP.design.mix.engine().store.plantList.length })")
     def draw_beds(self, lawns=("cp.mm.04", "cp.mm.03b", "cp.mm.06")):
         beds = P4.draw_beds(self.X, lawns=lawns); self.st["beds"] = [b["id"] for b in beds]; return beds
+    def draw_bed_under_crown(self, half=(2.6, 1.8)):
+        """One more bed, drawn by hand where recorded tree crowns cover lawn (the place with the most covered cells around it)."""
+        X, J = self.X, self.J; X.click('#flow [data-stage="spatial"]', 0.8); X.click('#modes [data-step="beds"]', 0.8)
+        p = J("""(() => { const ws = GP.design.workspace; ws.grid.ensureBase(); const cs = [...ws.grid.cells.values()].filter((k) => k.coverage > 0.999 && k.base && k.base.underCrownOf.length && !ws.bedAt(k.centre[0], k.centre[1])); let best = null, bn = -1;
+            for (const a of cs) { let n = 0; for (const b of cs) if (Math.hypot(a.centre[0] - b.centre[0], a.centre[1] - b.centre[1]) <= 3.6) n++; if (n > bn) { bn = n; best = a; } } return best ? { pt: [best.centre[0], best.centre[1]], covered: bn, cells: cs.length, lawn: best.frameworkId || null } : null; })()""")
+        if not p: return {"made": None, "why": "no lawn cell lies under a recorded tree crown"}
+        uv = J(f"GP.site.uv({p['pt'][0]}, {p['pt'][1]})"); corners = [J(f"GP.view.screenOf(...GP.site.xy({uv[0] + a * half[0]}, {uv[1] + b * half[1]}))") for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        for q in corners: X.on_map(q)
+        n0 = J("GP.design.getBeds().length"); X.click('#work [data-draw-shape="polygon"]', 0.3)
+        for q in corners: X.at(q[0], q[1], 0.15)
+        X.key("Enter", "Enter", 13, 0.6); beds = J("GP.design.getBeds().map((b) => ({ id: b.bedId, name: b.name, areaM2: b.areaM2, lawns: b.frameworkIds }))"); X.key("Escape", "Escape", 27, 0.2); X.key("Escape", "Escape", 27, 0.2); X.click("#btnFit", 0.7)
+        if len(beds) != n0 + 1: return {"made": None, "why": "the outline was not accepted", "picked": p}
+        self.st.setdefault("beds", []).append(beds[-1]["id"]); self.st["crownBed"] = beds[-1]["id"]; return {"made": beds[-1], "picked": p}
     def to_mix(self):
         self.X.click('#flow [data-stage="mix"]', 1.0); self.c.wait_for("GP.design.mix.ready()", timeout=60); self.X.settle(0.6)
         return self.J("(() => { const c = GP.design.mix.session().context(); return { ok: c.ok, label: c.label, areaM2: c.areaM2, underCrown: c.fields.underCrown, sun: c.fields.sunHours ? c.fields.sunHours.intervals || c.fields.sunHours : null }; })()")
