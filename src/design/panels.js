@@ -9,6 +9,8 @@ import { FIELD_TYPES, TEMPORAL } from './fields.js';
 import { readConditionsCsv, readConditionsGeoJson, readBedsGeoJson, CRS_OPTIONS } from './importers.js';
 import { vertexCount, toMP } from './geomops.js';
 import { SUN_DAYS, SUN_VARIANTS } from '../site/style.js';
+import { zonesPanel } from '../project/spatial.js';
+import { STAGES as FLOW_STAGES, stageOf } from '../project/flow.js';
 
 const pct = (v) => (v >= 0.995 ? '100' : v > 0 && v < 0.005 ? '<1' : String(Math.round(v * 100)));
 const m2 = (ui, v) => ui.fmt(v, v < 10 ? 2 : v < 100 ? 1 : 0);
@@ -25,15 +27,14 @@ export const icon = (name) => { const s = document.createElementNS('http://www.w
 // ---------------------------------------------------------------- workflow: project stages (top), and the two editing modes of Spatial Design
 // Stages 03 and 04 are named so that the place of this stage in the whole is visible; they are not links and open nothing.
 export const STAGES = [['site', '01', 'Site Setup', 'The real site and its plantable framework'], ['spatial', '02', 'Spatial Design', 'Conditions and beds; planting zones are derived from both'], ['mix', '03', 'Intention & Mix', 'One preference, living knowledge, editable planting mixes'], ['composition', '04', 'Composition', 'Saved mixes placed on the beds: plants with positions, and their schedule']];
-export const MODES = [['conditions', 'Conditions', 'What is known about the ground, what you can add, and how it is classed'], ['beds', 'Beds', 'Draw and edit planting beds; read their planting zones']];
+export const MODES = [['conditions', 'Conditions', 'What is known about the ground, what you can add, and how it is classed'], ['beds', 'Beds', 'Draw and edit planting beds'], ['zones', 'Zones', 'The current classification inside the beds: read only, derived from both']];
 export function renderFlow(ui) {
-  const h = ui.h, S = ui.S, stage = S.step === 'site' ? 'site' : S.step === 'mix' ? 'mix' : S.step === 'compose' ? 'composition' : 'spatial', n = ui.ws.beds.length, recs = ui.ws.scenario.records.filter((r) => r.level === 'user').length, demo = ui.ws.activeScenarioId !== 'observed';
-  ui.flow.replaceChildren(...STAGES.map(([id, num, label, tip]) => (tip
-    ? h('button', { 'data-stage': id, 'aria-current': stage === id ? 'step' : null, title: tip, onclick: () => ui.setStage(id) }, h('i', {}, num), h('span', {}, label))
-    : h('span', { class: 'planned', 'data-stage': id, 'aria-disabled': 'true', title: 'Planned for a later phase. Nothing to open yet.' }, h('i', {}, num), h('span', {}, label), h('small', {}, 'planned')))));
+  const h = ui.h, S = ui.S, stage = stageOf(ui), n = ui.ws.beds.length, recs = ui.ws.scenario.records.filter((r) => r.level === 'user').length, demo = ui.ws.activeScenarioId !== 'observed', mode = ui.spatialMode();
+  ui.flow.replaceChildren(...FLOW_STAGES.map(([id, num, label, tip]) => h('button', { 'data-stage': id, 'data-flow': id, 'aria-current': stage === id ? 'step' : null, title: tip, onclick: () => ui.setStage(id) }, num ? h('i', {}, num) : null, h('span', {}, label))));
   ui.modes.hidden = stage !== 'spatial' || S.view === 'section';
-  const tabs = h('div', { class: 'mtabs', role: 'tablist', 'aria-label': 'Spatial Design mode', onkeydown: (e) => { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; e.preventDefault(); const next = S.step === 'conditions' ? 'beds' : 'conditions'; ui.setStep(next); const t = ui.modes.querySelector(`[data-step="${next}"]`); if (t) t.focus(); } },
-    MODES.map(([id, label, tip]) => h('button', { role: 'tab', 'data-step': id, 'aria-selected': String(S.step === id), tabindex: S.step === id ? '0' : '-1', title: tip, onclick: () => ui.setStep(id) }, label,
+  const order = MODES.map((m) => m[0]);
+  const tabs = h('div', { class: 'mtabs', role: 'tablist', 'aria-label': 'Spatial Design mode', onkeydown: (e) => { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; e.preventDefault(); const next = order[(order.indexOf(mode) + (e.key === 'ArrowRight' ? 1 : order.length - 1)) % order.length]; ui.setSpatialMode(next); const t = ui.modes.querySelector(`[data-step="${next}"]`); if (t) t.focus(); } },
+    MODES.map(([id, label, tip]) => h('button', { role: 'tab', 'data-step': id, 'aria-selected': String(mode === id), tabindex: mode === id ? '0' : '-1', title: tip, onclick: () => ui.setSpatialMode(id) }, label,
     id === 'beds' && n ? h('b', {}, String(n)) : null, id === 'conditions' && (recs || demo) ? h('b', { class: demo ? 'demo' : '' }, demo ? 'demo' : String(recs)) : null)));
   // small windows only (CSS): the two side panels are drawers, one open at a time, so that the drawing stays reachable
   ui.modes.replaceChildren(tabs, h('i', { class: 'drsep', 'aria-hidden': 'true' }), ...[['tools', 'Tools'], ['inspect', 'Inspector']].map(([id, label]) => h('button', { class: 'dr', 'data-drawer-toggle': id, 'aria-pressed': String(ui.drawer === id), 'aria-controls': id === 'tools' ? 'work' : 'dinspect', onclick: () => ui.setDrawer(ui.drawer === id ? null : id) }, label)));
@@ -54,7 +55,7 @@ export function renderHint(ui) {
 export function renderPanel(ui) {
   const el = ui.panel, step = ui.S.step, h = ui.h, keep = el.scrollTop, was = el.dataset.key;
   if (step === 'site' || ui.S.view === 'section') { el.hidden = true; el.replaceChildren(); return; }
-  if (step === 'compose') { el.hidden = true; el.replaceChildren(); return; }
+  if (step === 'compose' || step === 'overview') { el.hidden = true; el.replaceChildren(); return; }
   if (step === 'mix') { ui.mix.renderPanel(el); return; }      // Phase 03.2: the third stage draws its own panel (src/mixui)
   el.hidden = false; el.dataset.step = step; el.dataset.mode = step === 'beds' ? ui.mode : ui.cond.entry || ''; el.classList.toggle('min', !!ui.panelHidden);
   const ws = ui.ws, sb = ui.bed(), doing = step === 'conditions' ? ({ fill: 'Manual input', import: 'Import data', field: 'Custom field', demo: 'Demo scenario' }[ui.cond.entry] || 'Conditions')
@@ -64,7 +65,8 @@ export function renderPanel(ui) {
     h('button', { class: 'ib', 'data-redo': '', disabled: !ws.redoStack.length, title: 'Redo (⇧⌘Z)', 'aria-label': 'Redo', onclick: () => ui.redo() }, icon('redo')),
     h('button', { class: 'x', 'aria-label': ui.panelHidden ? 'Open tools' : 'Minimise tools', 'aria-expanded': String(!ui.panelHidden), 'data-panel-toggle': '', onclick: () => { ui.panelHidden = !ui.panelHidden; ui.refresh(); requestAnimationFrame(() => ui.relayout()); } }, ui.panelHidden ? '+' : '–'));
   const body = h('div', { class: 'body' });
-  if (!ui.panelHidden) { if (step === 'conditions') conditions(ui, body); else beds(ui, body); }
+  const zones = step === 'beds' && ui.S.zones; if (zones) { el.dataset.mode = 'zones'; head.querySelector('[data-doing]').textContent = 'Zones · read only'; }
+  if (!ui.panelHidden) { if (step === 'conditions') conditions(ui, body); else if (zones) zonesPanel(ui, body); else beds(ui, body); }
   el.replaceChildren(head, body); el.dataset.key = step + '|' + el.dataset.mode; el.scrollTop = was === el.dataset.key ? keep : 0;
   if (ui.focusAfter) { const t = el.querySelector(ui.focusAfter); ui.focusAfter = null; if (t) { t.focus(); if (t.scrollIntoView) t.scrollIntoView({ block: 'nearest' }); } }
 }

@@ -12,7 +12,9 @@ export const SPATIAL_INPUT_NOTE = {
   points: 'placed on given points: the spatial input is a point set that Phase 04 will hold. No points exist yet; area figures describe the beds, not the points',
   unknown: 'no reader for this pattern',
 };
-export const spatialInputOf = (pattern) => SPATIAL_INPUTS[pattern] || 'unknown';
+// A mix that names no arrangement (contract 0.4.0) is checked against the area of its scope: that is what its site fit reads.
+// How it is set out (area, pattern, row) is chosen where it is placed, and says nothing here.
+export const spatialInputOf = (pattern) => (pattern === null || pattern === undefined ? 'area' : SPATIAL_INPUTS[pattern] || 'unknown');
 export const roleKey = (m) => m.roleId || slug(m.role || '');
 
 // The role list of a mix. A mix made before R1 (or by hand, member by member) declares none: then every role its members
@@ -53,7 +55,17 @@ export const ARRANGEMENT_GEOMETRY = {
 };
 export const MEMBER_ORDER_KINDS = ['proportional_sequence', 'explicit'];
 export const POINT_LAYOUTS = ['square', 'triangular'];
-export const arrangementLabel = (pattern) => ARRANGEMENT_LABEL[pattern] || (pattern === 'custom' ? 'Custom arrangement · no reader' : 'Arrangement not set');
+export const arrangementLabel = (pattern) => ARRANGEMENT_LABEL[pattern] || (pattern === 'custom' ? 'Custom arrangement · no reader' : pattern === null || pattern === undefined ? 'Area, pattern or row · chosen in Composition' : 'Arrangement not set');
+// ---- R3.1 (contract 0.4.0) · the PLACEMENT KIND belongs to one application of a mix, not to the mix -------------------------
+// A mix holds members, proportions, roles, sizes and spacing. Whether it is set out as an area fill, on a point pattern or
+// along a row is said where it is placed (the assignment of Composition). placementRules.pattern is optional: where an older
+// mix has one it is kept as its HISTORICAL PREFERENCE (a suggestion for Composition) and is no longer a rule of the mix.
+export const PLACEMENT_KINDS = ARRANGEMENTS;
+const KIND_ALIASES = { area: 'area_fill', area_fill: 'area_fill', fill: 'area_fill', points: 'points', pattern: 'points', point_pattern: 'points', row: 'row', line: 'row', linear: 'row' };
+// 'area' | 'pattern' | 'row' and their engine names -> 'area_fill' | 'points' | 'row'; anything else -> null. Never a default.
+export const normKind = (k) => (typeof k === 'string' && Object.prototype.hasOwnProperty.call(KIND_ALIASES, k) ? KIND_ALIASES[k] : null);
+// the kind an older mix suggests, or null: a suggestion for the screen, never applied without being chosen
+export const preferredKind = (mix) => { const p = mix && mix.placementRules ? mix.placementRules.pattern : null; return ARRANGEMENTS.includes(p) ? p : null; };
 // The order of several members along a line or over a point pattern, as the mix states it; null = not stated.
 //   proportional_sequence   one position after the other, each member as often as its target share of the count, spread evenly
 //   explicit                a repeating unit of member ids given by the designer, e.g. [m1, m1, m2]
@@ -64,8 +76,16 @@ export function memberOrderOf(mix) {
 }
 // What the arrangement of a mix still needs. -> { pattern, label, supported, spatialInput, ruleBlockers[], atAssignment, notes[] }
 // ruleBlockers are about the mix itself; atAssignment is the geometry Composition supplies. Nothing here is a default.
-export function arrangementNeeds(mix) {
-  const P = mix.placementRules || {}, pattern = P.pattern, supported = ARRANGEMENTS.includes(pattern), active = (mix.members || []).filter(hasShare), ruleBlockers = [], notes = [];
+// R3.1: with `kind` (the kind of ONE application) the needs are those of that kind whatever the mix prefers, and an order or a
+// grid the mix does not state is no blocker of the mix: `atPlacement` lists what the application supplies or the reader derives.
+// A mix that names no arrangement needs nothing here: its kind is chosen in Composition.
+export function arrangementNeeds(mix, kind = null) {
+  const P = mix.placementRules || {}, pattern = kind || P.pattern, supported = ARRANGEMENTS.includes(pattern), active = (mix.members || []).filter(hasShare), ruleBlockers = [], notes = [];
+  if (!kind && (pattern === null || pattern === undefined)) return { pattern: null, label: arrangementLabel(null), supported: true, kindOpen: true, spatialInput: 'area', ruleBlockers, atAssignment: 'the kind (area, pattern or row) and its geometry are chosen in Composition', atPlacement: [], notes: ['this mix names no arrangement: area, pattern or row is chosen where it is placed'] };
+  if (kind) { const atPlacement = [];
+    if (pattern !== 'area_fill' && active.length > 1 && !memberOrderOf(mix)) atPlacement.push('memberOrder');
+    if (pattern === 'points' && !(P.pointPattern && isNum(P.pointPattern.spacingM))) atPlacement.push('pointPattern');
+    return { pattern, label: ARRANGEMENT_LABEL[pattern] || arrangementLabel(pattern), supported, spatialInput: SPATIAL_INPUTS[pattern] || 'unknown', ruleBlockers, atAssignment: ARRANGEMENT_GEOMETRY[pattern] || null, atPlacement, notes }; }
   if (!supported) return { pattern, label: arrangementLabel(pattern), supported: false, spatialInput: 'unknown', ruleBlockers: [`arrangement "${pattern}" has no reader: choose Area fill, Pattern fill or Linear planting to place this mix`], atAssignment: null, notes };
   if (pattern !== 'area_fill' && active.length > 1 && !memberOrderOf(mix)) ruleBlockers.push(pattern === 'row' ? 'a line with several plants needs their order along the line (placementRules.memberOrder)' : 'a point pattern with several plants needs their order over the points (placementRules.memberOrder)');
   if (pattern === 'points') { const g = P.pointPattern; if (!g || !isNum(g.spacingM)) notes.push('no grid is set in this mix: its points must be supplied in Composition'); else notes.push(`${g.layout} grid, ${g.spacingM} m between points; direction and position are chosen where the mix is applied`); }

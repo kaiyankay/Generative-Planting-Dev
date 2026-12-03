@@ -1,6 +1,7 @@
 // Phase 04 · PLACEMENT ENGINE · from saved mixes and real geometry to plants with coordinates.
 //
-//     Spatial Design output (Phase 02)  +  Mix Palette (Phase 03, contract 0.3.0)  +  assignments  ->  placement results
+//     Spatial Design output (Phase 02)  +  Mix Palette (Phase 03, contract 0.4.0)  +  assignments  ->  placement results
+// R3.1: the placement KIND (area fill, pattern, row) is the assignment's own (spec.kind), not the mix's: see assignment.js.
 //
 // The engine reads; it changes neither of its two inputs. A mix is read through the placement reader of the Mix Contract
 // (src/mix/placement.js, readPlacementInput), which is handed the geometry of the assignment and says whether the mix can be
@@ -24,7 +25,7 @@
 // Order of solving: rows, then patterns, then area fills; within one kind, the order in which they were applied. What is
 // solved earlier stands, and what comes later keeps its distance from it. So no plant is counted twice and no ground is
 // filled twice: fills hold disjoint regions (assignment.js), and a row's plants are neighbours of the fill around them.
-import { readPlacementInput } from '../mix/placement.js';
+import { readPlacementInput, canPlaceAs } from '../mix/placement.js';
 import { PlaceError, isNum, r4, hashText, DiscIndex, areaMP, partAt } from './geometry.js';
 import { fragmentIndex, fitChecker, obstaclesFromSite } from './environment.js';
 import { solveArea, solvePoints, solveRow, gridPoints, EDGE_RULES, UNKNOWN_POLICIES, EXHAUSTED_POLICIES } from './solvers.js';
@@ -39,7 +40,7 @@ export * from './assignment.js';
 export * from './verify.js';
 export * from './project.js';
 
-export const PLACEMENT_ENGINE = { name: 'placement-engine', version: '1.0.0', phase: '04', resultSchema: 'planting-intelligence/placement-result', resultVersion: '1.0.0',
+export const PLACEMENT_ENGINE = { name: 'placement-engine', version: '1.1.0', phase: '04', resultSchema: 'planting-intelligence/placement-result', resultVersion: '1.0.0',
   note: 'Area fill, point pattern and row on real geometry, with the boundary policy of solvers.js (physical outline apart from internal lines). Used by the Composition workspace through src/place/project.js. No model is called and nothing is sent anywhere.' };
 
 // the reader's plants as the solvers take them; only members with a share of the count
@@ -64,17 +65,22 @@ export function createPlacementEngine({ out, palette, siteDoc = null, obstacles 
   if (!out || out.schema !== 'planting-intelligence/spatial-design-output') throw new PlaceError('BAD_SPATIAL', 'the placement engine needs a Spatial Design output'); if (!palette || palette.schema !== 'planting-intelligence/mix-palette') throw new PlaceError('BAD_PALETTE', 'the placement engine needs a Mix Palette file');
   const E = { out, palette, plan: new Composition({ out, palette }), results: new Map(), info: PLACEMENT_ENGINE, now: clock || (() => new Date().toISOString()) };
   let frags = fragmentIndex(out), obst = obstacles || (siteDoc ? obstaclesFromSite(siteDoc, out) : { discs: [], polygons: [], unknownTrunk: [], note: 'no site model given: no trunk and no kept element is known to this run' });
-  E.obstacles = () => obst; E.operations = () => operationsFor(E.palette);
+  E.obstacles = () => obst; E.operations = () => operationsFor(E.palette, { spatialOutput: E.out });
   // a newer design or palette: assignments are kept as they are and reported stale where what they were made against moved
   E.refresh = ({ out: o2 = E.out, palette: p2 = E.palette, siteDoc: s2 = null } = {}) => { E.out = o2; E.palette = p2; frags = fragmentIndex(o2); if (s2) obst = obstaclesFromSite(s2, o2); return E.plan.refresh({ out: o2, palette: p2 }); };
-  E.read = (a) => readPlacementInput(E.palette, a.mixId, { spatialOutput: E.out, geometry: { kind: a.pattern === 'row' ? 'line' : a.pattern === 'points' ? 'points' : 'area', ref: a.id } });
+  // R3.1: the mix is read FOR THE KIND OF THE ASSIGNMENT (a.pattern), with what the application itself states: an order of the
+  // plants (options.memberOrder), a grid set here (points.grid.spacingM / layout), or supplied points.
+  E.applicationOf = (a) => ({ memberOrder: (a.options && a.options.memberOrder) || null, pointPattern: a.points && a.points.grid && isNum(a.points.grid.spacingM) ? { layout: a.points.grid.layout || null, spacingM: a.points.grid.spacingM } : null, pointsSupplied: !!(a.points && a.points.source === 'supplied') });
+  E.read = (a) => readPlacementInput(E.palette, a.mixId, { spatialOutput: E.out, kind: a.pattern, geometry: { kind: a.pattern === 'row' ? 'line' : a.pattern === 'points' ? 'points' : 'area', ref: a.id }, application: E.applicationOf(a) });
+  // can this saved mix be placed as this kind? Nothing is placed and nothing changes. -> { kind, ready, state, trialOnly, blockers, provisional, derived, needs, preferred }
+  E.can = (mixId, kind, application = null) => { E.plan.mix(mixId); try { return canPlaceAs(E.palette, mixId, kind, { spatialOutput: E.out, application }); } catch (e) { throw new PlaceError(e.code || 'BAD_KIND', e.message); } };
 
   // solve one assignment against the plants that already stand (fixed) -> a placement result
   // the physical ground an assignment stands on: every part (with its holes) of the bed or beds it lies in
   E.physicalOf = (a) => a.bedIds.flatMap((id) => { const b = E.out.beds.find((x) => x.bedId === id); return b ? toMP(b.geometry) : []; });
   E.fragAt = (x, y) => frags.at(x, y);
   E.solveOne = (a, { fixed = [], locked = [], within = null, idStart = 0 } = {}) => {
-    const t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now()), st = staleness(a, E), rd = E.read(a), head = { schema: PLACEMENT_ENGINE.resultSchema, schemaVersion: PLACEMENT_ENGINE.resultVersion, engine: `${PLACEMENT_ENGINE.name}@${PLACEMENT_ENGINE.version}`, assignmentId: a.id, assignmentRevision: a.revision, assignmentKey: a.key, mix: { id: a.mixId, revision: a.mixRevision, name: a.mixName }, pattern: a.pattern, seed: a.seed, fingerprint: a.fingerprint, solvedAt: E.now() };
+    const t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now()), st = staleness(a, E), rd = E.read(a), head = { schema: PLACEMENT_ENGINE.resultSchema, schemaVersion: PLACEMENT_ENGINE.resultVersion, engine: `${PLACEMENT_ENGINE.name}@${PLACEMENT_ENGINE.version}`, assignmentId: a.id, assignmentRevision: a.revision, assignmentKey: a.key, mix: { id: a.mixId, revision: a.mixRevision, name: a.mixName }, pattern: a.pattern, kindSource: a.kindSource || 'mix-legacy', seed: a.seed, fingerprint: a.fingerprint, solvedAt: E.now() };
     const blocked = (code, reasons, extra = {}) => ({ ...head, ok: false, blocked: { code, reasons }, plants: [], counts: { total: 0, byMember: [] }, ...extra, note: 'nothing was placed' });
     if (st.stale) return blocked('STALE', st.reasons);
     if (!rd.ready) return blocked('NOT_READY', rd.blockers, { reader: { state: rd.state, rules: rd.rules, geometry: rd.geometry } });
@@ -84,7 +90,7 @@ export function createPlacementEngine({ out, palette, siteDoc = null, obstacles 
     let S, geometry;
     if (a.pattern === 'area_fill') { S = solveArea({ assignment: a, plants, region: a.region, physical: E.physicalOf(a), within, seed, rules: rules.values, env, obstacles: obst, fixed: fixedIdx, locked, idStart }); geometry = { kind: 'area', target: a.target, areaM2: r4(areaMP(a.region)), parts: a.region.length, bedIds: a.bedIds }; }
     else if (a.pattern === 'points') { let pts, grid = null, supplied = a.points.source === 'supplied';
-      if (supplied) pts = a.points.coordinates.map((q) => ({ x: q[0], y: q[1] })); else { const g = input.arrangement.pointPattern; if (!g) return blocked('NO_POINTS', ['this mix sets no grid (placementRules.pointPattern) and the assignment supplies no points: there is nothing to place on'], { reader: { state: rd.state } }); grid = { layout: g.layout, spacingM: g.spacingM, angleDeg: a.points.grid.angleDeg, origin: a.points.grid.origin, originRule: a.points.grid.originRule, basis: g.basis }; pts = gridPoints(a.region, grid); }
+      if (supplied) pts = a.points.coordinates.map((q) => ({ x: q[0], y: q[1] })); else { const g = input.arrangement.pointPattern; if (!g) return blocked('NO_POINTS', ['no grid: the mix sets none, the assignment sets none and supplies no points: there is nothing to place on'], { reader: { state: rd.state } }); grid = { layout: g.layout, spacingM: g.spacingM, angleDeg: a.points.grid.angleDeg, origin: a.points.grid.origin, originRule: a.points.grid.originRule, basis: g.basis, ...(g.source ? { source: g.source } : {}) }; pts = gridPoints(a.region, grid); }
       S = solvePoints({ assignment: a, plants, region: a.region, physical: E.physicalOf(a), points: pts, order, rules: rules.values, env, obstacles: obst, fixed: fixedIdx, supplied }); geometry = { kind: 'points', target: a.target, areaM2: r4(areaMP(a.region)), bedIds: a.bedIds, grid, points: pts.length }; }
     else { const bedMP = toMP(E.out.beds.find((b) => b.bedId === a.line.bedId).geometry); S = solveRow({ assignment: a, plants, region: [bedMP[a.line.part]], line: a.line.coordinates, order, rules: rules.values, env, obstacles: obst, fixed: fixedIdx }); geometry = { kind: 'line', bedId: a.line.bedId, part: a.line.part, lengthM: a.line.lengthM, coordinates: a.line.coordinates }; }
     const unknown = S.plants.filter((q) => q.fit === 'unknown').length, over = S.plants.filter((q) => q.overhangM > 1e-6), overPath = S.plants.filter((q) => q.overPathM > 1e-6), overIn = S.plants.filter((q) => q.overInternalM > 1e-6);

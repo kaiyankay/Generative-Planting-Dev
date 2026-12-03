@@ -1,6 +1,6 @@
 {
  "preview": "development preview, not a release",
- "sourceBranch": "release/phase-04-engine-public",
- "sourceCommit": "06eafcc07046806eaaedc213f559e451f2bbd67f",
- "deployed": "2026-12-01T23:04:22Z"
+ "sourceBranch": "feature/r3-1-workflow-integration",
+ "sourceCommit": "a4178bcb27f065fd817af3c28ca7215922132be6",
+ "deployed": "2026-12-03T07:21:06Z"
 }

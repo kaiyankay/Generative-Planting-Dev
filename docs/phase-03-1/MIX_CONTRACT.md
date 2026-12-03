@@ -181,3 +181,39 @@ blocker 的例子（都来自真实运行）：`m1 (Carex testacea): no spacing 
 | `intents[].requests[]` 增加 `query`、`compose`、`from` | 保留结构化的请求与“来自记住的偏好”的标记 |
 
 版本号保持 `0.1.0`：建议稿没有被发布或消费过，这是它的第一个实现。
+
+## Addendum · contract 0.4.0 (R3.1, 2026-12-02): the placement kind belongs to the assignment
+
+A mix holds members, proportions, roles, knowledge, radius and spacing. **How it is set out (area fill, pattern, row) is
+chosen where it is placed**, in Composition, and is recorded on that one application (the assignment). One saved mix can be
+placed as an area in one bed, as a pattern in another and as a row in a third.
+
+| | 0.3.0 | 0.4.0 |
+|---|---|---|
+| `placementRules.pattern` | required | optional (absent or `null`). Where an older mix has one it is kept as its **historical preference**: a suggestion for the screen, never applied unless chosen |
+| kind of an application | read from the mix | `spec.kind` of `plan.add` / `P.apply`: `area` · `pattern` · `row` (also `area_fill`, `points`, `line`). Stored as `assignment.pattern` (name unchanged) with `kindSource: 'assignment' \| 'mix-legacy'` |
+| no kind anywhere | not possible | refused: `NO_KIND`. Area is never assumed |
+| reader | `readPlacementInput(palette, mixId, { geometry })` | `+ { kind, application: { memberOrder, pointPattern: { layout, spacingM }, pointsSupplied } }`; without `kind` it answers as in 0.3 |
+
+What a kind needs beyond the mix:
+
+- **area**: radius and spacing of every member.
+- **row**: radius and spacing; for several plants their order: `options.memberOrder` of the assignment, else the mix's own,
+  else derived by rule P-O1 (each plant as often as its share, spread evenly).
+- **pattern**: radius; a grid: `grid.spacingM` / `grid.layout` of the assignment, else the mix's own `pointPattern`, else
+  derived by rule P-G1 from the sizes the mix holds (square, at the largest centre distance); supplied points need none.
+  Several plants need an order as for a row.
+
+A derived order or grid is reported as **provisional**: the engine places it only as an explicit trial
+(`options.trial`), until the designer states it at the assignment. Where a size is missing nothing is derived and the reader
+blocks with a named need (`NO_RADIUS`, `NO_SPACING`, `NO_LATTICE`); no default spacing exists anywhere.
+
+Questions the screen can ask without placing anything: `P.can(mixId, kind, application?)` →
+`{ kind, ready, state, trialOnly, blockers, provisional, derived, needs: [{ code, message }], preferred, arrangement }`,
+and `P.operations()` → `{ operations, mixesByOperation, byMix: { mixId: { preferred, kinds } }, preferredByMix, unsupported }`.
+
+Compatibility: palettes 0.1.0–0.3.0 and Composition files 1.0.0 are read unchanged. An older mix applied without a kind is
+placed by the arrangement it names (`kindSource: 'mix-legacy'`). Validation of a mix that names an arrangement is as in
+0.3.0; a mix that names none is checked on members, shares, sizes and spacing (`validation.geometry.input: 'any'`,
+check `pattern: not_applicable`). The proposal tool no longer requires `placement.pattern` (prompt 1.1.0, exported
+offline to `tools/ai_backend/`; no request was made). Tests: gate K of `tests/placement-tests.js`.

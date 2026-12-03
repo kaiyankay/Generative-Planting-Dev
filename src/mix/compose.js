@@ -96,7 +96,9 @@ export function proposeMixes(intent, retrieval, ctx, store, { perRole = 2, idSta
     const mix = { id: 'mix.' + String(seq++).padStart(3, '0'), revision: 1, name: `${structure.name} · ${lead.join(' + ') || members[0].plantName}`, method, intentRefs: [intent.id], scope: clone(ctx.scope), weightBasis: 'relative_count', members, roles, requiredAnyOf: structure.requiredAnyOf || undefined,
       rationale: null, premise: structure.context ? clone(structure.context) : null,
       recipeRefs: uniq([structure.id, ...retrieval.recipes.filter((r) => r.roleHit.length).map((r) => r.id)]), relationships: [],
-      placementRules: { pattern: structure.pattern, spatialInput: spatialInputOf(structure.pattern), packingRatio: null, seed: null, bufferM: null, layerSequence: uniq(members.slice().sort((a, b) => (b.heightM ?? -1) - (a.heightM ?? -1)).map((m) => m.role)), geometryRef: null },
+      // R3.1: a mix names no arrangement; area fill, pattern or row is chosen where it is placed. Only a row or a pattern the
+      // intention itself asked for is kept, as a suggestion (it is never applied without being chosen in Composition).
+      placementRules: { ...(requestId && (structure.pattern === 'row' || structure.pattern === 'points') ? { pattern: structure.pattern, spatialInput: spatialInputOf(structure.pattern) } : { pattern: null }), packingRatio: null, seed: null, bufferM: null, layerSequence: uniq(members.slice().sort((a, b) => (b.heightM ?? -1) - (a.heightM ?? -1)).map((m) => m.role)), geometryRef: null },
       validation: null, structureRef: { id: structure.id, name: structure.name, source: structure.source, proposed: !!structure.proposed } };
     const done = completeness(mix);
     mix.proposal = { status: done.status, structureId: structure.id, requestId, openRoles: done.requiredOpen, optionalOpen: done.optionalOpen, alternates, order: 'not_ranked', assumptions: ['P-0', 'P-1'], label: PROTOTYPE_LABEL, premise: premise || null,

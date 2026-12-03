@@ -32,7 +32,7 @@ import { validateMix, pinClaims } from './validate.js';
 import { deriveViews, deriveRelationships, relationshipsForContract } from './views.js';
 import { applyEdit } from './edit.js';
 import { exportPalette, readPalette, staleness, checkPalette } from './palette.js';
-import { readPlacementInput } from './placement.js';
+import { readPlacementInput, canPlaceAs } from './placement.js';
 import { describeEvent } from './store.js';
 import { MixError, clone, slug, mark } from './util.js';
 import { memberOrderOf } from './shape.js';
@@ -157,9 +157,11 @@ export class MixSession {
     this._checkpoint('keep ' + p.name); const m = clone(p); m.claimPins = pinClaims(m, this.store); m.keptAt = this.now(); this.mixes.push(m); this.palette.push(m.id); this.mixSeq = Math.max(this.mixSeq, Number(m.id.split('.')[1]) || 0); this._emit('palette'); return m;
   }
   // a mix made by hand, without a proposal: the manual route, available with no model and no proposal at all
-  create({ name, members, pattern = 'area_fill', scope = this.scope }) {
+  // R3.1: `pattern` is optional. A mix made by hand names no arrangement unless one is given: its kind is chosen in Composition.
+  create({ name, members, pattern = null, scope = this.scope }) {
+    if (pattern !== null && pattern !== undefined && !['area_fill', 'points', 'row', 'custom', 'unknown'].includes(pattern)) throw new MixError('BAD_VALUE', 'pattern is area_fill, points, row, custom, unknown, or left out');
     if (!Array.isArray(members) || !members.length) throw new MixError('BAD_EDIT', 'a mix needs at least one member');
-    const id = 'mix.' + String(++this.mixSeq).padStart(3, '0'); let mix = { id, revision: 1, name: String(name || 'New mix').slice(0, 80), method: 'manual', intentRefs: [], scope: clone(scope), weightBasis: 'relative_count', members: [], recipeRefs: [], relationships: [], placementRules: { pattern, spatialInput: pattern === 'row' ? 'line' : pattern === 'points' ? 'points' : pattern === 'area_fill' ? 'area' : 'unknown', packingRatio: null, seed: null, bufferM: null, layerSequence: [], geometryRef: null }, validation: null, structureRef: null, proposal: null, history: [] };
+    const id = 'mix.' + String(++this.mixSeq).padStart(3, '0'); let mix = { id, revision: 1, name: String(name || 'New mix').slice(0, 80), method: 'manual', intentRefs: [], scope: clone(scope), weightBasis: 'relative_count', members: [], recipeRefs: [], relationships: [], placementRules: { ...(pattern ? { pattern, spatialInput: pattern === 'row' ? 'line' : pattern === 'points' ? 'points' : pattern === 'area_fill' ? 'area' : 'unknown' } : { pattern: null }), packingRatio: null, seed: null, bufferM: null, layerSequence: [], geometryRef: null }, validation: null, structureRef: null, proposal: null, history: [] };
     const first = members[0], shell = { ...mix, members: [{ id: 'm0', plantId: '-', role: '-', weight: 1, parameterBasis: [], claimRefs: [] }] };
     let r = applyEdit(shell, { type: 'batch', ops: members.map((x) => ({ type: 'add_member', plant: x.plant, role: x.role, ...(x.coverShare !== undefined ? { coverShare: x.coverShare } : { weight: x.weight ?? 1 }) })) }, { store: this.store, region: this.region, at: this.now() }); void first;
     mix = r.mix; mix.members = mix.members.filter((x) => x.id !== 'm0'); mix.revision = 1; mix.history = [];
@@ -300,7 +302,10 @@ export class MixSession {
     return { revalidated: done, untouched: skipped };
   }
   // geometry (R2): the line, points or area of ONE application of the mix in Composition; never written into the mix
-  placementInput(mixId, { geometry = null } = {}) { return readPlacementInput(this.exportPalette({ includeDelta: false }), mixId, { spatialOutput: this.out, geometry }); }
+  // R3.1: `kind` ('area' | 'pattern' | 'row') reads the mix for one kind of application; without it the arrangement the mix names (if any)
+  placementInput(mixId, { geometry = null, kind = null, application = null } = {}) { return readPlacementInput(this.exportPalette({ includeDelta: false }), mixId, { spatialOutput: this.out, geometry, kind, application }); }
+  // can this mix be placed as this kind? -> { kind, ready, state, trialOnly, blockers, provisional, derived, needs, preferred }
+  canPlaceAs(mixId, kind, application = null) { return canPlaceAs(this.exportPalette({ includeDelta: false }), mixId, kind, { spatialOutput: this.out, application }); }
   // local persistence of this browser: palette and intents; the knowledge delta is saved by the store itself
   state() { const I = this.proposalInfo, d = I && I.draft && this.proposals.length ? { doc: I.draft.doc, method: I.method, labelArg: I.draft.labelArg, source: I.submission ? I.submission.source : null, idStart: I.draft.idStart, scope: I.draft.scope, at: I.draft.at, intentId: I.intentId } : null;
     return { format: SESSION_FORMAT, version: '1.0.0', savedAt: this.now(), siteId: this.region.siteId, scope: this.scope, intents: this.intents, mixes: this.mixes, palette: this.palette, mixSeq: this.mixSeq, knowledgeRevision: this.store.revision, draft: d, held: this.held, convo: this.convo.slice(-CONVO_KEPT) }; }

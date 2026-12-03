@@ -40,11 +40,13 @@ async function main() {
   S.cut = model.sectionPresets().find((p) => p.id === S.cutPreset).cut;
   design = initDesign({ model, scene, S, app, h, fmt, Q, legacyNav, applyAll: () => applyAll(), setView: (v) => setView(v), fit: () => fit(), homeCamera: (v) => homeCamera(v), planAz: () => planAz(), writeUrl: () => writeUrl() });
   buildChrome(); readUrl();
+  if (!Q.has('base') && design.project.started && design.project.d.layers.base) for (const k of Object.keys(S.base)) if (k in design.project.d.layers.base) S.base[k] = !!design.project.d.layers.base[k];      // R3.1: the layer visibility of the project, unless the address states one
   scene.onRender = afterRender;
   // a new window size: an automatic fit is fitted again into what the panels now leave free; a view the user set by hand is left alone
-  new ResizeObserver(() => { scene.resize(); if (S.step === 'compose') { design.compose.resized(); drawSection(); return; } if (S.step !== 'site' && S.view !== 'section') design.relayout(); else if (!scene._userMoved && !Q.has('zoom')) scene.setCamera(homeCamera()); drawSection(); }).observe($('#stage'));
+  new ResizeObserver(() => { scene.resize(); if (S.step === 'compose') { design.compose.resized(); drawSection(); return; } if (S.step === 'overview') { design.overview.resized(); return; } if (S.step !== 'site' && S.view !== 'section') design.relayout(); else if (!scene._userMoved && !Q.has('zoom')) scene.setCamera(homeCamera()); drawSection(); }).observe($('#stage'));
   bindPointer(); bindKeys();
   applyAll(true);
+  if (Q.get('step') === 'compose' || Q.get('step') === 'overview') design.setStep(Q.get('step'));      // R3.1: a reload inside 04 or 05 comes back to that stage (the design is read from what was saved)
   window.GP = { apiVersion: SITE_API_VERSION, site: model, view: viewApi(), design: design.api };
   scene.renderNow(); app.dataset.ready = '1';
 }
@@ -340,7 +342,8 @@ function renderInspector() {
     t.append(row('Height', fmt(o.heightM.value) + ' m', o.heightM.evidence, o.heightM.evidence.replaces ? `field record ${fmt(o.heightM.evidence.replaces.value)} m not used: no LiDAR return inside the crown reaches it` : o.heightM.evidence.method), row('Crown radius', fmt(o.crownRadiusM.value) + ' m', o.crownRadiusM.evidence, o.crownRadiusM.evidence.method),
       row('Crown base', fmt(o.crownBaseM.value) + ' m', o.crownBaseM.evidence), row('Stem diameter', o.dbhCm == null ? '—' : fmt(o.dbhCm, 0) + ' cm', o.dbhCm == null ? { status: 'unknown' } : { status: 'measured' }),
       row('Leaf habit', o.leafHabit.value || '—', o.leafHabit.evidence, 'used by the seasonal sun variant'), row(`${model.doc.terrain.survey.short} top`, o.lidarHeightM == null ? '—' : fmt(o.lidarHeightM) + ' m', { status: o.lidarHeightM == null ? 'unknown' : 'calculated' }, HEIGHT_CHECK[o.heightCheck?.result] || 'check value only; may read a neighbour'),
-      row('Position', `${fmt(o.geometry.coordinates[0])}, ${fmt(o.geometry.coordinates[1])}`, o.evidence, o.evidence.uncertainty), row('Root zone', '—', o.rootZone.evidence, 'no root survey; no protection radius assumed'), row('Status', o.alive === false ? 'recorded dead' : 'retain (existing)', { status: 'source' }));
+      row('Position', `${fmt(o.geometry.coordinates[0])}, ${fmt(o.geometry.coordinates[1])}`, o.evidence, o.evidence.uncertainty), row('Root zone', '—', o.rootZone.evidence, 'no root survey; no protection radius assumed'), row('Record', o.alive === false ? 'recorded dead' : 'existing tree', { status: 'source' }));
+    el.append(t, design.site.treeControls(o)); return;
   } else if (I && I.id && I.id.startsWith('bld.')) {
     const o = model.byId.get(I.id);
     el.append(h('header', {}, h('div', {}, h('h3', {}, o.name), h('div', { class: 'sub' }, `Building · ${o.id}`)), close));
@@ -482,7 +485,7 @@ function writeUrl() {
   if (S.layersOpen) p.set('layers', '1'); if (S.planNorth) p.set('north', 'up');
   if (S.step !== 'site') p.set('step', S.step); if (S.step === 'beds' && S.zones) p.set('zones', '1'); if (Object.keys(S.dl).length) p.set('dl', Object.entries(S.dl).map(([k, v]) => (v ? k : '-' + k)).join(','));
   if (scene._userMoved) { p.set('az', c.az.toFixed(1)); p.set('el', c.el.toFixed(1)); p.set('zoom', c.zoom.toFixed(3)); p.set('cx', c.x.toFixed(1)); p.set('cy', c.y.toFixed(1)); p.set('cz', c.z.toFixed(1)); }
-  for (const k of ['ui', 'motion', 'data', 'preserve', 'store', 'nav', 'harness', 'layers']) if (Q.has(k)) p.set(k, Q.get(k));   // layers: which knowledge the page was opened with stays in the address, so that a reload does not load more
+  for (const k of ['ui', 'motion', 'data', 'preserve', 'store', 'nav', 'harness', 'layers']) if (Q.has(k)) p.set(k, Q.get(k)); if (Q.get('intro') === '0') p.set('intro', '0');   // layers: which knowledge the page was opened with stays in the address, so that a reload does not load more
   const s = p.toString(); history.replaceState(null, '', location.pathname + (s ? '?' + s : ''));
 }
 

@@ -18,10 +18,15 @@
 //   + mix: roles [{ id, name, required }], requiredAnyOf, rationale, premise, compositionRefs, proposedRelationships
 //   + placementRules.spatialInput (area | line | points | unknown)
 //   + validation: placementState (concept | provisional | validated_input), suitability, completeness, premise, members
+// 0.4.0 (R3.1), additive: 0.1.0 to 0.3.0 files are still read, unchanged.
+//   ~ placementRules.pattern is OPTIONAL (absent or null). The placement kind (area fill, pattern, row) belongs to one
+//     application of the mix in Composition (the assignment), not to the mix. A pattern an older mix names is kept as its
+//     historical preference: a suggestion for Composition, never applied without being chosen there.
+//   ~ the reader takes the kind of the application: readPlacementInput(palette, mixId, { kind, geometry, application })
 // The schema checks STRUCTURE only. References, weights, scope and staleness are checked at run time (palette.js checkPalette).
 export const PALETTE_SCHEMA_ID = 'planting-intelligence/mix-palette';
-export const PALETTE_VERSION = '0.3.0';
-export const PALETTE_VERSIONS_READ = ['0.1.0', '0.2.0', '0.3.0'];
+export const PALETTE_VERSION = '0.4.0';
+export const PALETTE_VERSIONS_READ = ['0.1.0', '0.2.0', '0.3.0', '0.4.0'];
 
 const refs = { type: 'array', uniqueItems: true, items: { type: 'string', minLength: 1 } };
 const nullablePositive = { type: ['number', 'null'], exclusiveMinimum: 0 };
@@ -40,12 +45,12 @@ const mix = { type: 'object', required: ['id', 'revision', 'name', 'method', 'in
   roles: { type: 'array', items: { type: 'object', required: ['id', 'name', 'required'], properties: { id: { type: 'string', minLength: 1 }, name: { type: 'string', minLength: 1 }, required: { type: 'boolean' } } } }, requiredAnyOf: { type: 'array' }, rationale: { type: ['object', 'null'] }, premise: { type: ['array', 'null'] }, compositionRefs: refs,
   proposedRelationships: { type: 'array', items: { type: 'object', required: ['kind', 'memberRefs', 'basis'], properties: { kind: { type: 'string' }, memberRefs: refs, basis: { const: 'design_proposal' } } } },
   relationships: { type: 'array', items: { type: 'object', required: ['kind', 'memberRefs', 'basis', 'refs'], properties: { kind: { type: 'string' }, memberRefs: refs, basis: { enum: ['recorded', 'derived', 'design_proposal'] }, refs, method: { type: 'string' } } } },
-  placementRules: { type: 'object', required: ['pattern', 'packingRatio', 'seed'], properties: { pattern: { enum: ['area_fill', 'points', 'row', 'custom', 'unknown'] }, spatialInput: { enum: ['area', 'line', 'points', 'unknown'] }, packingRatio: nullablePositive, seed: { type: ['integer', 'null'] }, bufferM: nullableNonnegative, layerSequence: { type: 'array', items: { type: 'string' } }, geometryRef: { type: ['string', 'null'] }, memberOrder: { type: ['object', 'null'], properties: { kind: { enum: ['proportional_sequence', 'explicit'] }, memberIds: { type: 'array', items: { type: 'string' } } } }, pointPattern: { type: ['object', 'null'], properties: { layout: { enum: ['square', 'triangular'] }, spacingM: { type: 'number', exclusiveMinimum: 0 } } } } },
+  placementRules: { type: 'object', required: ['packingRatio', 'seed'], properties: { pattern: { enum: ['area_fill', 'points', 'row', 'custom', 'unknown', null] }, spatialInput: { enum: ['area', 'line', 'points', 'unknown'] }, packingRatio: nullablePositive, seed: { type: ['integer', 'null'] }, bufferM: nullableNonnegative, layerSequence: { type: 'array', items: { type: 'string' } }, geometryRef: { type: ['string', 'null'] }, memberOrder: { type: ['object', 'null'], properties: { kind: { enum: ['proportional_sequence', 'explicit'] }, memberIds: { type: 'array', items: { type: 'string' } } } }, pointPattern: { type: ['object', 'null'], properties: { layout: { enum: ['square', 'triangular'] }, spacingM: { type: 'number', exclusiveMinimum: 0 } } } } },
   validation: { type: 'object', required: ['readiness', 'checks', 'blockers'], properties: { readiness: { enum: ['draft', 'conditional', 'parameter_ready', 'stale'] }, placementState: { enum: ['invalid', 'concept', 'provisional', 'validated_input'] }, ruleState: { enum: ['invalid', 'concept', 'provisional', 'validated_input'] }, ruleBlockers: { type: 'array', items: { type: 'string' } }, geometry: { type: 'object' }, suitability: { type: 'object', required: ['state'], properties: { state: { enum: ['known_mismatch', 'partial_mismatch', 'provisional_concept', 'no_known_mismatch'] }, personalDraft: { type: 'boolean' } } }, completeness: { type: 'object' }, checks: { type: 'array', items: check }, blockers: { type: 'array', items: { type: 'string' } }, warnings: { type: 'array', items: { type: 'string' } } } },
   claimPins: { type: 'object' } } };
 export const PALETTE_SCHEMA = {
-  $schema: 'https://json-schema.org/draft/2020-12/schema', $id: 'urn:planting-intelligence:mix-palette:0.3.0', title: 'Planting Intelligence · Mix Palette (Phase 03 -> Phase 04)',
-  description: 'Reusable mixes chosen by one user for one site: members, roles, relative counts, operational parameters, placement rules, and what is and is not known. No plant position, no bed assignment. Structural validation only; it is not ecological or placement validation.',
+  $schema: 'https://json-schema.org/draft/2020-12/schema', $id: 'urn:planting-intelligence:mix-palette:0.4.0', title: 'Planting Intelligence · Mix Palette (Phase 03 -> Phase 04)',
+  description: 'Reusable mixes chosen by one user for one site: members, roles, relative counts, operational parameters, placement rules, and what is and is not known. No plant position, no bed assignment, and (0.4.0) no placement kind: area fill, pattern or row is chosen where a mix is placed. Structural validation only; it is not ecological or placement validation.',
   type: 'object', required: ['schema', 'schemaVersion', 'siteRegion', 'spatialFingerprint', 'knowledgeRevision', 'intents', 'mixes', 'palette'],
   properties: {
     schema: { const: PALETTE_SCHEMA_ID }, schemaVersion: { enum: PALETTE_VERSIONS_READ }, exportedAt: { type: 'string' },
@@ -63,7 +68,7 @@ export const PALETTE_SCHEMA = {
 export function checkSchema(schema, data, path = '$', out = []) {
   const typeOf = (v) => (v === null ? 'null' : Array.isArray(v) ? 'array' : Number.isInteger(v) ? 'integer' : typeof v);
   if (schema.const !== undefined && data !== schema.const) out.push({ path, message: `must be ${JSON.stringify(schema.const)}` });
-  if (schema.enum && !schema.enum.includes(data)) out.push({ path, message: `must be one of ${schema.enum.join(', ')}` });
+  if (schema.enum && !schema.enum.includes(data)) out.push({ path, message: `must be one of ${schema.enum.map((v) => (v === null ? 'null' : v)).join(', ')}` });
   if (schema.type) { const want = [].concat(schema.type), t = typeOf(data); if (!want.includes(t) && !(t === 'integer' && want.includes('number'))) { out.push({ path, message: `must be ${want.join(' or ')}, is ${t}` }); return out; } }
   if (typeof data === 'number') { if (schema.minimum !== undefined && data < schema.minimum) out.push({ path, message: `must be >= ${schema.minimum}` }); if (schema.exclusiveMinimum !== undefined && data <= schema.exclusiveMinimum) out.push({ path, message: `must be > ${schema.exclusiveMinimum}` }); if (!Number.isFinite(data)) out.push({ path, message: 'must be finite' }); }
   if (typeof data === 'string' && schema.minLength !== undefined && data.length < schema.minLength) out.push({ path, message: 'must not be empty' });

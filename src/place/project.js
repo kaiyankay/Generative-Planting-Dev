@@ -49,7 +49,7 @@ import { verifyPlacement } from './verify.js';
 import { createPlacementEngine, plantsOf, rulesFor, PLACEMENT_ENGINE } from './index.js';
 import { intersection, difference, toMP, clean } from '../design/geomops.js';
 
-export const COMPOSITION_DOC = { schema: 'planting-intelligence/composition', schemaVersion: '1.0.0' };
+export const COMPOSITION_DOC = { schema: 'planting-intelligence/composition', schemaVersion: '1.1.0' };   // 1.1.0 (R3.1): an assignment records who chose its kind (kindSource); 1.0.0 files are read as they are
 export const ARRANGEMENT_NAME = { area_fill: 'Area fill', points: 'Pattern fill', row: 'Linear planting' };
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const MIN_M2 = 1e-4, UNDO_MAX = 40;
@@ -94,6 +94,9 @@ export class CompositionProject {
   get palette() { return this.E.palette; }
   now() { return this.E.now(); }
   operations() { return this.E.operations(); }
+  // R3.1: can this saved mix be placed as this kind ('area' | 'pattern' | 'row')? -> { kind, ready, state, trialOnly, blockers, provisional, derived, needs, preferred }
+  // `application` may carry what the application would state: { memberOrder, pointPattern: { layout, spacingM }, pointsSupplied }. Nothing is placed.
+  can(mixId, kind, application = null) { return this.E.can(mixId, kind, application); }
   // a newer design or palette: nothing is solved and nothing is re-aimed. -> the stale assignments
   refresh({ out = this.E.out, palette = this.E.palette, siteDoc = null } = {}) { this.E.refresh({ out, palette, siteDoc }); this.rev++; return this.stale(); }
   stale() { return this.plan.list.map((a) => ({ id: a.id, ...staleness(a, this.E) })).filter((s) => s.stale); }
@@ -213,8 +216,7 @@ export class CompositionProject {
   // A stale assignment, re-checked by the designer: it is pointed at what is there NOW (the bed as it is, the mix as it is)
   // and placed again. Refused, with the reason, when what it needs is gone: then it is cleared and applied again by hand.
   revalidate(id) {
-    const a = this.plan.get(id); if (!a) throw new PlaceError('NO_ASSIGNMENT', `no assignment ${id}`); const mix = this.plan.mix(a.mixId), pattern = mix.placementRules.pattern;
-    if ((pattern === 'row') !== (a.pattern === 'row')) throw new PlaceError('ARRANGEMENT_CHANGED', `${mix.name} is now ${ARRANGEMENT_NAME[pattern] || pattern}: clear this assignment and apply the mix again`);
+    const a = this.plan.get(id); if (!a) throw new PlaceError('NO_ASSIGNMENT', `no assignment ${id}`); const mix = this.plan.mix(a.mixId), pattern = a.pattern;   // R3.1: the kind is the assignment's own; what the mix prefers now does not re-aim it
     return this._do(`re-check ${mix.name}`, () => {
       if (a.pattern === 'row') { const T = resolveTarget(this.out, { kind: 'bed', bedId: a.line.bedId }), chk = checkLine(T.mp, a.line.coordinates); if (!chk.ok) throw new PlaceError('BAD_LINE', 'the centreline no longer lies inside one part of the bed: ' + chk.errors.join('; ')); a.line.part = chk.part; a.line.lengthM = chk.lengthM; a.bedIds = [a.line.bedId]; }
       else { const T = resolveTarget(this.out, a.target); let region = T.mp; for (const x of this.plan.list) if (x.id !== a.id && x.pattern !== 'row') region = difference(region, x.region); if (areaMP(region) < MIN_M2) throw new PlaceError('EMPTY_TARGET', 'nothing of this target is free any more');
