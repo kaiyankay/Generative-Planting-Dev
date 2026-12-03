@@ -28,7 +28,7 @@ import { renderLayerTree, layerHidden, layerLocked } from '../project/layers.js'
 import { esc, f1, plural, short, KINDS, KIND_WORD, KIND_TIP, legacyKind, OPEN_STATES } from './shared.js';
 
 const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
-const READY = { validated_input: 'ready', provisional: 'as a trial', concept: 'needs values', stale: 're-check', unsupported: 'cannot be placed', nokind: '' };
+const READY = { validated_input: 'ready', provisional: 'values to confirm', concept: 'values to confirm', stale: 'checked again when placed', unsupported: 'cannot be placed', nokind: '' };
 const segDist = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L)) : 0; return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); };
 const splitKey = (key) => { const i = String(key).indexOf('|'); return i < 0 ? [String(key), null] : [key.slice(0, i), key.slice(i + 1)]; };
 
@@ -46,14 +46,20 @@ const workbench = {
     if (k === 'row' && this.scope !== 'bed') this.scope = 'bed'; this.resetDraft(); this.tool = 'place'; this.ui.layerSel = null; if (k === 'row' && this.ui.S.view !== 'plan') return this.setView('plan'); this.ui.refresh();
   },
   // the kind a mix would be placed as now: the one chosen by hand; else what an older mix was saved with (a suggestion); else none
-  kindWhen(m) { return this.kindUser && this.kind ? this.kind : legacyKind(m); },
+  // Without either, Area: the kind is a tool, and a tool has a first position (the toolbar shows it pressed).
+  kindWhen(m) { return this.kindUser && this.kind ? this.kind : legacyKind(m) || 'area_fill'; },
+  // ACCEPTED FOR A MIX AS A KIND (readiness.js · settle): the order and the grid the designer accepted once, with the values on
+  // the screen. Kept with the project, for the mix as it was then: a mix that was edited since is asked about again.
+  accepted(mixId, kind) { const A = this.ui.project && this.ui.project.d.placing, e = A && A[mixId + '|' + kind], m = e ? this.mix(mixId) : null; return e && m && e.revision === m.revision ? e : null; },
+  accept(mixId, kind, v) { const pr = this.ui.project; if (!pr) return; const d = pr.d; d.placing = d.placing || {}; if (v) d.placing[mixId + '|' + kind] = v; else delete d.placing[mixId + '|' + kind]; pr.save(); },
   // what THIS placement states beyond the mix. -> { options, grid } as the engine takes them (src/place/assignment.js)
-  application(kind) {
-    const A = this.app, options = {}, grid = {}; if (kind === 'points') { const v = Number(A.spacing); if (A.spacing !== '' && v > 0) { grid.spacingM = r4(v); grid.layout = A.layout || 'square'; } }
-    if ((kind === 'points' || kind === 'row') && A.order) options.memberOrder = { kind: 'proportional_sequence' }; return { options, grid };
+  application(kind, mixId = this.mixId) {
+    const hand = mixId === this.mixId, A = hand ? this.app : { spacing: '', layout: null, order: false }, K = this.accepted(mixId, kind), options = {}, grid = {};
+    if (kind === 'points') { const v = Number(A.spacing); if (A.spacing !== '' && v > 0) { grid.spacingM = r4(v); grid.layout = A.layout || (K && K.layout) || 'square'; } else if (K && K.spacingM) { grid.spacingM = K.spacingM; grid.layout = K.layout || 'square'; } }
+    if ((kind === 'points' || kind === 'row') && (A.order || (K && K.order))) options.memberOrder = { kind: 'proportional_sequence' }; return { options, grid };
   },
   // an assignment that does not exist, for the engine's reader: "this mix, as this kind, with what the placement in hand states"
-  pseudo(m, kind) { const A = m.id === this.mixId ? this.application(kind) : { options: {}, grid: {} }; return { id: 'asg.asked', mixId: m.id, pattern: kind, options: A.options, ...(kind === 'points' ? { points: { source: 'generated', grid: { angleDeg: 0, origin: null, ...(A.grid.spacingM ? { ...A.grid, spacingSource: 'assignment' } : {}) } } } : {}) }; },
+  pseudo(m, kind) { const A = this.application(kind, m.id); return { id: 'asg.asked', mixId: m.id, pattern: kind, options: A.options, ...(kind === 'points' ? { points: { source: 'generated', grid: { angleDeg: 0, origin: null, ...(A.grid.spacingM ? { ...A.grid, spacingSource: 'assignment' } : {}) } } } : {}) }; },
   // the derived values of the engine's reader, as a list
   derivedLines(rd) { return rd && rd.derived && rd.derived.length ? `<ul class="plist">${rd.derived.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''; },
   // STATE, for one placement, the order or the grid the engine derived for it. The order is an option of the assignment; a
@@ -229,8 +235,11 @@ const workbench = {
   renderBar() {
     const el = this.$('#cmpbar'), P = this.P, m = this.mix(this.mixId), T = this.tool, placing = T === 'place', a = this.asgId ? P.plan.get(this.asgId) : null, d = this.draft, R = this.refine, tr = this.trim;
     const kinds = KINDS.map((k) => { const rd = m ? this.readiness(m, k) : null, on = placing && this.kind === k; return `<button type="button" class="${on ? 'on' : ''}" aria-pressed="${on}" data-act="kind" data-kind="${k}" data-cmp-kind="${k}" data-ready="${rd ? rd.state : ''}" title="${esc(KIND_TIP[k])}${rd && READY[rd.state] ? ' · ' + esc(short(m.name)) + ': ' + READY[rd.state] : ''}">${KIND_WORD[k]}${rd ? `<i class="rd" data-state="${rd.state}" aria-hidden="true"></i>` : ''}</button>`; }).join('');
-    const localRefine = !placing && a && a.pattern === 'area_fill' && !OPEN_STATES.includes(this.state(a.id).state), localOn = placing ? this.scope === 'region' && this.kind !== 'row' : !!(R && (R.drawing || R.within));
-    const local = `<button type="button" class="${localOn ? 'on' : ''}" aria-pressed="${localOn}" data-cmp-local ${localRefine ? `data-act="refineLocal" data-id="${a.id}"` : 'data-act="scope" data-value="region" data-toggle="1"'} ${placing && this.kind === 'row' ? 'disabled' : ''} title="${localRefine ? 'Draw a local area of the selected fill: only the plants inside it are placed again, as a trial first' : 'A scope, not a mode: what is placed takes only the local area you draw, cut to the bed'}">Local area</button>`;
+    // LOCAL AREA IS A SCOPE, NOT A FOURTH KIND. While placing: WHERE a click plants (the bed, a zone, a class, an area that
+    // is drawn). With a placed area fill selected: the same word offers to set a local area of it out again, as a trial.
+    const localRefine = !placing && a && a.pattern === 'area_fill' && !OPEN_STATES.includes(this.state(a.id).state), hasZ = P.out.zones.length > 0, row = this.kind === 'row';
+    const scope = placing ? `<label class="scopesel" title="Where a click plants. A scope of Area and Pattern, not a kind of its own."><span>on</span><select data-change="scope" data-cmp-scopesel data-cmp-scope="${row ? 'line' : this.scope}" ${row ? 'disabled' : ''} aria-label="Where a click plants">${row ? '<option>A line you draw</option>' : [['bed', 'Whole bed', true], ['zone', 'One zone', hasZ], ['class', 'A class of zones', hasZ], ['region', 'Local area (draw)', true]].map(([v, n, ok]) => `<option value="${v}" ${this.scope === v ? 'selected' : ''} ${ok ? '' : 'disabled'}>${n}</option>`).join('')}</select></label>` : '';
+    const local = localRefine ? `<button type="button" class="${R && (R.drawing || R.within) ? 'on' : ''}" aria-pressed="${!!(R && (R.drawing || R.within))}" data-cmp-local data-act="refineLocal" data-id="${a.id}" title="Draw a local area of the selected fill: only the plants inside it are placed again, as a trial first">Local area</button>` : '';
     const tool = (t, n, tip, on = T === t) => `<button type="button" class="${on ? 'on' : ''}" aria-pressed="${on}" data-act="tool" data-tool="${t}" data-cmp-tool="${t}" title="${tip}">${n}</button>`;
     const edit = tool('select', 'Select', 'A click selects a bed, a placement or a plant. It places nothing.', T === 'select' && !this.moving) + tool('move', 'Move', 'Move the selected plant of an area fill; the position is tested like any other', this.moving) + tool('trim', 'Trim', 'Draw a region and cut it out of the selected placement') + tool('erase', 'Erase', 'Click a placement to clear it');
     let draw = '';
@@ -239,7 +248,7 @@ const workbench = {
     else if (placing && this.kind !== 'row' && this.scope === 'region' && d.region.length) draw = `<button type="button" class="go" data-act="closeRegion" data-cmp-finish ${d.region.length >= 3 ? '' : 'disabled'}>Finish</button><button type="button" data-act="clearRegion" data-cmp-cancel>Cancel</button>`;
     else if (placing && this.kind === 'row' && d.line.length) draw = `<button type="button" data-act="clearLine" data-cmp-cancel>Cancel</button>`;
     el.dataset.cmpInhand = this.mixId || ''; el.dataset.cmpKindnow = this.kind || ''; el.dataset.cmpToolnow = T;
-    el.innerHTML = `<div class="toolgroup" data-cmp-group="place" role="group" aria-label="Place as"><span class="glabel" title="${m ? esc(m.name) + ' is in hand' : 'No mix in hand: pick one in My Palette'}">${m ? esc(short(m.name)) : 'Place as'}</span>${kinds}${local}</div><span class="tooldivider" aria-hidden="true"></span><div class="toolgroup" data-cmp-group="edit" role="group" aria-label="Edit">${edit}</div>${draw ? `<span class="tooldivider" aria-hidden="true"></span><div class="toolgroup" data-cmp-group="draw" role="group" aria-label="Drawing">${draw}</div>` : ''}`;
+    el.innerHTML = `<div class="toolgroup" data-cmp-group="place" role="group" aria-label="Place as"><span class="glabel" title="${m ? esc(m.name) + ' is in hand' : 'No mix in hand: pick one in My Palette'}">${m ? esc(short(m.name)) + ' as' : 'Place as'}</span>${kinds}${scope}</div><span class="tooldivider" aria-hidden="true"></span><div class="toolgroup" data-cmp-group="edit" role="group" aria-label="Edit">${edit}${local}</div>${draw ? `<span class="tooldivider" aria-hidden="true"></span><div class="toolgroup" data-cmp-group="draw" role="group" aria-label="Drawing">${draw}</div>` : ''}`;
   },
   // ORIGINAL | TRIAL, with what the trial changes, and the two ways out of it: Apply and Discard
   renderTrial() {

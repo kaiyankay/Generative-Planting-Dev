@@ -336,3 +336,18 @@
 @media (max-width: 1280px) { #cmpwork { --wb-left: 228px; --wb-right: 268px; --wb-side: 12px; } #cmpbar .glabel { display: none; } .cx .topacts { gap: 7px; } #cmpchrome .brand small { display: none; } }
 @media (max-width: 1150px) { #cmpchrome .top { grid-template-columns: auto minmax(0, 1fr) auto; } #cmpchrome .workflow { justify-self: center; } .cx .topacts [data-cmp-demo] { display: none; } #cmptrial .what i { display: none; } }
 @media (max-width: 900px) { #cmpwork { --wb-left: 200px; --wb-right: 230px; } #cmptools { display: none; } #cmpbar { max-width: calc(100% - 2 * (var(--wb-right) + var(--wb-side) + 10px)); } }
+
+/* R3.1 corrective · values to confirm (readiness.js · settle): recorded sizes to choose from, one page, one accept */
+.cx .ptable.settle .choose { display: flex; flex-direction: column; gap: 4px; margin-top: 3px; font-weight: 400; color: var(--ink); }
+.cx .ptable.settle .choose label { display: flex; gap: 6px; align-items: baseline; cursor: pointer; line-height: 1.3; }
+.cx .ptable.settle .choose label small { display: inline; margin: 0; color: var(--mut); }
+.cx .ptable.settle .choose input[type=radio] { margin: 0; flex: 0 0 auto; accent-color: #40513a; }
+.cx .ptable.settle select.choose { display: block; max-width: 250px; width: 100%; font: inherit; font-size: 11.5px; padding: 3px 4px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); }
+.cx .ptable.settle .numfield input { width: 70px; }
+.cx .modal .warnline { color: #9d503b; font-weight: 600; margin-top: 8px; }
+/* R3.1 corrective · the scope beside the kinds (a select: where a click plants), and the line that says the mode in the inspector */
+#cmpbar .scopesel { display: inline-flex; align-items: center; gap: 5px; padding: 0 4px 0 8px; font-size: 11px; color: var(--mut); }
+#cmpbar .scopesel select { font: inherit; font-size: 11.5px; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 3px 6px; background: #fff; max-width: 150px; }
+.cx .modeline { margin: 8px 0 6px; font-size: 12.5px; color: var(--ink); } .cx .modeline .small { display: block; color: var(--mut); margin-top: 2px; }
+#cmpchrome .pitop .topacts .tagbtn { cursor: pointer; }
+@media (max-height: 820px) { #cmpwork, #cmpsched { top: 72px; } }
