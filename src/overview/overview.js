@@ -1,0 +1,395 @@
+// R3.1 · 05 OVERVIEW: the committed design, looked at. Read only.
+//
+// The same site model, camera and plant forms as the other stages; nothing is placed, moved or computed here.
+//
+//   what is shown   the COMMITTED placement of Composition (src/place/project.js): assignments whose state is "placed".
+//                   A trial, an out-of-date result and an assignment without a placement are not drawn and are in no
+//                   count; the page says how many were left out.
+//   focus           one bed that holds committed plants (the bed last looked at in Composition, else the first one), or
+//                   the whole site. A focus is a place for the camera: it filters nothing.
+//   the year        Jan to Dec, played or picked. The instances are the same all year: same ids, positions and counts. Only
+//                   their drawing changes, and only from what is on record for the plant (flowering months given as months;
+//                   leaf drop where a source records the plant as deciduous). A plant without a monthly record is drawn
+//                   neutral all year, and the page says so. Nothing is forecast.
+//   Realistic       a morphology preview: the six plant forms of Phase 03 standing at their recorded size, seen low.
+//                   It is not photoreal and says so. Per plant identity the designer can confirm the approximate form or
+//                   attach a photo (kept for the session; only its name is saved). No model matches anything.
+//   export          one entry, three classes. Everything written is the committed design; coordinates are the site's local
+//                   metres and are labelled as such, never as WGS84. No share link is made.
+//
+// The shell (src/design/ui.js) calls: enter(from), leave(), render(), afterRender(), resized(), pick(hit) -> bool,
+// paintKey() -> string, paintBed(g, P, bed, path, add), api().
+import { toMP } from '../design/geomops.js';
+import { glyph } from '../mixui/forms.js';
+import { PlantLayer, symbolSvg } from '../compose/plants3d.js';
+import { flowNav } from '../project/flow.js';
+import { renderLayerTree, layerHidden } from '../project/layers.js';
+
+export function initOverviewUI(ui) { return new OverviewUI(ui); }
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], MON = MONTHS.map((m) => m.slice(0, 3));
+const VIEWS = [['plan', 'Plan'], ['axo', 'Axo'], ['realistic', 'Realistic']];
+const KIND = { area_fill: 'Area', points: 'Pattern', row: 'Row' };
+// recorded flower colour words -> the muted tone of the same family (the tones of src/mixui/forms.js)
+const FLOWER = { white: '#c9c4a6', cream: '#cfc59c', pink: '#bd98ab', red: '#b48c98', purple: '#a89ab9', violet: '#a89ab9', blue: '#9aa8c0', yellow: '#c3b57e', orange: '#c6a46a', bronze: '#b89c74' };
+const LEAF = '#9fb38f', REST = '#cfc9b2', NEUTRAL = '#b7bcb0';
+const STATE_WORD = { flower: 'In flower (month on record)', leaf: 'In leaf', rest: 'Leafless (recorded as deciduous)', none: 'No monthly record · drawn neutral' };
+const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const short = (n) => String(n || '').split(' · ')[0].replace(/ var\..*$/, '');
+const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+const f1 = (n) => Number(n).toFixed(1), f2 = (n) => Number(n).toFixed(2), n3 = (v) => Math.round(v * 1000) / 1000;
+const word = (s) => String(s || '').replace(/[_-]+/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+const ringOf = (x, y, r, n = 28) => { const o = []; for (let i = 0; i <= n; i++) o.push([x + Math.cos((i / n) * 6.2832) * r, y + Math.sin((i / n) * 6.2832) * r]); return o; };
+const csvCell = (v) => { v = v === null || v === undefined ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+const EMPTY = () => ({ asg: [], plants: [], trial: 0, stale: 0, open: 0, beds: new Map(), species: new Map(), bedOf: new Map() });
+
+// How one member is drawn in one month (0..11). Only what is on record changes the drawing.
+export function lookOf(info, month) {
+  const rec = info.flowering, winter = month === 11 || month <= 1;
+  if (rec && rec[month]) return { state: 'flower', color: info.flowerTone || info.color, opacity: 1 };
+  if (winter && info.evergreen === false) return { state: 'rest', color: REST, opacity: 0.62 };
+  if (rec) return { state: 'leaf', color: info.form === 'Perennial' ? LEAF : info.color, opacity: 1 };
+  return { state: 'none', color: info.form === 'Perennial' ? NEUTRAL : info.color, opacity: 1 };
+}
+
+class OverviewUI {
+  constructor(ui) {
+    this.ui = ui; this.panel = null; this.sel = null; this.layersOpen = false; this.playing = false; this.timer = null; this.modal = null; this.layer = null; this.D = EMPTY(); this.shown = []; this.photos = new Map(); this._mi = new Map(); this._fit = 0; this._fitDone = 0; this.camBefore = null; this.lastDownload = null; this._bl = new Map(); this.loadError = null; this.pendingPhoto = null;
+    this._dom();
+  }
+  get on() { return this.ui.S.step === 'overview'; }
+  get cmp() { return this.ui.compose; }
+  get P() { return this.cmp ? this.cmp.P : null; }
+  get o() { return this.ui.project.d.overview; }
+  get assets() { const a = this.ui.project.d.assets; a.confirmed = a.confirmed || {}; a.photos = a.photos || {}; return a; }
+  get month() { const m = this.o.month; return Number.isInteger(m) && m >= 0 && m < 12 ? m : new Date().getMonth(); }
+  get view() { return VIEWS.some((v) => v[0] === this.o.view) ? this.o.view : 'axo'; }
+  get focus() { return this.o.focus || 'site'; }
+  focusBed() { const f = this.focus; return f === 'site' || !this.P ? null : this.P.out.beds.find((b) => b.bedId === f) || null; }
+
+  // ---------------------------------------------------------------- the page elements (built once; filled by render)
+  _dom() {
+    const ui = this.ui, mk = (tag, id, label = null) => { const e = document.createElement(tag); e.id = id; e.className = 'ov'; e.hidden = true; if (label) e.setAttribute('aria-label', label); ui.app.append(e); return e; };
+    this.top = mk('div', 'ovwtop'); this.left = mk('aside', 'ovwleft', 'Layers (read only)'); this.right = mk('aside', 'ovwright', 'Plants'); this.season = mk('div', 'ovwseason', 'The year'); this.noteEl = mk('div', 'ovwnote'); this.modalEl = mk('div', 'ovwmodal'); this.toastEl = mk('div', 'ovwtoast'); this.toastEl.setAttribute('role', 'status');
+    const head = document.createElement('header'); head.className = 'top'; head.innerHTML = '<div class="brand">PLANTING INTELLIGENCE<small>UBC MAIN MALL · WORKING DESIGN</small></div>'; head.append(flowNav(ui, 'overview')); const tn = document.createElement('div'); tn.className = 'topnote'; tn.textContent = 'DEVELOPMENT PREVIEW · OFFLINE'; head.append(tn);
+    this.bar = document.createElement('div'); this.bar.className = 'ovbar'; this.top.append(head, this.bar);
+    this.season.innerHTML = `<div class="srow"><button type="button" class="play" data-ov="play" data-ovw-play aria-label="Play the year">▶</button><input type="range" min="0" max="11" step="1" value="0" data-ovw-range aria-label="Month"><b data-ovw-month></b></div>
+<div class="months" role="group" aria-label="Pick a month">${MON.map((m, i) => `<button type="button" data-ov="month" data-m="${i}" data-ovw-m="${i}" title="${MONTHS[i]}">${m}</button>`).join('')}</div>
+<div class="skey" data-ovw-key></div>`;
+    this.range = this.season.querySelector('[data-ovw-range]'); this.range.addEventListener('input', () => this.setMonth(Number(this.range.value)));
+    for (const root of [this.top, this.left, this.right, this.season, this.noteEl, this.modalEl]) {
+      root.addEventListener('click', (e) => { const t = e.target.closest('[data-ov]'); if (!t || t.disabled) { if (root === this.modalEl && e.target.classList.contains('modal-back')) this.run('closeModal'); return; } e.preventDefault(); this.run(t.dataset.ov, t.dataset, t); });
+    }
+    this.file = document.createElement('input'); this.file.type = 'file'; this.file.accept = 'image/*'; this.file.hidden = true; this.file.id = 'ovwfile'; ui.app.append(this.file);
+    this.file.addEventListener('change', () => { const f = this.file.files[0]; this.file.value = ''; if (f && this.pendingPhoto) this.attachPhoto(this.pendingPhoto, f); this.pendingPhoto = null; });
+    window.addEventListener('keydown', (e) => { if (!this.on) return; if (e.key === 'Escape') { if (this.modal) this.run('closeModal'); else if (this.panel) this.run('panel', { panel: '' }); else if (this.layersOpen) this.run('layers'); } });
+    document.addEventListener('fullscreenchange', () => { if (this.on) { this.renderBar(); requestAnimationFrame(() => { this.ui.scene.resize(); this.ui.relayout(); }); } });
+  }
+
+  // ---------------------------------------------------------------- entering and leaving the stage
+  enter(from) {
+    const ui = this.ui; if (!this.camBefore) this.camBefore = { cam: ui.scene.getCamera(), view: ui.S.view === 'section' ? 'plan' : ui.S.view };
+    this._mi.clear(); this._gen = (this._gen || 0) + 1; this._bp = null; this.loadError = null; if (ui.mix.ready && this.cmp) { try { this.cmp.sync(); } catch (e) { this.loadError = e.message || String(e); } }
+    // the bed last looked at in Composition is where the overview opens, when it holds committed plants (resolveFocus checks)
+    this._hint = from === 'compose' && this.cmp && this.cmp.bedId ? this.cmp.bedId : null;
+    ui.S.view = this.view === 'plan' ? 'plan' : 'axo'; ui.S.viewUser = false; this.panel = null; this.sel = null; this.modal = null; this._fit++;
+  }
+  leave() {
+    const ui = this.ui; this.pause(); for (const e of [this.top, this.left, this.right, this.season, this.noteEl, this.modalEl, this.toastEl]) e.hidden = true; this.modal = null;
+    for (const e of this._bl.values()) e.remove(); this._bl.clear(); if (this.layer) this.layer.show(false); this.clearLines();
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    // the view and the camera of the stage one came from are put back (as Composition does)
+    if (this.camBefore) { ui.cam.target = null; ui.S.view = this.camBefore.view; ui.scene.setCamera(this.camBefore.cam); if (ui.scene._after) ui.scene._after(); this.camBefore = null; }
+  }
+  resized() { this.ui.cam.relayout(); }
+  clearLines() { const sc = this.ui.scene; for (const k of sc.designLineKeys()) if (k.startsWith('ovw')) sc.designLines(k, null); this._lineKey = null; }
+
+  // ---------------------------------------------------------------- reading: the committed design, as it stands
+  // what the mix records about one member, and how Phase 03 draws it (colour, form, height)
+  mixInfo(mixId) {
+    let c = this._mi.get(mixId); if (c) return c; c = new Map(); this._mi.set(mixId, c); const mx = this.ui.mix, m = mx && mx.s && mx.s.mix ? mx.s.mix(mixId) : null; if (!m) return c;
+    try {
+      const { V, ms, M } = mx.model(m), rows = new Map(((V && V.season && V.season.rows) || []).map((r) => [r.id, r]));
+      M.ps.forEach((p, i) => { const x = ms[i] || {}, r = rows.get(p.id) || {}, mm = (m.members || []).find((k) => k.id === p.id) || {}, fl = Array.isArray(x.flowering) ? x.flowering : Array.isArray(r.flowering) ? r.flowering : null, cols = x.flowerColours || r.flowerColours || null;
+        c.set(p.id, { mixId, mixName: m.name, memberId: p.id, plantId: x.plantId || mm.plantId || null, common: x.name || null, latin: x.latin || null, form: p.f, color: p.c, h: p.h, typical: !!p.typical, share: p.share, pct: p.pct, radiusM: typeof x.radiusM === 'number' ? x.radiusM : null, heightM: typeof x.heightM === 'number' ? x.heightM : null, role: x.role || mm.role || null, roleKey: mm.roleId || mm.role || x.role || 'member',
+          flowering: fl, evergreen: x.evergreen ?? r.evergreen ?? null, flowerColours: cols, flowerTone: (cols || []).map((w) => FLOWER[String(w).toLowerCase()]).find(Boolean) || null, winterStructure: !!r.winterStructure, seasons: r.floweringSeasons || null, display: r.floralDisplay || null }); });
+    } catch { /* a mix the session cannot draw keeps the fallback */ }
+    return c;
+  }
+  infoOf(q) { return this.mixInfo(q.mixId).get(q.memberId) || { mixId: q.mixId, mixName: q.mixId, memberId: q.memberId, plantId: q.plantId, common: null, latin: q.name || null, form: 'Perennial', color: '#a8b8a0', h: 0.8, typical: true, radiusM: q.radiusM, heightM: null, role: null, roleKey: 'member', flowering: null, evergreen: null, flowerColours: null, flowerTone: null, winterStructure: false, seasons: null, display: null }; }
+  read() {
+    const P = this.P, D = EMPTY(); if (!P) { this.D = D; return D; }
+    for (const a of P.plan.list) {
+      const st = P.stateOf(a.id).state; if (st === 'trial') { D.trial++; continue; } if (st === 'stale') { D.stale++; continue; } if (st !== 'placed') { if (st !== 'empty') D.open++; continue; }
+      const r = P.result(a.id); if (!r || !r.ok || r.trial) continue; D.asg.push(a);
+      for (const q of r.plants) { const bedId = q.bedId || a.bedIds[0], info = this.infoOf(q); D.plants.push(q); D.bedOf.set(q.id, bedId);
+        let b = D.beds.get(bedId); if (!b) D.beds.set(bedId, b = { bedId, count: 0, species: new Set() }); b.count++; b.species.add(q.plantId);
+        let s = D.species.get(q.plantId); if (!s) D.species.set(q.plantId, s = { plantId: q.plantId, info, count: 0, byBed: new Map(), roles: new Set(), mixes: new Map(), radii: new Set(), heights: new Set(), members: new Map() });
+        s.count++; s.byBed.set(bedId, (s.byBed.get(bedId) || 0) + 1); if (info.role) s.roles.add(info.role); s.mixes.set(q.mixId, info.mixName || a.mixName); s.radii.add(q.radiusM); if (typeof q.heightM === 'number') s.heights.add(q.heightM); s.members.set(q.mixId + ':' + q.memberId, info); }
+    }
+    this.D = D; return D;
+  }
+  // the beds that hold committed plants, in the order of the design
+  bedsWith() { const P = this.P; return P ? P.out.beds.filter((b) => this.D.beds.has(b.bedId)) : []; }
+  resolveFocus() {
+    const o = this.o, D = this.D, has = (id) => !!id && D.beds.has(id);
+    if (this._hint) { if (has(this._hint)) o.focus = this._hint; this._hint = null; }
+    if (o.focus && o.focus !== 'site' && !has(o.focus)) o.focus = null;
+    if (!o.focus) { const first = (this.bedsWith()[0] || {}).bedId; o.focus = [this.cmp && this.cmp.bedId, this.ui.selBed, first].find(has) || (D.plants.length ? 'site' : null); }
+    if (this.sel && !D.species.has(this.sel.plantId)) { this.sel = null; if (this.panel === 'plant') this.panel = null; }
+  }
+  hidden(q) { const pr = this.ui.project, info = this.infoOf(q); return layerHidden(pr, q.mixId, info.roleKey) || (info.role && info.role !== info.roleKey && layerHidden(pr, q.mixId, info.role)); }
+  name(s) { const i = s.info; return i.common || short(i.latin || s.plantId); }
+  speciesList() { return [...this.D.species.values()].sort((a, b) => b.count - a.count || this.name(a).localeCompare(this.name(b))); }
+  allConfirmed() { const c = this.assets.confirmed; return this.D.species.size > 0 && [...this.D.species.keys()].every((id) => c[id]); }
+
+  // ---------------------------------------------------------------- actions (buttons carry data-ov)
+  run(act, d = {}) {
+    const ui = this.ui;
+    switch (act) {
+      case 'focus': return this.setFocus(d.id);
+      case 'view': return this.setView(d.view);
+      case 'month': this.pause(); return this.setMonth(Number(d.m));
+      case 'play': return this.playing ? this.pause() : this.play();
+      case 'panel': return this.openPanel(d.panel || null);
+      case 'plant': return this.selectPlant(d.id);
+      case 'layers': this.layersOpen = !this.layersOpen; ui.refresh(); return this.relayoutSoon();
+      case 'fit': return this.fit(true);
+      case 'zoom': { const c = ui.scene.getCamera(); ui.cam.target = null; ui.scene.flyTo({ ...c, zoom: Math.max(0.6, Math.min(60, c.zoom * Number(d.k))) }, 180); return; }
+      case 'fullscreen': return this.fullscreen();
+      case 'stage': this.modal = null; ui.setStage(d.stage); if (d.mix) { try { if (ui.mix.ready && ui.mix.s.mix(d.mix) && typeof ui.mix.open === 'function') ui.mix.open(d.mix, 'palette'); } catch { /* the mix stage opens where it was */ } } return;
+      case 'confirm': return this.confirm(d.id, !this.assets.confirmed[d.id]);
+      case 'confirmAll': for (const id of this.D.species.keys()) if (!this.assets.confirmed[id]) this.assets.confirmed[id] = { status: 'approximate', by: 'designer', at: new Date().toISOString() }; return ui.project.touch('assets');
+      case 'photo': this.pendingPhoto = d.id; return this.file.click();
+      case 'photoOff': { const u = this.photos.get(d.id); if (u) URL.revokeObjectURL(u); this.photos.delete(d.id); delete this.assets.photos[d.id]; return ui.project.touch('assets'); }
+      case 'export': this.pause(); this.modal = 'export'; return this.renderModal();
+      case 'closeModal': this.modal = null; return this.renderModal();
+      case 'dl': return this.exportAs(d.what);
+      default: return undefined;
+    }
+  }
+  relayoutSoon() { requestAnimationFrame(() => { if (this.on) this.ui.relayout(); }); }
+  setFocus(id) { const o = this.o; if (id !== 'site' && !this.D.beds.has(id)) return false; o.focus = id; this.ui.project.save(); this.ui.refresh(); this.fit(true); return true; }
+  setView(v) {
+    if (!VIEWS.some((x) => x[0] === v)) return; const ui = this.ui, o = this.o; o.view = v; o.realistic = v === 'realistic'; ui.project.save();
+    if (v === 'realistic' && !this.allConfirmed() && this.D.species.size) this.panel = 'assets';      // the approximate forms are shown for what they are: to confirm, or to replace by a photo
+    ui.S.view = v === 'plan' ? 'plan' : 'axo'; ui.S.viewUser = false; ui.applyAll(); this.fit(true);
+  }
+  setMonth(m) { if (!Number.isInteger(m) || m < 0 || m > 11) return; this.o.month = m; this.ui.project.save(); if (!this.on || !this.P) return; this.syncScene(); this.renderSeason(); if (this.panel) this.renderRight(); }
+  play() { if (this.playing) return; this.playing = true; this.timer = setInterval(() => this.setMonth((this.month + 1) % 12), 900); this.renderSeason(); }
+  pause() { if (this.timer) clearInterval(this.timer); this.timer = null; if (this.playing) { this.playing = false; if (this.on) this.renderSeason(); } }
+  openPanel(p) { this.panel = this.panel === p ? null : p; if (this.panel !== 'plant') this.sel = null; this.ui.refresh(); this.relayoutSoon(); }
+  selectPlant(plantId, instanceId = null) { if (!this.D.species.has(plantId)) return false; this.sel = { plantId, id: instanceId }; const was = this.panel; this.panel = 'plant'; this.ui.refresh(); if (!was) this.relayoutSoon(); return true; }
+  confirm(plantId, on = true) { if (!this.D.species.has(plantId)) return false; const c = this.assets.confirmed; if (on) c[plantId] = { status: 'approximate', by: 'designer', at: new Date().toISOString() }; else delete c[plantId]; this.ui.project.touch('assets'); return true; }
+  attachPhoto(plantId, file) { if (!/^image\//.test(file.type || '')) { this.toast('A plant photo is an image file.'); return; } const old = this.photos.get(plantId); if (old) URL.revokeObjectURL(old); this.photos.set(plantId, URL.createObjectURL(file)); this.assets.photos[plantId] = { name: file.name, bytes: file.size || 0 }; this.ui.project.touch('assets'); }
+  fullscreen() { const el = this.ui.app; if (document.fullscreenElement) { if (document.exitFullscreen) document.exitFullscreen(); } else if (el.requestFullscreen) el.requestFullscreen().catch(() => this.toast('This browser did not allow the full screen.')); else this.toast('This browser has no full-screen mode.'); }
+  toast(text) { const t = this.toastEl; t.textContent = text; t.hidden = !this.on; clearTimeout(this._tt); this._tt = setTimeout(() => { t.hidden = true; }, 4200); }
+  // the camera: the focused bed (or the whole site) in the part of the window that no panel covers
+  fit(animate = true) {
+    const ui = this.ui, P = this.P; if (!this.on || !P) return; const v = this.view, dir = v === 'plan' ? { az: ui.planAz(), el: 90 } : v === 'realistic' ? { az: 292, el: 21 } : { az: 292, el: 38 }, b = this.focusBed();
+    ui.scene._cancelTween(); ui.scene._userMoved = false;
+    if (!b) { ui.cam.fit({ kind: 'site' }, { animate, ...dir }); return; }
+    ui.cam.fit({ kind: 'points', points: ui.scene.extentPoints(b.geometry) }, { animate, ...dir });
+  }
+
+  // ---------------------------------------------------------------- a click on the site canvas: a plant, else a bed. Nothing is changed.
+  pick(hit) {
+    if (!this.P || !hit || hit.kind !== 'ground') return true; const x = hit.x, y = hit.y; let best = null, bd = Infinity;
+    for (const q of this.shown) { const d = Math.hypot(q.x - x, q.y - y); if (d <= q.radiusM && d < bd) { bd = d; best = q; } }
+    if (best) { this.selectPlant(best.plantId, best.id); return true; }
+    const b = this.ui.ws.bedAt(x, y); if (b && this.D.beds.has(b.bedId) && this.focus !== b.bedId) { this.setFocus(b.bedId); return true; }
+    if (this.panel === 'plant') this.openPanel(null);
+    return true;
+  }
+
+  // ================================================================ the site scene
+  paintKey() { const P = this.P; return P ? [P.rev, this.view === 'realistic' ? 'r' : 'd', this.focus].join('~') : 'x'; }
+  paintBed(g, P, b, path) { g.globalAlpha = 1; g.fillStyle = this.view === 'realistic' ? '#efece2' : '#f4f7f0'; g.fill(path, 'evenodd'); }
+  syncScene() {
+    const P = this.P, ui = this.ui, sc = ui.scene; if (!P) return; if (!this.layer) this.layer = new PlantLayer(sc);
+    const month = this.month, real = this.view === 'realistic', selId = this.panel === 'plant' && this.sel ? this.sel.plantId : null, L = ui.project.d.layers, hk = JSON.stringify(L.hidden || {});
+    const lk = [this._gen || 0, P.rev, hk, real].join('|'); if (lk !== this._listKey) { this._listKey = lk; const shown = this.D.plants.filter((q) => !this.hidden(q));
+      // Realistic: a plant whose height is not on record stands at the height Phase 03 draws its form with (said on the page)
+      this.shown = shown; this.drawn = real ? shown.map((q) => (typeof q.heightM === 'number' && q.heightM > 0 ? q : { ...q, heightM: this.infoOf(q).h })) : shown; this.assumedHeights = real ? new Set(shown.filter((q) => !(typeof q.heightM === 'number' && q.heightM > 0)).map((q) => q.plantId)).size : 0; }
+    this.layer.set(this.drawn, (q) => { const info = this.infoOf(q), k = lookOf(info, month); return { color: k.color, form: info.form, opacity: k.opacity * (selId && q.plantId !== selId ? 0.26 : 1) }; }, { key: [lk, month, selId || ''].join('|'), volumes: ui.S.view === 'axo' });
+    this.layer.show(true); if (real) sc.setTreeMode('solid');
+    // what is looked at: the focused bed (thin), the picked plant (a ring at its real radius)
+    const b = this.focusBed(), q = this.sel && this.sel.id ? this.shown.find((x) => x.id === this.sel.id) : null, key = [b ? b.bedId + ':' + b.revision : '', q ? q.id : '', real].join('|');
+    if (key !== this._lineKey) { this._lineKey = key; sc.designLines('ovwFocus', b && !real ? { rings: toMP(b.geometry).flatMap((p) => p), color: '#4b7045', width: 1.6, order: 19, lift: 0.16 } : null); sc.designLines('ovwSel', q ? { rings: [ringOf(q.x, q.y, q.radiusM + 0.04)], color: '#D4573B', width: 2.2, order: 19.9, lift: 0.22 } : null); }
+  }
+  // every frame: the standing forms face the viewer; the name of each planted bed sits below its outline
+  afterRender() {
+    if (this.layer) this.layer.face(); const ui = this.ui, sc = ui.scene, beds = this.bedsWith(), host = ui.labelHost;
+    for (const [id, e] of this._bl) if (!beds.some((b) => b.bedId === id)) { e.remove(); this._bl.delete(id); }
+    for (const b of beds) { let e = this._bl.get(b.bedId); if (!e) { e = document.createElement('div'); e.className = 'lab dz ovwbed'; host.append(e); this._bl.set(b.bedId, e); } const name = short(b.name || b.bedId); if (e.textContent !== name) e.textContent = name;
+      this._bp = this._bp || new Map(); const k = b.bedId + ':' + b.revision; let pts = this._bp.get(k); if (!pts) this._bp.set(k, pts = sc.extentPoints(b.geometry));
+      let x0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const p of pts) { const s = sc.project(p[0], p[1], p[2]); if (s[0] < x0) x0 = s[0]; if (s[0] > x1) x1 = s[0]; if (s[1] > y1) y1 = s[1]; }
+      const x = (x0 + x1) / 2, y = y1 + 13, ok = x > 30 && x < sc.w - 30 && y > 10 && y < sc.h - 6; e.style.display = ok ? '' : 'none'; if (ok) { e.style.left = x + 'px'; e.style.top = y + 'px'; e.dataset.sel = b.bedId === this.focus ? '1' : '0'; } }
+  }
+
+  // ================================================================ drawing the page
+  render() {
+    const ui = this.ui, on = this.on, els = [this.top, this.left, this.right, this.season, this.noteEl, this.modalEl, this.toastEl];
+    if (!on) { if (!this.top.hidden || !this.noteEl.hidden) for (const e of els) e.hidden = true; if (this.layer) this.layer.show(false); return; }
+    if (ui.mix.ready && !this.P && !this._syncing && this.cmp) { this._syncing = true; try { this.cmp.sync(); } catch (e) { this.loadError = e.message || String(e); } this._syncing = false; }
+    this.top.hidden = false;
+    if (!this.P) { this.D = EMPTY(); this.renderBar(); this.left.hidden = this.right.hidden = this.season.hidden = this.modalEl.hidden = true; this.noteEl.hidden = false; this.noteEl.innerHTML = `<div class="ncard" data-ovw-loading><p>${ui.mix.error || this.loadError ? 'The design could not be read: ' + esc(ui.mix.error || this.loadError) : 'Reading the design and the saved mixes…'}</p></div>`; return; }
+    this.read(); this.resolveFocus(); this.syncScene(); this.renderBar(); this.renderLeft(); this.renderRight(); this.renderSeason(); this.renderNote(); this.renderModal();
+    if (this._fit !== this._fitDone) { this._fitDone = this._fit; setTimeout(() => { if (!this.on) return; const sv = this.view === 'plan' ? 'plan' : 'axo'; if (ui.S.view !== sv) { ui.S.view = sv; ui.applyAll(); } ui.scene.resize(); this.fit(false); }, 60); }
+  }
+  renderBar() {
+    const D = this.D, f = this.focus, v = this.view, beds = this.bedsWith(), any = D.plants.length > 0, full = !!document.fullscreenElement;
+    this.bar.innerHTML = `<div class="focusnav" role="group" aria-label="Looking at"><span class="lbl">View</span><button type="button" data-ov="focus" data-id="site" data-ovw-focus="site" class="${f === 'site' ? 'on' : ''}" aria-pressed="${f === 'site'}" ${any ? '' : 'disabled'}>Whole site</button>${beds.map((b) => { const n = D.beds.get(b.bedId).count; return `<button type="button" data-ov="focus" data-id="${esc(b.bedId)}" data-ovw-focus="${esc(b.bedId)}" class="${f === b.bedId ? 'on' : ''}" aria-pressed="${f === b.bedId}" title="${esc(b.name || b.bedId)} · ${plural(n, 'plant')}">${esc(short(b.name || b.bedId))}</button>`; }).join('')}${any ? `<small data-ovw-total>${plural(D.plants.length, 'plant')} · ${D.species.size} species</small>` : ''}</div>
+<div class="ovviews" role="tablist" aria-label="View">${VIEWS.map(([k, n]) => `<button type="button" role="tab" aria-selected="${v === k}" class="${v === k ? 'on' : ''}" data-ov="view" data-view="${k}" data-ovw-view="${k}">${n}</button>`).join('')}</div>
+<div class="viewmenu"><button type="button" data-ov="panel" data-panel="plants" data-ovw-open="plants" class="${this.panel === 'plants' || this.panel === 'plant' ? 'on' : ''}" ${any ? '' : 'disabled'}>Plants</button><button type="button" data-ov="layers" data-ovw-open="layers" class="${this.layersOpen ? 'on' : ''}" aria-expanded="${this.layersOpen}">Layers</button><button type="button" class="primary" data-ov="export" data-ovw-open="export" ${any ? '' : 'disabled'}>Export</button><span class="zoomset" role="group" aria-label="Camera"><button type="button" data-ov="zoom" data-k="0.8" aria-label="Zoom out">−</button><button type="button" data-ov="fit" title="Fit what is looked at">Fit</button><button type="button" data-ov="zoom" data-k="1.25" aria-label="Zoom in">+</button></span><button type="button" data-ov="fullscreen" data-ovw-full aria-pressed="${full}">${full ? 'Exit full screen' : 'Full screen'}</button></div>`;
+  }
+  renderLeft() {
+    const on = this.layersOpen; this.left.hidden = !on; if (!on) { this.left.replaceChildren(); return; }
+    renderLayerTree(this.ui, this.left, { readOnly: true, onClose: () => this.run('layers') });
+    const n = this.D.plants.length - this.shown.length, p = document.createElement('p'); p.className = 'lnote'; p.dataset.ovwLayernote = ''; p.textContent = 'Showing and hiding changes what is drawn here. It changes no plant and no count.' + (n ? ` ${plural(n, 'plant')} hidden now.` : ''); this.left.append(p);
+  }
+  spec(info, look, cls = 'ovspec') { return `<svg viewBox="0 0 100 100" class="${cls}" aria-hidden="true">${glyph({ f: info.form, c: look.color }, 50, 91, 75, info.form === 'Groundcover' ? 34 : 75, 1)}</svg>`; }
+  bloomStrip(info) { const rec = info.flowering, m = this.month; return `<div class="bloom" data-ovw-bloom="${rec ? 'months' : 'none'}">${MON.map((x, i) => `<i class="${rec ? (rec[i] ? 'f' : '') : 'u'}${i === m ? ' now' : ''}" style="${rec && rec[i] ? `background:${info.flowerTone || info.color}` : ''}" title="${MONTHS[i]}: ${rec ? (rec[i] ? 'flowering on record' : 'no record for this month') : 'no month is on record'}"><b>${x[0]}</b></i>`).join('')}</div>`; }
+  assetLine(plantId) { const c = this.assets.confirmed[plantId], ph = this.assets.photos[plantId]; return (c ? 'Approximate form · confirmed by the designer' : 'Approximate form · not confirmed') + (ph ? ` · photo: ${ph.name}` : ''); }
+  renderRight() {
+    const D = this.D, p = this.panel, el = this.right, m = this.month, fb = this.focusBed(); el.hidden = !p; el.dataset.panel = p || ''; if (!p) { el.innerHTML = ''; return; }
+    const top = el.scrollTop, head = (t, back = false) => `<header class="ph">${back ? '<button type="button" class="back" data-ov="panel" data-panel="plants" aria-label="All plants">←</button>' : ''}<h2>${t}</h2><button type="button" class="x" data-ov="panel" data-panel="${esc(p)}" data-ovw-close aria-label="Close">×</button></header>`;
+    if (p === 'plants') {
+      const list = this.speciesList(), hid = D.plants.length - this.shown.length;
+      el.innerHTML = `${head('Plants')}<p class="small" data-ovw-count>${plural(D.plants.length, 'plant')} · ${D.species.size} species · committed design${fb ? ` · ${plural(D.beds.get(fb.bedId).count, 'plant')} in ${esc(short(fb.name || fb.bedId))}` : ''}</p>${hid ? `<p class="small">${plural(hid, 'plant')} hidden by Layers (still counted).</p>` : ''}
+<div class="plist" data-ovw-plants>${list.map((s) => { const k = lookOf(s.info, m), nf = fb ? s.byBed.get(fb.bedId) || 0 : null; return `<button type="button" class="prow" data-ov="plant" data-id="${esc(s.plantId)}" data-ovw-plant="${esc(s.plantId)}" data-state="${k.state}"><svg viewBox="0 0 40 40" aria-hidden="true">${symbolSvg(k.color, s.info.form, 20, 20, 14)}</svg><span class="grow"><b>${esc(this.name(s))}</b><i>${esc(s.info.latin || '')}</i></span><span class="n"><b>${fb ? nf : s.count}</b>${fb ? `<small>of ${s.count}</small>` : ''}</span></button>`; }).join('')}</div>
+<p class="small foot">${MONTHS[m]}: drawn from what is on record for each plant. A click opens the plant.</p>`;
+    } else if (p === 'plant') {
+      const s = D.species.get(this.sel.plantId), info = s.info, k = lookOf(info, m), hs = [...s.heights].sort((a, b) => a - b), rs = [...s.radii].sort((a, b) => a - b), roles = [...s.roles], nf = fb ? s.byBed.get(fb.bedId) || 0 : null;
+      const size = `${hs.length ? (hs.length > 1 ? `${f2(hs[0])}–${f2(hs[hs.length - 1])}` : f2(hs[0])) + ' m high' : 'Height not on record'} · ${rs.length > 1 ? `${f2(rs[0] * 2)}–${f2(rs[rs.length - 1] * 2)}` : f2(rs[0] * 2)} m across`;
+      el.innerHTML = `${head(esc(this.name(s)), true)}<div class="latin">${esc(info.latin || '')}</div><div class="fig">${this.spec(info, k)}<span class="st" data-ovw-state="${k.state}">${MONTHS[m]} · ${esc(STATE_WORD[k.state])}</span></div>
+<dl class="kv" data-ovw-plantcard="${esc(s.plantId)}"><dt>Role</dt><dd data-k="role">${roles.length ? esc(roles.map(word).join(', ')) : '<span class="unk">not recorded</span>'}</dd><dt>Count</dt><dd data-k="count"><b>${s.count}</b> in the design${fb ? ` · ${nf} in ${esc(short(fb.name || fb.bedId))}` : ''}</dd><dt>Size</dt><dd data-k="size">${size}<small>Placed at an operational radius of ${rs.map((r) => f2(r)).join(' / ')} m.</small></dd><dt>Form</dt><dd>${esc(info.form)}${info.evergreen === true ? ' · evergreen' : info.evergreen === false ? ' · deciduous' : ''}</dd><dt>Source mix</dt><dd data-k="mix">${[...s.mixes].map(([id, n]) => `<button type="button" class="link" data-ov="stage" data-stage="mix" data-mix="${esc(id)}" title="Open this mix in Intention &amp; Mix">${esc(short(n))}</button>`).join(' · ')}</dd></dl>
+<div class="eyebrow">Bloom</div>${this.bloomStrip(info)}<p class="small">${info.flowering ? 'Months a source gives for flowering' + (info.flowerColours ? ` (${esc(info.flowerColours.join(', '))})` : '') + '. A recorded month is not a forecast for this site.' : info.seasons ? `No month is on record; a source says “${esc(info.seasons.join(', '))}”. Season words are not drawn as months.` : 'No flowering month is on record for this plant. It is drawn neutral all year.'}</p>
+<div class="eyebrow">Visual asset</div><p class="small" data-ovw-asset="${this.assets.confirmed[s.plantId] ? 'confirmed' : 'open'}">${esc(this.assetLine(s.plantId))}</p><button type="button" class="wide" data-ov="panel" data-panel="assets">Visual assets…</button>`;
+    } else {
+      const list = this.speciesList(), done = list.filter((s) => this.assets.confirmed[s.plantId]).length;
+      el.innerHTML = `${head('Visual assets')}<p class="small">Each plant is drawn with one of the six forms of Intention &amp; Mix at its recorded size: an approximate morphology, not a photoreal model. Confirm the approximation, or attach your own photo as a reference.</p><p class="small" data-ovw-assetcount><b>${done}</b> of ${list.length} confirmed${done < list.length ? ` · <button type="button" class="link" data-ov="confirmAll" data-ovw-confirmall>Confirm all as approximate</button>` : ''}</p>
+<div class="alist" data-ovw-assets>${list.map((s) => { const c = this.assets.confirmed[s.plantId], ph = this.assets.photos[s.plantId], url = this.photos.get(s.plantId), k = lookOf(s.info, m);
+        return `<div class="arow" data-ovw-assetrow="${esc(s.plantId)}" data-confirmed="${c ? 1 : 0}">${url ? `<img src="${esc(url)}" alt="">` : this.spec(s.info, k, 'ovspec sm')}<div class="grow"><b>${esc(this.name(s))}</b><small>${esc(s.info.form)} form · ${c ? 'designer confirmed · approximate' : 'needs confirmation · approximate'}</small>${ph ? `<small class="ph-name">Photo: ${esc(ph.name)}${url ? '' : ' (attached in an earlier session; the image itself is not saved)'} <button type="button" class="link" data-ov="photoOff" data-id="${esc(s.plantId)}">remove</button></small>` : ''}<div class="btns"><button type="button" data-ov="confirm" data-id="${esc(s.plantId)}" data-ovw-confirm="${esc(s.plantId)}" class="${c ? 'on' : ''}" aria-pressed="${!!c}">${c ? 'Confirmed ✓' : 'Confirm'}</button><button type="button" data-ov="photo" data-id="${esc(s.plantId)}">${ph ? 'Replace photo' : 'Photo…'}</button></div></div></div>`; }).join('')}</div>
+<p class="small foot" data-ovw-llm>Matching assets by a language model is not enabled in this build. A photo is kept for this session as a reference; only its name is saved. It makes no 3D model and changes no plant.</p>`;
+    }
+    el.scrollTop = top;
+  }
+  renderSeason() {
+    const D = this.D, m = this.month, el = this.season, any = D.plants.length > 0; el.hidden = !any; if (!any) return;
+    const play = el.querySelector('[data-ovw-play]'); play.textContent = this.playing ? 'Ⅱ' : '▶'; play.setAttribute('aria-label', this.playing ? 'Pause' : 'Play the year'); play.setAttribute('aria-pressed', String(this.playing));
+    if (Number(this.range.value) !== m) this.range.value = String(m); this.range.setAttribute('aria-valuetext', MONTHS[m]); el.querySelector('[data-ovw-month]').textContent = MONTHS[m]; el.dataset.month = String(m);
+    for (const b of el.querySelectorAll('[data-ovw-m]')) { const on = Number(b.dataset.ovwM) === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+    const sp = [...D.species.values()], by = { flower: 0, leaf: 0, rest: 0, none: 0 }; for (const s of sp) by[lookOf(s.info, m).state]++;
+    el.querySelector('[data-ovw-key]').innerHTML = `<span data-k="flower"><i class="k f"></i>${by.flower} in flower</span><span data-k="leaf"><i class="k l"></i>${by.leaf} in leaf</span>${by.rest ? `<span data-k="rest"><i class="k r"></i>${by.rest} leafless (deciduous on record)</span>` : ''}<span data-k="none" title="No source gives flowering months for these plants. They are drawn the same all year; nothing is assumed."><i class="k n"></i>${by.none} without a monthly record · drawn neutral</span><span class="why">Species of the design · known phenology only · not a forecast</span>`;
+  }
+  renderNote() {
+    const D = this.D, el = this.noteEl, parts = [], out = [D.trial ? plural(D.trial, 'trial placement') : null, D.stale ? plural(D.stale, 'out-of-date assignment') : null, D.open ? plural(D.open, 'assignment') + ' without a placement' : null].filter(Boolean);
+    if (!D.plants.length) parts.push(`<div class="ncard" data-ovw-empty><div class="eyebrow">OVERVIEW</div><h2>No committed planting yet</h2><p>Overview shows what Composition has placed and kept: plants with positions, through the year.${out.length ? ` Not shown: ${out.join(', ')}.` : ''}</p><button type="button" class="primary" data-ov="stage" data-stage="composition" data-ovw-go="composition">Go to Composition</button></div>`);
+    else {
+      if (this.view === 'realistic') parts.push(`<div class="npill" data-ovw-realnote>Morphology preview · not photoreal. The six plant forms at their recorded size${this.assumedHeights ? `; ${plural(this.assumedHeights, 'species', 'species')} without a recorded height stand${this.assumedHeights === 1 ? 's' : ''} at the typical height of the form` : ''}. <button type="button" class="link" data-ov="panel" data-panel="assets">${this.allConfirmed() ? 'Assets confirmed' : 'Confirm assets…'}</button></div>`);
+      if (out.length) parts.push(`<div class="npill" data-ovw-left-out>Committed design only · not shown: ${out.join(', ')}. <button type="button" class="link" data-ov="stage" data-stage="composition">Composition</button></div>`);
+    }
+    el.hidden = !parts.length; el.dataset.empty = D.plants.length ? '0' : '1'; el.innerHTML = parts.join('');
+  }
+  renderModal() {
+    const el = this.modalEl, on = this.modal === 'export' && this.on; el.hidden = !on; if (!on) { el.innerHTML = ''; return; }
+    const D = this.D, F = this.frame(), b = (what, label, tip = '') => `<button type="button" data-ov="dl" data-what="${what}" data-ovw-dl="${what}" title="${esc(tip)}">${label}</button>`, na = (label, why) => `<button type="button" disabled data-ovw-na="${label}" title="${esc(why)}">${label} · not available</button>`;
+    el.innerHTML = `<div class="modal-back"><div class="modal" role="dialog" aria-modal="true" aria-label="Export the design"><div class="eyebrow">OVERVIEW · EXPORT</div><h2>Export the design</h2><p class="minor" data-ovw-exportscope>The committed design: ${plural(D.plants.length, 'plant')} of ${D.species.size} species in ${plural(D.beds.size, 'bed')}. Trials, out-of-date results and unplaced assignments are in no file.</p>
+<div class="entry" data-ovw-class="package"><div class="grow"><h3>Planting package</h3><p>The plan as drawn, the schedule counted from the placed plants, the mixes as specified and the bloom calendar on record.</p></div><div class="btns">${b('plan', 'Plan · SVG')}${b('schedule', 'Schedule · CSV')}${b('mixes', 'Mix specification · JSON')}${b('bloom', 'Bloom calendar · CSV')}${b('print', 'Printable page · PDF', 'Opens a page to print or to save as PDF')}</div></div>
+<div class="entry" data-ovw-class="model"><div class="grow"><h3>Editable model</h3><p>Project data, beds and every placed plant with its coordinates. Coordinates are local site metres (${esc(F.name)}), not WGS84 longitude and latitude.</p></div><div class="btns">${b('model', 'Project · JSON')}${b('geometry', 'Geometry · local XY JSON')}${na('GLB', 'A 3D model file is not written by this build: the conversion has not been verified.')}${na('DXF', 'A CAD drawing is not written by this build: the conversion has not been verified.')}</div></div>
+<div class="entry" data-ovw-class="view"><div class="grow"><h3>Visualization</h3><p>The view as it stands now: ${esc(VIEWS.find((v) => v[0] === this.view)[1])}, ${MONTHS[this.month]}${this.view === 'realistic' ? ' (morphology preview, not photoreal)' : ''}. The model canvas without the labels of the page.</p></div><div class="btns">${b('png', 'Current view · PNG')}</div></div>
+<p class="small">Review exports of a working design, not construction documents. Nothing is uploaded and no link is made: the files are written by this browser.</p><div class="actions"><button type="button" data-ov="closeModal" data-ovw-closemodal>Close</button></div></div></div>`;
+  }
+
+  // ================================================================ export: the committed design, written by this browser
+  frame() { const P = this.P, f = (P && P.out && P.out.frame) || {}; return { name: f.name || 'local site frame', units: f.units || 'metres', crs: f.crs || null, definition: f.definition || 'x east, y north, metres', originEN: f.originEN || null }; }
+  siteName() { const d = this.ui.model && this.ui.model.doc; return (d && d.site && d.site.name) || 'Site'; }
+  fileBase() { return this.siteName().replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'Site'; }
+  download(name, text, type, href = null) { const url = href || URL.createObjectURL(new Blob([text], { type })), a = document.createElement('a'); a.href = url; a.download = name; this.lastDownload = { name, type, bytes: text.length, text: href ? null : text }; document.body.append(a); a.click(); a.remove(); if (!href) setTimeout(() => URL.revokeObjectURL(url), 500); }
+  exportAs(what) {
+    const base = this.fileBase(); if (!this.D.plants.length) return null;
+    switch (what) {
+      case 'plan': return this.download(`${base}_planting_plan.svg`, this.planSvg(), 'image/svg+xml');
+      case 'schedule': return this.download(`${base}_planting_schedule.csv`, this.scheduleCsv(), 'text/csv');
+      case 'mixes': return this.download(`${base}_mix_specification.json`, JSON.stringify(this.mixSpec(), null, 1), 'application/json');
+      case 'bloom': return this.download(`${base}_bloom_calendar.csv`, this.bloomCsv(), 'text/csv');
+      case 'model': return this.download(`${base}_planting_model.json`, JSON.stringify(this.modelJson(), null, 1), 'application/json');
+      case 'geometry': return this.download(`${base}_planting_local_xy.json`, JSON.stringify(this.geometryJson(), null, 1), 'application/json');
+      case 'png': { const sc = this.ui.scene; sc.renderNow(); let url = null; try { url = this.ui.canvas.toDataURL('image/png'); } catch { url = null; } if (!url || url.length < 200) { this.toast('The view could not be read from the canvas in this browser.'); return null; } return this.download(`${base}_${this.view}_${MON[this.month]}.png`, url, 'image/png', url); }
+      case 'print': { const html = this.packageHtml(); let w = null; try { w = window.open('', '_blank'); } catch { w = null; } if (!w) { this.download(`${base}_planting_package.html`, html, 'text/html'); this.toast('A new window was not allowed: the page was saved as a file. Open it and print it, or save it as PDF.'); return null; } w.document.open(); w.document.write(html); w.document.close(); this.lastDownload = { name: 'print', type: 'text/html', bytes: html.length, text: html }; setTimeout(() => { try { w.focus(); w.print(); } catch { /* the page stays open to be printed by hand */ } }, 350); return null; }
+      default: return null;
+    }
+  }
+  // The plan as a drawing (SVG, 1 unit = 1 m, mall aligned): the beds as they are and every committed plant at its position
+  // and radius, with the symbol of its form in the colour of the design.
+  planSvg() {
+    const P = this.P, m = this.ui.model, beds = P.out.beds, D = this.D, U = (x, y) => { const [u, v] = m.uv(x, y); return [u, -v]; }, pts = beds.flatMap((b) => toMP(b.geometry).flatMap((p) => p[0])).map((q) => U(q[0], q[1])); if (!pts.length) return '';
+    const x0 = Math.min(...pts.map((p) => p[0])) - 4, x1 = Math.max(...pts.map((p) => p[0])) + 4, y0 = Math.min(...pts.map((p) => p[1])) - 4, y1 = Math.max(...pts.map((p) => p[1])) + 7, path = (mp) => mp.map((poly) => poly.map((r) => 'M' + r.map((q) => U(q[0], q[1]).map(n3).join(',')).join('L') + 'Z').join('')).join(''), font = 'font-family="Helvetica Neue, Arial, sans-serif"';
+    let g = `<rect x="${n3(x0)}" y="${n3(y0)}" width="${n3(x1 - x0)}" height="${n3(y1 - y0)}" fill="#fff"/>`;
+    for (const b of beds) { const mp = toMP(b.geometry), c = mp.flatMap((p) => p[0]).map((q) => U(q[0], q[1])); g += `<path d="${path(mp)}" fill="#f4f7f0" fill-rule="evenodd" stroke="#3f5a35" stroke-width=".08"/><text x="${n3((Math.min(...c.map((p) => p[0])) + Math.max(...c.map((p) => p[0]))) / 2)}" y="${n3(Math.max(...c.map((p) => p[1])) + 1.5)}" font-size=".9" text-anchor="middle" fill="#5e7358" ${font}>${esc(short(b.name || b.bedId))}</text>`; }
+    for (const a of D.asg) if (a.pattern === 'row') g += `<path d="M${a.line.coordinates.map((q) => U(q[0], q[1]).map(n3).join(',')).join('L')}" fill="none" stroke="#51774b" stroke-width=".06" stroke-dasharray=".3 .2"/>`;
+    for (const q of D.plants) { const i = this.infoOf(q), [x, y] = U(q.x, q.y); g += `<g data-plant="${esc(q.id)}">${symbolSvg(i.color, i.form, n3(x), n3(y), q.radiusM, true, 1 + (q.id.charCodeAt(q.id.length - 1) % 2))}</g>`; }
+    g += `<g transform="translate(${n3(x1 - 12)} ${n3(y1 - 1.6)})"><path d="M0 0H10M0 -.4V.4M10 -.4V.4" fill="none" stroke="#71836c" stroke-width=".07"/><text x="5" y="-.6" text-anchor="middle" font-size=".8" fill="#71836c" ${font}>10 m</text></g><text x="${n3(x0 + 1)}" y="${n3(y1 - 1.2)}" font-size=".8" fill="#71836c" ${font}>${esc(this.siteName())} · planting plan · committed design · ${D.plants.length} plants of ${D.species.size} species · mall aligned · 1 unit = 1 m</text>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${n3(x0)} ${n3(y0)} ${n3(x1 - x0)} ${n3(y1 - y0)}" width="${Math.round((x1 - x0) * 12)}" height="${Math.round((y1 - y0) * 12)}" role="img" aria-label="Planting plan" data-plants="${D.plants.length}">${g}</svg>`;
+  }
+  scheduleRows() { return this.speciesList().map((s) => ({ plantId: s.plantId, common: this.name(s), latin: s.info.latin || '', roles: [...s.roles].map(word), mixes: [...s.mixes.values()].map(short), radiiM: [...s.radii].sort((a, b) => a - b), heightsM: [...s.heights].sort((a, b) => a - b), quantity: s.count })); }
+  assignmentRows() { const P = this.P; return this.D.asg.map((a) => ({ id: a.id, target: P.targetLabel(a), mix: a.mixName, kind: KIND[a.pattern] || a.pattern, areaM2: a.pattern === 'row' ? null : a.areaM2, lengthM: a.pattern === 'row' ? a.line.lengthM : null, placed: P.result(a.id).plants.length })); }
+  scheduleCsv() {
+    const L = [], rows = this.scheduleRows(); L.push(['Plant', 'Scientific name', 'Plant id', 'Role', 'Mixes', 'Radius (m)', 'Height (m)', 'Quantity'].join(','));
+    for (const r of rows) L.push([r.common, r.latin, r.plantId, r.roles.join(' / '), r.mixes.join(' / '), r.radiiM.join(' / '), r.heightsM.length ? r.heightsM.join(' / ') : 'not on record', r.quantity].map(csvCell).join(','));
+    L.push(['Total', '', '', '', '', '', '', this.D.plants.length].join(',')); L.push(''); L.push(['Target', 'Mix', 'Placement', 'Area (m2)', 'Row length (m)', 'Placed'].join(','));
+    for (const r of this.assignmentRows()) L.push([r.target, r.mix, r.kind, r.areaM2 ?? '', r.lengthM ?? '', r.placed].map(csvCell).join(','));
+    L.push(''); L.push(csvCell('Committed placements only. Counted from the placed plants; a placement snapshot, not a confirmation of establishment.')); return L.join('\n') + '\n';
+  }
+  mixSpec() {
+    const P = this.P, ids = [...new Set(this.D.asg.map((a) => a.mixId))];
+    return { schema: 'gp.overview.mixes', version: '0.1.0', scope: 'the mixes of the committed placements', mixes: ids.map((id) => { const info = [...this.mixInfo(id).values()], pm = ((P.palette && P.palette.mixes) || []).find((x) => x.id === id) || {}, used = this.D.asg.filter((a) => a.mixId === id);
+      return { id, name: pm.name || (info[0] && info[0].mixName) || id, revision: pm.revision ?? null, members: info.map((i) => ({ memberId: i.memberId, plantId: i.plantId, name: i.common, scientificName: i.latin, role: i.role, form: i.form, shareOfMix: typeof i.share === 'number' ? Math.round(i.share * 1000) / 1000 : null, radiusM: i.radiusM, heightM: i.heightM })), placed: used.map((a) => ({ assignmentId: a.id, target: P.targetLabel(a), placement: KIND[a.pattern] || a.pattern, plants: P.result(a.id).plants.length })) }; }) };
+  }
+  bloomRows() { return this.speciesList().map((s) => ({ plantId: s.plantId, common: this.name(s), latin: s.info.latin || '', months: s.info.flowering ? s.info.flowering.map(Boolean) : null, record: s.info.flowering ? 'months on record' : s.info.seasons ? 'season words only: ' + s.info.seasons.join(', ') : 'no monthly record', leaf: s.info.evergreen === true ? 'evergreen' : s.info.evergreen === false ? 'deciduous' : 'not on record' })); }
+  bloomCsv() { const L = [['Plant', 'Scientific name', ...MON, 'Record', 'Leaf'].join(',')]; for (const r of this.bloomRows()) L.push([r.common, r.latin, ...MON.map((_, i) => (r.months ? (r.months[i] ? 'flowering' : '') : '?')), r.record, r.leaf].map(csvCell).join(',')); L.push(''); L.push(csvCell('A filled month is one a source gives for flowering. An empty month is "no record", not "does not flower"; "?" means no month is on record at all. Not a forecast for this site.')); return L.join('\n') + '\n'; }
+  coordNote() { const F = this.frame(); return { frame: F.name, units: F.units, definition: F.definition, projectedCrs: F.crs, originEN: F.originEN, note: 'Coordinates are local site metres in this frame. They are NOT WGS84 longitude and latitude.' }; }
+  modelJson() {
+    const P = this.P, D = this.D, pr = this.ui.project.d, d = this.ui.model.doc || {};
+    return { schema: 'gp.overview.model', version: '0.1.0', savedAt: new Date().toISOString(), site: { id: (d.site && d.site.id) || null, name: this.siteName() }, coordinates: this.coordNote(), scope: 'Committed placements only. Trials, out-of-date results and assignments without a placement are not in this file.',
+      counts: { plants: D.plants.length, species: D.species.size, beds: D.beds.size, assignments: D.asg.length },
+      beds: P.out.beds.map((b) => ({ bedId: b.bedId, name: b.name || null, areaM2: b.areaM2 ?? null, plants: (D.beds.get(b.bedId) || { count: 0 }).count, geometry: b.geometry })),
+      assignments: D.asg.map((a) => ({ id: a.id, mixId: a.mixId, mixName: a.mixName, placement: KIND[a.pattern] || a.pattern, bedIds: a.bedIds, target: a.target || null, line: a.line || null, areaM2: a.pattern === 'row' ? null : a.areaM2, seed: a.seed, plants: P.result(a.id).plants.length })),
+      plants: D.plants.map((q) => { const i = this.infoOf(q); return { id: q.id, assignmentId: q.assignmentId, bedId: D.bedOf.get(q.id), mixId: q.mixId, memberId: q.memberId, plantId: q.plantId, name: i.latin || q.name, role: i.role, x: q.x, y: q.y, radiusM: q.radiusM, heightM: typeof q.heightM === 'number' ? q.heightM : null }; }),
+      mixes: this.mixSpec().mixes,
+      project: { entry: pr.entry, intent: (pr.intro && pr.intro.kept) || null, attachments: (pr.attachments || []).map((a) => ({ name: a.name, kind: a.kind })), assets: { confirmed: Object.keys(this.assets.confirmed), photos: Object.fromEntries(Object.entries(this.assets.photos).map(([k, v]) => [k, v.name])) } } };
+  }
+  geometryJson() {
+    const P = this.P, D = this.D, F = [];
+    for (const b of P.out.beds) F.push({ type: 'Feature', properties: { layer: 'Beds', bedId: b.bedId, name: b.name || null, areaM2: b.areaM2 ?? null }, geometry: b.geometry });
+    for (const a of D.asg) if (a.pattern === 'row') F.push({ type: 'Feature', properties: { layer: 'Rows', assignmentId: a.id, mix: a.mixName, lengthM: a.line.lengthM }, geometry: { type: 'LineString', coordinates: a.line.coordinates } });
+    for (const q of D.plants) { const i = this.infoOf(q); F.push({ type: 'Feature', properties: { layer: 'Plants', id: q.id, plantId: q.plantId, name: i.latin || q.name, role: i.role, mix: i.mixName, radiusM: q.radiusM, heightM: typeof q.heightM === 'number' ? q.heightM : null }, geometry: { type: 'Point', coordinates: [q.x, q.y] } }); }
+    return { type: 'FeatureCollection', name: this.siteName() + ' · committed planting · local XY', coordinates: this.coordNote(), note: 'Feature geometry uses local site metres, so this is not standard geographic GeoJSON: do not load it as longitude and latitude.', features: F };
+  }
+  // one printable page: plan, schedule, mixes, bloom calendar
+  packageHtml() {
+    const D = this.D, S = this.scheduleRows(), A = this.assignmentRows(), B = this.bloomRows(), X = this.mixSpec().mixes, F = this.frame(), svg = this.planSvg().replace(/ width="\d+" height="\d+"/, '');
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(this.siteName())} · planting package</title><style>body{font:12px/1.45 "Helvetica Neue",Arial,sans-serif;color:#26362d;margin:28px}h1{font-size:20px;font-weight:600;margin:0 0 2px}h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:26px 0 8px;color:#55664f}p{margin:0 0 8px;color:#6e7b6a}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:5px 8px 5px 0;border-bottom:1px solid #d9e0d5;vertical-align:top}th{font-weight:600;font-size:11px}td.n,th.n{text-align:right}svg{width:100%;height:auto;border:1px solid #d9e0d5}i{color:#6e7b6a}.cal td{padding:3px 0;text-align:center;width:4.2%}.cal td:first-child{text-align:left;width:auto}.f{background:#cfd9c6}.u{color:#a9b0a4}@media print{body{margin:12mm}h2{break-after:avoid}table{break-inside:auto}tr{break-inside:avoid}}</style></head><body>
+<h1>${esc(this.siteName())} · planting package</h1><p>Committed design · ${plural(D.plants.length, 'plant')} of ${D.species.size} species in ${plural(D.beds.size, 'bed')} · written ${new Date().toISOString().slice(0, 10)}. A working design, not a construction document.</p>
+<h2>Plan</h2>${svg}<p>Mall aligned, 1 unit = 1 m. Positions are local site metres (${esc(F.name)}), not WGS84.</p>
+<h2>Schedule</h2><table data-package="schedule"><thead><tr><th>Plant</th><th>Role</th><th>Mixes</th><th class="n">Radius (m)</th><th class="n">Quantity</th></tr></thead><tbody>${S.map((r) => `<tr><td>${esc(r.common)}<br><i>${esc(r.latin)}</i></td><td>${esc(r.roles.join(', '))}</td><td>${esc(r.mixes.join(' · '))}</td><td class="n">${r.radiiM.join(' / ')}</td><td class="n"><b>${r.quantity}</b></td></tr>`).join('')}</tbody><tfoot><tr><td colspan="4"><b>Total</b></td><td class="n"><b data-package-total>${D.plants.length}</b></td></tr></tfoot></table>
+<h2>Placements</h2><table><thead><tr><th>Target</th><th>Mix</th><th>Placement</th><th class="n">Area / length</th><th class="n">Placed</th></tr></thead><tbody>${A.map((r) => `<tr><td>${esc(r.target)}</td><td>${esc(r.mix)}</td><td>${esc(r.kind)}</td><td class="n">${r.lengthM != null ? f1(r.lengthM) + ' m' : f1(r.areaM2) + ' m²'}</td><td class="n">${r.placed}</td></tr>`).join('')}</tbody></table>
+<h2>Mix specification</h2>${X.map((x) => `<p><b style="color:#26362d">${esc(x.name)}</b></p><table><thead><tr><th>Plant</th><th>Role</th><th class="n">Share of the mix</th><th class="n">Radius (m)</th><th class="n">Height (m)</th></tr></thead><tbody>${x.members.map((k) => `<tr><td>${esc(k.name || '')} <i>${esc(k.scientificName || '')}</i></td><td>${esc(word(k.role || ''))}</td><td class="n">${k.shareOfMix == null ? '–' : Math.round(k.shareOfMix * 100) + ' %'}</td><td class="n">${k.radiusM ?? '–'}</td><td class="n">${k.heightM ?? 'not on record'}</td></tr>`).join('')}</tbody></table>`).join('')}
+<h2>Bloom calendar</h2><table class="cal" data-package="bloom"><thead><tr><th>Plant</th>${MON.map((m) => `<th>${m[0]}</th>`).join('')}</tr></thead><tbody>${B.map((r) => `<tr><td>${esc(r.common)} <i>${esc(r.latin)}</i></td>${MON.map((_, i) => (r.months ? `<td class="${r.months[i] ? 'f' : ''}">${r.months[i] ? '●' : ''}</td>` : '<td class="u">?</td>')).join('')}</tr>`).join('')}</tbody></table><p>● a month a source gives for flowering · empty: no record for the month · ?: no month on record. Not a forecast for this site.</p></body></html>`;
+  }
+
+  // ---------------------------------------------------------------- for the acceptance run and the console
+  api() {
+    const self = this;
+    return { ready: () => !!(self.on && self.P),
+      state: () => { const D = self.D, m = self.month; return { on: self.on, focus: self.focus, view: self.view, sceneView: self.ui.S.view, month: m, monthName: MONTHS[m], playing: self.playing, panel: self.panel, sel: self.sel, layersOpen: self.layersOpen, modal: self.modal, committed: D.plants.length, species: D.species.size, assignments: D.asg.length, trial: D.trial, stale: D.stale, open: D.open, beds: self.bedsWith().map((b) => ({ bedId: b.bedId, name: b.name || null, plants: D.beds.get(b.bedId).count })), shown: self.shown.length, drawn: self.layer ? { symbols: self.layer.count, volumes: self.layer.volumes, visible: self.layer.group.visible, pending: self.layer.pending } : null, assumedHeights: self.assumedHeights || 0, confirmed: Object.keys(self.assets.confirmed).length, photos: Object.keys(self.assets.photos).length, camera: self.ui.scene.getCamera() }; },
+      instances: () => self.shown.map((q) => ({ id: q.id, plantId: q.plantId, x: q.x, y: q.y, radiusM: q.radiusM })),
+      looks: (month = self.month) => self.speciesList().map((s) => ({ plantId: s.plantId, name: self.name(s), count: s.count, ...lookOf(s.info, month), flowering: s.info.flowering, evergreen: s.info.evergreen })),
+      species: () => self.speciesList().map((s) => ({ plantId: s.plantId, name: self.name(s), latin: s.info.latin, count: s.count, roles: [...s.roles], mixes: [...s.mixes.keys()], form: s.info.form })),
+      setFocus: (id) => self.setFocus(id), setView: (v) => self.setView(v), setMonth: (m) => { self.pause(); self.setMonth(m); }, play: () => self.play(), pause: () => self.pause(), open: (p) => { if (self.panel !== p) self.openPanel(p); }, close: () => { if (self.panel) self.openPanel(self.panel); },
+      selectPlant: (plantId, id = null) => self.selectPlant(plantId, id), pick: (x, y) => self.pick({ kind: 'ground', x, y }), confirm: (plantId, on = true) => self.confirm(plantId, on), layers: (on) => { if (self.layersOpen !== !!on) self.run('layers'); }, fit: () => self.fit(false), run: (act, d) => self.run(act, d),
+      screenOf: (x, y) => { const sc = self.ui.scene, p = sc.project(x, y, sc.zAt(x, y)), r = self.ui.canvas.getBoundingClientRect(); return [r.left + p[0], r.top + p[1]]; },
+      exports: { planSvg: () => self.planSvg(), scheduleCsv: () => self.scheduleCsv(), scheduleRows: () => self.scheduleRows(), mixSpec: () => self.mixSpec(), bloomCsv: () => self.bloomCsv(), modelJson: () => self.modelJson(), geometryJson: () => self.geometryJson(), packageHtml: () => self.packageHtml() }, lastDownload: () => (self.lastDownload ? { name: self.lastDownload.name, type: self.lastDownload.type, bytes: self.lastDownload.bytes } : null) };
+  }
+}
