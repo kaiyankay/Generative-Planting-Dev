@@ -10,7 +10,7 @@ import { readConditionsCsv, readConditionsGeoJson, readBedsGeoJson, CRS_OPTIONS 
 import { vertexCount, toMP } from './geomops.js';
 import { SUN_DAYS, SUN_VARIANTS } from '../site/style.js';
 import { zonesPanel } from '../project/spatial.js';
-import { STAGES as FLOW_STAGES, stageOf } from '../project/flow.js';
+import { STAGES as FLOW_STAGES, stageOf, topBar } from '../project/flow.js';
 
 const pct = (v) => (v >= 0.995 ? '100' : v > 0 && v < 0.005 ? '<1' : String(Math.round(v * 100)));
 const m2 = (ui, v) => ui.fmt(v, v < 10 ? 2 : v < 100 ? 1 : 0);
@@ -31,6 +31,10 @@ export const MODES = [['conditions', 'Conditions', 'What is known about the grou
 export function renderFlow(ui) {
   const h = ui.h, S = ui.S, stage = stageOf(ui), n = ui.ws.beds.length, recs = ui.ws.scenario.records.filter((r) => r.level === 'user').length, demo = ui.ws.activeScenarioId !== 'observed', mode = ui.spatialMode();
   ui.flow.replaceChildren(...FLOW_STAGES.map(([id, num, label, tip]) => h('button', { 'data-stage': id, 'data-flow': id, 'aria-current': stage === id ? 'step' : null, title: tip, onclick: () => ui.setStage(id) }, num ? h('i', {}, num) : null, h('span', {}, label))));
+  // the shared top bar (project/flow.js) for 01 and 02; Display, Fit and Reset of the page stand on its right
+  const bar = (stage === 'site' || stage === 'spatial') && !ui.legacyNav && ui.app.dataset.ui !== '0', key = bar ? [stage, ui.project.started, ui.project.d.name || ''].join('|') : '';
+  ui.topEl.hidden = !bar; ui.app.dataset.top = bar ? '1' : '0';
+  if (key !== ui._topKey) { ui._topKey = key; const tools = ui.app.querySelector('#tools'); if (bar) ui.topEl.replaceChildren(topBar(ui, stage, tools)); else { if (tools && tools.parentNode !== ui.app) ui.app.append(tools); ui.topEl.replaceChildren(); } }
   ui.modes.hidden = stage !== 'spatial' || S.view === 'section';
   const order = MODES.map((m) => m[0]);
   const tabs = h('div', { class: 'mtabs', role: 'tablist', 'aria-label': 'Spatial Design mode', onkeydown: (e) => { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; e.preventDefault(); const next = order[(order.indexOf(mode) + (e.key === 'ArrowRight' ? 1 : order.length - 1)) % order.length]; ui.setSpatialMode(next); const t = ui.modes.querySelector(`[data-step="${next}"]`); if (t) t.focus(); } },

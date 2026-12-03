@@ -115,3 +115,15 @@
 /* R3.1: Plan and Axo are the two views of the workspace. The section tool of Phase 01 stays in the page for its own reference navigation (?nav=sections) only. */
 #views [data-v="section"] { display: none; }
 #app[data-intro="1"] #leftcol, #app[data-intro="1"] #siteinsp { display: none; }
+
+/* R3.1 corrective · 01 and 02 carry the same top bar as 03, 04 and 05. The old floating title, stage pills and footer
+   links are not drawn beside it; the floating panels start under it. */
+#sitetop { position: absolute; left: 0; right: 0; top: 0; z-index: 7; }
+#sitetop[hidden] { display: none; }
+#app[data-top="1"] > #title, #app[data-top="1"] > #flow, #app[data-top="1"] > #foot { display: none; }
+#app[data-top="1"] { --col-top: 126px; }
+#app[data-top="1"] #modes, #app[data-top="1"] #views { top: 84px; }
+#sitetop #tools { position: static; display: flex; gap: 6px; }
+#sitetop #tools button { padding: 6px 12px; }
+#app[data-top="1"] #assemble { top: 132px; }
+@media (max-width: 1023px) { #app[data-top="1"] { --col-top: 126px; } #app[data-top="1"] #modes { top: 84px; left: 50%; transform: translateX(-50%); } }

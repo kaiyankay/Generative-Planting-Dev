@@ -48,7 +48,7 @@ class SiteSetup {
   treeControls(tree) {
     const h = this.ui.h, cur = this.treeStatus(tree.id);
     return h('div', { class: 'treestat', 'data-tree-status': tree.id }, h('span', { class: 'cap2' }, 'Design status'), h('div', { class: 'seg', role: 'group', 'aria-label': 'Design status of this tree' }, TREE_STATUS.map(([v, label]) => h('button', { 'aria-pressed': String(cur === v), 'data-tree-set': v || 'unknown', onclick: () => this.setTreeStatus(tree.id, v) }, label))),
-      cur === 'remove' ? h('small', {}, 'Stated by the designer. Sun exposure and canopy coverage were computed with this tree standing; they are marked as outdated, not recomputed.') : h('small', {}, 'A statement of intent. It changes no computed value.'));
+      cur === 'remove' ? h('small', {}, 'Sun exposure and canopy coverage were computed with this tree standing: they are marked as outdated, not recomputed.') : null);
   }
 
   geometry(k) {
@@ -78,7 +78,7 @@ class SiteSetup {
     const k = ui.siteObj || 'site', P = this.P, demo = P.d.entry === 'demo' || !P.d.entry, stale = this.stale(), keep = el.querySelector('.body') ? el.querySelector('.body').scrollTop : 0, was = el.dataset.key;
     el.classList.toggle('min', this.min);
     const head = h('header', {}, h('div', { class: 'ttl' }, h('h2', { 'data-site-object': k }, NAMES[k]), k === 'site' ? h('span', { class: 'st ' + (demo ? 'source' : 'user_defined') }, demo ? 'Main Mall demo' : P.d.entry === 'import' ? 'imported inputs' : 'new site') : h('button', { class: 'link', 'data-site-whole': '', onclick: () => { ui.siteObj = null; ui.applyAll(); } }, 'whole site')),
-      h('div', { class: 'sub' }, k === 'site' ? 'Select a layer on the left to read one kind of object.' : 'One kind of object of the site model.'),
+      k === 'existingTrees' || k === 'buildings' ? h('div', { class: 'sub' }, `Click a ${k === 'buildings' ? 'building' : 'tree'} on the model to read it.`) : null,
       h('button', { class: 'x', 'aria-label': this.min ? 'Open inspector' : 'Minimise inspector', 'aria-expanded': String(!this.min), 'data-site-toggle': '', onclick: () => { this.min = !this.min; ui.refresh(); requestAnimationFrame(() => ui.relayout()); } }, this.min ? '+' : '–'));
     const body = h('div', { class: 'body' });
     if (!this.min) {
@@ -86,7 +86,7 @@ class SiteSetup {
       if (stale.length) body.append(h('p', { class: 'note warn', 'data-site-stale': '' }, `Outdated by your statements: ${[...new Set(stale.map((s) => ({ sunExposure: 'sun exposure', underCrown: 'canopy coverage', slope: 'slope' }[s.field] || s.field)))].join(', ')}. ${[...new Set(stale.map((s) => s.why))].join('; ')}. The values are kept as computed for the recorded site and are marked where they are read.`));
       if (this.tab === 'geometry') {
         const t = h('table', { class: 'kv', 'data-site-geometry': k }); for (const [label, value, note] of this.geometry(k)) t.append(h('tr', {}, h('td', {}, label), h('td', {}, h('div', { class: 'v' }, h('span', { class: value === '—' || value === 'unknown' ? 'null' : '' }, value)), note ? h('small', {}, note) : null)));
-        body.append(t, h('p', { class: 'note' }, 'Read from the site model. Geometry is not edited here: a different site is brought in under Import / input.'));
+        body.append(t);
         if (k === 'existingTrees') { const T = Object.entries(P.d.site.treeStatus); if (T.length) body.append(h('h3', {}, 'Stated trees', h('small', {}, String(T.length))), h('ul', { class: 'statlist', 'data-tree-list': '' }, T.map(([id, v]) => { const o = ui.model.byId.get(id); return h('li', {}, h('button', { class: 'link', onclick: () => { S.inspect = { id }; ui.applyAll(); } }, (o && (o.commonName || o.taxon)) || id), h('span', { class: 'st ' + (v === 'remove' ? 'user_defined' : 'source') }, v), h('button', { class: 'x', 'aria-label': 'Clear the statement', onclick: () => this.setTreeStatus(id, '') }, '×')); }))); }
       } else if (this.tab === 'properties') {
         const defs = PROPS[k] || [], p = this.props(k), form = h('div', { class: 'propform', 'data-site-props': k });
@@ -98,7 +98,7 @@ class SiteSetup {
           else form.append(h('label', { class: 'prow col' }, h('span', { class: 'pl' }, label, cur ? null : h('span', { class: 'st unknown' }, 'unknown')), h('input', { type: 'text', value: cur, 'data-prop': key, placeholder: opt || '', onchange: (e) => this.set(k, key, e.target.value.trim()) })));
         }
         if (k === 'contours' && (p.grading === 'proposed')) form.append(h('p', { class: 'note warn' }, 'No proposed surface is in the project. Slope and sun exposure stay those of the existing ground and are marked as outdated.'));
-        body.append(form, h('p', { class: 'note' }, 'Statements of the designer, saved with the project in this browser. They are carried into the later stages as context; none of them changes a measured or computed value.'));
+        body.append(form);
       } else {
         const ids = k === 'site' ? ui.model.doc.sources.map((s) => s.id) : SOURCES[k] || [], list = h('ul', { class: 'srclist', 'data-site-sources': k });
         for (const id of ids) { const s = ui.model.doc.sources.find((x) => x.id === id); if (!s) continue; list.append(h('li', {}, h('b', {}, s.title || s.name || s.id), h('small', {}, [s.licence || s.license, s.date || s.retrieved || s.accessed].filter(Boolean).join(' · ')))); }
@@ -107,7 +107,7 @@ class SiteSetup {
         const att = P.attachmentsOf('drawing', 'site-photo'); if (att.length) body.append(h('h3', {}, 'Attached by the designer', h('small', {}, String(att.length))), h('ul', { class: 'srclist' }, att.map((a) => h('li', {}, h('b', {}, a.name), h('small', {}, a.kind === 'drawing' ? 'drawing or model file · staged: kept as a reference, not read by this build' : 'site photo · kept for this session')))));
         body.append(h('p', { class: 'note' }, h('a', { href: 'docs/main-mall/SOURCE_MANIFEST.md', target: '_blank', rel: 'noopener' }, 'Source manifest'), ' lists every record with its checksum and licence.'));
       }
-      body.append(h('div', { class: 'acts wrap' }, h('button', { class: 'btn', 'data-site-input': '', onclick: () => ui.intro.siteInput() }, 'Import / input'), h('button', { class: 'btn pri', 'data-site-next': '', onclick: () => ui.setStage('spatial') }, 'Continue to Spatial Design')));
+      body.append(h('div', { class: 'acts wrap' }, h('button', { class: 'btn', 'data-site-input': '', onclick: () => ui.intro.siteInput() }, 'Import / input'), h('button', { class: 'btn pri', 'data-site-next': '', onclick: () => ui.setStage('spatial') }, 'Spatial Design →')));
     }
     el.replaceChildren(head, body); el.dataset.key = k + '|' + this.tab; body.scrollTop = was === el.dataset.key ? keep : 0;
   }

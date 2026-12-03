@@ -171,6 +171,8 @@ class DesignUI {
     if (add) { for (const i of ids) if (has) cur.delete(i); else cur.add(i); S.sel = this.allIds().filter((i) => cur.has(i)); } else if (!(has && cur.size === ids.length)) S.sel = ids;
     return S.sel;
   }
+  // a site layer was hidden: nothing of it stays selected, highlighted or open in the Inspector (its data stays as it is)
+  layerHiddenNow(k) { const S = this.S, id = S.inspect && S.inspect.id ? String(S.inspect.id) : ''; if (this.siteObj === k) this.siteObj = null; if ((k === 'existingTrees' && id.startsWith('tree.')) || (k === 'buildings' && id.startsWith('bld.')) || (k !== 'existingTrees' && k !== 'buildings' && id && !id.startsWith('tree.') && !id.startsWith('bld.'))) S.inspect = null; if (k === 'candidatePlantable') { S.sel = []; if (S.inspect && S.inspect.point) S.inspect = null; } }
   selectAll() { this.S.sel = this.allIds(); this.S.inspect = null; this.applyAll(); }
   clearSelection() { this.S.sel = []; this.S.inspect = null; this.applyAll(); }
   limitToSelection() { if (!this.S.sel.length) return; const w = this.ws.setWorkArea(this.ws.workArea ? [...this.ws.workArea.ids, ...this.S.sel] : this.S.sel); this.hint(w ? `New shapes are now limited to ${this.ws.describeIds(w.ids)}. Lift the limit in the bar below at any time.` : 'The selection is the whole site: there is nothing to limit.'); this.applyAll(); }
@@ -387,7 +389,8 @@ class DesignUI {
     this.editCanvas = h('canvas', { id: 'draw', 'aria-hidden': 'true' }); this.tagEl = h('div', { id: 'ctag', hidden: true, 'aria-hidden': 'true' }); stage.append(this.editCanvas, this.tagEl);
     this.labelHost = app.querySelector('#labels'); this.idHost = h('div', { id: 'cellIds' }); this.labelHost.append(this.idHost);
     this.flow = h('nav', { id: 'flow', 'aria-label': 'Project stages' }); this.modes = h('div', { id: 'modes', hidden: true }); this.panel = h('aside', { id: 'work', 'aria-label': 'Tools', hidden: true }); this.inspectEl = h('aside', { id: 'dinspect', 'aria-label': 'Inspector', hidden: true }); this.propbar = h('div', { id: 'propbar', role: 'alertdialog', 'aria-label': 'Decision needed', hidden: true }); this.hintEl = h('div', { id: 'hint', role: 'status', hidden: true });
-    const title = app.querySelector('#title'); if (title) title.after(this.flow, this.modes); else app.append(this.flow, this.modes);      // focus order: brand, stages, modes, then the view controls
+    this.topEl = h('div', { id: 'sitetop', hidden: true });      // R3.1 corrective: the one top bar of every stage, here for 01 and 02
+    const title = app.querySelector('#title'); if (title) title.after(this.topEl, this.flow, this.modes); else app.append(this.topEl, this.flow, this.modes);      // focus order: brand, stages, modes, then the view controls
     this.leftcol = h('div', { id: 'leftcol', hidden: true }); this.ltree = h('aside', { id: 'ltree', 'aria-label': 'Layers', hidden: true }); this.bedbar = h('div', { id: 'bedbar', role: 'toolbar', 'aria-label': 'Bed tools', hidden: true }); this.leftcol.append(this.ltree, this.panel);
     app.append(this.leftcol, this.bedbar, this.inspectEl, this.propbar, this.hintEl);
     // the tools panel grows when a form opens: an automatic fit is kept valid (a view the user set by hand is left alone)

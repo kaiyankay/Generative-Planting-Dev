@@ -25,7 +25,7 @@ export const flowHtml = (ui, current = stageOf(ui)) => `<nav class="workflow" ar
 export function topBar(ui, current = stageOf(ui), ...right) {
   const el = document.createElement('header'); el.className = 'pitop'; el.dataset.top = current;
   const brand = document.createElement('button'); brand.type = 'button'; brand.className = 'brand'; brand.dataset.flowHome = ''; brand.title = 'Intro'; brand.append('Planting Intelligence');
-  const sm = document.createElement('small'); sm.textContent = (ui.project && ui.project.d && ui.project.d.name) || 'UBC Main Mall · Sections 3–5'; brand.append(sm); brand.addEventListener('click', () => ui.setStage('intro'));
+  const sm = document.createElement('small'); sm.textContent = ui.project && !ui.project.started ? 'New project' : (ui.project && ui.project.d && ui.project.d.name) || 'UBC Main Mall · Sections 3–5'; brand.append(sm); brand.addEventListener('click', () => ui.setStage('intro'));
   const side = document.createElement('div'); side.className = 'side'; let pv = null; try { pv = ui.provider.describe(); } catch { pv = null; }
   const st = document.createElement('span'); st.className = 'aistate'; st.dataset.aiState = pv && pv.live ? 'live' : 'offline'; st.textContent = pv && pv.live ? 'AI connected' : 'AI offline'; st.title = (pv && (pv.detail || pv.label)) || 'No model is connected. Nothing is sent anywhere.';
   side.append(...right.flat().filter(Boolean), st); el.append(brand, flowNav(ui, current), side); return el;

@@ -44,9 +44,9 @@ export function renderLayerTree(ui, host, { readOnly = false, onClose = null } =
     !readOnly && onLock ? h('button', { class: 'lt-lock', 'aria-pressed': String(!!lock), 'aria-label': (lock ? 'Unlock ' : 'Lock ') + label, 'data-lt-lock': key, title: lock ? 'Locked: kept as it is when the planting is re-worked. Click to unlock.' : 'Lock: keep these plants where they are', onclick: onLock }, ic(lock ? LOCK : UNLOCK)) : null,
     !readOnly && onMenu ? h('button', { class: 'lt-more', 'aria-label': 'More for ' + label, 'data-lt-menu': key, onclick: (e) => onMenu(e.currentTarget) }, ic(MORE)) : null);
 
-  const out = [h('header', { class: 'lt-top' }, h('h2', {}, 'Layers'), readOnly ? h('small', {}, 'read only') : null, !readOnly && stage === 1 ? h('button', { class: 'lt-add', 'data-lt-input': '', title: 'Import / input: drawings, model, terrain, references', onclick: () => ui.intro.siteInput() }, '+') : null, onClose ? h('button', { class: 'x', 'aria-label': 'Close layers', 'data-lt-close': '', onclick: onClose }, '×') : null)];
+  const out = [h('header', { class: 'lt-top' }, h('h2', {}, 'Layers'), readOnly ? h('small', {}, 'read only') : null, onClose ? h('button', { class: 'x', 'aria-label': 'Close layers', 'data-lt-close': '', onclick: onClose }, '×') : null)];
   // ---- Site
-  out.push(fold('site', 'Site', SITE_ROWS.map(([k, label, tip]) => row({ key: 'site.' + k, label, tip, vis: !!S.base[k], onVis: () => { S.base[k] = !S.base[k]; ui.applyAll(); }, sel: stage === 1 && ui.siteObj === k, onSel: stage === 1 && !readOnly ? () => { ui.siteObj = ui.siteObj === k ? null : k; S.inspect = null; S.sel = []; ui.applyAll(); } : null }))));
+  out.push(fold('site', 'Site', SITE_ROWS.map(([k, label, tip]) => row({ key: 'site.' + k, label, tip, vis: !!S.base[k], onVis: () => { S.base[k] = !S.base[k]; if (!S.base[k]) ui.layerHiddenNow(k); ui.applyAll(); }, sel: stage === 1 && ui.siteObj === k, onSel: stage === 1 && !readOnly ? () => { ui.siteObj = ui.siteObj === k ? null : k; S.inspect = null; S.sel = []; ui.applyAll(); } : null }))));
   // ---- Spatial design
   if (stage >= 2) {
     const mode = step === 'conditions' ? 'conditions' : step === 'beds' ? (S.zones ? 'zones' : 'beds') : null, n = ui.ws.beds.length;

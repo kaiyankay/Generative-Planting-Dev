@@ -1,19 +1,12 @@
 /* R3.1 · Intro: the same paper, hairlines and type as the workspace */
-#intro { position: absolute; inset: 0; z-index: 30; background: #FBFBF8; overflow: auto; display: flex; flex-direction: column; }
+#intro { position: absolute; inset: 0; z-index: 30; background: #fff; overflow: auto; display: flex; flex-direction: column; }
 #intro[hidden] { display: none; }
-#intro .top { display: flex; align-items: center; gap: 18px; padding: 12px 22px; border-bottom: 1px solid var(--hair); background: rgba(255,255,255,.9); position: sticky; top: 0; z-index: 2; }
-#intro .brand { font-size: 15px; font-weight: 650; letter-spacing: .09em; text-transform: uppercase; white-space: nowrap; display: flex; flex-direction: column; }
-#intro .brand small { font-size: 10.5px; font-weight: 400; letter-spacing: .12em; color: var(--muted); margin-top: 3px; }
-#intro .workflow { display: flex; gap: 1px; border: 1px solid var(--hair); border-radius: 999px; padding: 2px; background: #fff; margin-left: 12px; }
-#intro .workflow button { border: 0; background: none; padding: 5px 11px 5px 9px; border-radius: 999px; font: inherit; font-size: 12px; color: var(--text-2, #62665F); cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-#intro .workflow button i { font-style: normal; font-size: 11px; letter-spacing: .08em; color: #73776F; }
-#intro .workflow button.active { background: var(--chip); color: var(--ink); font-weight: 600; }
-#intro .offline { margin-left: auto; font-size: 11px; color: var(--text-2, #62665F); border: 1px dashed #B4B8B0; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
-#intro main { width: min(1040px, calc(100% - 44px)); margin: 0 auto; padding: 44px 0 56px; display: grid; gap: 40px; }
-#intro .eyebrow { margin: 0 0 8px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--text-2, #62665F); }
-#intro h1 { margin: 0 0 18px; font-size: clamp(22px, 2.6vw, 30px); font-weight: 500; letter-spacing: -.01em; line-height: 1.2; max-width: 22em; }
+#intro main { flex: 1; display: grid; place-items: center; padding: 28px 22px 40px; }
+#intro .introbox { width: min(710px, 100%); display: flex; flex-direction: column; gap: 16px; }
+#intro h1 { margin: 0; font-size: 36px; font-weight: 600; letter-spacing: -1.2px; line-height: 1.1; text-transform: none; }
+#intro .lead { margin: -6px 0 0; font-size: 14px; color: var(--text-2, #62665F); }
 #intro .composer { border: 1px solid #C9CCC4; border-radius: 12px; background: #fff; padding: 12px 12px 10px; display: grid; gap: 10px; }
-#intro textarea { border: 0; outline: 0; resize: vertical; font: inherit; font-size: 15px; line-height: 1.5; color: var(--ink); background: none; min-height: 70px; width: 100%; }
+#intro textarea { border: 0; outline: 0; resize: vertical; font: inherit; font-size: 15px; line-height: 1.5; color: var(--ink); background: none; min-height: 96px; width: 100%; }
 #intro textarea::placeholder { color: #8B8F87; }
 #intro .composer:focus-within { border-color: #5F7354; box-shadow: 0 0 0 2px rgba(95,115,84,.18); }
 #intro .row, #siteinput .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -23,28 +16,29 @@
 #intro .btn.file, #siteinput .btn.file { position: relative; display: inline-block; cursor: pointer; }
 #intro .btn.file input, #siteinput .btn.file input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
 #intro .btn.file:focus-within, #siteinput .btn.file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
-#intro .msg { margin: 10px 2px 0; font-size: 12.5px; line-height: 1.5; color: var(--text-2, #62665F); max-width: 70ch; }
+#intro .msg { margin: 0 2px; font-size: 12.5px; line-height: 1.5; color: var(--text-2, #62665F); max-width: 70ch; }
 #intro .msg.ok { color: #44563A; } #intro .msg.warn { color: #8E3C2A; }
-#intro .atts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
-#intro .att { position: relative; margin: 0; width: 148px; border: 1px solid var(--hair); border-radius: 8px; background: #fff; overflow: hidden; }
-#intro .att img { display: block; width: 100%; height: 92px; object-fit: cover; }
-#intro .att .ph { display: grid; place-items: center; height: 92px; padding: 8px; text-align: center; font-size: 10.5px; line-height: 1.35; color: var(--text-2, #62665F); background: repeating-linear-gradient(135deg, #F4F5F1 0 6px, #FAFAF8 6px 12px); }
+#intro .atts { display: flex; flex-wrap: wrap; gap: 10px; }
+#intro .att { position: relative; margin: 0; width: 120px; border: 1px solid var(--hair); border-radius: 8px; background: #fff; overflow: hidden; }
+#intro .att img { display: block; width: 100%; height: 70px; object-fit: cover; }
+#intro .att .ph { display: grid; place-items: center; height: 70px; padding: 8px; text-align: center; font-size: 10.5px; line-height: 1.35; color: var(--text-2, #62665F); background: repeating-linear-gradient(135deg, #F4F5F1 0 6px, #FAFAF8 6px 12px); }
 #intro .att figcaption { padding: 6px 8px 7px; display: grid; gap: 1px; }
 #intro .att figcaption b { font-size: 11.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #intro .att figcaption small { font-size: 10.5px; color: var(--text-2, #62665F); } #intro .att a, #intro .credit a { color: inherit; text-underline-offset: 2px; }
 #intro .att .x { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--hair); background: rgba(255,255,255,.94); cursor: pointer; line-height: 1; color: var(--ink); }
-#intro .cards { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 14px; align-items: stretch; }
-#intro .card { border: 1px solid var(--hair); border-radius: 12px; background: #fff; overflow: hidden; display: flex; flex-direction: column; }
-#intro .card.off { background: #F8F8F5; } #intro .card.off h2, #intro .card.off p { color: var(--text-2, #62665F); }
-#intro .card .media { margin: 0; height: 168px; background: #EEF0EA; } #intro .card .media img { width: 100%; height: 100%; object-fit: cover; display: block; }
-#intro .card .media .ph { display: grid; place-items: center; height: 100%; font-size: 12px; color: var(--text-2, #62665F); }
-#intro .card .cb { padding: 14px 16px 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
-#intro .card h2 { margin: 0; font-size: 15px; font-weight: 600; } #intro .card p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--ink); }
-#intro .card .credit { font-size: 10.5px; color: var(--text-2, #62665F); }
-#intro .card .cf { margin-top: auto; padding-top: 6px; display: flex; align-items: center; gap: 8px; justify-content: space-between; }
-#intro .start .acts { display: flex; align-items: center; gap: 14px; margin-top: 16px; }
+#intro .ways { display: flex; flex-direction: column; gap: 10px; }
+#intro .way { border: 1px solid var(--hair); border-radius: 8px; padding: 14px 16px; display: flex; align-items: center; gap: 14px; background: #fff; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
+#intro .way:hover { border-color: #999; } #intro .way:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#intro .way .icon { font-size: 22px; color: var(--muted); width: 30px; text-align: center; flex: none; }
+#intro .way h2 { margin: 0 0 3px; font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; } #intro .way p { margin: 0; font-size: 12px; color: var(--text-2, #62665F); }
+#intro .way .go { color: var(--muted); }
+#intro .demo-thumb { width: 116px; height: 74px; flex: none; background: var(--chip); border-radius: 5px; display: grid; place-items: center; overflow: hidden; }
+#intro .demo-thumb img { width: 116px; height: 74px; object-fit: cover; display: block; } #intro .demo-thumb span { font-size: 11px; color: var(--muted); text-align: center; letter-spacing: .08em; }
+#intro .photocredit { font-size: 10px; color: var(--muted); } #intro .photocredit a { color: inherit; text-underline-offset: 2px; }
+#intro .msg.context { border-left: 2px solid var(--hair); padding: 5px 0 5px 10px; margin: 0; font-size: 11.5px; }
+#intro .acts { display: flex; align-items: center; gap: 14px; }
 #intro .link { border: 0; background: none; font: inherit; font-size: 12px; text-decoration: underline; text-underline-offset: 2px; color: var(--text-2, #62665F); cursor: pointer; }
-@media (max-width: 900px) { #intro .cards { grid-template-columns: 1fr; } #intro .top { flex-wrap: wrap; } #intro .workflow { order: 3; margin-left: 0; overflow-x: auto; max-width: 100%; } }
+@media (max-height: 720px) { #intro h1 { font-size: 28px; } #intro .introbox { gap: 12px; } #intro textarea { min-height: 56px; } }
 
 /* Import / input: one sheet */
 #siteinput { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; }

@@ -58,7 +58,7 @@ const grow = (t) => { t.style.height = 'auto'; t.style.height = Math.min(96, Mat
 
 export function renderAiBar(ui) {
   const A = ui.ai, el = A.el, h = ui.h, S = ui.S, step = S.step, ws = ui.ws; if (!el) return;
-  if (S.view === 'section' || ui.legacyNav || ui.app.dataset.ui === '0' || step === 'compose' || step === 'overview' || (ui.intro && ui.intro.open)) { el.hidden = true; return; }      // Composition is an offline workspace: it has no command bar
+  if (S.view === 'section' || ui.legacyNav || ui.app.dataset.ui === '0' || step === 'site' || step === 'compose' || step === 'overview' || (ui.intro && ui.intro.open)) { el.hidden = true; return; }      // 01 has no resident command bar: what the designer states about the site is written in the Inspector      // Composition is an offline workspace: it has no command bar
   el.hidden = false;
   if (step === 'mix') { ui.mix.renderBar(A, el); return; }      // Phase 03.2: the same bar, about the scope, the mix or the member
   A.histBtn.hidden = false; A.input.disabled = false;
