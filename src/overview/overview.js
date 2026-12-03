@@ -22,7 +22,7 @@
 import { toMP } from '../design/geomops.js';
 import { glyph } from '../mixui/forms.js';
 import { PlantLayer, symbolSvg } from '../compose/plants3d.js';
-import { flowNav } from '../project/flow.js';
+import { topBar } from '../project/flow.js';
 import { renderLayerTree, layerHidden } from '../project/layers.js';
 
 export function initOverviewUI(ui) { return new OverviewUI(ui); }
@@ -71,7 +71,7 @@ class OverviewUI {
   _dom() {
     const ui = this.ui, mk = (tag, id, label = null) => { const e = document.createElement(tag); e.id = id; e.className = 'ov'; e.hidden = true; if (label) e.setAttribute('aria-label', label); ui.app.append(e); return e; };
     this.top = mk('div', 'ovwtop'); this.left = mk('aside', 'ovwleft', 'Layers (read only)'); this.right = mk('aside', 'ovwright', 'Plants'); this.season = mk('div', 'ovwseason', 'The year'); this.noteEl = mk('div', 'ovwnote'); this.modalEl = mk('div', 'ovwmodal'); this.toastEl = mk('div', 'ovwtoast'); this.toastEl.setAttribute('role', 'status');
-    const head = document.createElement('header'); head.className = 'top'; head.innerHTML = '<div class="brand">PLANTING INTELLIGENCE<small>UBC MAIN MALL · WORKING DESIGN</small></div>'; head.append(flowNav(ui, 'overview')); const tn = document.createElement('div'); tn.className = 'topnote'; tn.textContent = 'DEVELOPMENT PREVIEW · OFFLINE'; head.append(tn);
+    const head = this.head = document.createElement('div'); head.className = 'ovhead';      // the one top bar of the product (src/project/flow.js), filled by renderBar
     this.bar = document.createElement('div'); this.bar.className = 'ovbar'; this.top.append(head, this.bar);
     this.season.innerHTML = `<div class="srow"><button type="button" class="play" data-ov="play" data-ovw-play aria-label="Play the year">▶</button><input type="range" min="0" max="11" step="1" value="0" data-ovw-range aria-label="Month"><b data-ovw-month></b></div>
 <div class="months" role="group" aria-label="Pick a month">${MON.map((m, i) => `<button type="button" data-ov="month" data-m="${i}" data-ovw-m="${i}" title="${MONTHS[i]}">${m}</button>`).join('')}</div>
@@ -186,7 +186,7 @@ class OverviewUI {
   toast(text) { const t = this.toastEl; t.textContent = text; t.hidden = !this.on; clearTimeout(this._tt); this._tt = setTimeout(() => { t.hidden = true; }, 4200); }
   // the camera: the focused bed (or the whole site) in the part of the window that no panel covers
   fit(animate = true) {
-    const ui = this.ui, P = this.P; if (!this.on || !P) return; const v = this.view, dir = v === 'plan' ? { az: ui.planAz(), el: 90 } : v === 'realistic' ? { az: 292, el: 21 } : { az: 292, el: 38 }, b = this.focusBed();
+    const ui = this.ui, P = this.P; if (!this.on || !P) return; const v = this.view, dir = v === 'plan' ? { az: ui.planAz(), el: 90 } : v === 'realistic' ? { az: ui.planAz() + 90, el: 24 } : { az: 292, el: 38 }, b = this.focusBed();      // Realistic looks along the mall, so the tree rows stand beside the bed and not in front of it
     ui.scene._cancelTween(); ui.scene._userMoved = false;
     if (!b) { ui.cam.fit({ kind: 'site' }, { animate, ...dir }); return; }
     ui.cam.fit({ kind: 'points', points: ui.scene.extentPoints(b.geometry) }, { animate, ...dir });
@@ -238,6 +238,7 @@ class OverviewUI {
     if (this._fit !== this._fitDone) { this._fitDone = this._fit; setTimeout(() => { if (!this.on) return; const sv = this.view === 'plan' ? 'plan' : 'axo'; if (ui.S.view !== sv) { ui.S.view = sv; ui.applyAll(); } ui.scene.resize(); this.fit(false); }, 60); }
   }
   renderBar() {
+    const key = `${this.ui.project.started}`; if (this._headKey !== key || !this.head.firstChild) { this._headKey = key; this.head.replaceChildren(topBar(this.ui, 'overview')); }
     const D = this.D, f = this.focus, v = this.view, beds = this.bedsWith(), any = D.plants.length > 0, full = !!document.fullscreenElement;
     this.bar.innerHTML = `<div class="focusnav" role="group" aria-label="Looking at"><span class="lbl">View</span><button type="button" data-ov="focus" data-id="site" data-ovw-focus="site" class="${f === 'site' ? 'on' : ''}" aria-pressed="${f === 'site'}" ${any ? '' : 'disabled'}>Whole site</button>${beds.map((b) => { const n = D.beds.get(b.bedId).count; return `<button type="button" data-ov="focus" data-id="${esc(b.bedId)}" data-ovw-focus="${esc(b.bedId)}" class="${f === b.bedId ? 'on' : ''}" aria-pressed="${f === b.bedId}" title="${esc(b.name || b.bedId)} · ${plural(n, 'plant')}">${esc(short(b.name || b.bedId))}</button>`; }).join('')}${any ? `<small data-ovw-total>${plural(D.plants.length, 'plant')} · ${D.species.size} species</small>` : ''}</div>
 <div class="ovviews" role="tablist" aria-label="View">${VIEWS.map(([k, n]) => `<button type="button" role="tab" aria-selected="${v === k}" class="${v === k ? 'on' : ''}" data-ov="view" data-view="${k}" data-ovw-view="${k}">${n}</button>`).join('')}</div>

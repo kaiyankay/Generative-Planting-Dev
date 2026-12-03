@@ -44,9 +44,9 @@ export function renderLayerTree(ui, host, { readOnly = false, onClose = null } =
     !readOnly && onLock ? h('button', { class: 'lt-lock', 'aria-pressed': String(!!lock), 'aria-label': (lock ? 'Unlock ' : 'Lock ') + label, 'data-lt-lock': key, title: lock ? 'Locked: kept as it is when the planting is re-worked. Click to unlock.' : 'Lock: keep these plants where they are', onclick: onLock }, ic(lock ? LOCK : UNLOCK)) : null,
     !readOnly && onMenu ? h('button', { class: 'lt-more', 'aria-label': 'More for ' + label, 'data-lt-menu': key, onclick: (e) => onMenu(e.currentTarget) }, ic(MORE)) : null);
 
-  const out = [h('header', { class: 'lt-top' }, h('h2', {}, 'Layers'), readOnly ? h('small', {}, 'read only') : null, !readOnly && stage === 1 ? h('button', { class: 'lt-add', 'data-lt-input': '', title: 'Import / input: drawings, model, terrain, references', onclick: () => ui.intro.siteInput() }, '+') : null, onClose ? h('button', { class: 'x', 'aria-label': 'Close layers', 'data-lt-close': '', onclick: onClose }, '×') : null)];
+  const out = [h('header', { class: 'lt-top' }, h('h2', {}, 'Layers'), readOnly ? h('small', {}, 'read only') : null, onClose ? h('button', { class: 'x', 'aria-label': 'Close layers', 'data-lt-close': '', onclick: onClose }, '×') : null)];
   // ---- Site
-  out.push(fold('site', 'Site', SITE_ROWS.map(([k, label, tip]) => row({ key: 'site.' + k, label, tip, vis: !!S.base[k], onVis: () => { S.base[k] = !S.base[k]; ui.applyAll(); }, sel: stage === 1 && ui.siteObj === k, onSel: stage === 1 && !readOnly ? () => { ui.siteObj = ui.siteObj === k ? null : k; S.inspect = null; S.sel = []; ui.applyAll(); } : null }))));
+  out.push(fold('site', 'Site', SITE_ROWS.map(([k, label, tip]) => row({ key: 'site.' + k, label, tip, vis: !!S.base[k], onVis: () => { S.base[k] = !S.base[k]; if (!S.base[k]) ui.layerHiddenNow(k); ui.applyAll(); }, sel: stage === 1 && ui.siteObj === k, onSel: stage === 1 && !readOnly ? () => { ui.siteObj = ui.siteObj === k ? null : k; S.inspect = null; S.sel = []; ui.applyAll(); } : null }))));
   // ---- Spatial design
   if (stage >= 2) {
     const mode = step === 'conditions' ? 'conditions' : step === 'beds' ? (S.zones ? 'zones' : 'beds') : null, n = ui.ws.beds.length;
@@ -55,8 +55,8 @@ export function renderLayerTree(ui, host, { readOnly = false, onClose = null } =
       kids.push(row({ key: 'spatial.' + k, label, vis: !!V[k], count: k === 'beds' && n ? n : null, onVis: () => { S.dl = { ...(S.dl || {}), [k]: !V[k] }; ui.applyAll(); }, sel: mode === m, onSel: stage === 2 && !readOnly ? () => ui.setSpatialMode(m) : null }));
       if (k === 'classes' && stage === 2 && mode === 'conditions') {
         const raw = [...CONDITION_FIELDS, ...ui.ws.fields.map((f) => ['custom.' + f.fieldId, f.label, 'cell'])].map(([id, label]) => h('button', { class: 'lt-leaf' + (ui.rawField === id ? ' chosen' : ''), 'data-lt-field': id, 'aria-pressed': String(ui.rawField === id), onclick: () => ui.pickRawField(id) }, h('i', { class: 'leaf-mark' }), label));
-        const der = DERIVED.filter((id) => id !== 'custom' || ui.ws.scheme === 'custom').map((id) => h('button', { class: 'lt-leaf' + (!ui.rawField && ui.ws.scheme === id ? ' chosen' : ''), 'data-lt-class': id, 'aria-pressed': String(!ui.rawField && ui.ws.scheme === id), title: SCHEMES[id].hint, onclick: () => ui.pickDerived(id) }, h('i', { class: 'leaf-mark' }), SCHEMES[id].label));
-        kids.push(h('div', { class: 'lt-cond', 'data-lt-conditions': '' }, h('div', { class: 'lt-branch' }, h('div', { class: 'lt-branch-label' }, 'Individual conditions'), raw), h('div', { class: 'lt-branch' }, h('div', { class: 'lt-branch-label' }, 'Derived classifications'), der)));
+        const der = DERIVED.map((id) => h('button', { class: 'lt-leaf' + (!ui.rawField && ui.ws.scheme === id ? ' chosen' : ''), 'data-lt-class': id, 'aria-pressed': String(!ui.rawField && ui.ws.scheme === id), title: SCHEMES[id].hint, onclick: () => { ui.pickDerived(id); if (id === 'custom') ui.openTool('classify'); } }, h('i', { class: 'leaf-mark' }), SCHEMES[id].label));
+        kids.push(h('div', { class: 'lt-cond', 'data-lt-conditions': '' }, h('div', { class: 'lt-branch' }, h('div', { class: 'lt-branch-label' }, 'Derived classifications'), der), h('div', { class: 'lt-branch' }, h('div', { class: 'lt-branch-label' }, 'Individual conditions'), raw)));
       }
     }
     out.push(fold('spatial', 'Spatial design', kids));

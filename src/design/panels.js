@@ -10,7 +10,7 @@ import { readConditionsCsv, readConditionsGeoJson, readBedsGeoJson, CRS_OPTIONS 
 import { vertexCount, toMP } from './geomops.js';
 import { SUN_DAYS, SUN_VARIANTS } from '../site/style.js';
 import { zonesPanel } from '../project/spatial.js';
-import { STAGES as FLOW_STAGES, stageOf } from '../project/flow.js';
+import { STAGES as FLOW_STAGES, stageOf, topBar } from '../project/flow.js';
 
 const pct = (v) => (v >= 0.995 ? '100' : v > 0 && v < 0.005 ? '<1' : String(Math.round(v * 100)));
 const m2 = (ui, v) => ui.fmt(v, v < 10 ? 2 : v < 100 ? 1 : 0);
@@ -31,6 +31,10 @@ export const MODES = [['conditions', 'Conditions', 'What is known about the grou
 export function renderFlow(ui) {
   const h = ui.h, S = ui.S, stage = stageOf(ui), n = ui.ws.beds.length, recs = ui.ws.scenario.records.filter((r) => r.level === 'user').length, demo = ui.ws.activeScenarioId !== 'observed', mode = ui.spatialMode();
   ui.flow.replaceChildren(...FLOW_STAGES.map(([id, num, label, tip]) => h('button', { 'data-stage': id, 'data-flow': id, 'aria-current': stage === id ? 'step' : null, title: tip, onclick: () => ui.setStage(id) }, num ? h('i', {}, num) : null, h('span', {}, label))));
+  // the shared top bar (project/flow.js) for 01 and 02; Display, Fit and Reset of the page stand on its right
+  const bar = (stage === 'site' || stage === 'spatial') && !ui.legacyNav && ui.app.dataset.ui !== '0', key = bar ? [stage, ui.project.started, ui.project.d.name || ''].join('|') : '';
+  ui.topEl.hidden = !bar; ui.app.dataset.top = bar ? '1' : '0';
+  if (key !== ui._topKey) { ui._topKey = key; const tools = ui.app.querySelector('#tools'); if (bar) ui.topEl.replaceChildren(topBar(ui, stage, tools)); else { if (tools && tools.parentNode !== ui.app) ui.app.append(tools); ui.topEl.replaceChildren(); } }
   ui.modes.hidden = stage !== 'spatial' || S.view === 'section';
   const order = MODES.map((m) => m[0]);
   const tabs = h('div', { class: 'mtabs', role: 'tablist', 'aria-label': 'Spatial Design mode', onkeydown: (e) => { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; e.preventDefault(); const next = order[(order.indexOf(mode) + (e.key === 'ArrowRight' ? 1 : order.length - 1)) % order.length]; ui.setSpatialMode(next); const t = ui.modes.querySelector(`[data-step="${next}"]`); if (t) t.focus(); } },
@@ -61,11 +65,11 @@ export function renderPanel(ui) {
   const ws = ui.ws, sb = ui.bed(), doing = step === 'conditions' ? ({ fill: 'Manual input', import: 'Import data', field: 'Custom field', demo: 'Demo scenario' }[ui.cond.entry] || 'Conditions')
     : ({ draw: 'New bed', whole: 'Whole lawn', edit: 'Editing', add: 'Adding', cut: 'Cutting', split: 'Splitting', erase: 'Erasing' }[ui.mode] || 'Beds');
   const head = h('header', {}, h('h2', {}, 'Tools'), h('span', { class: 'scope', 'data-doing': '', title: 'What the tools here act on right now' }, doing),
-    h('button', { class: 'ib', 'data-undo': '', disabled: !ws.undoStack.length, title: ws.undoStack.length ? `Undo: ${ws.undoStack[ws.undoStack.length - 1].label} (⌘Z)` : 'Nothing to undo', 'aria-label': 'Undo', onclick: () => ui.undo() }, icon('undo')),
-    h('button', { class: 'ib', 'data-redo': '', disabled: !ws.redoStack.length, title: 'Redo (⇧⌘Z)', 'aria-label': 'Redo', onclick: () => ui.redo() }, icon('redo')),
+    step === 'beds' && !ui.S.zones ? null : h('button', { class: 'ib', 'data-undo': '', disabled: !ws.undoStack.length, title: ws.undoStack.length ? `Undo: ${ws.undoStack[ws.undoStack.length - 1].label} (⌘Z)` : 'Nothing to undo', 'aria-label': 'Undo', onclick: () => ui.undo() }, icon('undo')),
+    step === 'beds' && !ui.S.zones ? null : h('button', { class: 'ib', 'data-redo': '', disabled: !ws.redoStack.length, title: 'Redo (⇧⌘Z)', 'aria-label': 'Redo', onclick: () => ui.redo() }, icon('redo')),
     h('button', { class: 'x', 'aria-label': ui.panelHidden ? 'Open tools' : 'Minimise tools', 'aria-expanded': String(!ui.panelHidden), 'data-panel-toggle': '', onclick: () => { ui.panelHidden = !ui.panelHidden; ui.refresh(); requestAnimationFrame(() => ui.relayout()); } }, ui.panelHidden ? '+' : '–'));
   const body = h('div', { class: 'body' });
-  const zones = step === 'beds' && ui.S.zones; if (zones) { el.dataset.mode = 'zones'; head.querySelector('[data-doing]').textContent = 'Zones · read only'; }
+  const zones = step === 'beds' && ui.S.zones; if (zones) { el.dataset.mode = 'zones'; head.querySelector('[data-doing]').textContent = 'Zones'; }
   if (!ui.panelHidden) { if (step === 'conditions') conditions(ui, body); else if (zones) zonesPanel(ui, body); else beds(ui, body); }
   el.replaceChildren(head, body); el.dataset.key = step + '|' + el.dataset.mode; el.scrollTop = was === el.dataset.key ? keep : 0;
   if (ui.focusAfter) { const t = el.querySelector(ui.focusAfter); ui.focusAfter = null; if (t) { t.focus(); if (t.scrollIntoView) t.scrollIntoView({ block: 'nearest' }); } }
@@ -93,15 +97,14 @@ function conditions(ui, el) {
     toolBtn(ui, 'data-entry', 'import', 'Import data', 'import', { pressed: C.entry === 'import', on: pick('import'), tip: 'Read areas and point samples from a CSV or GeoJSON file' }),
     toolBtn(ui, 'data-entry', 'field', 'Custom field', 'field', { pressed: C.entry === 'field', on: pick('field'), tip: 'A condition of your own: waterlogging, compaction, wind…', badge: ws.fields.length ? String(ws.fields.length) : null }),
     toolBtn(ui, 'data-entry', 'demo', 'Demo scenario', 'demo', { pressed: C.entry === 'demo', on: pick('demo'), tip: 'Assumed regional values, to try the workflow. Not a measurement.', badge: sc.assumption ? 'on' : null, badgeCls: 'demo' })));
-  if (!C.entry) put(el, h('p', { class: 'note', 'data-hint': '' }, 'All optional. Unknown stays unknown; the classes then rest on what the site model knows.'));
   if (C.entry === 'fill') fillForm(ui, el);
   if (C.entry === 'field') fieldForm(ui, el);
   if (C.entry === 'import') importForm(ui, el);
   if (C.entry === 'demo') put(el, h('div', { class: 'cond' }, h('p', { class: 'note' + (sc.assumption ? ' warn' : '') }, 'The Vancouver demo scenario fills texture with the regional description of the upland soil group, and pH 6.5 and “moist” as trial values. None of it is a measurement of these lawns. The values are the same everywhere, so they add no difference between places.'),
     h('div', { class: 'acts' }, h('button', { class: 'btn' + (sc.assumption ? '' : ' pri'), 'data-scenario': sc.assumption ? 'observed' : 'vancouver-demo', onclick: () => ui.setScenario(sc.assumption ? 'observed' : 'vancouver-demo') }, sc.assumption ? 'Switch the demo off' : 'Switch the demo on'), h('small', {}, sc.assumption ? 'on: marked as demo everywhere' : 'off: observed data only'))));
-  put(el, fold(ui, 'classify', C.fold === 'classify', 'Classification', SCHEMES[ws.scheme].label, openFold('classify'), (b) => classification(ui, b, lg)));
+  put(el, fold(ui, 'classify', C.fold === 'classify', 'Rules', SCHEMES[ws.scheme].label, openFold('classify'), (b) => classification(ui, b, lg)));
   if (recs.length || sc.points.length || sc.assumption) put(el, fold(ui, 'records', C.fold === 'records', 'Records', [recs.length ? plural(recs.length, 'record') : null, sc.points.length ? plural(sc.points.length, 'point') : null, sc.assumption ? 'demo values' : null].filter(Boolean).join(' · '), openFold('records'), (b) => records(ui, b)));
-  put(el, fold(ui, 'files', C.fold === 'files', 'Files', 'export · import · reset', openFold('files'), (b) => files(ui, b)));
+  put(el, fold(ui, 'files', C.fold === 'files', 'Project file', 'export · import · reset', openFold('files'), (b) => files(ui, b)));
 }
 // the honest short name of the active classification: what it really sorts by now, not what the scheme could hold
 export function schemeTitle(ws) {
@@ -181,15 +184,9 @@ function records(ui, b) {
 }
 function classification(ui, b, lg) {
   const h = ui.h, ws = ui.ws, rule = ws.rule, X = ws._axisExtra(), C = ui.cond;
-  const schemes = ['light', 'habitat', 'spatial', ...(ws.scheme === 'custom' ? ['custom'] : []), ...(ws.scheme === 'phase02' ? ['phase02'] : [])].map((k) => [k, SCHEMES[k].label, SCHEMES[k].hint]);
-  put(b, seg(ui, schemes, ws.scheme, (id) => ui.setScheme(id), 'data-scheme'), h('p', { class: 'lead', 'data-class-basis': '' }, h('b', { 'data-class-count': '' }, plural(lg.classCount, 'class').replace('classs', 'classes')), ' by ', lg.axes.map((a) => a.label + (a.limits ? ` (${a.limits.join(', ')}${a.unit ? ' ' + a.unit : ''})` : '')).join(' × '), lg.partial ? h('span', { class: 'st unknown', title: 'Some conditions are unknown here, so this sorts the cells only by what is known' }, 'partial') : null));
-  if (rule.day) put(b, h('p', { class: 'note' }, `Sun: potential direct sun on ${SUN_DAYS.find((d) => d[0] === ws.day)[1]}, ${SUN_VARIANTS.find((v) => v[0] === ws.variant)[1].toLowerCase()}. One day of clear sky, not a year and not a suitability.`));
+  // the scheme itself is chosen in Layers (Habitat, Light, Spatial, Custom); here are its rules only
+  put(b, h('p', { class: 'lead', 'data-class-basis': '' }, h('b', { 'data-class-count': '' }, plural(lg.classCount, 'class').replace('classs', 'classes')), ' by ', lg.axes.map((a) => a.label + (a.limits ? ` (${a.limits.join(', ')}${a.unit ? ' ' + a.unit : ''})` : '')).join(' × '), lg.partial ? h('span', { class: 'st unknown', title: 'Some conditions are unknown here, so this sorts the cells only by what is known' }, 'partial') : null));
   if (ws.scheme === 'habitat') { const unk = ['soilMoisture', 'soilPH', 'soilCharacteristics.drainage'].filter((f) => !rule.axes.some((a) => a.field === f)).map((f) => AXES[f].label); put(b, h('p', { class: 'note', 'data-not-known': '' }, unk.length ? `Not known anywhere, so not used: ${unk.join(', ')}. They join the classes as soon as you state them.` : 'Every soil condition of this scheme is known somewhere.')); }
-  if (ws.scheme === 'spatial') put(b, h('p', { class: 'note' }, 'Layout constraints, kept apart from growing conditions. A distance to a path or a crown is not a setback, a clearance or a root zone.'));
-  put(b, h('p', { class: 'note' }, 'Numbers 01, 02 … are names, not ranks. Areas and conditions of each class are in the Inspector. A change here can be undone.'));
-  // advanced
-  put(b, h('button', { class: 'link', 'data-advanced': '', 'aria-expanded': String(!!C.adv), onclick: () => { C.adv = !C.adv; ui.refresh(); } }, C.adv ? 'hide advanced' : 'advanced: conditions and limits'));
-  if (!C.adv) return;
   const box = h('div', { class: 'rule' }), setAxes = (axes) => ui.setRuleAxes(axes);
   const defs = [...Object.keys(AXES), ...Object.keys(X)];
   for (const field of defs) {
@@ -200,9 +197,7 @@ function classification(ui, b, lg) {
     put(box, row);
     if (a && field === 'sunExposure') put(box, h('div', { class: 'axis sub' }, sel(ui, SUN_DAYS, ui.S.day, (v) => { ui.S.day = v; ui.applyAll(); }, 'cday'), sel(ui, SUN_VARIANTS, ui.S.variant, (v) => { ui.S.variant = v; ui.applyAll(); }, 'cvariant')));
   }
-  put(b, box, h('p', { class: 'note' }, 'Working limits for sorting cells, not plant thresholds; 3 h and 6 h are starting assumptions. A missing value is its own group. Changing a tick here makes the scheme “Custom”.'),
-    h('p', { class: 'note' }, 'Rules were compared with k-means clustering on the real cells: ', h('a', { href: 'docs/phase-02-1/CLASSIFICATION_STUDY.md' }, 'classification study'), '. Rules are used because every class can be stated in words.'),
-    ws.scheme !== 'phase02' ? h('button', { class: 'link', 'data-scheme-phase02': '', onclick: () => ui.setScheme('phase02') }, 'use the Phase 02 rule (sun, one limit at 6 h)') : null);
+  put(b, box, h('p', { class: 'note' }, 'Limits sort cells; they are not plant thresholds. A missing value is its own group. Changing a tick makes the scheme Custom.'));
 }
 export function importText(ui, kind, text, name, crs) {
   const r = kind === 'csv' ? readConditionsCsv(text, ui.model, { crs }) : readConditionsGeoJson(text, ui.model, { crs });
@@ -238,33 +233,15 @@ function beds(ui, el) {
   if (mode === 'bed' && sb) {
     const n = vertexCount(toMP(sb.geometry)), go = (ev) => () => ui.go(ev);
     put(el, h('h3', { 'data-bed-tools': sb.bedId }, sb.name, h('small', {}, 'selected')),
-      h('div', { class: 'toollist', role: 'toolbar', 'aria-label': `Change ${sb.name}` },
-        toolBtn(ui, 'data-edit', '', 'Edit boundary', 'edit', { on: go('EDIT'), key: 'E', tip: 'Move, add and remove corners (or double-click the bed)' }),
-        toolBtn(ui, 'data-add', '', 'Add', 'add', { on: go('ADD'), key: 'A', tip: 'Join a shape to this bed' }),
-        toolBtn(ui, 'data-cut', '', 'Cut', 'cut', { on: go('CUT'), key: 'C', tip: 'Cut a notch or a hole out of this bed' }),
-        toolBtn(ui, 'data-split', '', 'Split', 'split', { on: go('SPLIT'), key: 'X', tip: 'Cut this bed in two along a line' }),
-        toolBtn(ui, 'data-erase', '', 'Erase', 'erase', { on: go('ERASE'), tip: 'Rub parts of this bed away' })),
       h('div', { class: 'offs' }, h('span', { class: 'ol' }, 'Offset (m)'), ...[-0.5, -0.25, 0.25, 0.5].map((d) => h('button', { class: 'link', 'data-offset': String(d), 'aria-label': `${d > 0 ? 'Grow' : 'Shrink'} the outline by ${Math.abs(d)} metres`, title: `${d > 0 ? 'Grow' : 'Shrink'} the outline by ${Math.abs(d)} m`, onclick: () => ui.propose({ type: 'buffer', bedId: sb.bedId, distanceM: d }) }, (d > 0 ? '+' : '−') + Math.abs(d)))),
       h('div', { class: 'offs' }, h('button', { class: 'link', 'data-simplify': '', title: 'Fewer corners, within 10 cm', onclick: () => ui.propose({ type: 'simplify', bedId: sb.bedId, toleranceM: 0.1 }) }, `Simplify (${n} corners)`), h('button', { class: 'link', 'data-focus-bed': '', onclick: () => ui.focusBed() }, 'Focus'), h('button', { class: 'link del', 'data-delete-bed': sb.bedId, title: 'Delete this bed (it can be undone)', onclick: () => ui.removeBed(sb.bedId) }, 'Delete')));
   }
-  // new beds
-  const start = (shape) => () => ui.go('DRAW', { shape });
-  put(el, mode === 'bed' && sb ? h('h3', {}, 'New bed') : null, h('div', { class: 'toollist', role: 'toolbar', 'aria-label': 'New bed', 'data-entries': '' },
-    toolBtn(ui, 'data-draw-shape', 'polygon', 'Polygon', 'polygon', { on: start('polygon'), key: 'P', tip: SHAPE_TOOLS[0][3] }),
-    toolBtn(ui, 'data-draw-shape', 'freehand', 'Freehand', 'freehand', { on: start('freehand'), key: 'D', tip: SHAPE_TOOLS[1][3] }),
-    toolBtn(ui, 'data-draw-shape', 'brush', 'Brush', 'brush', { on: start('brush'), key: 'B', tip: SHAPE_TOOLS[2][3] }),
-    toolBtn(ui, 'data-whole', '', ui.S.sel.length ? 'Use selection' : 'Use whole area', 'whole', { on: () => ui.useWhole(), key: 'W', tip: ui.S.sel.length ? `Make ${ui.focusLabel()} one bed` : 'Click a lawn: all of it becomes one bed' }),
-    h('label', { class: 'file', title: 'Polygon or MultiPolygon outlines (GeoJSON); the file must state its coordinate system' }, icon('import'), h('span', {}, 'Import boundary…'), h('input', { type: 'file', accept: '.json,.geojson', 'data-import-beds': '', onchange: async (e) => { const file = e.target.files[0]; if (!file) return; importBeds(ui, await readFile(file), file.name); } }))),
-    !ws.beds.length ? h('p', { class: 'note', 'data-hint': '' }, 'Draw on any lawn. Lawn without a bed stays lawn.') : null, lockNote());
-  if (ui.bedImp) put(el, h('div', { class: 'pv imp' }, h('b', {}, ui.bedImp.name), ' needs its coordinate system: ', sel(ui, [['', '— choose —'], ...CRS_OPTIONS], '', (v) => v && importBeds(ui, ui.bedImp.text, ui.bedImp.name, v), 'bed-import-crs')));
-  put(el, fold(ui, 'more', !!ui.more, 'Options', 'example · snapping', () => { ui.more = !ui.more; ui.refresh(); }, (b) => {
-    put(b, h('div', { class: 'acts wrap' }, h('button', { class: 'btn', 'data-sample': '', title: 'Two bands about 2 m wide along the long edges of the lawn in view (or the selected one), the middle left as lawn. Made by the geometry tools with fixed numbers; a sample to edit, not a design and not AI.', onclick: () => ui.loadExample() }, 'Load editable example'), ws.beds.length ? h('button', { class: 'btn', 'data-clear-beds': '', onclick: () => { ws.tools.clear(); ui.hint('All beds removed.', 'info', { label: 'Undo', run: () => ui.undo() }); } }, 'Clear beds') : null),
-      h('label', { class: 'fld range' }, h('span', {}, `Freehand smoothing ${ui.fmt(ui.tolM, 2)} m`), h('input', { type: 'range', min: 0.05, max: 0.6, step: 0.05, value: ui.tolM, 'data-tol': '', 'aria-label': 'Freehand simplification tolerance in metres', oninput: (e) => { ui.tolM = +e.target.value; e.target.previousSibling.textContent = `Freehand smoothing ${ui.fmt(ui.tolM, 2)} m`; } })),
-      h('label', { class: 'chk' }, h('input', { type: 'checkbox', 'data-snap': '', checked: ui.snap, onchange: (e) => { ui.snap = e.target.checked; } }), 'Snap corners to lawn edges and bed corners'),
-      h('p', { class: 'note' }, 'Keys are shown beside each tool; Esc goes back; / moves to the command bar. A shape that loses more than a quarter and 2 m² off the lawn asks first; an overlap with another bed always asks.'));
-    if (ws.undoStack.length) put(b, h('h3', {}, 'History', h('small', {}, 'most recent first')), h('ol', { class: 'hist', 'data-history': '' }, ws.undoStack.slice(-6).reverse().map((u) => h('li', {}, u.label))));
+  put(el, mode === 'bed' && sb ? null : h('p', { class: 'note', 'data-hint': '' }, ws.beds.length ? 'Pick a tool above the plan, or click a bed to change it.' : 'Pick a tool above the plan and draw on any lawn. Lawn without a bed stays lawn.'), lockNote());
+  put(el, fold(ui, 'more', !!ui.more, 'Drawing', 'smoothing · snapping', () => { ui.more = !ui.more; ui.refresh(); }, (b) => {
+    put(b, h('label', { class: 'fld range' }, h('span', {}, `Freehand smoothing ${ui.fmt(ui.tolM, 2)} m`), h('input', { type: 'range', min: 0.05, max: 0.6, step: 0.05, value: ui.tolM, 'data-tol': '', 'aria-label': 'Freehand simplification tolerance in metres', oninput: (e) => { ui.tolM = +e.target.value; e.target.previousSibling.textContent = `Freehand smoothing ${ui.fmt(ui.tolM, 2)} m`; } })),
+      h('label', { class: 'chk' }, h('input', { type: 'checkbox', 'data-snap': '', checked: ui.snap, onchange: (e) => { ui.snap = e.target.checked; } }), 'Snap corners to lawn edges and bed corners'));
   }));
-  put(el, fold(ui, 'files', ui.cond.fold === 'files', 'Files', 'export · import · reset', () => { ui.cond.fold = ui.cond.fold === 'files' ? null : 'files'; ui.refresh(); }, (b) => files(ui, b)));
+  put(el, fold(ui, 'files', ui.cond.fold === 'files', 'Project file', 'export · import · reset', () => { ui.cond.fold = ui.cond.fold === 'files' ? null : 'files'; ui.refresh(); }, (b) => files(ui, b)));
 }
 export function importBeds(ui, text, name, crs) {
   const r = readBedsGeoJson(text, ui.model, { crs }); ui.bedImp = null;
@@ -281,9 +258,8 @@ function files(ui, el) {
   put(el, h('div', { class: 'acts wrap' }, h('button', { class: 'btn', 'data-export': '', title: 'One JSON file: frame, grid, scenario, rule, fields, cells, beds, zones. Saves your work; can be imported again.', onclick: () => ui.exportContext() }, 'Export design'),
     h('label', { class: 'btn file' }, 'Import…', h('input', { type: 'file', accept: '.json,application/json', 'data-import-context': '', onchange: async (e) => { const file = e.target.files[0]; if (file) ui.importContextText(await readFile(file)); } })),
     h('button', { class: 'btn', 'data-export-contract': '', title: 'The Spatial Design output for the next stage: versions, cells with their evidence, beds, exact zone fragments, area closure, unknowns. Data only: no plant is chosen in it.', onclick: () => ui.exportContract() }, 'Spatial Design output')),
-    h('div', { class: 'acts wrap' }, h('button', { class: 'btn', 'data-load-demo': '', title: 'A complete hypothetical example on the real site: assumed soil values, a field of your own, sample beds and their zones. It replaces the current design; undo brings yours back.', onclick: () => ui.loadDemo() }, 'Load demo design'),
-    h('button', { class: 'btn', 'data-reset-design': '', title: 'Remove all beds, your condition records and fields, back to the existing site. Can be undone until you reload.', onclick: () => { ws.resetAll(); ui.selBed = null; ui.mode = 'idle'; ui.hint('Design reset to the existing site.', 'info', { label: 'Undo', run: () => ui.undo() }); ui.refresh(); } }, 'Reset design')),
-    h('p', { class: 'note', 'data-saved': '' }, ws.storage ? 'Saved in this browser as you work. Not uploaded anywhere. The site model is never changed.' : 'This window does not store the design: export it to keep it.'));
+    h('div', { class: 'acts wrap' },     h('button', { class: 'btn', 'data-reset-design': '', title: 'Remove all beds, your condition records and fields, back to the existing site. Can be undone until you reload.', onclick: () => { ws.resetAll(); ui.selBed = null; ui.mode = 'idle'; ui.hint('Design reset to the existing site.', 'info', { label: 'Undo', run: () => ui.undo() }); ui.refresh(); } }, 'Reset design')),
+    h('p', { class: 'note', 'data-saved': '' }, ws.storage ? 'Saved in this browser as you work; not uploaded.' : 'This window does not store the design: export it to keep it.'));
 }
 
 // ---------------------------------------------------------------- decision bar: only when the user must choose

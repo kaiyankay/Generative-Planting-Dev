@@ -5,7 +5,7 @@
 //   Create a site    not in this build; said so, not simulated.
 // "Interpret" does not call a model. With the assistant offline it saves the words and files as the project context
 // and says that nothing was interpreted. The manual way on is always there.
-import { flowNav } from '../project/flow.js';
+import { topBar } from '../project/flow.js';
 
 const DEMO_PHOTO = { id: 'demo-photo', name: 'UBC-Main-Mall.jpg', kind: 'demo-photo', mime: 'image/jpeg', url: 'assets/demo/ubc-main-mall.jpg', staged: false, credit: 'Photo: Xicotencatl, CC BY-SA 4.0, Wikimedia Commons', creditUrl: 'https://commons.wikimedia.org/wiki/File:UBC-Main-Mall.jpg' };
 const KINDS = { 'site-photo': 'Site photo', reference: 'Reference image', drawing: 'Drawing file', 'demo-photo': 'Demo photograph' };
@@ -37,11 +37,11 @@ class Intro {
     const P = this.P, text = (P.d.intro.text || '').trim(), n = P.d.attachments.length;
     if (!text && !n) { this.msg = { kind: 'warn', text: 'Write a sentence or attach a file first.' }; this.render(true); return; }
     P.d.intro.kept = text || null; P.note('intro', text ? `Goal: ${text.slice(0, 140)}` : `${n} file${n === 1 ? '' : 's'} attached`);
-    this.msg = { kind: 'ok', text: `Saved as the project context${n ? `, with ${n} file${n === 1 ? '' : 's'}` : ''}. The language model is not connected in this build, so nothing was interpreted and nothing was sent. Choose below how to start: your words travel with the project into every later stage.` }; this.render(true);
+    this.msg = { kind: 'ok', text: `Saved as the project context${n ? `, with ${n} file${n === 1 ? '' : 's'}` : ''}. No model is connected, so nothing was interpreted and nothing was sent. Choose a site below: this context travels with the project.` }; this.render(true);
   }
   start(entry) {
     const P = this.P, ui = this.ui;
-    if (entry === 'create') { this.msg = { kind: 'warn', text: 'Creating a site from scratch (drawing its ground, buildings and trees) is not in this build. Use the Main Mall demo, or attach your own drawings as staged references.' }; this.render(true); return; }
+    if (entry === 'create') { this.msg = { kind: 'warn', text: 'Creating a site from dimensions is not available in this build: the analysis needs a surveyed site model, and none is made up. Main Mall opens a real one; Import keeps your own drawings with the project.' }; this.render(true); return; }
     if (entry === 'import') { this.siteInput(); return; }
     if ((P.d.intro.text || '').trim() && !P.d.intro.kept) P.d.intro.kept = P.d.intro.text.trim();
     if (!P.d.attachments.some((a) => a.id === DEMO_PHOTO.id)) P.d.attachments.push({ ...DEMO_PHOTO });      // the photograph of the demo becomes a project reference only now
@@ -65,8 +65,8 @@ class Intro {
   thumb(a) {
     const h = this.ui.h, url = this.P.urlOf(a.id) || a.url || null, image = /^image\//.test(a.mime || '');
     return h('figure', { class: 'att' + (url ? '' : ' nofile'), 'data-attachment': a.kind, title: a.name },
-      url ? h('img', { src: url, alt: a.name, loading: 'lazy', onerror: (e) => { const f = e.target.closest('figure'); e.target.remove(); f.classList.add('nofile'); f.prepend(h('span', { class: 'ph' }, 'image not available')); } }) : h('span', { class: 'ph' }, image ? 'picture kept for the session only: attach it again to see it' : (a.name.split('.').pop() || 'file').toUpperCase()),
-      h('figcaption', {}, h('b', {}, a.name), h('small', {}, KINDS[a.kind] + (a.staged ? ' · staged' : '') + (a.grading ? ` · ${a.grading} grading` : '')), a.credit ? h('small', {}, h('a', { href: a.creditUrl, target: '_blank', rel: 'noopener' }, a.credit)) : null),
+      url ? h('img', { src: url, alt: a.name, loading: 'lazy', onerror: (e) => { const f = e.target.closest('figure'); e.target.remove(); f.classList.add('nofile'); f.prepend(h('span', { class: 'ph' }, 'image not available')); } }) : h('span', { class: 'ph' }, image ? 'This picture was not kept by the browser. Attach it again.' : (a.name.split('.').pop() || 'file').toUpperCase()),
+      h('figcaption', {}, h('b', {}, a.name), h('small', {}, KINDS[a.kind] + (a.staged ? ' · staged' : '') + (a.grading ? ` · ${a.grading} grading` : '') + (image && a.kept === false && url ? ' · this session only' : '')), a.credit ? h('small', {}, h('a', { href: a.creditUrl, target: '_blank', rel: 'noopener' }, a.credit)) : null),
       h('button', { class: 'x', 'aria-label': 'Remove ' + a.name, 'data-detach': a.id, onclick: () => { this.P.detach(a.id); this.render(true); } }, '×'));
   }
   pick(label, kind, accept, slot = null, attr = 'data-attach') { const h = this.ui.h; return h('label', { class: 'btn file', [attr]: slot || kind }, label, h('input', { type: 'file', accept, multiple: true, onchange: (e) => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) this.attach(fs, kind, slot); } })); }
@@ -74,24 +74,26 @@ class Intro {
     const ui = this.ui, h = ui.h, P = this.P, d = P.d;
     this.chip.hidden = !this.assembling; if (this.assembling) this.chip.textContent = `Assembling the site model · ${this.assembling}`;
     this.renderDialog();
-    const key = JSON.stringify([this.open, d.entry, d.intro.kept, d.attachments, this.msg]); if (!force && key === this._key) return; this._key = key;
+    const key = JSON.stringify([this.open, d.entry, d.intro.kept, d.attachments, this.msg, P.urls.size]); if (!force && key === this._key) return; this._key = key;
     this.el.hidden = !this.open; ui.app.dataset.intro = this.open ? '1' : '0'; if (!this.open) { this.el.replaceChildren(); return; }
-    const started = P.started, top = h('header', { class: 'top' }, h('div', { class: 'brand' }, 'Planting Intelligence', h('small', {}, started ? (d.entry === 'demo' ? 'UBC Main Mall · demo project' : 'Project with imported inputs') : 'New project')), flowNav(ui, 'intro'), h('span', { class: 'offline', title: 'No request is made to any model from this page.' }, 'Assistant offline'));
-    const ta = h('textarea', { id: 'introText', rows: 3, 'aria-label': 'Describe the project', placeholder: 'For example: a long campus lawn between two buildings; I want a low, drought-tolerant meadow that stays open in the middle and flowers from May to October.', oninput: (e) => { d.intro.text = e.target.value; P.save(); } }, d.intro.text || '');
-    const atts = d.attachments.filter((a) => a.kind !== 'demo-photo' || d.entry === 'demo');
-    const ask = h('section', { class: 'ask' }, h('p', { class: 'eyebrow' }, 'Intro'), h('h1', {}, 'What is the place, and what should it become?'),
-      h('div', { class: 'composer' }, ta, h('div', { class: 'row' }, this.pick('Site photo', 'site-photo', 'image/*'), this.pick('Reference image', 'reference', 'image/*'), this.pick('Drawing file', 'drawing', '.dwg,.dxf,.3dm,.vwx,.skp,.ifc,.pdf,.geojson,.json'), h('span', { class: 'sp' }), h('button', { class: 'btn pri', 'data-interpret': '', title: 'Offline: saves your words and files as the project context. No model is called.', onclick: () => this.interpret() }, 'Interpret'))),
-      atts.length ? h('div', { class: 'atts', 'data-attachments': '' }, atts.map((a) => this.thumb(a))) : null,
-      this.msg ? h('p', { class: 'msg ' + this.msg.kind, 'data-intro-msg': this.msg.kind, role: 'status' }, this.msg.text) : h('p', { class: 'msg quiet' }, d.intro.kept ? 'Your words are saved as the project context.' : 'Optional. You can start without writing anything; pictures and files stay on this computer.'));
-    const card = (id, title, text, foot, o = {}) => h('article', { class: 'card' + (o.off ? ' off' : ''), 'data-start-card': id }, o.media || null, h('div', { class: 'cb' }, h('h2', {}, title), h('p', {}, text), o.credit || null, h('div', { class: 'cf' }, h('button', { class: 'btn' + (o.pri ? ' pri' : ''), 'data-start': id, onclick: () => this.start(id) }, foot), o.tag ? h('span', { class: 'st ' + (o.tagCls || '') }, o.tag) : null)));
-    const demoMedia = h('figure', { class: 'media' }, h('img', { src: DEMO_PHOTO.url, alt: 'Main Mall, University of British Columbia: a long lawn between two rows of trees', loading: 'lazy', 'data-demo-photo': '', onerror: (e) => { const f = e.target.parentNode; e.target.remove(); f.classList.add('nofile'); f.append(h('span', { class: 'ph' }, 'UBC Main Mall · photograph not available')); } }));
-    const start = h('section', { class: 'start' }, h('p', { class: 'eyebrow' }, started ? 'Project' : 'Start with a site'),
-      h('div', { class: 'cards' },
-        card('demo', 'Main Mall Demo', 'UBC Main Mall, Sections 3–5: surveyed terrain, buildings, paths, 143 existing trees and the plantable lawns, ready to design on.', started && d.entry === 'demo' ? 'Open the demo again' : 'Start with the demo', { pri: !started, media: demoMedia, credit: h('small', { class: 'credit' }, h('a', { href: DEMO_PHOTO.creditUrl, target: '_blank', rel: 'noopener' }, DEMO_PHOTO.credit)), tag: 'verified site model', tagCls: 'source' }),
-        card('import', 'Import a site', 'Attach drawings, a model, terrain and references. Files are kept with the project; CAD, Rhino and Vectorworks files are staged, not converted.', 'Import / input', { tag: 'staged import', tagCls: 'estimated' }),
-        card('create', 'Create a site', 'Draw ground, buildings and trees from nothing.', 'Not in this build', { off: true, tag: 'not available', tagCls: 'unknown' })),
-      started ? h('div', { class: 'acts' }, h('button', { class: 'btn pri', 'data-intro-continue': '', onclick: () => { this.open = false; ui.applyAll(); } }, 'Continue to Site Setup'), h('button', { class: 'link', 'data-intro-clear': '', onclick: () => { for (const a of d.attachments.filter((x) => x.kind !== 'demo-photo')) P.detach(a.id); d.intro.text = ''; d.intro.kept = null; this.msg = null; P.touch('intro'); this.render(true); } }, 'Clear words and attachments')) : null);
-    this.el.replaceChildren(top, h('main', {}, ask, start));
+    // THE CONFIRMED PAGE: one centred column. A title, the composer with its three attachments and Interpret, then the three
+    // ways in as rows. Nothing else stands here by default; what a way in cannot do is said when it is chosen.
+    const started = P.started;
+    const ta = h('textarea', { id: 'introText', rows: 3, 'aria-label': 'Describe the landscape you want to design', placeholder: 'Describe the landscape you want to design…', oninput: (e) => { d.intro.text = e.target.value; P.save(); } }, d.intro.text || '');
+    const atts = d.attachments.filter((a) => a.kind !== 'demo-photo');
+    const composer = h('div', { class: 'composer' }, ta,
+      h('div', { class: 'row' }, this.pick('＋ Site photo', 'site-photo', 'image/*'), this.pick('＋ Reference image', 'reference', 'image/*'), this.pick('＋ Drawing / file', 'drawing', '.dwg,.dxf,.3dm,.vwx,.skp,.ifc,.pdf,.geojson,.json'), h('span', { class: 'sp' }), h('button', { class: 'btn pri', 'data-interpret': '', title: 'No model is connected: your words and files are saved as the project context.', onclick: () => this.interpret() }, 'Interpret →')),
+      atts.length ? h('div', { class: 'atts', 'data-attachments': '' }, atts.map((a) => this.thumb(a))) : null);
+    const note = this.msg ? h('p', { class: 'msg ' + this.msg.kind, 'data-intro-msg': this.msg.kind, role: 'status' }, this.msg.text) : d.intro.kept ? h('p', { class: 'msg context', 'data-intro-context': '' }, 'Project context: ' + d.intro.kept, ' ', h('button', { class: 'link', onclick: () => { d.intro.kept = null; P.touch('intro'); this.render(true); } }, 'Edit')) : null;
+    const entry = (id, icon, title, text) => h('button', { class: 'way', type: 'button', 'data-start': id, 'data-start-card': id, onclick: () => this.start(id) }, icon, h('div', { class: 'et' }, h('h2', {}, title), h('p', {}, text)), h('span', { class: 'sp' }), h('span', { class: 'go', 'aria-hidden': 'true' }, '→'));
+    const demoThumb = h('span', { class: 'demo-thumb' }, h('img', { src: DEMO_PHOTO.url, alt: 'Main Mall, University of British Columbia', loading: 'lazy', 'data-demo-photo': '', onerror: (e) => { const f = e.target.parentNode; e.target.remove(); f.append(h('span', {}, 'UBC', h('br'), 'Main Mall')); } }));
+    const stack = h('div', { class: 'ways', 'data-intro-entries': '' },
+      entry('import', h('span', { class: 'icon', 'aria-hidden': 'true' }, '↥'), 'Import a site', 'Drawings, contours or model'),
+      entry('create', h('span', { class: 'icon', 'aria-hidden': 'true' }, '＋'), 'Create a site', 'Start with dimensions and boundaries'),
+      entry('demo', demoThumb, 'Main Mall', 'Explore an existing site · UBC Sections 3–5'));
+    const credit = h('small', { class: 'photocredit' }, 'Main Mall photo: ', h('a', { href: DEMO_PHOTO.creditUrl, target: '_blank', rel: 'noopener' }, 'Xicotencatl'), ' · ', h('a', { href: 'https://creativecommons.org/licenses/by-sa/4.0/', target: '_blank', rel: 'noopener' }, 'CC BY-SA 4.0'));
+    const again = started ? h('div', { class: 'acts' }, h('button', { class: 'btn pri', 'data-intro-continue': '', onclick: () => { this.open = false; ui.applyAll(); } }, 'Continue the project →'), h('button', { class: 'link', 'data-intro-clear': '', onclick: () => { for (const a of d.attachments.filter((x) => x.kind !== 'demo-photo')) P.detach(a.id); d.intro.text = ''; d.intro.kept = null; this.msg = null; P.touch('intro'); this.render(true); } }, 'Clear words and attachments')) : null;
+    this.el.replaceChildren(topBar(ui, 'intro'), h('main', {}, h('div', { class: 'introbox' }, h('h1', {}, 'What are you working on?'), h('p', { class: 'lead' }, 'Start with a site, a drawing, a photograph, or an idea.'), composer, note, again, stack, credit)));
   }
   renderDialog() {
     const ui = this.ui, h = ui.h, P = this.P, el = this.dlg; el.hidden = !this.dialog; if (!this.dialog) { el.replaceChildren(); return; }

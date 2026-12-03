@@ -426,7 +426,10 @@ function bindPointer() {
   c.addEventListener('dblclick', (e) => { const r = c.getBoundingClientRect(); design.dblclick(scene.pick(e.clientX - r.left, e.clientY - r.top, { objects: false })); });
 }
 function click(px, py, shift) {
-  const hit = scene.pick(px, py, { objects: S.step === 'site' });      // while designing, a click means the ground under the crowns
+  // while designing, a click means the ground under the crowns. In 01 it means the ground and the plantable areas too: trees
+  // and buildings answer only after their layer is selected in Layers (they stand in front of almost everything).
+  const want = S.step === 'site' && !legacyNav ? ({ existingTrees: 'tree', buildings: 'building' })[design.siteObj] || null : null;
+  const hit = scene.pick(px, py, { objects: S.step === 'site' && (legacyNav || !!want), only: want });
   if (design.click(hit)) return;
   if (!hit) { S.inspect = null; applyAll(); return; }
   if (hit.kind === 'ground') {

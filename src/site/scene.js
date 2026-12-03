@@ -374,7 +374,11 @@ export class SiteScene {
     for (const id of candidateIds) this._drapeGeom(m.byId.get(id).geometry, seg, LIFT + 0.08);
     const o = objectId && m.byId.get(objectId);
     if (o && o.id.startsWith('bld.')) { for (const p of o.displayParts || o.parts) for (const ring of this._ringsOf(p.geometry)) for (let i = 0; i < ring.length - 1; i++) { const q = seg.length; seg.length += 6; this.w3(ring[i][0], ring[i][1], o.baseZ + p.heightM + 0.05, seg, q); this.w3(ring[i + 1][0], ring[i + 1][1], o.baseZ + p.heightM + 0.05, seg, q + 3); } }
-    else if (o && o.id.startsWith('tree.')) { const c = o.geometry.coordinates, r = o.crownRadiusM.value || 1, ring = []; for (let i = 0; i <= 48; i++) ring.push([c[0] + Math.cos((i / 48) * 6.283) * r, c[1] + Math.sin((i / 48) * 6.283) * r]); this._drape(ring, seg, LIFT + 0.08, false); const q = seg.length; seg.length += 6; this.w3(c[0], c[1], o.groundZ, seg, q); this.w3(c[0], c[1], o.groundZ + (o.heightM.value || 2), seg, q + 3); }
+    else if (o && o.id.startsWith('tree.')) { const c = o.geometry.coordinates, r = o.crownRadiusM.value || 1, H = o.heightM.value || 2, ring = [], N = 48; for (let i = 0; i <= N; i++) ring.push([c[0] + Math.cos((i / N) * 6.283) * r, c[1] + Math.sin((i / N) * 6.283) * r]); this._drape(ring, seg, LIFT + 0.08, false);
+      // the crown as a volume: its widest ring and two upright outlines, on the recorded height and crown radius; then the trunk
+      const zc = o.groundZ + H * 0.62, b = H * 0.38, line = (p0, p1) => { const q = seg.length; seg.length += 6; this.w3(p0[0], p0[1], p0[2], seg, q); this.w3(p1[0], p1[1], p1[2], seg, q + 3); }, at = (i, f) => { const t = (i / N) * 6.283; return f(Math.cos(t), Math.sin(t)); };
+      for (let i = 0; i < N; i++) { line(at(i, (x, y) => [c[0] + x * r, c[1] + y * r, zc]), at(i + 1, (x, y) => [c[0] + x * r, c[1] + y * r, zc])); line(at(i, (x, y) => [c[0] + x * r, c[1], zc + y * b]), at(i + 1, (x, y) => [c[0] + x * r, c[1], zc + y * b])); line(at(i, (x, y) => [c[0], c[1] + x * r, zc + y * b]), at(i + 1, (x, y) => [c[0], c[1] + x * r, zc + y * b])); }
+      line([c[0], c[1], o.groundZ], [c[0], c[1], zc - b]); }
     else if (o && o.geometry && o.geometry.type !== 'Point') this._drapeGeom(o.geometry, seg, LIFT + 0.08);
     this._swap(this.hi, 'select', seg, { order: 30 });
     this.requestRender();
@@ -474,11 +478,11 @@ export class SiteScene {
     }
     return null;
   }
-  pick(px, py, { objects = true } = {}) {
+  pick(px, py, { objects = true, only = null } = {}) {
     const g = this.groundAt(px, py); let best = g && this.inBox(g.x, g.y) ? { kind: 'ground', ...g } : null;
     if (objects) {
       const { o, d } = this._ray(px, py), rc = new THREE.Raycaster(o.clone().addScaledVector(d, -1500), d, 0, 6000), list = [];
-      if (this.vis.buildings) list.push(this.bldMesh); if (this.vis.existingTrees) list.push(...this.pickCrowns);
+      if (this.vis.buildings && only !== 'tree') list.push(this.bldMesh); if (this.vis.existingTrees && only !== 'building') list.push(...this.pickCrowns);
       const save = this.pickCrowns.map((c) => c.material); this.pickCrowns.forEach((c) => (c.material = this._pickMat || (this._pickMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }))));
       const hits = rc.intersectObjects(list, false); this.pickCrowns.forEach((c, i) => (c.material = save[i]));
       if (hits.length) {

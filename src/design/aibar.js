@@ -58,7 +58,7 @@ const grow = (t) => { t.style.height = 'auto'; t.style.height = Math.min(96, Mat
 
 export function renderAiBar(ui) {
   const A = ui.ai, el = A.el, h = ui.h, S = ui.S, step = S.step, ws = ui.ws; if (!el) return;
-  if (S.view === 'section' || ui.legacyNav || ui.app.dataset.ui === '0' || step === 'compose' || step === 'overview' || (ui.intro && ui.intro.open)) { el.hidden = true; return; }      // Composition is an offline workspace: it has no command bar
+  if (S.view === 'section' || ui.legacyNav || ui.app.dataset.ui === '0' || step === 'site' || (step === 'beds' && S.zones) || step === 'compose' || step === 'overview' || (ui.intro && ui.intro.open)) { el.hidden = true; return; }      // 01 has no resident command bar: what the designer states about the site is written in the Inspector      // Composition is an offline workspace: it has no command bar
   el.hidden = false;
   if (step === 'mix') { ui.mix.renderBar(A, el); return; }      // Phase 03.2: the same bar, about the scope, the mix or the member
   A.histBtn.hidden = false; A.input.disabled = false;
@@ -87,7 +87,7 @@ export function renderAiBar(ui) {
   A.prop.hidden = !P;
   if (P) proposalCard(ui, A.prop, P);
   // guidance: one question, a few suggestions that the tools of this step can carry out, and the manual route
-  const g = guidance(ws, shown, { tools: new Set(ui.assistant.list(step).map((t) => t.name)), proposal: !!P, beds: ws.beds.length }), hasRef = shown.refs.length > 0, open = !!P || hasRef || A.focused || !!d.text.trim() || step === 'site' || !!A.wide;
+  const g = guidance(ws, shown, { tools: new Set(ui.assistant.list(step).map((t) => t.name)), proposal: !!P, beds: ws.beds.length }), hasRef = shown.refs.length > 0, open = !!P || A.focused || !!d.text.trim() || !!A.wide;      // a selection alone does not unfold the bar over the plan
   el.dataset.open = String(open); A.q.hidden = !open || moved; A.sugs.hidden = !open || moved || !!P;
   A.q.textContent = g.question; if (g.note && open) A.q.append(' ', h('small', {}, g.note));
   // while AI is not enabled the working route is by hand: it comes first, and questions that nothing could answer are left out

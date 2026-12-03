@@ -62,10 +62,10 @@ const readiness = {
     if (rd.state === 'nokind') return `<div class="callout warn" data-cmp-ready="nokind"><strong>Choose how it is placed</strong><p>Area, Pattern or Row. None is assumed.</p></div>`;
     if (rd.state === 'validated_input') return `<p class="small ok" data-cmp-ready="validated_input">Ready to place as ${esc(KIND_WORD[rd.kind] || 'this kind')}.</p>`;
     if (rd.state === 'stale') return `<div class="callout warn" data-cmp-mixstale data-cmp-ready="stale"><strong>Checked against an earlier design</strong><p>The beds or the knowledge changed after this mix was checked. Checking it again changes nothing in the mix.</p><button class="btn-sm" data-act="mixRecheck" data-mix="${m.id}" data-cmp-mixrecheck>Re-check this mix</button></div>`;
-    const R = this.params(m.id), lines = R ? this.paramLines(R) : '';
     if (rd.state === 'unsupported') return `<div class="callout warn" data-cmp-ready="unsupported"><strong>This cannot be placed</strong><p>${esc((rd.blockers || [])[0] || '')}</p></div>`;
-    if (rd.state === 'provisional') return `<div class="callout warn" data-cmp-provisional data-cmp-ready="provisional"><strong>${(rd.derived || []).length ? 'Derived or proposed, not stated' : 'Values proposed, not confirmed'}</strong>${lines}<p>A bed you plant is saved; its plants appear as a trial, or after the values are stated or confirmed.</p><button class="btn-sm" data-act="params" data-mix="${m.id}" data-cmp-review>Review and confirm…</button></div>`;
-    return `<div class="callout warn" data-cmp-needs data-cmp-ready="concept"><strong>As ${esc(KIND_WORD[rd.kind] || 'this kind')}: values to settle first</strong>${lines}<p>A bed you plant is saved without plants until these are settled.</p><button class="btn-sm" data-act="params" data-mix="${m.id}" data-cmp-review>Review parameters…</button></div>`;
+    // values are open: nothing to study here. The click on a bed shows them on one page and asks once.
+    const C = this.sizeChoices(m.id).filter((c) => c.required), free = C.filter((c) => !c.opts.length);
+    return `<div class="callout" data-cmp-ready="${rd.state}" ${rd.state === 'provisional' ? 'data-cmp-provisional' : 'data-cmp-needs'}><strong>Values to confirm when you plant</strong><p>${free.length ? `${esc(free.map((c) => c.name).join(', '))}: no spread on record. You are asked for your own value, or replace the plant.` : C.length ? `The sources differ on the size of ${esc(C.map((c) => c.name).join(', '))}: you choose one recorded value.` : `Spacing${rd.kind !== 'area_fill' ? ', order and grid follow' : ' follows'} from the plant sizes on record.`} Click a bed: they are shown once, then it is planted.</p><button class="btn-sm" data-act="params" data-mix="${m.id}" data-cmp-review>See the values…</button></div>`;
   },
   paramTable(R) {
     const cell = (cls, main, sub) => `<td class="${cls}">${main}${sub ? `<small>${esc(sub)}</small>` : ''}</td>`, unc = (k) => UNCONFIRMED_KINDS.includes(k);
@@ -75,7 +75,7 @@ const readiness = {
   },
   // ONE dialog for a mix: what it is, what it needs by plant, and what can be done about it here. asgId: opened for one assignment.
   paramsDialog(mixId, asgId = null, { info = false } = {}) {
-    const P = this.P, a = asgId ? P.plan.get(asgId) : null, R = this.params(mixId, a ? a.pattern : undefined, a), m = this.mix(mixId); if (!R || !m) return; const st = a ? this.state(a.id) : null, mine = P.plan.list.filter((x) => x.mixId === mixId), pat = R.pattern, M = this.styles(mixId).scene, kindWord = pat ? `As ${KIND_WORD[pat]}` : 'No kind chosen yet';
+    const P = this.P, a = asgId ? P.plan.get(asgId) : null, R = this.params(mixId, a ? a.pattern : undefined, a), m = this.mix(mixId); if (!R || !m) return; if (!info && !R.stale && R.pattern && R.state !== 'validated_input' && R.state !== 'unsupported') return this.settleDialog(mixId, asgId); const st = a ? this.state(a.id) : null, mine = P.plan.list.filter((x) => x.mixId === mixId), pat = R.pattern, M = this.styles(mixId).scene, kindWord = pat ? `As ${KIND_WORD[pat]}` : 'No kind chosen yet';
     const settle = !R.missing && (R.proposed || R.unconfirmed), ready = R.state === 'validated_input';
     const lead = R.stale ? 'This mix was checked against an earlier state of the design. Re-check it first; the values below are as it holds them.' : R.missing ? 'Some sizes this mix needs are not there, and nothing on record gives a basis to propose them. They are completed in Intention &amp; Mix, from knowledge; nothing is filled in here.' : R.proposed ? 'Sizes come from the records of each plant. Where the mix has not chosen a value yet, the stated rule of the mix engine proposes one. It is shown below and applied only if you choose so.' : R.derived ? 'Every number is there. An order or a grid was derived for this kind from what the mix holds: it is not stated yet. State it for the placement, or try it.' : R.unconfirmed ? 'Every number this mix needs is there. Some were proposed and are not confirmed yet.' : 'Every number this mix needs is there and confirmed.';
     const note = this.mixNote(m), head = `${info ? `<div class="mixabout"><div class="selected-tag">${esc(kindWord)} · ${plural(R.plants.length, 'plant')}${m.name !== short(m.name) ? ` · ${esc(m.name)}` : ''}</div>${note ? `<p class="minor">${esc(note)}</p>` : ''}${M ? `<div class="mixfig">${this.swatch(m, 'big')}${mixSection(M, { cls: 'mixsec' })}</div><p class="small">Concept drawings of the mix (Intention &amp; Mix). Positions and numbers exist only where it is placed.</p>` : ''}</div>` : `<div class="selected-tag" data-cmp-pkind="${pat || ''}">${esc(kindWord)}${a ? ' · this placement' : ''}</div>`}<p class="minor" data-cmp-plead>${pat ? lead : 'How a mix is placed (Area, Pattern or Row) is chosen in Composition, for each placement. The values of the plants are below; what a kind needs beyond them is shown once it is chosen.'}</p>`;
@@ -88,6 +88,75 @@ const readiness = {
     else if (info && this.mixId !== mixId) actions.push({ label: 'Pick up this mix', act: 'mix', data: { id: mixId }, primary: true });
     this.ask(info ? short(m.name) : `Placement parameters · ${short(m.name)}`, `<div data-cmp-params="${mixId}" data-state="${R.state}" data-kind="${pat || ''}">${head}${this.paramTable(R)}${foot}</div>`, actions, { cancel: 'Close', wide: true });
   },
+  // ================================================================ SETTLE: one step from "values are open" to real plants
+  // A click on a bed with a mix whose values are open does not save an assignment without plants. It opens THIS: every value
+  // the kind needs, read from the plant records and the mix, on one page. Where the sources of a size are apart, the recorded
+  // values are listed with their source and one is chosen. Where no source records a spread, nothing is filled in: the
+  // designer may state an own value (kept as "your choice"), or replace the plant. Accepting records every value as the
+  // designer's choice (never as a verified fact) and places at once; a trial places with the values still marked as proposed.
+  //   ctx: { req, overlap } the placement that waits for it (paint.js); or asgId, an assignment saved earlier without plants
+  sizeChoices(mixId) {
+    const s = this.s, x0 = s.mix(mixId), st = this.styles(mixId), out = []; if (!x0) return out; const srcName = (id) => { const d = s.store.source(id); return d ? short(d.short || d.title || id).split(/: | — | \(/)[0] : id; }, place = (p) => String(p || '').replace(/^place:/, '').replace(/_/g, ' ');
+    for (const x of x0.members.filter(hasShare)) { const sty = st.get(x.id) || FALLBACK, name = sty.common || short(sty.latin || x.plantName || x.plantId), O = x.sizeOptions || {};
+      for (const f of ['radiusM', 'heightM']) { const has = num(x[f]) && x[f] > 0, opts = (O[f] || []).map((o) => ({ v: o[f], min: o.min, max: o.max, refs: o.claimIds || [o.claimId], source: srcName(o.sourceId), tier: o.tier, place: place(o.place) }));
+        if (!has && (opts.length || f === 'radiusM')) out.push({ memberId: x.id, name, field: f, opts, required: f === 'radiusM', pre: opts.length ? Math.max(0, opts.findIndex((o) => o.tier === 'regional')) : -1 }); } }
+    return out;
+  },
+  settleDialog(mixId, asgId = null, ctx = {}) {
+    const P = this.P, a = asgId ? P.plan.get(asgId) : null, m = this.mix(mixId); if (!m) return; const kind = a ? a.pattern : ctx.kind || this.kind || this.kindWhen(m), R = this.params(mixId, kind, a); if (!R) return;
+    const C = this.sizeChoices(mixId), need = C.filter((c) => c.required), free = need.filter((c) => !c.opts.length), unc = (k) => UNCONFIRMED_KINDS.includes(k), by = (id, f) => C.find((c) => c.memberId === id && c.field === f);
+    const optWord = (c, o) => `${m2(o.v)} m · ${c.field === 'radiusM' ? 'spread ' : ''}${o.min === o.max ? m2(o.min) : m2(o.min) + '–' + m2(o.max)} m · ${o.source}${o.tier === 'regional' ? ' · regional record' : o.place ? ' · ' + o.place : ''}`;
+    const pick = (c) => c.opts.length && !c.required ? `<select class="choose" name="st-${esc(c.memberId)}-${c.field}" data-cmp-choose="${esc(c.memberId)}|${c.field}" aria-label="Height of ${esc(c.name)}">${c.opts.map((o, i) => `<option value="${i}" ${i === c.pre ? 'selected' : ''}>${esc(optWord(c, o))}</option>`).join('')}<option value="">Leave open (footprint only in Axo)</option></select>` : c.opts.length ? `<div class="choose" data-cmp-choose="${esc(c.memberId)}|${c.field}">${c.opts.map((o, i) => `<label><input type="radio" name="st-${esc(c.memberId)}-${c.field}" value="${i}" ${i === c.pre ? 'checked' : ''}> <b>${m2(o.v)} m</b> <small>${c.field === 'radiusM' ? `spread ${o.min === o.max ? m2(o.min) : m2(o.min) + '–' + m2(o.max)} m` : `${o.min === o.max ? m2(o.min) : m2(o.min) + '–' + m2(o.max)} m`} · ${esc(o.source)}${o.place ? ' · ' + esc(o.place) : ''}${o.tier === 'regional' ? ' · regional record' : ''}</small></label>`).join('')}</div>` : `<div class="choose" data-cmp-own="${esc(c.memberId)}"><span class="numfield"><input type="number" inputmode="decimal" step="0.05" min="0.05" max="20" data-settle-spread="${esc(c.memberId)}" aria-label="Spread of ${esc(c.name)}, in metres" placeholder="spread"> m</span><small>No source records a spread. Nothing is assumed: state your own, or replace the plant in Intention &amp; Mix.</small></div>`;
+    const cell = (cls, main, sub) => `<td class="${cls}">${main}${sub ? `<small>${esc(sub)}</small>` : ''}</td>`;
+    const rows = R.plants.map((p) => { const cr = by(p.id, 'radiusM'), ch = by(p.id, 'heightM');
+      return `<tr data-cmp-prow="${esc(p.id)}"><td><span class="pname"><i class="dot" style="background:${p.color}"></i><span><b>${esc(p.name)}</b>${p.latin && short(p.latin) !== p.name ? `<small class="latin">${esc(short(p.latin))}</small>` : ''}</span></span></td>${cell('', Math.round(p.share.v * 100) + ' %', '')}${cr ? `<td class="${cr.opts.length ? 'prop' : 'miss'}">${cr.opts.length ? '<small>The sources differ. Choose one:</small>' : ''}${pick(cr)}</td>` : cell(unc(p.radius.kind) ? 'prop' : '', m2(p.radius.v) + ' m', BASIS[p.radius.kind])}${p.spacing.na ? cell('na', '—', 'set by the grid') : p.spacing.missing ? cell('prop', 'Plants touch', 'follows from the radius · rule P-S1') : p.spacing.proposed ? cell('prop', esc(spacingWord(p.spacing)), 'proposed from the radius · rule P-S1') : cell(unc(p.spacing.kind) ? 'prop' : '', esc(spacingWord(p.spacing)), BASIS[p.spacing.kind])}${ch ? `<td class="prop">${pick(ch)}<small>the sources differ · your choice</small></td>` : p.height.v === null ? cell('na', 'Not on record', 'drawn as a footprint in Axo') : cell('', m2(p.height.v) + ' m', BASIS[p.height.kind])}</tr>`; }).join('');
+    const rules = R.rules.map((r) => `<tr><td colspan="2"><b>${esc(r.label)}</b></td><td colspan="3" class="${r.missing || r.derived || unc(r.kind) ? 'prop' : ''}" data-cmp-rule="${r.missing ? 'missing' : r.derived ? 'derived' : r.here ? 'stated' : 'mix'}">${r.missing ? (r.label.startsWith('Grid') ? 'Square grid at the largest centre distance of the plants' : 'Each plant as often as its share, spread evenly') : esc(r.text)}<small>${r.missing ? 'follows from the sizes above · rule ' + (r.label.startsWith('Grid') ? 'P-G1' : 'P-O1') : r.here ? 'stated for this placement' : r.derived ? 'derived from this mix · not stated yet' : esc(BASIS[r.kind] || '')}</small></td></tr>`).join('');
+    const where = a ? P.targetLabel(a) : ctx.req ? (ctx.req.line ? `a line in ${short(this.bedName(ctx.req.line.bedId))}` : this.targetWord(ctx.req.target)) : '', canTrial = !need.length && !R.other.length && !!(a || ctx.req);
+    this.settle = { mixId, asgId, kind, req: ctx.req || null, overlap: ctx.overlap || 'reject' };
+    this.ask(`${short(m.name)} as ${KIND_WORD[kind]} · values to confirm`, `<div data-cmp-settle="${mixId}" data-kind="${kind}" data-need="${need.length}" data-free="${free.length}"><p class="minor" data-cmp-settlelead>${where ? `Nothing is planted in <b>${esc(where)}</b> yet. ` : ''}These are the values ${esc(KIND_WORD[kind])} needs, read from the plant records and from this mix. Accepting makes them your design choice for this mix; it verifies nothing about the site.</p><table class="ptable settle" data-cmp-ptable><thead><tr><th>Plant</th><th>Share</th><th>Radius</th><th>Spacing</th><th>Height</th></tr></thead><tbody>${rows}${rules}</tbody></table>${R.other.length ? `<div class="callout warn" data-cmp-settleother><strong>Not settled here</strong>${R.other.map((t) => `<p>${esc(t)}</p>`).join('')}<p>This is part of the mix itself: open it in Intention &amp; Mix.</p></div>` : ''}<p class="small" data-cmp-settlemsg hidden></p></div>`,
+      [{ label: 'Open the mix', act: 'stage', data: { stage: 'mix', mix: mixId } }, ...(canTrial ? [{ label: 'Try as a trial', act: 'settleTrial' }] : []), { label: a || ctx.req ? 'Accept and plant' : 'Accept values', act: 'settleYes', primary: true }], { cancel: 'Cancel', wide: true });
+  },
+  targetWord(t) { if (!t) return ''; if (t.kind === 'bed') return short(this.bedName(t.bedId)); const T = this.targetOf ? this.targetOf(t) : null; return t.kind === 'region' ? `a local area of ${short(this.bedName(t.bedId))}` : T && T.bedIds && T.bedIds.length === 1 ? `a zone of ${short(this.bedName(T.bedIds[0]))}` : 'the zones of this class'; },
+  // read the dialog: the sizes chosen. -> { ops } or { error }
+  settleRead(mixId) {
+    const C = this.sizeChoices(mixId), el = this.modalEl, ops = [];
+    for (const c of C) { if (c.opts.length) { const r = el.querySelector(`input[name="st-${CSS.escape(c.memberId)}-${c.field}"]:checked, select[name="st-${CSS.escape(c.memberId)}-${c.field}"]`), o = r && r.value !== '' ? c.opts[Number(r.value)] : null; if (!o) { if (c.required) return { error: `Choose one of the recorded sizes of ${c.name}.` }; continue; }
+        ops.push({ type: 'set_parameter', memberId: c.memberId, field: c.field, value: o.v, refs: o.refs, note: `one of the recorded values (${o.source}), chosen by the designer in Composition` }); }
+      else { const inp = el.querySelector(`[data-settle-spread="${CSS.escape(c.memberId)}"]`), v = inp ? Number(inp.value) : NaN; if (!(v > 0) || v > 20) return { error: `${c.name} has no spread on record. State one (in metres), or replace the plant in Intention & Mix.`, focus: inp };
+        ops.push({ type: 'set_parameter', memberId: c.memberId, field: 'radiusM', value: Math.round((v / 2) * 1000) / 1000, note: `half of a spread of ${v} m stated by the designer in Composition; no source records one; a design choice, not a plant fact` }); } }
+    return { ops };
+  },
+  settleSay(text, focus = null) { const p = this.modalEl.querySelector('[data-cmp-settlemsg]'); if (p) { p.hidden = false; p.textContent = text; p.className = 'small warnline'; } if (focus) focus.focus(); },
+  // the sizes chosen go into the mix (one step of its own history), then the engine's proposals, then (only on Accept) their confirmation
+  settleMix(mixId, ops, { confirm }) {
+    const s = this.s; try { if (ops.length) { s.apply({ label: 'choose the sizes of the plants', mixId, expectRevision: s.mix(mixId).revision, edit: { type: 'batch', ops } }); this.ui.mix.save(); this.sync(); } }
+    catch (e) { if (!(e instanceof MixError)) throw e; return e.message; }
+    return this.mixTurns(mixId, { propose: true, confirm }) < 0 ? 'The values could not be recorded for this mix.' : null;
+  },
+  settleYes() {
+    const S = this.settle; if (!S) return; const got = this.settleRead(S.mixId); if (got.error) return this.settleSay(got.error, got.focus);
+    const err = this.settleMix(S.mixId, got.ops, { confirm: true }); if (err) return this.settleSay(err);
+    const P = this.P, m = this.mix(S.mixId), rd = this.readiness(m, S.kind); if (!rd.ready) return this.settleSay((rd.blockers || [])[0] || 'This mix still cannot be placed as ' + KIND_WORD[S.kind] + '.');
+    // what was derived for this kind is now stated: for the placements that follow, and for those that wait
+    const o = rd.order && rd.order.source === 'derived', g = S.kind === 'points' && rd.grid && rd.grid.source === 'derived' ? rd.grid : null, was = this.accepted(S.mixId, S.kind) || {};
+    if (o || g || was.order || was.spacingM) this.accept(S.mixId, S.kind, { revision: m.revision, order: !!(o || was.order), spacingM: g ? g.spacingM : was.spacingM || null, layout: g ? g.layout || 'square' : was.layout || null });
+    this.settle = null; this.closeModal(); let plants = 0, placed = 0; const failed = [];
+    const ids = this.notCurrent(S.mixId); if (ids.length) { const r = this.placeAll(ids); failed.push(...r.failed); }
+    for (const a of P.plan.list.filter((x) => x.mixId === S.mixId && x.pattern === S.kind).slice()) { const st = P.stateOf(a.id).state; if (st === 'provisional' || st === 'trial') this.stateDerived(a.id); }
+    for (const a of P.plan.list.filter((x) => x.mixId === S.mixId)) { const st = P.stateOf(a.id); if (st.state === 'placed') { placed++; plants += st.plants || 0; } }
+    let res = null; if (S.req) res = this.paint({ ...S.req, mixId: S.mixId, kind: S.kind, settled: true }, S.overlap);
+    if (!S.req) this.toast(failed.length ? `Values accepted. ${failed.length} could not be placed: ${failed[0].why}` : placed ? `Values accepted · ${plural(placed, 'placement')} · ${plural(plants, 'plant')}` : `Values accepted: ${short(m.name)} is ready as ${KIND_WORD[S.kind]}.`, failed.length ? 'warn' : 'info');
+    this.ui.refresh(); return res;
+  },
+  // a trial: the values are recorded as proposed (not confirmed), the ground is planted and marked, and nothing is counted
+  settleTrial() {
+    const S = this.settle; if (!S) return; const err = this.settleMix(S.mixId, [], { confirm: false }); if (err) return this.settleSay(err);
+    this.settle = null; this.closeModal(); if (S.asgId) return this.trialYes(S.asgId);
+    const res = S.req ? this.paint({ ...S.req, mixId: S.mixId, kind: S.kind, settled: true, trial: true }, S.overlap) : null; this.ui.refresh(); return res;
+  },
+  // state, for one placement, what the engine derived for it (workbench.js · confirmHere), without a message of its own
+  stateDerived(id) { const t = this.toast; this.toast = () => {}; try { return this.confirmHere(id); } finally { this.toast = t; } },
+
   // apply the session's own turns to a mix: its proposals, and (only on the designer's word) their confirmation. -> turns applied, -1 on refusal
   mixTurns(mixId, { propose = true, confirm = false } = {}) {
     const s = this.s, skip = (e) => { if (!(e instanceof MixError) || e.code !== 'NO_CHANGE') throw e; }; let n = 0;

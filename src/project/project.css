@@ -1,9 +1,23 @@
 /* R3.1 · what every page of the workspace shares: the stage buttons of the top bar, the Layers tree, the left column.
    Tokens are those of the site page (src/site/app.css); nothing here introduces a new visual language. */
-.mx .workflow button, .cx .workflow button, .ov .workflow button { border: 0; background: none; padding: 8px 12px; font-size: 12px; color: #7a8479; border-radius: 25px; white-space: nowrap; cursor: pointer; }
-.mx .workflow button i, .cx .workflow button i, .ov .workflow button i { font-style: normal; font-size: 10px; letter-spacing: .06em; color: #9aa596; margin-right: 2px; }
-.mx .workflow button:hover, .cx .workflow button:hover, .ov .workflow button:hover { background: none; color: var(--ink); }
-.mx .workflow button.active, .cx .workflow button.active, .ov .workflow button.active { background: #e4eade; color: var(--ink); font-weight: 600; }
+/* ONE TOP BAR, every stage (flow.js topBar): brand, the six stages, a light state on the right. */
+.pitop { height: 72px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; border-bottom: 1px solid var(--hair); gap: 12px; background: rgba(255,255,255,.98); position: relative; z-index: 9; color: var(--ink); font-size: 13px; }
+.pitop, .pitop * { box-sizing: border-box; }
+.pitop .brand { all: unset; cursor: pointer; font-size: 15px; letter-spacing: .09em; font-weight: 650; text-transform: uppercase; white-space: nowrap; flex: 1 1 0; min-width: 0; }
+.pitop .brand small { display: block; font-weight: 400; letter-spacing: .12em; font-size: 10px; margin-top: 4px; color: var(--muted); }
+.pitop .brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.pitop .workflow { display: flex; border: 1px solid var(--hair); border-radius: 999px; padding: 2px; gap: 2px; white-space: nowrap; background: #fff; flex: none; max-width: 100%; }
+.pitop .workflow button { border: 0; background: none; font: inherit; font-size: 12px; padding: 7px 11px; color: var(--muted); border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.pitop .workflow button i { font-style: normal; font-size: 10px; margin-right: 3px; }
+.pitop .workflow button:hover { color: var(--ink); background: var(--chip); }
+.pitop .workflow button.active { background: var(--ink); color: #fff; }
+.pitop .workflow button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pitop .side { flex: 1 1 0; min-width: 0; display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.pitop .aistate { font-size: 10px; color: var(--muted); white-space: nowrap; letter-spacing: .04em; }
+.pitop .side button { font: inherit; font-size: 12px; cursor: pointer; background: #fff; border: 1px solid var(--hair); border-radius: 999px; padding: 6px 12px; color: var(--ink); white-space: nowrap; }
+.pitop .side button:hover { border-color: #aeb5a9; background: var(--chip); }
+@media (max-width: 1100px) { .pitop { padding: 0 12px; } .pitop .workflow button { padding: 6px 7px; font-size: 11px; } .pitop .brand { font-size: 12px; } .pitop .aistate { display: none; } }
+@media (max-width: 800px) { .pitop { height: 100px; flex-wrap: wrap; align-content: center; gap: 7px; } .pitop .brand { flex: 1 0 100%; } .pitop .workflow { overflow: auto; } .pitop .side { flex: none; } }
 
 /* the left column of 01 and 02: the Layers tree, and under it the manual tools of the mode */
 #leftcol { position: absolute; left: var(--side, 18px); top: var(--col-top, 96px); width: var(--left-w, 252px); max-height: calc(100% - var(--col-top, 96px) - 108px); z-index: 4; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
@@ -52,7 +66,7 @@
 .lt-leaf.chosen .leaf-mark { background: var(--accent); border-color: var(--accent); }
 
 /* 02 Beds: the drawing tools, one floating row in groups */
-#bedbar { position: absolute; top: var(--col-top, 96px); left: 50%; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 2px; padding: 3px; max-width: calc(100% - 2 * (var(--left-w, 252px) + var(--side, 18px) + 14px)); overflow-x: auto; scrollbar-width: none; background: rgba(255,255,255,.97); border: 1px solid var(--hair); border-radius: 999px; }
+#bedbar { position: absolute; top: var(--col-top, 96px); left: calc(var(--left-w, 252px) + var(--side, 18px) + 12px); right: calc(var(--right-w, 288px) + var(--side, 18px) + 12px); width: fit-content; max-width: calc(100% - var(--left-w, 252px) - var(--right-w, 288px) - 2 * var(--side, 18px) - 24px); margin: 0 auto; z-index: 5; display: flex; align-items: center; gap: 2px; padding: 3px; background: rgba(255,255,255,.97); border: 1px solid var(--hair); border-radius: 999px; }
 #bedbar[hidden] { display: none; }
 #bedbar .toolgroup { display: flex; align-items: center; gap: 1px; }
 #bedbar .tooldivider { width: 1px; align-self: stretch; margin: 3px 4px; background: var(--hair); flex: none; }
@@ -63,7 +77,6 @@
 #bedbar button[disabled] { opacity: .42; cursor: default; }
 #bedbar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 /* the same tools are no longer listed a second time in the left panel (they stay in the page for the keyboard and for older test drivers) */
-#app[data-stage="spatial"] #work[data-step="beds"] .toollist, #app[data-stage="spatial"] #work[data-step="beds"] h3[data-bed-tools], #app[data-stage="spatial"] #work[data-step="beds"] h3[data-bed-tools] ~ h3 { display: none; }
 #app[data-stage="spatial"] #dinspect .vsw { display: none; }
 /* 02 Conditions: an individual condition read in the Inspector */
 .rawbox { margin: 0 0 10px; padding: 0 0 10px; border-bottom: 1px solid #EEEFEB; }
@@ -101,3 +114,42 @@
 /* R3.1: Plan and Axo are the two views of the workspace. The section tool of Phase 01 stays in the page for its own reference navigation (?nav=sections) only. */
 #views [data-v="section"] { display: none; }
 #app[data-intro="1"] #leftcol, #app[data-intro="1"] #siteinsp { display: none; }
+
+/* R3.1 corrective · 01 and 02 carry the same top bar as 03, 04 and 05. The old floating title, stage pills and footer
+   links are not drawn beside it; the floating panels start under it. */
+#sitetop { position: absolute; left: 0; right: 0; top: 0; z-index: 7; }
+#sitetop[hidden] { display: none; }
+#app[data-top="1"] > #title, #app[data-top="1"] > #flow, #app[data-top="1"] > #foot { display: none; }
+#app[data-top="1"] { --col-top: 126px; }
+#app[data-top="1"] #modes, #app[data-top="1"] #views { top: 84px; }
+#sitetop #tools { position: static; display: flex; gap: 6px; }
+#sitetop #tools button { padding: 6px 12px; }
+#app[data-top="1"] #assemble { top: 132px; }
+@media (max-width: 1023px) { #app[data-top="1"] { --col-top: 126px; } #app[data-top="1"] #modes { top: 84px; left: 50%; transform: translateX(-50%); } }
+
+/* R3.1 corrective · 02: the bed toolbar stays between the two columns. The groups that change a selected bed, and history, are
+   icons with their names as tooltips; under 1400 px every drawing tool is, and only Import shape and Presets keep their words. */
+#bedbar .filebtn { font-size: 11.5px; color: var(--text-2, #62665F); padding: 5px 8px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+#bedbar .filebtn:hover { color: var(--ink); background: var(--chip); } #bedbar .filebtn input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+#bedbar .filebtn:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+#bedbar .filebtn .ic { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+#bedbar [data-toolgroup="Change the selected bed"] button span, #bedbar [data-toolgroup="History"] button span { display: none; }
+#bedbar [data-toolgroup="Change the selected bed"] button, #bedbar [data-toolgroup="History"] button { padding: 5px 7px; }
+@media (max-width: 1400px) { #bedbar [data-toolgroup="Select"] button span, #bedbar [data-toolgroup="New bed"] button:not([data-bedtool="presets"]) span { display: none; } #bedbar [data-toolgroup="Select"] button, #bedbar [data-toolgroup="New bed"] button:not([data-bedtool="presets"]) { padding: 5px 7px; } }
+.bedpop { position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: 300px; background: #fff; border: 1px solid var(--hair); border-radius: 10px; padding: 10px 12px 11px; box-shadow: 0 10px 28px rgba(26,29,24,.10); display: grid; gap: 6px; z-index: 6; cursor: default; }
+.bedpop .cap2 { margin: 0; font-size: 12px; font-weight: 600; color: var(--ink); text-transform: none; letter-spacing: 0; } .bedpop .cap2 small { font-weight: 400; color: var(--muted); }
+#bedbar .bedpop button[role="menuitem"] { display: grid; gap: 1px; text-align: left; border: 1px solid var(--hair); border-radius: 8px; padding: 7px 10px; background: #fff; color: var(--ink); white-space: normal; }
+#bedbar .bedpop button[role="menuitem"]:hover { border-color: var(--ink); background: #fff; } .bedpop button[role="menuitem"] b { font-weight: 600; font-size: 12px; } .bedpop button[role="menuitem"] small { font-size: 11px; color: var(--muted); line-height: 1.35; }
+.bedpop .note { margin: 0; font-size: 11px; line-height: 1.4; color: var(--muted); } .bedpop .note.warn { color: #9A4330; }
+.bedpop.imp { width: 340px; } .bedpop .implist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 190px; overflow: auto; }
+.bedpop .implist li { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; font-size: 11.5px; padding: 4px 0; border-top: 1px solid #EEEFEB; } .bedpop .implist li small { grid-column: 1 / -1; color: var(--muted); font-size: 10.5px; } .bedpop .implist li.off b { color: var(--muted); font-weight: 400; } .bedpop .implist li.off small { color: #9A4330; }
+.bedpop .acts { display: flex; justify-content: flex-end; gap: 6px; margin-top: 2px; }
+#bedbar .bedpop .acts .btn { border: 1px solid var(--hair); border-radius: 999px; padding: 5px 12px; color: var(--ink); background: #fff; } #bedbar .bedpop .acts .btn.pri { background: var(--ink); border-color: var(--ink); color: #fff; }
+.bedpop .fld { display: grid; gap: 4px; font-size: 11.5px; } .bedpop .fld select { font: inherit; padding: 4px 6px; border: 1px solid var(--hair); border-radius: 6px; background: #fff; }
+/* the active tab keeps its words when the pointer is on it */
+#modes button[role="tab"][aria-selected="true"]:hover { color: #fff; }
+/* Zones in the Inspector: one thin share bar over the class rows, and the scope for 03 as the primary action */
+.zbar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin: 8px 0 6px; gap: 1px; background: #EEEFEB; } .zbar i { min-width: 2px; }
+#dinspect .btn.wide { width: 100%; justify-content: center; margin-top: 8px; } #dinspect .fd .btn.pri.wide { margin-top: 9px; }
+#dinspect .btn.pri { background: var(--ink); color: #fff; border-color: var(--ink); }
+#dinspect .chips.zscope { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 10px; max-height: 84px; overflow: auto; } #dinspect .chips.zscope .chipbtn2 { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
