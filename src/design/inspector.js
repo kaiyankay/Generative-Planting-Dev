@@ -20,10 +20,12 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : (w.endsWith('s') ? 'es' : 's
 const shortLabel = (c) => { const k = (c && c.conditions) || []; return k.length <= 2 ? c.label : `${k.slice(0, 2).map((x) => x.label).join(' · ')} +${k.length - 2} more`; };
 const put = (el, ...kids) => { for (const k of kids.flat()) if (k != null && k !== false) el.append(k); return el; };
 
+import { rawSection } from '../project/conditions.js';
+import { bedsOfClass } from '../project/spatial.js';
 export function renderInspector(ui) {
   const el = ui.inspectEl, S = ui.S, step = S.step, h = ui.h;
   if (step === 'site' || S.view === 'section' || S.inspect) { el.hidden = true; el.replaceChildren(); return; }      // a point read (the site inspector) takes this place while it is open
-  if (step === 'compose') { el.hidden = true; el.replaceChildren(); return; }
+  if (step === 'compose' || step === 'overview') { el.hidden = true; el.replaceChildren(); return; }
   if (step === 'mix') { const kb = el.querySelector('.body'), top = kb ? kb.scrollTop : 0, k0 = el.dataset.key; ui.mix.renderInspector(el); el.dataset.key = 'mix|' + ui.mix.view + '|' + (ui.mix.s ? `${ui.mix.s.openMixId}|${ui.mix.s.memberId}` : ''); const nb = el.querySelector('.body'); if (nb && k0 === el.dataset.key) nb.scrollTop = top; return; }      // Phase 03.2
   const keep = el.querySelector('.body') ? el.querySelector('.body').scrollTop : 0, was = el.dataset.key;
   el.hidden = false; el.dataset.step = step; el.classList.toggle('min', !!ui.insp.min);
@@ -43,6 +45,7 @@ function conditionsHead(ui) {
     minBtn(ui));
 }
 function conditions(ui, el) {
+  if (ui.rawField) { const r = rawSection(ui); if (r) put(el, r); }
   const h = ui.h, ws = ui.ws, ids = ui.scopeIds(), cells = ws._cells(ids), g = ws.grid, items = cells.map((c) => ({ cell: c, areaM2: c.areaM2 })), st = conditionStats(g, items), cov = ws.coverage(ids), total = st.areaM2 || 1;
   const num = (f, d = 1, unit = '') => { const s = st.numeric[f]; return s && s.mean != null ? { text: `${ui.fmt(s.mean, d)}${unit}`, sub: `${ui.fmt(s.min, d)}–${ui.fmt(s.max, d)}` } : null; };
   const catText = (by) => Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, a]) => `${k} ${pct(a / total)} %`).join(' · ');
@@ -117,7 +120,8 @@ function zoneRows(ui, list, scope, shown) {
   for (const c of shown) { const on = ui.zoneClass === c.classId, full = lg.get(c.classId) || c;
     const li = h('li', { class: 'crow' + (on ? ' on' : ''), 'data-class': c.classId }, h('button', { class: 'cbtn', 'aria-pressed': String(on), 'aria-expanded': String(on), title: on ? 'Click to clear' : 'Click to show where this class lies inside ' + (scope === 'bed' ? 'the bed' : 'the beds'), onclick: () => ui.pickZone(on ? null : c.classId) },
       h('i', { class: 'sw' + (c.hasUnknown ? ' unk' : ''), style: `background-color:${c.color}` }), h('b', {}, c.classId), h('span', { class: 'cl', title: c.label }, shortLabel(full)), h('span', { class: 'num' }, `${ui.fmt(c.areaM2, c.areaM2 < 100 ? 1 : 0)} m²`), h('span', { class: 'num pc' }, pct(c.share) + ' %')));
-    if (on) put(li, h('div', { class: 'fd', 'data-zone-detail': c.classId }, full.conditions ? h('ul', {}, full.conditions.map((k) => h('li', {}, k.label))) : null, h('p', {}, `${c.contiguousParts > 1 ? `${c.contiguousParts} separate parts with the same class. ` : ''}Exact intersection with the bed, not snapped to the grid. A class describes conditions; it does not prescribe a planting mix.`)));
+    if (on) put(li, h('div', { class: 'fd', 'data-zone-detail': c.classId }, full.conditions ? h('ul', {}, full.conditions.map((k) => h('li', {}, k.label))) : null, h('p', {}, `${c.contiguousParts > 1 ? `${c.contiguousParts} separate parts with the same class. ` : ''}Exact intersection with the bed, not snapped to the grid. A class describes conditions; it does not prescribe a planting mix.`),
+      (() => { const rel = bedsOfClass(ui, c.classId); return rel.length ? h('div', { class: 'relbeds', 'data-zone-beds': c.classId }, h('small', {}, `In ${rel.length} bed${rel.length === 1 ? '' : 's'}`), ...rel.map((r) => h('button', { class: 'link', 'data-zone-bed': r.bed.bedId, onclick: (e) => { e.stopPropagation(); ui.selectBed(r.bed.bedId); } }, `${r.bed.name} · ${ui.fmt(r.areaM2, r.areaM2 < 100 ? 1 : 0)} m²`))) : null; })()));
     put(ul, li); }
   put(list, ul);
 }

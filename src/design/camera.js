@@ -9,7 +9,7 @@
 // site, Fit). It never moves while a shape is being drawn, a corner dragged or a confirmation is open: a fit asked
 // for in that time waits until the operation ends.
 
-const PANELS = ['#title', '#flow', '#modes', '#foot', '#work', '#dinspect', '#aibar', '#mixboard', '#mixchrome', '#mixplace', '#cmptools', '#cmpnote', '#views', '#tools', '#layers', '#inspector', '#legend', '#extent', '#orient', '#north', '#readout', '#propbar', '#hint', '#sectionPane'];
+const PANELS = ['#title', '#flow', '#modes', '#foot', '#work', '#dinspect', '#aibar', '#mixboard', '#mixchrome', '#mixplace', '#cmptools', '#cmpnote', '#leftcol', '#bedbar', '#siteinsp', '#ovwleft', '#ovwright', '#ovwtop', '#ovwseason', '#cmpleft', '#cmpright', '#cmpbar', '#views', '#tools', '#layers', '#inspector', '#legend', '#extent', '#orient', '#north', '#readout', '#propbar', '#hint', '#sectionPane'];
 export const BAR_RESERVE = 150;                // px: the command bar is counted at the height it has when its question and suggestions are open
 export const FIT_MARGIN = 18;                 // px between the target and the edge of the free rectangle
 export const MAX_FIT_ZOOM = 30;               // px per metre: a small lawn is not blown up past a comfortable drawing scale
