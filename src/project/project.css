@@ -1,9 +1,23 @@
 /* R3.1 · what every page of the workspace shares: the stage buttons of the top bar, the Layers tree, the left column.
    Tokens are those of the site page (src/site/app.css); nothing here introduces a new visual language. */
-.mx .workflow button, .cx .workflow button, .ov .workflow button { border: 0; background: none; padding: 8px 12px; font-size: 12px; color: #7a8479; border-radius: 25px; white-space: nowrap; cursor: pointer; }
-.mx .workflow button i, .cx .workflow button i, .ov .workflow button i { font-style: normal; font-size: 10px; letter-spacing: .06em; color: #9aa596; margin-right: 2px; }
-.mx .workflow button:hover, .cx .workflow button:hover, .ov .workflow button:hover { background: none; color: var(--ink); }
-.mx .workflow button.active, .cx .workflow button.active, .ov .workflow button.active { background: #e4eade; color: var(--ink); font-weight: 600; }
+/* ONE TOP BAR, every stage (flow.js topBar): brand, the six stages, a light state on the right. */
+.pitop { height: 72px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; border-bottom: 1px solid var(--hair); gap: 12px; background: rgba(255,255,255,.98); position: relative; z-index: 9; color: var(--ink); font-size: 13px; }
+.pitop, .pitop * { box-sizing: border-box; }
+.pitop .brand { all: unset; cursor: pointer; font-size: 15px; letter-spacing: .09em; font-weight: 650; text-transform: uppercase; white-space: nowrap; flex: 1 1 0; min-width: 0; }
+.pitop .brand small { display: block; font-weight: 400; letter-spacing: .12em; font-size: 10px; margin-top: 4px; color: var(--muted); }
+.pitop .brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.pitop .workflow { display: flex; border: 1px solid var(--hair); border-radius: 999px; padding: 2px; gap: 2px; white-space: nowrap; background: #fff; flex: none; max-width: 100%; }
+.pitop .workflow button { border: 0; background: none; font: inherit; font-size: 12px; padding: 7px 11px; color: var(--muted); border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.pitop .workflow button i { font-style: normal; font-size: 10px; margin-right: 3px; }
+.pitop .workflow button:hover { color: var(--ink); background: var(--chip); }
+.pitop .workflow button.active { background: var(--ink); color: #fff; }
+.pitop .workflow button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pitop .side { flex: 1 1 0; min-width: 0; display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.pitop .aistate { font-size: 10px; color: var(--muted); white-space: nowrap; letter-spacing: .04em; }
+.pitop .side button { font: inherit; font-size: 12px; cursor: pointer; background: #fff; border: 1px solid var(--hair); border-radius: 999px; padding: 6px 12px; color: var(--ink); white-space: nowrap; }
+.pitop .side button:hover { border-color: #aeb5a9; background: var(--chip); }
+@media (max-width: 1100px) { .pitop { padding: 0 12px; } .pitop .workflow button { padding: 6px 7px; font-size: 11px; } .pitop .brand { font-size: 12px; } .pitop .aistate { display: none; } }
+@media (max-width: 800px) { .pitop { height: 100px; flex-wrap: wrap; align-content: center; gap: 7px; } .pitop .brand { flex: 1 0 100%; } .pitop .workflow { overflow: auto; } .pitop .side { flex: none; } }
 
 /* the left column of 01 and 02: the Layers tree, and under it the manual tools of the mode */
 #leftcol { position: absolute; left: var(--side, 18px); top: var(--col-top, 96px); width: var(--left-w, 252px); max-height: calc(100% - var(--col-top, 96px) - 108px); z-index: 4; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
