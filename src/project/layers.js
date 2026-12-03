@@ -55,8 +55,8 @@ export function renderLayerTree(ui, host, { readOnly = false, onClose = null } =
       kids.push(row({ key: 'spatial.' + k, label, vis: !!V[k], count: k === 'beds' && n ? n : null, onVis: () => { S.dl = { ...(S.dl || {}), [k]: !V[k] }; ui.applyAll(); }, sel: mode === m, onSel: stage === 2 && !readOnly ? () => ui.setSpatialMode(m) : null }));
       if (k === 'classes' && stage === 2 && mode === 'conditions') {
         const raw = [...CONDITION_FIELDS, ...ui.ws.fields.map((f) => ['custom.' + f.fieldId, f.label, 'cell'])].map(([id, label]) => h('button', { class: 'lt-leaf' + (ui.rawField === id ? ' chosen' : ''), 'data-lt-field': id, 'aria-pressed': String(ui.rawField === id), onclick: () => ui.pickRawField(id) }, h('i', { class: 'leaf-mark' }), label));
-        const der = DERIVED.filter((id) => id !== 'custom' || ui.ws.scheme === 'custom').map((id) => h('button', { class: 'lt-leaf' + (!ui.rawField && ui.ws.scheme === id ? ' chosen' : ''), 'data-lt-class': id, 'aria-pressed': String(!ui.rawField && ui.ws.scheme === id), title: SCHEMES[id].hint, onclick: () => ui.pickDerived(id) }, h('i', { class: 'leaf-mark' }), SCHEMES[id].label));
-        kids.push(h('div', { class: 'lt-cond', 'data-lt-conditions': '' }, h('div', { class: 'lt-branch' }, h('div', { class: 'lt-branch-label' }, 'Individual conditions'), raw), h('div', { class: 'lt-branch' }, h('div', { class: 'lt-branch-label' }, 'Derived classifications'), der)));
+        const der = DERIVED.map((id) => h('button', { class: 'lt-leaf' + (!ui.rawField && ui.ws.scheme === id ? ' chosen' : ''), 'data-lt-class': id, 'aria-pressed': String(!ui.rawField && ui.ws.scheme === id), title: SCHEMES[id].hint, onclick: () => { ui.pickDerived(id); if (id === 'custom') ui.openTool('classify'); } }, h('i', { class: 'leaf-mark' }), SCHEMES[id].label));
+        kids.push(h('div', { class: 'lt-cond', 'data-lt-conditions': '' }, h('div', { class: 'lt-branch' }, h('div', { class: 'lt-branch-label' }, 'Derived classifications'), der), h('div', { class: 'lt-branch' }, h('div', { class: 'lt-branch-label' }, 'Individual conditions'), raw)));
       }
     }
     out.push(fold('spatial', 'Spatial design', kids));

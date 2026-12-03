@@ -9,6 +9,7 @@ import { DesignWorkspace, DESIGN_API_VERSION, DESIGN_EXTENSION } from './workspa
 import { classColor, SCHEMES } from './cells.js';
 import { toMP, fromMP, areaMP, union, intersection, difference, capsule, disc, freehandRing, closeRing, labelPoint, polyArea, vertexCount, ringSelfIntersections, hash8, bboxMP, bboxHit } from './geomops.js';
 import { TOOL_SCHEMAS, proposalJSON } from './beds.js';
+import { readBedsGeoJson, CRS_OPTIONS } from './importers.js';
 import { renderPanel, renderFlow, renderProposal, renderHint, renderSelectionBar, legendBox, inspectRows, layerRows, schemeTitle } from './panels.js';
 import { renderInspector } from './inspector.js';
 import { initMixUI } from '../mixui/mixui.js';
@@ -655,6 +656,45 @@ class DesignUI {
     const r = this.commit(P, 'reject'); if (r) this.hint(`Sample loaded on ${lawn ? lawn.name : id}: two bands about 2 m wide, the middle left as lawn. Made by the geometry tools, not by AI. Edit it like any bed.`, 'note', { label: 'Undo', run: () => this.undo() }); return P;
   }
   loadSample() { return this.loadExample(); }
+  // BED PRESETS (R3.1 corrective): editable shapes on a real lawn of this site, made by the bed engine. Every coordinate comes
+  // from the outline of that lawn (its long axis, its width); the engine cuts the shape to the plantable area like any drawing.
+  bedPreset(kind) {
+    if (kind === 'bands') return this.loadExample();
+    const id = this.exampleLawn(), c = this.model.byId.get(id), lawn = this.ws.lawnOf(id); if (!c || !c.geometry) { this.hint('No lawn is in view to place a preset on.', 'warn'); return null; }
+    const ring = (c.geometry.type === 'Polygon' ? c.geometry.coordinates : c.geometry.coordinates[0])[0]; let A = 0, cx = 0, cy = 0, far = [0, ring[0], ring[0]];
+    for (let i = 0; i < ring.length - 1; i++) { const [x0, y0] = ring[i], [x1, y1] = ring[i + 1], k = x0 * y1 - x1 * y0; A += k; cx += (x0 + x1) * k; cy += (y0 + y1) * k; for (let j = i + 1; j < ring.length - 1; j++) { const d = Math.hypot(ring[j][0] - x0, ring[j][1] - y0); if (d > far[0]) far = [d, ring[i], ring[j]]; } }
+    A /= 2; cx /= 6 * A; cy /= 6 * A; const L = far[0], W = Math.abs(A) / (L || 1), ux = (far[2][0] - far[1][0]) / (L || 1), uy = (far[2][1] - far[1][1]) / (L || 1), vx = -uy, vy = ux;
+    const blob = (t, off, a, b, ph) => { const r = []; for (let i = 0; i <= 40; i++) { const th = (i % 40) / 40 * 6.2832, k = 1 + 0.13 * Math.sin(3 * th + ph) + 0.06 * Math.sin(5 * th + 2 * ph), du = Math.cos(th) * a * k + t, dv = Math.sin(th) * b * k + off; r.push([Math.round((cx + ux * du + vx * dv) * 1000) / 1000, Math.round((cy + uy * du + vy * dv) * 1000) / 1000]); } r[40] = r[0].slice(); return [r]; };
+    const a0 = Math.max(2, Math.min(L * 0.2, 9)), b0 = Math.max(1, Math.min(W * 0.3, 3.4));
+    const geometry = kind === 'cluster' ? { type: 'MultiPolygon', coordinates: [blob(-L * 0.27, W * 0.1, a0 * 0.6, b0 * 0.85, 0.4), blob(0, -W * 0.08, a0 * 0.75, b0, 1.7), blob(L * 0.27, W * 0.09, a0 * 0.55, b0 * 0.8, 3.1)] } : { type: 'Polygon', coordinates: blob(0, 0, a0, b0, 0.9) };
+    const name = `${kind === 'cluster' ? 'Cluster' : 'Island'} · ${lawn ? lawn.name : id}`, P = this.ws.tools.preview({ type: 'createBed', geometry, name, method: 'preset: ' + kind + ' (deterministic)', extentIds: [id] });
+    if (this.proposal) this.cancelProposal(); this.mode = this.bed() ? 'bed' : 'idle';
+    if (P.errors.length) { this.hint(P.errors[0].message, 'warn'); this.refresh(); return null; }
+    if (P.conflicts.length) { this.proposal = P; P.decision = { action: 'confirm', why: 'overlap' }; this.refresh(); return P; }
+    const r = this.commit(P, 'reject'); if (r) this.hint(`${name} added on the real lawn: ${kind === 'cluster' ? 'three islands, one bed' : 'one free-form island'}. Edit it like any bed.`, 'note', { label: 'Undo', run: () => this.undo() }); return P;
+  }
+  // IMPORT SHAPE with a preview: the file is read and checked (coordinate system, closed rings, inside the plantable area); what
+  // can be added is drawn dashed and listed; only "Add" writes beds, and only new ones. The project is never replaced.
+  shapeImport(text, name, crs) {
+    this.presetOpen = false; const r = readBedsGeoJson(text, this.model, { crs });
+    if (r.needsCrs) { this.shapeImp = { state: 'crs', text, name, crsOptions: CRS_OPTIONS }; this.refresh(); return r; }
+    if (!r.ok) { this.shapeImp = { state: 'error', name, message: `Not imported: ${r.errors.slice(0, 3).map((e) => (e.line ? e.line + ': ' : '') + e.message).join('; ')}` }; this.refresh(); return r; }
+    const items = r.shapes.map((sh, i) => { const nm = sh.name || `${name.replace(/\.[^.]+$/, '')} ${i + 1}`, P = this.ws.tools.preview({ type: 'createBed', geometry: sh.geometry, name: nm, method: 'import: ' + name, extentIds: 'all' }), ok = !P.errors.length && !P.conflicts.length && !P.empty;
+      return { ok, source: sh.geometry, name: nm, areaM2: P.areaM2 || 0, clipped: !!P.clipped, mp: ok ? P.geometry : null, why: P.errors.length ? P.errors[0].message : P.conflicts.length ? 'overlaps a bed of this design' : 'outside the plantable area' }; });
+    this.shapeImp = { state: 'preview', name, items }; this._shapeLines(); this.refresh(); return r;
+  }
+  _shapeLines() { const I = this.shapeImp, rings = []; if (I && I.items) for (const x of I.items) if (x.ok && x.mp) for (const poly of x.mp) for (const rg of poly) rings.push(rg); this.scene.designLines('shapeimp', rings.length ? { rings, color: '#B4532A', width: 2, dashed: true, order: 40 } : null); }
+  shapeImportAdd() { const I = this.shapeImp; if (!I || I.state !== 'preview') return; let n = 0; this._quiet = true; for (const x of I.items) { if (!x.ok) continue; const P = this.ws.tools.preview({ type: 'createBed', geometry: x.source, name: x.name, method: 'import: ' + I.name, extentIds: 'all' }); if (P.errors.length || P.conflicts.length) continue; this.ws.tools.commit(P.id); n++; } this._quiet = false; this.project.note('spatial', `${n} bed${n === 1 ? '' : 's'} imported from ${I.name}`); this.shapeImportEnd(); this.hint(`${n} bed${n === 1 ? '' : 's'} added from ${I.name}. The other beds are unchanged.`, 'info', { label: 'Undo', run: () => this.undo() }); this.applyAll(); }
+  shapeImportEnd() { this.shapeImp = null; this.scene.designLines('shapeimp', null); this.refresh(); }
+  // USE AS DESIGN SCOPE: the real selection of Spatial Design (all beds, one bed, a class across beds, one zone) goes to 03 as
+  // a scope of the mix session: ids, class identity and area travel with it, not a label.
+  useAsScope({ classId = null, bedId = null } = {}) {
+    const mix = this.mix; if (!mix.ready || !mix.s) { this.hint('The plant knowledge is still loading. Try again in a moment.', 'warn'); return null; }
+    const s = mix.s; s.refresh(); const Z = s.out.zones; let scope;
+    if (classId) { const zs = Z.filter((z) => z.classId === classId && (!bedId || z.bedId === bedId)); if (!zs.length) { this.hint('This class holds no ground inside a bed any more. Choose another, or use the beds.', 'warn'); return null; } scope = bedId ? { kind: 'zone', zoneId: zs[0].zoneId } : { kind: 'classGroup', classKey: zs[0].classKey, bedIds: [...new Set(zs.map((z) => z.bedId))] }; }
+    else if (bedId) scope = { kind: 'bed', bedId }; else { if (!s.out.beds.length) { this.hint('Draw a bed first: a planting design needs ground to refer to.', 'warn'); return null; } scope = { kind: 'allBeds' }; }
+    mix.useScope(scope); this.project.note('spatial', `Design scope chosen: ${scope.kind === 'allBeds' ? 'all beds' : scope.kind === 'bed' ? 'one bed' : scope.kind === 'zone' ? `class ${classId} in one bed` : `class ${classId} across beds`}`); this.setStage('mix'); return scope;
+  }
   async loadDemo() { try { const r = await fetch('docs/phase-02-1/demo/main-mall-demo-context.json'); if (!r.ok) throw new Error('the demo file is not on this server (' + r.status + ')'); this.importContextText(await r.text(), 'Demo design loaded: a hypothetical layout with assumed soil values, to show the whole path. Nothing in it is a UBC design or a measurement.'); } catch (e) { this.hint('The demo design could not be loaded: ' + e.message, 'warn'); this.refresh(); } }
   download(name, text, type = 'application/json') { const a = this.h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name }); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
   // the Spatial Design output for the next stage (contract.js): data only

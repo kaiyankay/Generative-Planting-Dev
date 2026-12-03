@@ -18,9 +18,11 @@ export function renderBedBar(ui) {
     h('i', { class: 'tooldivider', 'aria-hidden': 'true' }),
     group('New bed', b('whole', 'Whole bed', 'whole', { on: () => ui.useWhole(), pressed: mode === 'whole', tip: S.sel.length ? `Make ${ui.focusLabel()} one bed` : 'Click a plantable area: all of it becomes one bed', key: 'W' }),
       b('polygon', 'Polygon', 'polygon', { on: draw('polygon'), pressed: mode === 'draw' && ui.shape === 'polygon', tip: 'Click corners; Enter closes', key: 'P' }),
-      b('curve', 'Curve', null, { disabled: true, tip: 'Curved outlines are not in this build. Freehand draws a smoothed outline instead.' }),
       b('freehand', 'Freehand', 'freehand', { on: draw('freehand'), pressed: mode === 'draw' && ui.shape === 'freehand', tip: 'Press, draw around the area, release', key: 'D' }),
-      b('brush', 'Brush', 'brush', { on: draw('brush'), pressed: mode === 'draw' && ui.shape === 'brush', tip: 'Paint the bed with a round brush', key: 'B' })),
+      b('brush', 'Brush', 'brush', { on: draw('brush'), pressed: mode === 'draw' && ui.shape === 'brush', tip: 'Paint the bed with a round brush', key: 'B' }),
+      // IMPORT SHAPE: closed outlines from a file (GeoJSON / JSON polygons). Read, checked and shown first; added to this design, never replacing it.
+      h('label', { class: 'filebtn', 'data-bedtool': 'import', title: 'Import shape: closed outlines from a GeoJSON or JSON file. They are checked and shown before anything is added.' }, icon('import'), h('span', {}, 'Import shape'), h('input', { type: 'file', accept: '.json,.geojson,application/json,application/geo+json', 'data-import-shape': '', disabled: busy || null, onchange: async (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) ui.shapeImport(await f.text(), f.name); } })),
+      b('presets', 'Presets', null, { on: () => { ui.presetOpen = !ui.presetOpen; ui.refresh(); }, pressed: !!ui.presetOpen, tip: 'Editable bed shapes made on the lawn in view by the geometry tools' })),
     h('i', { class: 'tooldivider', 'aria-hidden': 'true' }),
     group('Change the selected bed', b('edit', 'Edit', 'edit', { on: () => ui.go('EDIT'), pressed: mode === 'edit', disabled: !sb, tip: need + 'Move, add and remove corners', key: 'E' }),
       b('add', 'Add', 'add', { on: () => ui.go('ADD'), pressed: mode === 'add', disabled: !sb, tip: need + 'Join a shape to this bed', key: 'A' }),
@@ -29,8 +31,26 @@ export function renderBedBar(ui) {
       b('erase', 'Erase', 'erase', { on: () => ui.go('ERASE'), pressed: mode === 'erase', disabled: !sb, tip: need + 'Rub parts of this bed away' })),
     h('i', { class: 'tooldivider', 'aria-hidden': 'true' }),
     group('History', b('undo', 'Undo', 'undo', { on: () => ui.undo(), disabled: !ws.undoStack.length, tip: ws.undoStack.length ? `Undo: ${ws.undoStack[ws.undoStack.length - 1].label}` : 'Nothing to undo', key: '⌘Z' }),
-      b('redo', 'Redo', 'redo', { on: () => ui.redo(), disabled: !ws.redoStack.length, tip: 'Redo', key: '⇧⌘Z' }),
-      ws.beds.length ? b('clear', 'Clear beds', null, { on: () => clearBeds(ui), tip: 'Remove every bed. Conditions and their classification stay as they are; this can be undone.' }) : null));
+      b('redo', 'Redo', 'redo', { on: () => ui.redo(), disabled: !ws.redoStack.length, tip: 'Redo', key: '⇧⌘Z' })),
+    ...[ui.presetOpen ? presetMenu(ui) : null, ui.shapeImp ? importCard(ui) : null].filter(Boolean));
+}
+// PRESETS: three editable shapes on the lawn in view (or the selected one), made by the same geometry tools as a hand drawing
+const PRESETS = [['bands', 'Edge bands', 'Two flowing bands along the long edges; the middle stays lawn'], ['island', 'Island', 'One free-form island in the middle of the lawn'], ['cluster', 'Cluster', 'Three islands along the lawn, as one bed']];
+function presetMenu(ui) {
+  const h = ui.h, id = ui.exampleLawn(), lawn = ui.ws.lawnOf(id);
+  return h('div', { class: 'bedpop', 'data-preset-menu': '', role: 'menu' }, h('p', { class: 'cap2' }, `On ${lawn ? lawn.name : id}`, h('small', {}, ui.S.sel.length ? ' · the selected lawn' : ' · the lawn in the middle of the view')),
+    PRESETS.map(([k, name, what]) => h('button', { role: 'menuitem', 'data-preset': k, onclick: () => { ui.presetOpen = false; ui.bedPreset(k); } }, h('b', {}, name), h('small', {}, what))),
+    h('p', { class: 'note' }, 'Added to this design as a bed you can edit. Nothing else changes; Undo takes it back.'));
+}
+// IMPORT SHAPE, before anything is added: what the file holds, what can be added here, and why the rest cannot
+function importCard(ui) {
+  const h = ui.h, I = ui.shapeImp, ok = (I.items || []).filter((x) => x.ok);
+  return h('div', { class: 'bedpop imp', 'data-shape-import': I.state, role: 'dialog', 'aria-label': 'Import shape' }, h('p', { class: 'cap2' }, 'Import shape', h('small', {}, ' · ' + I.name)),
+    I.state === 'crs' ? h('label', { class: 'fld' }, h('span', {}, 'The file does not state its coordinate system. Which one is it?'), h('select', { 'data-shape-crs': '', onchange: (e) => { if (e.target.value) ui.shapeImport(I.text, I.name, e.target.value); } }, [['', '— choose —'], ...I.crsOptions].map(([v, l]) => h('option', { value: v }, l)))) : null,
+    I.state === 'error' ? h('p', { class: 'note warn', 'data-shape-error': '' }, I.message) : null,
+    I.state === 'preview' ? h('ul', { class: 'implist' }, I.items.map((x) => h('li', { class: x.ok ? '' : 'off' }, h('b', {}, x.name), h('span', { class: 'num' }, x.ok ? `${ui.fmt(x.areaM2, 1)} m²` : ''), h('small', {}, x.ok ? (x.clipped ? 'cut to the plantable area' : 'inside the plantable area') : x.why)))) : null,
+    I.state === 'preview' ? h('p', { class: 'note' }, ok.length ? 'Shown dashed on the plan. Added as new beds; the beds you have stay as they are.' : 'None of these outlines can be added here.') : null,
+    h('div', { class: 'acts' }, h('button', { class: 'btn', 'data-shape-cancel': '', onclick: () => ui.shapeImportEnd() }, I.state === 'preview' && ok.length ? 'Cancel' : 'Close'), I.state === 'preview' && ok.length ? h('button', { class: 'btn pri', 'data-shape-add': '', onclick: () => ui.shapeImportAdd() }, `Add ${ok.length} bed${ok.length === 1 ? '' : 's'}`) : null));
 }
 // Clearing beds removes drawn design areas only. The analysis domain, the condition layers and the rule are not touched.
 export function clearBeds(ui) { const n = ui.ws.beds.length; if (!n) return; ui.ws.tools.clear(); ui.project.note('spatial', `${n} bed${n === 1 ? '' : 's'} cleared; conditions kept`); ui.hint(`${n} bed${n === 1 ? '' : 's'} removed. Conditions and classification are unchanged; Zones are empty until a bed exists.`, 'info', { label: 'Undo', run: () => ui.undo() }); }
@@ -38,12 +58,10 @@ export function clearBeds(ui) { const n = ui.ws.beds.length; if (!n) return; ui.
 // the left panel in Zones: what the view is, which classification it reads, the way back to its rules
 export function zonesPanel(ui, el) {
   const h = ui.h, ws = ui.ws, n = ws.beds.length;
-  el.append(...[h('p', { class: 'lead', 'data-zones-lead': '' }, h('b', {}, 'Zones are derived.'), ' Each bed is read by the classes of the current classification that lie inside it: Conditions ∩ Beds. Nothing is drawn or stored here.'),
-    h('h3', {}, 'Classification', h('small', {}, 'read here, edited in Conditions')),
-    h('div', { class: 'chips', role: 'group', 'aria-label': 'Classification read by the zones', 'data-zones-scheme': '' }, ['habitat', 'light', 'spatial', ...(ws.scheme === 'custom' ? ['custom'] : [])].map((id) => h('button', { class: 'chipbtn2', 'aria-pressed': String(ws.scheme === id), 'data-scheme': id, title: SCHEMES[id].hint, onclick: () => { if (ws.scheme !== id) ui.setScheme(id); } }, SCHEMES[id].label))),
-    h('p', { class: 'note' }, 'Choosing another classification re-reads the same beds; no bed changes.'),
-    h('div', { class: 'acts wrap' }, h('button', { class: 'btn', 'data-zones-rules': '', onclick: () => ui.openTool('classify') }, 'Edit rules in Conditions'), h('button', { class: 'btn', 'data-zones-beds': '', onclick: () => ui.setSpatialMode('beds') }, n ? 'Edit beds' : 'Draw a bed')),
-    n ? null : h('p', { class: 'note warn', 'data-zones-empty': '' }, 'No bed yet, so there is no zone. Conditions are complete without beds and can be read in Conditions.')].filter(Boolean));
+  el.append(...[h('h3', {}, 'Classification'),
+    h('div', { class: 'chips', role: 'group', 'aria-label': 'Classification read by the zones', 'data-zones-scheme': '' }, ['habitat', 'light', 'spatial', 'custom'].map((id) => h('button', { class: 'chipbtn2', 'aria-pressed': String(ws.scheme === id), 'data-scheme': id, title: SCHEMES[id].hint, onclick: () => { if (id === 'custom' && ws.scheme !== 'custom') { ui.pickDerived('custom'); return; } if (ws.scheme !== id) ui.setScheme(id); } }, SCHEMES[id].label))),
+    h('div', { class: 'acts wrap' }, h('button', { class: 'btn', 'data-zones-rules': '', onclick: () => ui.openTool('classify') }, 'Rules in Conditions'), n ? null : h('button', { class: 'btn', 'data-zones-beds': '', onclick: () => ui.setSpatialMode('beds') }, 'Draw a bed')),
+    n ? null : h('p', { class: 'note warn', 'data-zones-empty': '' }, 'No bed yet, so there is no zone. Conditions can be read without beds.')].filter(Boolean));
 }
 // the beds that hold a class, for the Inspector: [{ bed, areaM2, share }]
 export function bedsOfClass(ui, classId) { const out = []; for (const b of ui.ws.beds) { const o = ui.ws.getBedOverlay(b.bedId, { fragments: false }), z = o.byClass.find((k) => k.classId === classId); if (z) out.push({ bed: b, areaM2: z.areaM2, share: z.share }); } return out.sort((a, c) => c.areaM2 - a.areaM2); }

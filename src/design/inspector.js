@@ -21,7 +21,7 @@ const shortLabel = (c) => { const k = (c && c.conditions) || []; return k.length
 const put = (el, ...kids) => { for (const k of kids.flat()) if (k != null && k !== false) el.append(k); return el; };
 
 import { rawSection } from '../project/conditions.js';
-import { bedsOfClass } from '../project/spatial.js';
+import { bedsOfClass, clearBeds } from '../project/spatial.js';
 export function renderInspector(ui) {
   const el = ui.inspectEl, S = ui.S, step = S.step, h = ui.h;
   if (step === 'site' || S.view === 'section' || S.inspect) { el.hidden = true; el.replaceChildren(); return; }      // a point read (the site inspector) takes this place while it is open
@@ -107,36 +107,49 @@ function classes(ui, el, ids) {
 // ================================================================ BEDS
 function bedsHead(ui) {
   const h = ui.h, ws = ui.ws, sb = ui.bed(), total = ws.beds.reduce((a, b) => a + b.areaM2, 0);
+  if (ui.zones) return h('header', {}, h('div', { class: 'ttl' }, h('h2', { 'data-inspector-title': '' }, 'Zones'), h('span', { class: 'num' }, sb ? sb.name : ws.beds.length ? `${plural(ws.beds.length, 'bed')}` : 'no bed yet')), h('div', { class: 'sub' }, h('span', {}, `${SCHEMES[ws.scheme].label} classes inside ${sb ? 'this bed' : 'the beds'} · read only`)), minBtn(ui));
   if (sb) return h('header', {}, h('div', { class: 'ttl' }, h('i', { class: 'sw bed' }), h('input', { type: 'text', value: sb.name, title: sb.name, 'data-bed-name': sb.bedId, 'aria-label': 'Bed name', onchange: (e) => { try { ws.tools.rename(sb.bedId, e.target.value); } catch (x) { ui.hint(x.message, 'warn'); ui.refresh(); } }, onkeydown: (e) => { if (e.key === 'Enter') e.target.blur(); } }), h('span', { class: 'num', 'data-bed-area': '' }, `${ui.fmt(sb.areaM2, sb.areaM2 < 100 ? 1 : 0)} m²`)),
     h('div', { class: 'sub' }, h('span', {}, `${lawnNames(ui, sb.frameworkIds)}${sb.geometry.coordinates.length > 1 ? ` · ${sb.geometry.coordinates.length} parts` : ''}${sb.source && sb.source.demo ? ' · sample' : ''}`), ws.beds.length > 1 ? h('button', { class: 'link', 'data-all-beds': '', onclick: () => ui.selectBed(null) }, 'all beds') : null), minBtn(ui));
   return h('header', {}, h('div', { class: 'ttl' }, h('h2', { 'data-inspector-title': '' }, 'Beds'), h('span', { class: 'num', 'data-beds-total': '' }, ws.beds.length ? `${ws.beds.length} · ${ui.fmt(total, 0)} m²` : 'none yet')),
     h('div', { class: 'sub' }, h('span', {}, ws.beds.length ? `of ${ui.fmt(ui.model.getDesignExtent('all').areaM2, 0)} m² plantable; the rest stays lawn` : 'Lawn without a bed stays lawn')), minBtn(ui));
 }
 const lawnNames = (ui, ids) => { const ls = ui.ws.lawns.filter((l) => l.ids.some((i) => ids.includes(i))); return ls.length > 2 ? `${ls.length} lawns` : ls.map((l) => l.name).join(' + '); };
-// Beds | Zones: the same beds, read as clean outlines or by the environmental classes inside them
-const viewSwitch = (ui) => ui.h('div', { class: 'seg vsw', role: 'group', 'aria-label': 'How beds are shown', 'data-view-switch': '' }, [['beds', 'Beds', 'Clean outlines, for drawing and editing'], ['zones', 'Zones', 'Planting zones: each bed divided by the environmental classes inside it. Derived automatically; nothing to run.']].map(([id, label, tip]) => ui.h('button', { 'aria-pressed': String((id === 'zones') === !!ui.zones), 'data-zones': id === 'zones' ? '1' : '0', title: tip, onclick: () => ui.setZones(id === 'zones') }, label)));
+const zoneBar = (ui, shown, scope) => ui.h('div', { class: 'zbar', 'data-zone-bar': scope, role: 'img', 'aria-label': 'Share of each class by area' }, shown.map((c) => ui.h('i', { style: `flex:${Math.max(c.share, 0.004)};background-color:${c.color}`, title: `${c.classId} · ${pct(c.share)} %` })));
+// ZONES (R3.1 corrective): the scope first (all beds, or one), then what the ground in it is made of, one class to pick, and
+// the same selection handed to 03 as the design scope. Read only: no drawing tool, no bed editing here.
+function zonesInspect(ui, el) {
+  const h = ui.h, ws = ui.ws, sb = ui.bed();
+  put(el, h('div', { class: 'chips zscope', role: 'group', 'aria-label': 'Scope', 'data-zone-scope-pick': '' }, h('button', { class: 'chipbtn2', 'aria-pressed': String(!sb), 'data-scope-bed': '', onclick: () => ui.selectBed(null) }, 'All beds'),
+    ws.beds.map((b) => h('button', { class: 'chipbtn2', 'aria-pressed': String(!!sb && sb.bedId === b.bedId), 'data-scope-bed': b.bedId, title: `${ui.fmt(b.areaM2, 1)} m²`, onclick: () => ui.selectBed(b.bedId) }, b.name))));
+  const o = sb ? ws.getBedOverlay(sb.bedId, { fragments: false }) : null, S = sb ? null : ws.getOverlaySummary(), rows = sb ? o.byClass : S.byClass.map((c) => ({ ...c, contiguousParts: 0 })), area = sb ? sb.areaM2 : S.bedsAreaM2;
+  put(el, h('h3', {}, 'Environmental composition', h('small', { 'data-zone-scope': sb ? 'bed' : 'all' }, `${ui.fmt(area, area < 100 ? 1 : 0)} m² · ${plural(rows.length, 'class')}`)));
+  if (!rows.length) { put(el, h('p', { class: 'empty', 'data-zones-empty': '' }, 'No class is read on this ground under the current classification. ', h('button', { class: 'link', onclick: () => ui.setSpatialMode('conditions') }, 'Open Conditions'))); return; }
+  zoneRows(ui, el, sb ? 'bed' : 'all', rows);
+  if (sb && !o.closure.closed) put(el, h('p', { class: 'note warn', 'data-zone-coverage': 'open' }, `Zones do not add up to the bed (${o.closure.differenceM2} m² apart).`));
+  if (!rows.some((c) => c.classId === ui.zoneClass)) put(el, h('button', { class: 'btn pri wide', 'data-use-scope': sb ? 'bed' : 'allBeds', onclick: () => ui.useAsScope(sb ? { bedId: sb.bedId } : {}) }, sb ? 'Use this bed as design scope →' : 'Use all beds as design scope →'));
+}
 function zoneRows(ui, list, scope, shown) {
   const h = ui.h, ul = h('ul', { class: 'crows', 'data-zone-classes': scope }), lg = new Map(ui.ws.getClassLegend('all').classes.map((c) => [c.classId, c]));
+  put(list, zoneBar(ui, shown, scope));
   for (const c of shown) { const on = ui.zoneClass === c.classId, full = lg.get(c.classId) || c;
     const li = h('li', { class: 'crow' + (on ? ' on' : ''), 'data-class': c.classId }, h('button', { class: 'cbtn', 'aria-pressed': String(on), 'aria-expanded': String(on), title: on ? 'Click to clear' : 'Click to show where this class lies inside ' + (scope === 'bed' ? 'the bed' : 'the beds'), onclick: () => ui.pickZone(on ? null : c.classId) },
       h('i', { class: 'sw' + (c.hasUnknown ? ' unk' : ''), style: `background-color:${c.color}` }), h('b', {}, c.classId), h('span', { class: 'cl', title: c.label }, shortLabel(full)), h('span', { class: 'num' }, `${ui.fmt(c.areaM2, c.areaM2 < 100 ? 1 : 0)} m²`), h('span', { class: 'num pc' }, pct(c.share) + ' %')));
-    if (on) put(li, h('div', { class: 'fd', 'data-zone-detail': c.classId }, full.conditions ? h('ul', {}, full.conditions.map((k) => h('li', {}, k.label))) : null, h('p', {}, `${c.contiguousParts > 1 ? `${c.contiguousParts} separate parts with the same class. ` : ''}Exact intersection with the bed, not snapped to the grid. A class describes conditions; it does not prescribe a planting mix.`),
-      (() => { const rel = bedsOfClass(ui, c.classId); return rel.length ? h('div', { class: 'relbeds', 'data-zone-beds': c.classId }, h('small', {}, `In ${rel.length} bed${rel.length === 1 ? '' : 's'}`), ...rel.map((r) => h('button', { class: 'link', 'data-zone-bed': r.bed.bedId, onclick: (e) => { e.stopPropagation(); ui.selectBed(r.bed.bedId); } }, `${r.bed.name} · ${ui.fmt(r.areaM2, r.areaM2 < 100 ? 1 : 0)} m²`))) : null; })()));
+    if (on) put(li, h('div', { class: 'fd', 'data-zone-detail': c.classId }, full.conditions ? h('ul', {}, full.conditions.map((k) => h('li', {}, k.label))) : null, c.contiguousParts > 1 ? h('p', {}, `${c.contiguousParts} separate parts with the same class.`) : null,
+      (() => { const rel = bedsOfClass(ui, c.classId); return rel.length ? h('div', { class: 'relbeds', 'data-zone-beds': c.classId }, h('small', {}, `In ${rel.length} bed${rel.length === 1 ? '' : 's'}`), ...rel.map((r) => h('button', { class: 'link', 'data-zone-bed': r.bed.bedId, onclick: (e) => { e.stopPropagation(); ui.selectBed(r.bed.bedId); } }, `${r.bed.name} · ${ui.fmt(r.areaM2, r.areaM2 < 100 ? 1 : 0)} m²`))) : null; })(),
+      h('button', { class: 'btn pri wide', 'data-use-scope': scope === 'bed' ? 'zone' : 'classGroup', onclick: (e) => { e.stopPropagation(); ui.useAsScope({ classId: c.classId, bedId: scope === 'bed' && ui.bed() ? ui.bed().bedId : null }); } }, 'Use as design scope →')));
     put(ul, li); }
   put(list, ul);
 }
 function beds(ui, el) {
   const h = ui.h, ws = ui.ws, sb = ui.bed();
-  if (!ws.beds.length) { put(el, h('p', { class: 'empty', 'data-empty': '' }, 'No bed yet. Draw one with the tools on the left, or use a whole lawn. Its planting zones are read here as soon as it exists.')); return; }
-  put(el, viewSwitch(ui));
+  if (!ws.beds.length) { put(el, h('p', { class: 'empty', 'data-empty': '' }, 'No bed yet. Draw one with the toolbar above the plan, or start from Presets.')); return; }
+  if (ui.zones) { zonesInspect(ui, el); return; }
   if (sb) {
-    const o = ws.getBedOverlay(sb.bedId, { fragments: false }), more = o.byClass.length > 3 && !ui.insp.allZones, shown = more ? o.byClass.slice(0, 3) : o.byClass, soil = SOIL_INPUTS.slice(0, 5).map((s) => [s.label, (s.type === 'number' ? o.stats.numeric[s.layer] : o.stats.category[s.layer]) || { knownFraction: 0 }]), unk = soil.filter(([, st]) => !st.knownFraction);
-    put(el, h('h3', {}, 'Planting zones', h('small', { 'data-zone-count': '' }, `${plural(o.classCount, 'class')} in this bed`)));
-    zoneRows(ui, el, 'bed', shown);
-    if (o.byClass.length > 3) put(el, h('button', { class: 'link', 'data-zones-more': '', onclick: () => { ui.insp.allZones = !ui.insp.allZones; ui.refresh(); } }, more ? `${o.byClass.length - 3} more` : 'fewer'));
-    put(el, h('p', { class: 'cov', 'data-zone-coverage': o.closure.closed ? 'closed' : 'open' }, o.closure.closed ? 'Zones cover the whole bed.' : `Zones do not add up to the bed (${o.closure.differenceM2} m² apart).`, ' ', unk.length === 5 ? h('span', { class: 'st unknown', 'data-soil-unknown': '' }, 'Soil unknown') : unk.length ? h('span', { class: 'st unknown', title: `Unknown in this bed: ${unk.map(([l]) => l.toLowerCase()).join(', ')}` }, 'Soil partly known') : null),
-      o.classCount === 1 ? h('p', { class: 'note' }, 'One class: the conditions in this bed are alike under the current classification.') : h('p', { class: 'note' }, 'A bed may hold several classes. Nothing has to be split.'),
-      h('div', { class: 'acts' }, h('button', { class: 'link', 'data-bed-details': '', 'aria-expanded': String(!!ui.insp.details), onclick: () => { ui.insp.details = !ui.insp.details; ui.refresh(); } }, ui.insp.details ? 'Hide details' : 'Details')));
+    const o = ws.getBedOverlay(sb.bedId, { fragments: false }), soil = SOIL_INPUTS.slice(0, 5).map((s) => [s.label, (s.type === 'number' ? o.stats.numeric[s.layer] : o.stats.category[s.layer]) || { knownFraction: 0 }]);
+    // Beds is for the outline. What lies inside is one bar here; reading and choosing a zone is the Zones tab.
+    put(el, h('h3', {}, 'Conditions inside', h('small', { 'data-zone-count': '' }, plural(o.classCount, 'class'))), zoneBar(ui, o.byClass, 'bed'),
+      h('div', { class: 'acts wrap' }, h('button', { class: 'link', 'data-read-zones': '', onclick: () => ui.setSpatialMode('zones') }, 'Read its zones'), h('button', { class: 'link', 'data-bed-details': '', 'aria-expanded': String(!!ui.insp.details), onclick: () => { ui.insp.details = !ui.insp.details; ui.refresh(); } }, ui.insp.details ? 'Hide details' : 'Details')),
+      h('button', { class: 'btn pri wide', 'data-use-scope': 'bed', onclick: () => ui.useAsScope({ bedId: sb.bedId }) }, 'Design this bed →'));
     if (ui.insp.details) {
       const n = (f, d = 1) => (o.stats.numeric[f].mean == null ? '—' : `${ui.fmt(o.stats.numeric[f].mean, d)} (${ui.fmt(o.stats.numeric[f].min, d)}–${ui.fmt(o.stats.numeric[f].max, d)})`);
       put(el, h('div', { class: 'details', 'data-details': '' },
@@ -152,6 +165,5 @@ function beds(ui, el) {
   const list = h('ul', { class: 'beds', 'data-beds': '' });
   for (const b of ws.beds) put(list, h('li', { 'data-bed': b.bedId, tabindex: '0', role: 'button', onclick: () => { if (ui.proposal || ui.drawing()) return; ui.selectBed(b.bedId); }, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ui.selectBed(b.bedId); } } }, h('i', { class: 'sw' }), h('b', {}, b.name), h('span', { class: 'num' }, `${ui.fmt(b.areaM2, b.areaM2 < 100 ? 1 : 0)} m²`), h('small', {}, `${lawnNames(ui, b.frameworkIds)}${b.geometry.coordinates.length > 1 ? ` · ${b.geometry.coordinates.length} parts` : ''}${b.source && b.source.demo ? ' · sample' : ''}`)));
   put(el, list);
-  if (ui.zones) { const S = ws.getOverlaySummary(); put(el, h('h3', {}, 'Planting zones', h('small', { 'data-zone-scope': 'all' }, `all beds · ${ui.fmt(S.bedsAreaM2, 0)} m²`))); zoneRows(ui, el, 'all', S.byClass.map((c) => ({ ...c, contiguousParts: 0 }))); put(el, h('p', { class: 'note' }, 'Select a bed to read its own zones.')); }
-  else put(el, h('p', { class: 'note' }, 'Click a bed here or on the drawing. Zones show the environmental classes inside the beds.'));
+  put(el, h('div', { class: 'acts wrap' }, h('button', { class: 'btn', 'data-use-scope': 'allBeds', onclick: () => ui.useAsScope({}) }, 'Design all beds →'), h('button', { class: 'link', 'data-clear-beds': '', onclick: () => clearBeds(ui) }, 'Clear beds')));
 }
