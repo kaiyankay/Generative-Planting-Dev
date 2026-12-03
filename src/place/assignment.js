@@ -3,7 +3,9 @@
 // The Mix Palette (Phase 03) holds reusable mixes and no geometry. The Spatial Design output (Phase 02) holds beds, zones and
 // fragments and no plants. An assignment joins the two, and it is the only place where they are joined:
 //
-//   { id, revision, mixId, mixRevision, pattern,            which mix, at which revision, set out how
+//   { id, revision, mixId, mixRevision, pattern, kindSource, which mix, at which revision, set out how (R3.1: the KIND is the
+//                                                           assignment's own: spec.kind; `pattern` keeps its name. kindSource
+//                                                           says who chose it: 'assignment' | 'mix-legacy')
 //     target | line | points,                               the geometry of THIS application, in metres
 //     region,                                               the area it holds after overlaps were resolved (area fill, pattern)
 //     seed, options,                                        what the placement step chose, written down
@@ -24,6 +26,8 @@
 import { PlaceError, isNum, r4, partAt, areaMP, hashText } from './geometry.js';
 import { intersection, difference, toMP, clean } from '../design/geomops.js';
 import { checkLine } from './solvers.js';
+import { normKind, preferredKind, MEMBER_ORDER_KINDS, POINT_LAYOUTS } from '../mix/shape.js';
+import { canPlaceAs } from '../mix/placement.js';
 
 export const PLACEMENT_PATTERNS = ['area_fill', 'points', 'row'];
 export const TARGET_KINDS = ['bed', 'zone', 'classGroup', 'region'];
@@ -32,11 +36,19 @@ export const SOLVE_ORDER = { row: 0, points: 1, area_fill: 2 };
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const MIN_OVERLAP_M2 = 1e-4;
 
-// What Composition has to offer for a palette: the arrangements its SAVED mixes use, and nothing else. A palette of area
-// fills activates area filling only; the three solvers existing does not put three tools on the screen.
-export function operationsFor(palette) {
-  const kept = (palette.palette || []).map((id) => (palette.mixes || []).find((m) => m.id === id)).filter(Boolean), by = {}; for (const m of kept) (by[m.placementRules.pattern] = by[m.placementRules.pattern] || []).push(m.id);
-  return { operations: PLACEMENT_PATTERNS.filter((p) => by[p]), mixesByOperation: Object.fromEntries(PLACEMENT_PATTERNS.filter((p) => by[p]).map((p) => [p, by[p]])), unsupported: Object.entries(by).filter(([p]) => !PLACEMENT_PATTERNS.includes(p)).flatMap(([p, ids]) => ids.map((id) => ({ mixId: id, pattern: p }))), mixes: kept.length };
+// What Composition has to offer for a palette. R3.1 (contract 0.4.0): the placement kind is chosen where a mix is placed, so
+// every saved mix is offered as an area fill, a pattern and a row, each with its own readiness read from what the mix holds.
+//   operations        the three kinds, as soon as one mix is saved (none for an empty palette)
+//   mixesByOperation  per kind, the saved mixes that can be placed as that kind now (ready; `trialOnly` where only as a trial)
+//   byMix             { mixId: { preferred, kinds: { area_fill | points | row: { ready, state, trialOnly, blockers, needs } } } }
+//   preferredByMix    the arrangement an older mix names: a suggestion for the screen, never applied without being chosen
+//   unsupported       mixes whose own arrangement has no reader ("custom"): they are still placed by choosing a kind
+export function operationsFor(palette, { spatialOutput = null } = {}) {
+  const kept = (palette.palette || []).map((id) => (palette.mixes || []).find((m) => m.id === id)).filter(Boolean), by = Object.fromEntries(PLACEMENT_PATTERNS.map((k) => [k, []])), byMix = {};
+  for (const m of kept) { const kinds = {}; for (const k of PLACEMENT_PATTERNS) { let c; try { c = canPlaceAs(palette, m.id, k, { spatialOutput }); } catch (e) { c = { kind: k, ready: false, state: 'concept', trialOnly: false, blockers: [String((e && e.message) || e)], provisional: [], needs: [] }; } kinds[k] = { ready: c.ready, state: c.state, trialOnly: !!c.trialOnly, blockers: c.blockers, needs: c.needs || [] }; if (c.ready) by[k].push(m.id); } byMix[m.id] = { preferred: preferredKind(m), kinds }; }
+  return { operations: kept.length ? PLACEMENT_PATTERNS.slice() : [], mixesByOperation: by, byMix, preferredByMix: Object.fromEntries(kept.map((m) => [m.id, preferredKind(m)])),
+    unsupported: kept.filter((m) => m.placementRules.pattern !== null && m.placementRules.pattern !== undefined && !PLACEMENT_PATTERNS.includes(m.placementRules.pattern)).map((m) => ({ mixId: m.id, pattern: m.placementRules.pattern })), mixes: kept.length,
+    note: 'the kind (area fill, pattern, row) belongs to one application of a mix; any saved mix can be asked for any of the three' };
 }
 
 // the real geometry a target names, read from the Spatial Design output -> { bedIds, mp, areaM2 }
@@ -88,12 +100,22 @@ export class Composition {
     for (let i = 0; i < fills.length; i++) for (let j = i + 1; j < fills.length; j++) shared += areaMP(intersection(fills[i].region, fills[j].region));
     return { assignments: per, totalM2: r4(per.reduce((s, x) => s + x.areaM2, 0)), sharedM2: r4(shared), rows: this.list.filter((a) => a.pattern === 'row').map((a) => ({ id: a.id, mixId: a.mixId, lengthM: a.line.lengthM, bedId: a.line.bedId })) }; }
 
-  // add({ mixId, target | line, points?, grid?, seed, options }, { overlap }) -> { assignment, replaced, clipped }
+  // add({ mixId, kind, target | line, points?, grid?, seed, options }, { overlap }) -> { assignment, replaced, clipped }
+  //   kind      'area' | 'pattern' | 'row' (also 'area_fill', 'points', 'line'): how THIS application is set out. Without it the
+  //             arrangement an older mix names is used and recorded as kindSource 'mix-legacy'; a mix that names none and an
+  //             application that names none is refused (NO_KIND). No kind is assumed.
+  //   grid      a pattern: { angleDeg, origin } and, to set the grid here, { spacingM, layout: square | triangular }
+  //   options   may carry memberOrder { kind: proportional_sequence | explicit, memberIds? } for a pattern or a row
   add(spec, { overlap = 'reject' } = {}) {
     if (!OVERLAP_POLICIES.includes(overlap)) throw new PlaceError('BAD_OPTION', `overlap is one of ${OVERLAP_POLICIES.join(', ')}`);
-    const mix = this.mix(spec.mixId), pattern = mix.placementRules.pattern; if (!PLACEMENT_PATTERNS.includes(pattern)) throw new PlaceError('NO_READER', `the arrangement "${pattern}" of ${mix.id} cannot be placed: it has no reader`);
+    const mix = this.mix(spec.mixId), own = mix.placementRules.pattern, asked = spec.kind !== undefined && spec.kind !== null; let pattern, kindSource;
+    if (asked) { pattern = normKind(spec.kind); if (!pattern) throw new PlaceError('BAD_KIND', `a placement kind is area, pattern or row; got "${spec.kind}"`); kindSource = 'assignment'; }
+    else if (PLACEMENT_PATTERNS.includes(own)) { pattern = own; kindSource = 'mix-legacy'; }
+    else if (own === null || own === undefined) throw new PlaceError('NO_KIND', `${mix.name} names no arrangement and none was chosen here: say how it is placed (kind: area, pattern or row). None is assumed.`);
+    else throw new PlaceError('NO_READER', `the arrangement "${own}" of ${mix.id} cannot be placed: it has no reader. Choose a kind here (area, pattern or row).`);
+    const mo = spec.options && spec.options.memberOrder; if (mo !== undefined && mo !== null && (!MEMBER_ORDER_KINDS.includes(mo.kind) || (mo.kind === 'explicit' && (!Array.isArray(mo.memberIds) || !mo.memberIds.length || mo.memberIds.some((id) => !mix.members.some((m) => m.id === id)))))) throw new PlaceError('BAD_OPTION', `memberOrder is { kind: ${MEMBER_ORDER_KINDS.join(' | ')} }; an explicit order lists member ids of this mix`);
     if (!Number.isInteger(spec.seed)) throw new PlaceError('NO_SEED', 'an assignment records its seed (a whole number): the placement step chooses it, it is not left to chance');
-    const base = { id: null, revision: 1, order: 0, mixId: mix.id, mixRevision: mix.revision, mixName: mix.name, pattern, seed: spec.seed, options: clone(spec.options || {}), createdBy: spec.createdBy || 'placement step' };
+    const base = { id: null, revision: 1, order: 0, mixId: mix.id, mixRevision: mix.revision, mixName: mix.name, pattern, kindSource, seed: spec.seed, options: clone(spec.options || {}), createdBy: spec.createdBy || 'placement step' };
     let a, replaced = [], clipped = null;
     if (pattern === 'row') {
       if (!spec.line || !spec.line.bedId) throw new PlaceError('NO_LINE', 'a row needs a line: { bedId, coordinates } in metres');
@@ -105,7 +127,8 @@ export class Composition {
       if (taken.length && overlap === 'reject') throw new PlaceError('OVERLAP', `this target shares ${taken.map((e) => `${r4(e.shared)} m² with ${e.x.id} (${e.x.mixName})`).join(', ')}. Say what should happen: replace it there, or keep it and take only the free ground.`, { with: taken.map((e) => ({ id: e.x.id, mixId: e.x.mixId, sharedM2: r4(e.shared) })) });
       a = { ...base, target: clone(spec.target), targetAreaM2: T.areaM2, ...(T.clipped ? { clippedToBed: true, drawnM2: T.drawnM2 } : {}), bedIds: T.bedIds, region: null, fingerprint: fingerprintFor(this.out, this.palette, mix, T.bedIds) };
       if (pattern === 'points') { if (spec.points) { if (!Array.isArray(spec.points) || spec.points.some((q) => !Array.isArray(q) || !isNum(q[0]) || !isNum(q[1]))) throw new PlaceError('BAD_POINTS', 'supplied points are [x, y] pairs in metres'); a.points = { source: 'supplied', coordinates: spec.points.map((q) => [q[0], q[1]]) }; }
-        else { const g = spec.grid || {}; if (g.angleDeg !== undefined && !isNum(g.angleDeg)) throw new PlaceError('BAD_GRID', 'the angle of a grid is a number of degrees'); if (g.origin && (!isNum(g.origin[0]) || !isNum(g.origin[1]))) throw new PlaceError('BAD_GRID', 'the origin of a grid is [x, y] in metres'); a.points = { source: 'generated', grid: { angleDeg: g.angleDeg ?? 0, origin: g.origin ? [g.origin[0], g.origin[1]] : null, originRule: g.origin ? 'given' : 'the centre of the target\'s bounding box' } }; } }
+        else { const g = spec.grid || {}; if (g.angleDeg !== undefined && !isNum(g.angleDeg)) throw new PlaceError('BAD_GRID', 'the angle of a grid is a number of degrees'); if (g.origin && (!isNum(g.origin[0]) || !isNum(g.origin[1]))) throw new PlaceError('BAD_GRID', 'the origin of a grid is [x, y] in metres'); const own = g.spacingM !== undefined && g.spacingM !== null; if (own && (!isNum(g.spacingM) || g.spacingM <= 0)) throw new PlaceError('BAD_GRID', 'the spacing of a grid is a number of metres > 0'); if (g.layout !== undefined && g.layout !== null && (!own || !POINT_LAYOUTS.includes(g.layout))) throw new PlaceError('BAD_GRID', `a grid set here is { spacingM > 0, layout: ${POINT_LAYOUTS.join(' | ')} }`);
+          a.points = { source: 'generated', grid: { angleDeg: g.angleDeg ?? 0, origin: g.origin ? [g.origin[0], g.origin[1]] : null, originRule: g.origin ? 'given' : 'the centre of the target\'s bounding box', ...(own ? { spacingM: g.spacingM, layout: g.layout || null, spacingSource: 'assignment' } : {}) } }; } }
       this._checkpoint(`apply ${mix.name}`);
       if (taken.length && overlap === 'replace') { for (const { x, shared } of taken) { const rest = difference(x.region, region); if (areaMP(rest) < MIN_OVERLAP_M2) { this.list = this.list.filter((y) => y.id !== x.id); replaced.push({ id: x.id, mixId: x.mixId, removed: true, takenM2: r4(shared) }); } else { x.region = rest; x.revision++; x.clippedBy = [...(x.clippedBy || []), null]; replaced.push({ id: x.id, mixId: x.mixId, removed: false, takenM2: r4(shared), leftM2: r4(areaMP(rest)) }); } } }
       if (taken.length && overlap === 'keep_existing') { for (const { x } of taken) region = difference(region, x.region); clipped = { byExisting: taken.map((e) => e.x.id), leftM2: r4(areaMP(region)) }; if (areaMP(region) < MIN_OVERLAP_M2) { this.undoStack.pop(); throw new PlaceError('EMPTY_TARGET', 'nothing of this target is free: the assignments that are there hold all of it'); } }

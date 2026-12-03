@@ -138,7 +138,7 @@ function one(mix, op, { store, region }, log) {
   if (op.type === 'set_placement') {
     const p = op.patch || {}, P = mix.placementRules; if (!Object.keys(p).length) throw new MixError('BAD_EDIT', 'an empty placement patch');
     for (const [k, v] of Object.entries(p)) {
-      if (k === 'pattern') { if (!PATTERNS.includes(v)) throw new MixError('BAD_VALUE', `pattern is one of ${PATTERNS.join(', ')}`); }
+      if (k === 'pattern') { if (v !== null && !PATTERNS.includes(v)) throw new MixError('BAD_VALUE', `pattern is one of ${PATTERNS.join(', ')}, or null (no arrangement named: the kind is chosen in Composition)`); }
       else if (k === 'packingRatio') { if (v !== null && (!isNum(v) || v <= 0)) throw new MixError('BAD_VALUE', 'packingRatio is a number > 0 or null'); }
       else if (k === 'bufferM') { if (v !== null && (!isNum(v) || v < 0)) throw new MixError('BAD_VALUE', 'bufferM is a number >= 0 or null'); }
       else if (k === 'seed') { if (v !== null && !Number.isInteger(v)) throw new MixError('BAD_VALUE', 'seed is a whole number or null'); }
@@ -149,7 +149,7 @@ function one(mix, op, { store, region }, log) {
       else throw new MixError('BAD_EDIT', `no placement rule ${k}`);
       log.changed.push({ what: 'placement.' + k, from: clone(P[k]), to: clone(v) }); P[k] = clone(v);
     }
-    if (p.pattern) P.spatialInput = spatialInputOf(P.pattern);
+    if (p.pattern) P.spatialInput = spatialInputOf(P.pattern); else if ('pattern' in p) delete P.spatialInput;
     const kind = op.basis || 'user_selected'; if (!['user_selected', 'provisional', 'model_proposed', 'design_assumption'].includes(kind)) throw new MixError('BAD_EDIT', 'a placement rule is user_selected, provisional, model_proposed or design_assumption');
     P.basis = { ...(P.basis || {}), ...Object.fromEntries(Object.keys(p).map((k) => [k, kind])) }; return;
   }
