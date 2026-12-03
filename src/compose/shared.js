@@ -12,3 +12,13 @@ export const STORE_KEY = (id) => `gp.composition.${id}.v1`;
 export const SEED0 = 20261130;
 // the states of an assignment that hold no current placement
 export const OPEN_STATES = ['blocked', 'provisional', 'unsolved'];
+// R3.1 · THE PLACEMENT KIND belongs to the placement, not to the mix: the designer holds it as a tool (Area · Pattern · Row)
+// and any saved mix can be tried as any of the three. The names are the engine's own (src/place/assignment.js). What a mix
+// saved under the older contract carries as its arrangement is read only as the SUGGESTED kind, never as a requirement.
+export const KINDS = ['area_fill', 'points', 'row'];
+export const KIND_WORD = { area_fill: 'Area', points: 'Pattern', row: 'Row' };
+export const KIND_TIP = { area_fill: 'Area fill: the plants of the mix spread over the ground, by their shares', points: 'Pattern fill: one plant on each point of a lattice', row: 'Row: the plants in order along a line you draw' };
+export const legacyKind = (m) => { const p = m && m.placementRules ? m.placementRules.pattern : null; return KINDS.includes(p) ? p : null; };
+// how close the plan is looked at (pixels per metre): the whole site, one bed, single plants
+export const LEVELS = { bed: 11, plant: 26 };
+export const levelOf = (zoom) => (zoom >= LEVELS.plant ? 'plant' : zoom >= LEVELS.bed ? 'bed' : 'site');
