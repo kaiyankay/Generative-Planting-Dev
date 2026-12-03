@@ -186,7 +186,7 @@ class OverviewUI {
   toast(text) { const t = this.toastEl; t.textContent = text; t.hidden = !this.on; clearTimeout(this._tt); this._tt = setTimeout(() => { t.hidden = true; }, 4200); }
   // the camera: the focused bed (or the whole site) in the part of the window that no panel covers
   fit(animate = true) {
-    const ui = this.ui, P = this.P; if (!this.on || !P) return; const v = this.view, dir = v === 'plan' ? { az: ui.planAz(), el: 90 } : v === 'realistic' ? { az: 292, el: 21 } : { az: 292, el: 38 }, b = this.focusBed();
+    const ui = this.ui, P = this.P; if (!this.on || !P) return; const v = this.view, dir = v === 'plan' ? { az: ui.planAz(), el: 90 } : v === 'realistic' ? { az: ui.planAz() + 90, el: 24 } : { az: 292, el: 38 }, b = this.focusBed();      // Realistic looks along the mall, so the tree rows stand beside the bed and not in front of it
     ui.scene._cancelTween(); ui.scene._userMoved = false;
     if (!b) { ui.cam.fit({ kind: 'site' }, { animate, ...dir }); return; }
     ui.cam.fit({ kind: 'points', points: ui.scene.extentPoints(b.geometry) }, { animate, ...dir });

@@ -130,7 +130,10 @@ const paint = {
     for (const n of res.notes || []) if (n.kind === 'resettled') this.toast(n.note, 'warn');
     if (req.trial && st.state === 'provisional') { this.trialYes(id); return res; }      // asked for as a trial (readiness.js · settleTrial)
     if ((st.state === 'placed' || st.state === 'trial' || st.state === 'empty') && r && r.ok && r.stopped && r.stopped.policy === 'stop') { const who = this.memberName(m.id, r.stopped.memberId) || 'one plant', w = r.stopped.why || {}, env = (w.environment || 0) >= Math.max(w.edge || 0, w.neighbour || 0);
-      this.toast(`${nm} as ${KIND_WORD[pattern]}: only ${plural(st.plants || 0, 'plant')}. ${who} is due next and ${env ? 'its recorded conditions do not fit this ground' : 'has no free position left here'}, so the fill stopped to keep the mix. In the inspector: continue with the others, or replace it here.`, 'warn'); }
+      // a plant whose recorded conditions do not fit the ground ends the fill early: said as a warning. A plant that simply finds
+      // no room left is the ordinary end of a fill: said once, plainly, with the count.
+      if (env) this.toast(`${nm} as ${KIND_WORD[pattern]}: only ${plural(st.plants || 0, 'plant')}. ${who} is due next and its recorded conditions do not fit this ground, so the fill stopped to keep the mix. In the inspector: continue with the others, or replace it here.`, 'warn');
+      else this.toast(`${nm} as ${KIND_WORD[pattern]}: ${plural(st.plants || 0, 'plant')} placed. The fill ended when ${who}, due next, found no room left.`, 'info'); }
     else if (st.state === 'placed' || st.state === 'trial') { const empty = r && r.ok ? (r.points ? r.points.unfilled.length : r.row ? r.row.gaps.length : 0) : 0; this.toast(`${nm} placed as ${KIND_WORD[pattern]} · ${plural(st.plants, 'plant')}${empty ? ` · ${plural(empty, pattern === 'row' ? 'position' : 'point')} left empty` : ''}`, empty ? 'warn' : 'info'); }
     else if (st.state === 'blocked') this.toast(`${nm} is assigned here, and no plant was placed: placement parameters are missing. Review them in the inspector.`, 'warn');
     else if (st.state === 'provisional') this.toast(`${nm} is assigned here as ${KIND_WORD[pattern]}, and no plant was placed: some values are proposed or derived, not stated. Place it as a trial, or state them, in the inspector.`, 'warn');

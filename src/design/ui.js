@@ -130,7 +130,7 @@ class DesignUI {
   spatialMode() { return this.S.step === 'conditions' ? 'conditions' : this.S.step === 'beds' ? (this.S.zones ? 'zones' : 'beds') : null; }
   setSpatialMode(m) {
     if (m === this.spatialMode()) return; const S = this.S;
-    if (m === 'zones') { if (this.mode !== 'idle' && this.mode !== 'bed') this.go('ESC'); S.zones = true; if (S.step !== 'beds') { this.setStep('beds'); return; } this.cancelDraft(); this.mode = this.bed() ? 'bed' : 'idle'; this.applyAll(); return; }
+    if (m === 'zones') { if (this.mode !== 'idle' && this.mode !== 'bed') this.go('ESC'); S.zones = true; if (S.step !== 'beds') { this.setStep('beds'); return; } this.cancelDraft(); this.mode = this.bed() ? 'bed' : 'idle'; this.applyAll(); if (this.bed() && S.view !== 'section') this.cam.fit({ kind: 'bed', bedId: this.selBed }); return; }      // the bed whose zones are read fills the free canvas
     if (m === 'beds') { S.zones = false; this.zoneClass = null; if (S.step !== 'beds') { this.setStep('beds'); return; } this.applyAll(); return; }
     S.zones = false; this.zoneClass = null; this.setStep('conditions');
   }

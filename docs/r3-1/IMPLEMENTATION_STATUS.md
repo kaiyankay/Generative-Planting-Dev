@@ -63,3 +63,31 @@ Written 2026-12-03, second pass the same day (the 03 and 04 flows driven and fix
   pass drove both stages in one browser session and fixed what broke (four small defects, listed above).
 - Next: Kay's design review on the live page; then "Local area…" Finish / preview, and the earlier e2e drivers
   updated to the R3.1 page before any merge.
+
+## Corrective round · 2026-12-03 (R3.1 Corrective Handoff Package)
+
+Same branch, on top of `3cfe945`. Frontend re-ordered to the confirmed HTML; engines, site model and knowledge unchanged
+(no file under `src/place` or `src/mix` changed). Product model calls: 0; ledger untouched (47).
+
+Driven by hand in the browser at 1536 × 770 from an emptied browser store (new visitor), by ordinary clicks only:
+
+| Gate | Result | Path that was clicked |
+|---|---|---|
+| G0 shell | pass | One top bar (brand, six stages, AI offline) on Intro, 01, 02, 03, 04, 05 |
+| G1 Intro / 01 | pass | Intro single column → Main Mall → 01; a click selects ground, a tree only with its layer chosen; hiding the layer clears the Inspector; no resident chat; one "Spatial Design →" |
+| G2 02 | pass | Conditions (derived classifications first, Custom opens the rule editor) → Beds (Polygon drawn on Lawn 03; Presets island / cluster / edge bands; toolbar clear of both columns at 1536 and 1280) → Zones (scope chips, share bar, class picked, map highlight) → "Use as design scope →" arrives in 03 as "Bed A · class 03" |
+| G2 02 | partial | Import shape was driven with a scripted file (the pane has no native file dialog): CRS question, out-of-range refusal, dashed preview, overlap refused per outline, "Add 1 bed", Undo. Not clicked through a real file dialog |
+| G3 03 | pass | Planting system → Discover (8 proposals for the scope) → Strategy detail → Customize → Add plant (Blanketflower as Emergents, Original / Trial) → Save & apply → My Palette |
+| G4 04 | pass | Pick the mix → click the bed → one page of recorded values → Accept and plant: 176 plants on the drawn bed. Local area: scope select → four corners → Finish and plant → values → Replace → 28 plants inside, Undo back, History |
+| G5 05 | pass | Opens on the planted bed; Plan / Axo / Realistic; play Jul → Oct; plant Inspector; Export lists the same committed design; reload keeps bed, plants, view and month |
+| G6 AI | pass | No request sent; provider, review, ledger and gates as they were |
+
+Real limits, shown in the product as such: Create a site is not available; Import a site keeps CAD files as references;
+an offline example whose plants have no recorded spread (e.g. Grass matrix) asks for the designer's own value or a
+replacement before it can be planted; True Meadow and Matrix Based have no rule draft; trait matching uses the profiled
+plants only; an Under Trees mix on sunny ground stops early and says so; Pattern takes its grid from the largest plant
+(sparse, adjustable in the Inspector); GLB and DXF export are not available.
+
+Not run in this round: `tools/r3_1/smoke.py` (its selectors predate this round; not updated), the earlier e2e drivers,
+`tools/phase04/run_tests.py` (headless Chrome did not start here; no engine file changed), 1280 × 800 beyond the 02 toolbar,
+drag-and-drop planting, lock, Row on a drawn line.

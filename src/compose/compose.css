@@ -16,9 +16,6 @@
 .cx .top { height:72px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 36px;gap:15px }
 .cx .brand { font-weight:700;letter-spacing:1.7px;font-size:15px }
 .cx .brand small { display:block;font-size:10px;letter-spacing:1.05px;color:var(--mut);font-weight:400;margin-top:3px }
-.cx .workflow { display:flex;gap:3px;border:1px solid var(--line);border-radius:30px;background:#f7f9f5;padding:4px;white-space:nowrap }
-.cx .workflow span { padding:8px 12px;font-size:12px;color:#7b8778 }
-.cx .workflow .active { background:#e4ebde;color:var(--ink);border-radius:20px;font-weight:650 }
 .cx .topnote { justify-self:end;font-size:10px;letter-spacing:.5px;color:var(--mut) }
 .cx .sub { height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 36px;border-bottom:1px solid var(--line);gap:15px }
 .cx .tabs { display:flex;gap:28px;height:100% }
@@ -147,7 +144,6 @@
 
 @media(max-width:1150px) {
 .cx .top { padding:0 20px;gap:10px }
-.cx .workflow span { padding:7px 8px;font-size:11px }
 .cx .sub { padding:0 24px }
 .cx .workspace { grid-template-columns:minmax(0,1fr) 270px }
 .cx .tray { grid-template-columns:110px minmax(0,1fr) auto;gap:10px }
@@ -206,7 +202,6 @@
 .cx .link { text-decoration: none; font-size: inherit; cursor: pointer; } .cx .link:hover { background: none; text-decoration: underline; } .cx .link:disabled { cursor: default; text-decoration: none; }
 .cx .dot { position: static; } .cx .dot.hatch { background: repeating-linear-gradient(45deg, #c2cdbb 0 1.5px, #f3f6ef 1.5px 3.5px); } .cx .dot.lock { background: transparent; border: 1px dashed #7b8c63; }
 .cx button, .cx select, .cx input { font: inherit; color: inherit; } .cx button:focus-visible, .cx select:focus-visible, .cx input:focus-visible { outline: 2px solid #789b68; outline-offset: 2px; }
-.cx .workflow button { border: 0; background: none; border-radius: 20px; padding: 8px 12px; font-size: 12px; color: #7b8778; } .cx .workflow button:hover { background: #edf2e8; color: var(--ink); }
 .cx .tabs button { cursor: pointer; } .cx .sub-right .link { font-size: 12px; }
 /* real-only pieces */
 .cx .swatch { width: 100%; height: 42px; display: block; } .cx .swatchbox { margin: 12px 0; } .cx .swatch.big { height: auto; aspect-ratio: 150 / 43; }
@@ -279,7 +274,6 @@
 #cmpwork .cwrap { display: contents; background: none; }
 #cmpleft, #cmpbar, #cmptrial, #cmpempty, #cmptools, #cmpright, #cmpnote > *, #cmpmenu { pointer-events: auto; }
 #cmpchrome .top { grid-template-columns: auto minmax(0, 1fr) auto; padding: 0 20px; gap: 14px; }
-#cmpchrome .workflow { justify-self: center; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .cx .topacts { justify-self: end; display: flex; align-items: center; gap: 9px; white-space: nowrap; }
 .cx .topacts button { font-size: 12px; padding: 6px 10px; } .cx .topacts .link { padding: 0; font-size: 12px; } .cx .topacts .link:disabled { color: #a9b3a5; opacity: 1; }
 /* left: the Layers tree (the project's own component, outside .cx) and My Palette */
