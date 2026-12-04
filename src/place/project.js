@@ -326,6 +326,35 @@ export class CompositionProject {
     finally { this._restore(before); this.undoStack.length = nu; this.redoStack = redo; this.rev = rev; this.plan.undoStack = pu; this.plan.redoStack = pr; }
   }
 
+  // ---- FINAL · PICKED PLANTS take another plant OF THE SAME MIX, where they stand ----------------------------------------------------
+  // PREVIEW: nothing of the project changes. Each picked plant of an area fill is tested as the other member at its own
+  // position with the solver's own tests (edge, neighbours, trunks, kept elements, recorded conditions) against everything
+  // that stays. One refusal refuses the trial and gives the engine's reason; no plant is nudged. Every other plant of the
+  // placement, and every other placement, stays exactly as it is. dry: only the tests, for a list of candidates.
+  // -> the shape of previewReplace (commitRefine applies it)
+  previewSwapPlants(id, plantIds, memberId, { dry = false } = {}) {
+    const a = this.plan.get(id), prev = this.results.get(id); if (!a) throw new PlaceError('NO_ASSIGNMENT', `no assignment ${id}`); if (staleness(a, this.E).stale) throw new PlaceError('STALE', 'this assignment is stale: re-check it first'); if (!prev || !prev.ok) throw new PlaceError('NO_RESULT', 'there is no placement to change yet');
+    if (a.pattern !== 'area_fill') throw new PlaceError('NOT_EDITABLE', a.pattern === 'row' ? 'the plants of a row follow its order: replace the plant for the whole row instead' : 'the plants of a pattern follow its lattice: replace the plant for the whole pattern instead');
+    const { C, plants, widen } = this._ctx(a), plant = plants.find((p) => p.memberId === memberId); if (!plant) throw new PlaceError('BAD_OPTION', 'that plant is not a member of the mix of this placement');
+    const ids = new Set(plantIds), old = prev.plants.filter((q) => ids.has(q.id) && q.memberId !== memberId); if (!old.length) throw new PlaceError('NO_CHANGE', 'no picked plant would change');
+    const gone = new Set(old.map((q) => q.id)), idx = new DiscIndex(1); for (const o of this._worldPlants(a)) if (!gone.has(o.id)) idx.add(o);
+    const req = (p, d) => requiredDistance(p, d) * (d.assignmentId === a.id ? widen : 1), made = new Map(), refused = [];
+    for (const q of old) { const chk = checkPosition(plant, q.x, q.y, C, { index: idx, req }); if (!chk.ok) { refused.push({ id: q.id, reason: chk.reason, detail: chk.detail }); continue; } const n = { ...plantOut(a, plant, q.x, q.y, chk.P, chk.J, 0), id: q.id, locked: this.locks.has(q.id), replaced: { fromMemberId: q.memberId } }; made.set(q.id, n); idx.add(n); }
+    const why = [...new Set(refused.map((b) => REASONS[b.reason] || b.reason))];
+    if (refused.length) return { ok: false, id, reason: 'POSITION_REFUSED', refused, reasons: why, note: `${old.length === 1 ? 'It cannot stand there as this plant' : `${refused.length} of ${old.length} cannot stand where they are as this plant`}: ${why.join('; ')}` };
+    if (dry) return { ok: true, id, count: old.length, fit: [...made.values()].some((q) => q.fit === 'unknown') ? 'unknown' : 'supported' };
+    const list = prev.plants.map((q) => made.get(q.id) || q), dDisc = old.reduce((t, q) => t + Math.PI * (made.get(q.id).radiusM ** 2 - q.radiusM ** 2), 0);
+    const res = this._recount({ ...prev, plants: list, counts: tally(plants, list), ...(prev.area ? { area: { ...prev.area, discsM2: r4(Math.max(0, prev.area.discsM2 + dDisc)) } } : {}), edited: { ...(prev.edited || {}), moves: (prev.edited && prev.edited.moves) || 0, swapped: ((prev.edited && prev.edited.swapped) || 0) + old.length, at: this.now() } });
+    const V = verifyPlacement({ results: { ...this._currentResults({ trials: this._isTrial(a) }), [id]: res } }, { out: this.out, palette: this.palette, plan: this.plan, obstacles: this.E.obstacles() });
+    const cnt = (r) => new Map(r.counts.byMember.map((b) => [b.memberId, b])), B = cnt(prev), N = cnt(res), cover = (r) => (r.area && r.area.targetM2 > 0 ? r4(r.area.discsM2 / r.area.targetM2) : null), touched = new Set([memberId, ...old.map((q) => q.memberId)]);
+    const byMember = [...new Set([...B.keys(), ...N.keys()])].map((k) => { const b = B.get(k) || null, n = N.get(k) || null; return { memberId: k, changed: touched.has(k), before: b ? { plantId: b.plantId, name: b.name, count: b.count, radiusM: b.radiusM ?? null } : null, after: n ? { plantId: n.plantId, name: n.name, count: n.count, radiusM: n.radiusM ?? null } : null }; });
+    const unknownOf = (r) => r.plants.filter((q) => q.fit === 'unknown').length;
+    return { ok: V.ok, id, rev: this.rev, result: res, within: null, kept: prev.plants.length - old.length, removed: old, added: [...made.values()], verification: V, ...(V.ok ? {} : { reason: 'VERIFY_FAILED', reasons: V.checks.filter((c) => !c.ok).map((c) => c.title), note: 'the change did not pass the independent check: ' + V.checks.filter((c) => !c.ok).map((c) => c.title).join(', ') }),
+      replace: { mixId: a.mixId, mixName: a.mixName, fromMixId: a.mixId, fromMixName: a.mixName, memberIds: [memberId], picked: old.map((q) => q.id), assignment: clone(a), locksReleased: [], label: old.length === 1 ? 'replace a plant where it stands' : `replace ${old.length} plants where they stand`,
+        delta: { plants: { before: prev.plants.length, after: res.plants.length }, cover: { before: cover(prev), after: cover(res) }, fitUnknown: { before: unknownOf(prev), after: unknownOf(res) }, empty: { before: null, after: null }, byMember },
+        scope: 'the picked plants only: every other plant of this placement stays where it is; no other placement and no bed is read or changed' } };
+  }
+
   // ---- R3.2 · a gap that is kept is a design decision ---------------------------------------------------------------------------
   // The engine reports an empty point of a pattern, a gap of a row, or an area fill that ended short of its mix. Leaving it so
   // is a choice of the designer: it is recorded with the reason the engine gave, kept in the Composition file, counted apart
