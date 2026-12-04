@@ -42,6 +42,10 @@ const KIND = { area_fill: 'Area', points: 'Pattern', row: 'Row' };
 // recorded flower colour words -> the muted tone of the same family (the tones of src/mixui/forms.js)
 const FLOWER = { white: '#c9c4a6', cream: '#cfc59c', pink: '#bd98ab', red: '#b48c98', purple: '#a89ab9', violet: '#a89ab9', blue: '#9aa8c0', yellow: '#c3b57e', orange: '#c6a46a', bronze: '#b89c74' };
 const LEAF = '#9fb38f', REST = '#cfc9b2', NEUTRAL = '#b7bcb0';
+// The camera of the drawing. A fit may reach FIT_ZOOM px per metre (a bed fills the free part of the window); a close-up
+// and the zoom reach MAX_ZOOM, where the renderer draws a plant of 0.5 m at its close level of detail. CLOSE_EL: the
+// elevation of a close-up (the Plant Representation Lab looks from 28 degrees above the ground).
+const FIT_ZOOM = 240, MAX_ZOOM = 640, CLOSE_EL = 28;
 const STATE_WORD = { flower: 'In flower (month on record)', season: 'In its flowering season (season on record, no month)', leaf: 'In leaf', quiet: 'Outside its recorded season of active growth', rest: 'Leafless (recorded as deciduous)', none: 'No flowering record · drawn neutral' };
 // R3.2 · a record that names a SEASON (not months) is drawn for the three months of that season, paler than a month on
 // record, and is always called a season record. Winter is December to February, as the knowledge base reads it.
@@ -78,7 +82,8 @@ class OverviewUI {
   get P() { return this.cmp ? this.cmp.P : null; }
   get o() { return this.ui.project.d.overview; }
   get assets() { const a = this.ui.project.d.assets; a.confirmed = a.confirmed || {}; a.photos = a.photos || {}; return a; }
-  get month() { const m = this.o.month; return Number.isInteger(m) && m >= 0 && m < 12 ? m : new Date().getMonth(); }
+  // the month drawn: the one the designer picked (saved with the project); until one is picked, July, when the planting stands in growth
+  get month() { const m = this.o.month; return Number.isInteger(m) && m >= 0 && m < 12 ? m : 6; }
   get view() { return VIEWS.some((v) => v[0] === this.o.view) ? this.o.view : 'axo'; }
   get focus() { return this.o.focus || 'site'; }
   // R3.3 · REPRESENTATION. Plan is the technical drawing. Axo and Realistic draw the planting as plants: no footprint circle,
@@ -89,26 +94,31 @@ class OverviewUI {
   get style() { return this.o.style === 'B' ? 'B' : 'A'; }
   // a plant without a recorded height: stands at a visual estimate (said on the page), or lies as ground foliage
   get estimate() { return this.o.estimate !== false; }
-  get close() { return this.o.scale === 'close' && !!this.focusBed(); }
+  get close() { return this.o.scale === 'close' && !!this.focusBed() && !this.real; }
+  // REALISTIC is a separate output: a photo-level render made from the committed design and the plant references the
+  // designer confirmed. It is not a camera of the 3D drawing. While no image generation is connected it says so and draws nothing.
+  get real() { return this.view === 'realistic'; }
+  // the lens of Axo: orthographic (the drawing as measured) or, by choice, a perspective on the same geometry
+  get lens() { return this.o.lens === 'persp' && this.view === 'axo' && this.landscape; }
   sceneTheme() { return this.landscape && !(this.focusBed() && this.o.context === 'site') ? 'landscape' : 'design'; }
-  // CONTEXT · while one bed is looked at, the existing trees, the buildings and the contours are left out of THIS view and
-  // the plants of the other beds step back, so the planting reads. It is a way of drawing: the site, the Layers and every
-  // count stay as they are; 'Site context' brings the surroundings back, and so does Whole site.
-  get isolating() { return !!this.focusBed() && this.o.context !== 'site'; }
-  contextVis(vis) { if (!this.on || !this.isolating) return; if (this.view !== 'realistic') vis.existingTrees = false; vis.buildings = false; vis.contours = false; }      // Realistic keeps the tree rows: they stand beside the bed there and are part of that view
+  // CONTEXT · the planted community is the subject: the existing trees, the buildings and the contours are left out of THIS
+  // view until 'Site context' asks for them (at every scale: whole site, a bed, a close-up), and while one bed is looked
+  // at the plants of the other beds step back. It is a way of drawing: the site, the Layers and every count stay as they are.
+  get isolating() { return this.o.context !== 'site' && !this.real && this.view !== 'plan' || (!!this.focusBed() && this.o.context !== 'site'); }
+  contextVis(vis) { if (!this.on || !this.isolating) return; vis.existingTrees = false; vis.buildings = false; vis.contours = false; }
   focusBed() { const f = this.focus; return f === 'site' || !this.P ? null : this.P.out.beds.find((b) => b.bedId === f) || null; }
 
   // ---------------------------------------------------------------- the page elements (built once; filled by render)
   _dom() {
     const ui = this.ui, mk = (tag, id, label = null) => { const e = document.createElement(tag); e.id = id; e.className = 'ov'; e.hidden = true; if (label) e.setAttribute('aria-label', label); ui.app.append(e); return e; };
-    this.top = mk('div', 'ovwtop'); this.left = mk('aside', 'ovwleft', 'Layers (read only)'); this.right = mk('aside', 'ovwright', 'Plants'); this.season = mk('div', 'ovwseason', 'The year'); this.noteEl = mk('div', 'ovwnote'); this.modalEl = mk('div', 'ovwmodal'); this.toastEl = mk('div', 'ovwtoast'); this.toastEl.setAttribute('role', 'status');
+    this.top = mk('div', 'ovwtop'); this.left = mk('aside', 'ovwleft', 'Layers (read only)'); this.right = mk('aside', 'ovwright', 'Plants'); this.season = mk('div', 'ovwseason', 'The year'); this.noteEl = mk('div', 'ovwnote'); this.realEl = mk('section', 'ovwreal', 'Realistic rendering'); this.modalEl = mk('div', 'ovwmodal'); this.toastEl = mk('div', 'ovwtoast'); this.toastEl.setAttribute('role', 'status');
     const head = this.head = document.createElement('div'); head.className = 'ovhead';      // the one top bar of the product (src/project/flow.js), filled by renderBar
     this.bar = document.createElement('div'); this.bar.className = 'ovbar'; this.top.append(head, this.bar);
     this.season.innerHTML = `<div class="srow"><button type="button" class="play" data-ov="play" data-ovw-play aria-label="Play the year">▶</button><input type="range" min="0" max="11" step="1" value="0" data-ovw-range aria-label="Month"><b data-ovw-month></b></div>
 <div class="months" role="group" aria-label="Pick a month">${MON.map((m, i) => `<button type="button" data-ov="month" data-m="${i}" data-ovw-m="${i}" title="${MONTHS[i]}">${m}</button>`).join('')}</div>
 <div class="skey" data-ovw-key></div>`;
     this.range = this.season.querySelector('[data-ovw-range]'); this.range.addEventListener('input', () => this.setMonth(Number(this.range.value)));
-    for (const root of [this.top, this.left, this.right, this.season, this.noteEl, this.modalEl]) {
+    for (const root of [this.top, this.left, this.right, this.season, this.noteEl, this.realEl, this.modalEl]) {
       root.addEventListener('click', (e) => { const t = e.target.closest('[data-ov]'); if (!t || t.disabled) { if (root === this.modalEl && e.target.classList.contains('modal-back')) this.run('closeModal'); return; } e.preventDefault(); this.run(t.dataset.ov, t.dataset, t); });
     }
     this.file = document.createElement('input'); this.file.type = 'file'; this.file.accept = 'image/*'; this.file.hidden = true; this.file.id = 'ovwfile'; ui.app.append(this.file);
@@ -125,9 +135,11 @@ class OverviewUI {
     // the bed last looked at in Composition is where the overview opens, when it holds committed plants (resolveFocus checks)
     this._hint = from === 'compose' && this.cmp && this.cmp.bedId ? this.cmp.bedId : null;
     ui.S.view = this.view === 'plan' ? 'plan' : 'axo'; ui.S.viewUser = false; this.panel = null; this.sel = null; this.modal = null; this._fit++;
+    this._maxZoom = ui.scene.controls.maxZoom; ui.scene.controls.maxZoom = MAX_ZOOM;      // a close-up reaches the close level of detail of the renderer (the site stages stop at 240 px per metre)
   }
   leave() {
-    const ui = this.ui; this._iso = false; this.pause(); for (const e of [this.top, this.left, this.right, this.season, this.noteEl, this.modalEl, this.toastEl]) e.hidden = true; this.modal = null;
+    const ui = this.ui; this._iso = false; this.pause(); for (const e of [this.top, this.left, this.right, this.season, this.noteEl, this.realEl, this.modalEl, this.toastEl]) e.hidden = true; this.modal = null;
+    ui.scene.setLens(false); if (this._maxZoom) { ui.scene.controls.maxZoom = this._maxZoom; this._maxZoom = null; }
     for (const e of this._bl.values()) e.remove(); this._bl.clear(); if (this.layer) this.layer.show(false); this.clearLines(); this.displayOpen = false; this.releaseGeo();
     if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
     // the view and the camera of the stage one came from are put back (as Composition does)
@@ -187,6 +199,7 @@ class OverviewUI {
       case 'display': this.displayOpen = !this.displayOpen; return this.renderBar();
       case 'style': if (!STYLES[d.style]) return; this.o.style = d.style; ui.project.save(); return ui.applyAll();
       case 'estimate': this.o.estimate = !this.estimate; ui.project.save(); ui.applyAll(); return this.fit(true);
+      case 'lens': this.o.lens = d.lens === 'persp' ? 'persp' : 'ortho'; ui.project.save(); ui.applyAll(); return this.fit(true);
       case 'scale': if (!this.focusBed()) { const b = this.sel && this.sel.id ? this.D.bedOf.get(this.sel.id) : (this.bedsWith()[0] || {}).bedId; if (!b) return; this.o.focus = b; } this.o.scale = this.o.scale === 'close' ? 'bed' : 'close'; ui.project.save(); ui.applyAll(); return this.fit(true);
       case 'view': return this.setView(d.view);
       case 'month': this.pause(); return this.setMonth(Number(d.m));
@@ -195,7 +208,7 @@ class OverviewUI {
       case 'plant': return this.selectPlant(d.id);
       case 'layers': this.layersOpen = !this.layersOpen; ui.refresh(); return this.relayoutSoon();
       case 'fit': return this.fit(true);
-      case 'zoom': { const c = ui.scene.getCamera(); ui.cam.target = null; ui.scene.flyTo({ ...c, zoom: Math.max(0.6, Math.min(240, c.zoom * Number(d.k))) }, 180); return; }
+      case 'zoom': { const c = ui.scene.getCamera(); ui.cam.target = null; ui.scene.flyTo({ ...c, zoom: Math.max(0.6, Math.min(MAX_ZOOM, c.zoom * Number(d.k))) }, 180); return; }
       case 'fullscreen': return this.fullscreen();
       case 'stage': this.modal = null; ui.setStage(d.stage); if (d.mix) { try { if (ui.mix.ready && ui.mix.s.mix(d.mix) && typeof ui.mix.open === 'function') ui.mix.open(d.mix, 'palette'); } catch { /* the mix stage opens where it was */ } } return;
       case 'confirm': return this.confirm(d.id, !this.assets.confirmed[d.id]);
@@ -212,7 +225,7 @@ class OverviewUI {
   setFocus(id) { const o = this.o; if (id !== 'site' && !this.D.beds.has(id)) return false; o.focus = id; o.scale = 'bed'; this.ui.project.save(); this.ui.applyAll(); this.fit(true); return true; }
   setView(v) {
     if (!VIEWS.some((x) => x[0] === v)) return; const ui = this.ui, o = this.o; o.view = v; o.realistic = v === 'realistic'; ui.project.save();
-    if (v === 'realistic' && !this.allConfirmed() && this.D.species.size) this.panel = 'assets';      // the approximate forms are shown for what they are: to confirm, or to replace by a photo
+    if (v === 'realistic') { this.pause(); this.panel = null; this.sel = null; this.displayOpen = false; }      // its own page: the references of the plants and the state of the render
     ui.S.view = v === 'plan' ? 'plan' : 'axo'; ui.S.viewUser = false; ui.applyAll(); this.fit(true);
   }
   setMonth(m) { if (!Number.isInteger(m) || m < 0 || m > 11) return; this.o.month = m; this.ui.project.save(); if (!this.on || !this.P) return; this.syncScene(); this.renderSeason(); if (this.panel) this.renderRight(); }
@@ -226,22 +239,26 @@ class OverviewUI {
   toast(text) { const t = this.toastEl; t.textContent = text; t.hidden = !this.on; clearTimeout(this._tt); this._tt = setTimeout(() => { t.hidden = true; }, 4200); }
   // the camera: the focused bed (or the whole site) in the part of the window that no panel covers
   fit(animate = true) {
-    const ui = this.ui, P = this.P; if (!this.on || !P) return; const v = this.view, dir = v === 'plan' ? { az: ui.planAz(), el: 90 } : v === 'realistic' ? { az: ui.planAz() + 90, el: 24 } : { az: 292, el: 38 }, b = this.focusBed();      // Realistic looks along the mall, so the tree rows stand beside the bed and not in front of it
-    ui.scene._cancelTween(); ui.scene._userMoved = false;
-    if (!b) { ui.cam.fit({ kind: 'site' }, { animate, ...dir }); return; }
-    // R3.3 · the subject is the PLANTED COMMUNITY of the bed (its plants at their spread and height), not the bed outline;
-    // a bed with nothing drawn falls back to its outline. Close-up: a few plants around one point, from lower down.
-    const mine = (this.drawn || []).filter((q) => this.D.bedOf.get(q.id) === b.bedId), std = v !== 'plan';
-    const rect = () => this.freeBox();
-    if (this.close && mine.length) { const cel = v === 'plan' ? 90 : v === 'realistic' ? 16 : 22, near = this.closeGroup(mine, dir.az, cel); ui.cam.fit({ kind: 'points', points: this.plantPoints(near, std) }, { animate, rect, az: dir.az, el: cel, maxZoom: 170 }); return; }
-    ui.cam.fit({ kind: 'points', points: mine.length ? this.plantPoints(mine, std) : ui.scene.extentPoints(b.geometry) }, { animate, rect, ...dir });
+    const ui = this.ui, P = this.P; if (!this.on || !P || this.real) return; const v = this.view, dir = v === 'plan' ? { az: ui.planAz(), el: 90 } : { az: 292, el: 38 }, b = this.focusBed();
+    ui.scene._cancelTween(); ui.scene._userMoved = false; const rect = () => this.freeBox(), std = v !== 'plan', all = this.drawn || [];
+    // THE SUBJECT IS THE PLANTED COMMUNITY: the plants as they are drawn (spread, height, and the visual estimate where a
+    // height is not on record), fitted to the part of the window no panel covers. It is not held at the drawing scale of a
+    // lawn (30 px per metre, Spatial Design): at that scale every plant falls to the far level of detail of the renderer.
+    // Whole site: every planted bed. A bed: its plants; a bed with nothing drawn falls back to its outline.
+    if (!b) { const pts = this.plantPoints(all, std); if (pts.length) ui.cam.fit({ kind: 'points', points: pts }, { animate, rect, maxZoom: FIT_ZOOM, ...dir }); else ui.cam.fit({ kind: 'site' }, { animate, ...dir }); return; }
+    const mine = all.filter((q) => this.D.bedOf.get(q.id) === b.bedId);
+    // Close-up, as the Plant Representation Lab frames it: one plant and what stands around it, a window about two and a
+    // half times its height, from a little lower. The picked plant, else one in the open middle of the planting.
+    if (this.close && mine.length) { const c = this.closePlant(mine, dir.az, CLOSE_EL), sc = ui.scene, z = sc.zAt(c.x, c.y), h = c.heightM > 0 ? c.heightM : 0.3, half = Math.max(0.7, h * 1.25) / (std ? Math.cos((CLOSE_EL * Math.PI) / 180) : 1), mid = std ? z + h * 0.45 : z;
+      ui.cam.fit({ kind: 'points', points: std ? [[c.x, c.y, mid - half], [c.x, c.y, mid + half]] : [[c.x, c.y - half, z], [c.x, c.y + half, z]] }, { animate, rect, az: dir.az, el: std ? CLOSE_EL : 90, maxZoom: MAX_ZOOM }); return; }
+    ui.cam.fit({ kind: 'points', points: mine.length ? this.plantPoints(mine, std) : ui.scene.extentPoints(b.geometry) }, { animate, rect, maxZoom: FIT_ZOOM, ...dir });
   }
   // the part of the window this stage keeps for the drawing: under the bar, above the year, between the open panels
   freeBox() { const cr = this.ui.canvas.getBoundingClientRect(), bx = (e) => (e && !e.hidden ? e.getBoundingClientRect() : null), t = bx(this.top), s = bx(this.season), l = bx(this.left), r = bx(this.right); return [l ? l.right - cr.left : 0, t ? t.bottom - cr.top : 0, r ? r.left - cr.left : cr.width, s ? s.top - cr.top : cr.height]; }
   plantPoints(list, standing) { const sc = this.ui.scene, pts = []; for (const q of list) { const z = sc.zAt(q.x, q.y), r = q.radiusM, h = standing && q.heightM > 0 ? q.heightM : 0; pts.push([q.x - r, q.y, z], [q.x + r, q.y, z], [q.x, q.y - r, z], [q.x, q.y + r, z]); if (h) pts.push([q.x - r, q.y, z + h * 0.92], [q.x + r, q.y, z + h * 0.92], [q.x, q.y, z + h]); } return pts; }
-  // the plants of a close-up: around the picked plant, else around the plant nearest to the middle of the planting. Trees pass
-  // through the frame (their trunks are part of the picture); the frame is set by what grows under and beside them.
-  closeGroup(mine, az = 292, el = 22) {
+  // the plant of a close-up: the picked plant, else the plant nearest to the middle of the planting. Trees pass through
+  // the frame (their trunks are part of the picture); the frame is set by what grows under and beside them.
+  closePlant(mine, az = 292, el = 28) {
     const low = mine.filter((q) => !(q.heightM > 2.5)), pool = low.length >= 3 ? low : mine, pick = this.sel && this.sel.id ? mine.find((q) => q.id === this.sel.id) : null; let c = pick;
     const rs = pool.map((q) => q.radiusM).sort((a, b) => a - b), R = Math.max(1.4, Math.min(4.5, rs[rs.length >> 1] * 9));
     // no plant picked: near the middle of the planting, where no crown stands between the lens and the plants (a crown in
@@ -249,8 +266,7 @@ class OverviewUI {
     if (!c) { const sc = this.ui.scene, o = sc.W(0, 0, 0), ex = sc.W(1, 0, 0).sub(o), ey = sc.W(0, 1, 0).sub(o), a = (-az * Math.PI) / 180, dx = Math.sin(a) * ex.x + Math.cos(a) * ex.z, dy = Math.sin(a) * ey.x + Math.cos(a) * ey.z, reach = 1 / Math.tan((Math.max(8, el) * Math.PI) / 180);
       const tall = mine.filter((q) => q.heightM > 2.5), xs = pool.map((q) => q.x).sort((p, q) => p - q), ys = pool.map((q) => q.y).sort((p, q) => p - q), mx = xs[xs.length >> 1], my = ys[ys.length >> 1]; let bs = Infinity;
       for (const q of pool) { let block = 0; for (const t of tall) { const vx = t.x - q.x, vy = t.y - q.y, al = vx * dx + vy * dy, lat = Math.abs(vx * dy - vy * dx); if (al > -(t.radiusM + R) && al < t.heightM * reach + t.radiusM + R && lat < t.radiusM + R) block++; } const s = block * 1000 + Math.hypot(q.x - mx, q.y - my); if (s < bs) { bs = s; c = q; } } }
-    const near = pool.filter((q) => Math.hypot(q.x - c.x, q.y - c.y) <= R);
-    return near.length ? near : [c];
+    return c;
   }
 
   // ---------------------------------------------------------------- a click on the site canvas: a plant, else a bed. Nothing is changed.
@@ -276,8 +292,8 @@ class OverviewUI {
   }
 
   // ================================================================ the site scene
-  paintKey() { const P = this.P; return P ? [P.rev, this.view === 'realistic' ? 'r' : 'd', this.focus, this.isolating ? 'i' : '', this.landscape ? 'l' + this.style : ''].join('~') : 'x'; }
-  paintBed(g, P, b, path) { g.globalAlpha = 1; g.fillStyle = this.landscape ? STYLES[this.style].ground : this.view === 'realistic' ? '#efece2' : '#f4f7f0'; g.fill(path, 'evenodd'); }
+  paintKey() { const P = this.P; return P ? [P.rev, this.focus, this.isolating ? 'i' : '', this.landscape ? 'l' + this.style : ''].join('~') : 'x'; }
+  paintBed(g, P, b, path) { g.globalAlpha = 1; g.fillStyle = this.landscape ? STYLES[this.style].ground : '#f4f7f0'; g.fill(path, 'evenodd'); }
   // THE RENDERER, in this scene. One PlantRenderer lives as long as the page; its group hangs in the site scene and is
   // told the camera before every frame (scene.onBefore). Leaving the stage frees what it holds on the graphics card.
   _geo() {
@@ -293,19 +309,22 @@ class OverviewUI {
     const g = this.geo, sc = this.ui.scene; if (!g || !g.group.visible || !this.on) return; const t = performance.now(), dt = t - this._drawnAt; this._drawnAt = t;
     if (dt < 120) { this._run++; this._ms = this._ms * 0.75 + dt * 0.25; if (!this._light && this._run > 5 && this._ms > 24) this.quality(true); } else { this._run = 0; this._ms = 16; }
     if (this._light) { clearTimeout(this._qt); this._qt = setTimeout(() => this.quality(false), 240); }
-    g.update(sc.camera, sc.w, sc.h, sc.renderer.getPixelRatio());
+    g.update(sc.drawCamera, sc.w, sc.h, sc.renderer.getPixelRatio());
   }
   quality(on) { if (this._light === on || !this.geo) return; this._light = on; const sc = this.ui.scene, dpr = Math.min(window.devicePixelRatio || 1, 2); sc.renderer.setPixelRatio(on ? Math.min(dpr, 1.25) : dpr); sc.renderer.setSize(sc.w, sc.h, false); this.geo.budget = on ? 1.0e6 : 7e6; this.geo._dirty = true; sc.requestRender(); }
   // which habit draws a plant: by its id, else by its scientific name, else the general form of its growth form
   habit(q) { let c = this._hab.get(q.plantId); if (c) return c; const info = this.infoOf(q); let ref = { plantId: q.plantId, form: info.form }, hb = habitOf(ref); if (hb.level === 'form' && info.latin) { const r2 = { plantId: info.latin, form: info.form }, h2 = habitOf(r2); if (h2.level !== 'form') { ref = r2; hb = h2; } } this._hab.set(q.plantId, c = { ref, hb }); return c; }
   syncScene() {
     const P = this.P, ui = this.ui, sc = ui.scene; if (!P) return; if (!this.layer) this.layer = new PlantLayer(sc); const geo = this._geo();
-    const iso = this.isolating, fid = iso ? this.focus : null, ik = iso ? 'i' + this.view : ''; if (ik !== (this._iso || '')) { this._iso = ik; ui.applyAll(); return; }      // the surroundings follow the focus (view only)
-    const month = this.month, real = this.view === 'realistic', selId = this.panel === 'plant' && this.sel ? this.sel.plantId : null, L = ui.project.d.layers, hk = JSON.stringify(L.hidden || {}), land = this.landscape, est = this.estimate;
+    const iso = this.isolating, fid = iso && this.focusBed() ? this.focus : null, ik = iso ? 'i' + this.view : ''; if (ik !== (this._iso || '')) { this._iso = ik; ui.applyAll(); return; }      // the surroundings follow the focus (view only)
+    sc.setLens(this.lens);
+    const month = this.month, real = false, selId = this.panel === 'plant' && this.sel ? this.sel.plantId : null, L = ui.project.d.layers, hk = JSON.stringify(L.hidden || {}), land = this.landscape, est = this.estimate;
     const lk = [this._gen || 0, P.rev, hk, land, est].join('|'); if (lk !== this._listKey) { this._listKey = lk; const shown = this.D.plants.filter((q) => !this.hidden(q)), none = new Set();
       // a plant whose height is not on record: a visual estimate (the trial height of its habit) for THIS drawing only, when
       // the estimate is on. The copy drawn carries it; the committed plant, the counts and every export keep "not on record".
       this.shown = shown; this.drawn = shown.map((q) => { if (typeof q.heightM === 'number' && q.heightM > 0) return q; none.add(q.plantId); return land && est ? { ...q, heightM: this.habit(q).hb.trial.height, estimated: true } : q; }); this.noHeight = none.size; this.assumedHeights = land && est ? none.size : 0; }
+    // Realistic draws nothing from the 3D scene: its page says what a render would be made from and that none can be made yet
+    if (this.real) { if (geo.group.visible) { geo.group.visible = false; geo.clear(); this._geoKey = null; } this.layer.show(false); this.clearLines(); sc.requestRender(); return; }
     const dimOf = (q) => Math.max(selId && q.plantId !== selId ? 0.62 : 0, fid && this.D.bedOf.get(q.id) !== fid ? 0.8 : 0);
     if (land) {
       // ADAPTER: the committed placement -> what the renderer draws. Site metres (x east, y north, z up) become the scene's
@@ -323,7 +342,6 @@ class OverviewUI {
       this.layer.set(this.drawn, (q) => { const info = this.infoOf(q), k = lookOf(info, month); return { color: k.color, form: info.form, state: k.state, leafColor: info.color, flowerTone: info.flowerTone || null, kindKey: q.plantId, opacity: k.opacity * (selId && q.plantId !== selId ? 0.26 : 1) * (fid && this.D.bedOf.get(q.id) !== fid ? 0.2 : 1) }; }, { key: [lk, month, selId || '', fid || ''].join('|'), volumes: ui.S.view === 'axo', mode: 'working', footprints: true });
       this.layer.show(true);
     }
-    if (real) sc.setTreeMode('solid');
     // what is looked at: the focused bed (thin), the picked plant (a ring at its real radius)
     const b = this.focusBed(), q = this.sel && this.sel.id ? this.shown.find((x) => x.id === this.sel.id) : null, key = [b ? b.bedId + ':' + b.revision : '', q ? q.id : '', real, land, this.style].join('|');
     // landscape: the bed edge is a thin pale line and a picked plant is shown by the others stepping back, not by a ring
@@ -341,31 +359,47 @@ class OverviewUI {
 
   // ================================================================ drawing the page
   render() {
-    const ui = this.ui, on = this.on, els = [this.top, this.left, this.right, this.season, this.noteEl, this.modalEl, this.toastEl];
+    const ui = this.ui, on = this.on, els = [this.top, this.left, this.right, this.season, this.noteEl, this.realEl, this.modalEl, this.toastEl];
     if (!on) { if (!this.top.hidden || !this.noteEl.hidden) for (const e of els) e.hidden = true; if (this.layer) this.layer.show(false); if (this.geo && this.geo.group.visible) this.releaseGeo(); return; }
     if (ui.mix.ready && !this.P && !this._syncing && this.cmp) { this._syncing = true; try { this.cmp.sync(); } catch (e) { this.loadError = e.message || String(e); } this._syncing = false; }
     this.top.hidden = false;
-    if (!this.P) { this.D = EMPTY(); this.renderBar(); this.left.hidden = this.right.hidden = this.season.hidden = this.modalEl.hidden = true; this.noteEl.hidden = false; this.noteEl.innerHTML = `<div class="ncard" data-ovw-loading><p>${ui.mix.error || this.loadError ? 'The design could not be read: ' + esc(ui.mix.error || this.loadError) : 'Reading the design and the saved mixes…'}</p></div>`; return; }
-    this.read(); this.resolveFocus(); this.syncScene(); this.renderBar(); this.renderLeft(); this.renderRight(); this.renderSeason(); this.renderNote(); this.renderModal();
+    if (!this.P) { this.D = EMPTY(); this.renderBar(); this.left.hidden = this.right.hidden = this.season.hidden = this.modalEl.hidden = this.realEl.hidden = true; this.noteEl.hidden = false; this.noteEl.innerHTML = `<div class="ncard" data-ovw-loading><p>${ui.mix.error || this.loadError ? 'The design could not be read: ' + esc(ui.mix.error || this.loadError) : 'Reading the design and the saved mixes…'}</p></div>`; return; }
+    this.read(); this.resolveFocus(); this.syncScene(); this.renderBar(); this.renderLeft(); this.renderRight(); this.renderSeason(); this.renderNote(); this.renderReal(); this.renderModal();
     if (this._fit !== this._fitDone) { this._fitDone = this._fit; setTimeout(() => { if (!this.on) return; const sv = this.view === 'plan' ? 'plan' : 'axo'; if (ui.S.view !== sv) { ui.S.view = sv; ui.applyAll(); } ui.scene.resize(); this.fit(false); }, 60); }
   }
   renderBar() {
     const key = `${this.ui.project.started}`; if (this._headKey !== key || !this.head.firstChild) { this._headKey = key; this.head.replaceChildren(topBar(this.ui, 'overview')); }
     const D = this.D, f = this.focus, v = this.view, beds = this.bedsWith(), any = D.plants.length > 0, full = !!document.fullscreenElement;
-    this.bar.innerHTML = `<div class="focusnav" role="group" aria-label="Looking at"><span class="lbl">View</span><button type="button" data-ov="focus" data-id="site" data-ovw-focus="site" class="${f === 'site' ? 'on' : ''}" aria-pressed="${f === 'site'}" ${any ? '' : 'disabled'}>Whole site</button>${beds.map((b) => { const n = D.beds.get(b.bedId).count; return `<button type="button" data-ov="focus" data-id="${esc(b.bedId)}" data-ovw-focus="${esc(b.bedId)}" class="${f === b.bedId ? 'on' : ''}" aria-pressed="${f === b.bedId}" title="${esc(b.name || b.bedId)} · ${plural(n, 'plant')}">${esc(short(b.name || b.bedId))}</button>`; }).join('')}${this.focusBed() ? `<button type="button" class="ctx ${this.o.context === 'site' ? 'on' : ''}" data-ov="context" data-ovw-context="${this.o.context === 'site' ? 'site' : 'bed'}" aria-pressed="${this.o.context === 'site'}" title="While one bed is looked at, the existing trees, the buildings and the contours are left out of this view and the other beds step back. This brings them back. Nothing in the site, in Layers or in any count changes.">Site context</button>` : ''}${any ? `<button type="button" class="ctx ${this.close ? 'on' : ''}" data-ov="scale" data-ovw-scale="${this.close ? 'close' : 'bed'}" aria-pressed="${this.close}" title="A few plants from close by and from lower down: around the plant you picked, else in the middle of the planting. Press again for the whole bed.">Close-up</button>` : ''}${any ? `<small data-ovw-total>${plural(D.plants.length, 'plant')} · ${D.species.size} species</small>` : ''}</div>
+    this.bar.innerHTML = `<div class="focusnav" role="group" aria-label="Looking at"><span class="lbl">View</span><button type="button" data-ov="focus" data-id="site" data-ovw-focus="site" class="${f === 'site' ? 'on' : ''}" aria-pressed="${f === 'site'}" ${any ? '' : 'disabled'}>Whole site</button>${beds.map((b) => { const n = D.beds.get(b.bedId).count; return `<button type="button" data-ov="focus" data-id="${esc(b.bedId)}" data-ovw-focus="${esc(b.bedId)}" class="${f === b.bedId ? 'on' : ''}" aria-pressed="${f === b.bedId}" title="${esc(b.name || b.bedId)} · ${plural(n, 'plant')}">${esc(short(b.name || b.bedId))}</button>`; }).join('')}${any && !this.real && (this.focusBed() || v !== 'plan') ? `<button type="button" class="ctx ${this.o.context === 'site' ? 'on' : ''}" data-ov="context" data-ovw-context="${this.o.context === 'site' ? 'site' : 'bed'}" aria-pressed="${this.o.context === 'site'}" title="The planting is the subject: the existing trees, the buildings and the contours are left out of this view, and while one bed is looked at the other beds step back. This brings them back. Nothing in the site, in Layers or in any count changes.">Site context</button>` : ''}${any && !this.real ? `<button type="button" class="ctx ${this.close ? 'on' : ''}" data-ov="scale" data-ovw-scale="${this.close ? 'close' : 'bed'}" aria-pressed="${this.close}" title="One plant and what stands around it, from close by and a little lower: the plant you picked, else one in the open middle of the planting. Press again for the whole bed.">Close-up</button>` : ''}${any ? `<small data-ovw-total>${plural(D.plants.length, 'plant')} · ${D.species.size} species</small>` : ''}</div>
 <div class="ovviews" role="tablist" aria-label="View">${VIEWS.map(([k, n]) => `<button type="button" role="tab" aria-selected="${v === k}" class="${v === k ? 'on' : ''}" data-ov="view" data-view="${k}" data-ovw-view="${k}">${n}</button>`).join('')}</div>
-<div class="viewmenu"><span class="dispwrap" data-ovw-display><button type="button" data-ov="display" data-ovw-open="display" class="${this.displayOpen ? 'on' : ''}" aria-expanded="${this.displayOpen}" aria-haspopup="true" title="How the planting is drawn. It changes no plant, no place and no count.">Display</button>${this.displayOpen ? `<div class="disppop" role="group" aria-label="Display"><div class="drow"><span class="dl">Drawing</span><span class="dseg">${Object.keys(STYLE_NAME).map((k) => `<button type="button" data-ov="style" data-style="${k}" data-ovw-style="${k}" class="${!this.footprints && this.style === k ? 'on' : ''}" aria-pressed="${!this.footprints && this.style === k}" ${this.footprints ? 'disabled' : ''} title="${esc(STYLES[k].name)}">${STYLE_NAME[k]}</button>`).join('')}</span></div><label class="dchk"><input type="checkbox" data-ov="estimate" data-ovw-estimate ${this.estimate ? 'checked' : ''} ${this.footprints || !this.noHeight ? 'disabled' : ''}><span>Estimated heights<small>${this.noHeight ? `${plural(this.noHeight, 'species', 'species')} without a recorded height: a visual estimate, for the drawing only` : 'every plant has a recorded height'}</small></span></label><label class="dchk"><input type="checkbox" data-ov="footprints" data-ovw-footprints="${this.footprints}" ${this.footprints ? 'checked' : ''}><span>Footprints<small>the working drawing: the circle of every plant's spread</small></span></label></div>` : ''}</span><button type="button" data-ov="panel" data-panel="plants" data-ovw-open="plants" class="${this.panel === 'plants' || this.panel === 'plant' ? 'on' : ''}" ${any ? '' : 'disabled'}>Plants</button><button type="button" data-ov="layers" data-ovw-open="layers" class="${this.layersOpen ? 'on' : ''}" aria-expanded="${this.layersOpen}">Layers</button><button type="button" class="primary" data-ov="export" data-ovw-open="export" ${any ? '' : 'disabled'}>Export</button><span class="zoomset" role="group" aria-label="Camera"><button type="button" data-ov="zoom" data-k="0.8" aria-label="Zoom out">−</button><button type="button" data-ov="fit" title="Fit what is looked at">Fit</button><button type="button" data-ov="zoom" data-k="1.25" aria-label="Zoom in">+</button></span><button type="button" data-ov="fullscreen" data-ovw-full aria-pressed="${full}">${full ? 'Exit full screen' : 'Full screen'}</button></div>`;
+<div class="viewmenu"><span class="dispwrap" data-ovw-display><button type="button" data-ov="display" data-ovw-open="display" class="${this.displayOpen ? 'on' : ''}" aria-expanded="${this.displayOpen}" aria-haspopup="true" title="How the planting is drawn. It changes no plant, no place and no count.">Display</button>${this.displayOpen ? `<div class="disppop" role="group" aria-label="Display"><div class="drow"><span class="dl">Drawing</span><span class="dseg">${Object.keys(STYLE_NAME).map((k) => `<button type="button" data-ov="style" data-style="${k}" data-ovw-style="${k}" class="${!this.footprints && this.style === k ? 'on' : ''}" aria-pressed="${!this.footprints && this.style === k}" ${this.footprints ? 'disabled' : ''} title="${esc(STYLES[k].name)}">${STYLE_NAME[k]}</button>`).join('')}</span></div>${v === 'axo' ? `<div class="drow"><span class="dl">Camera</span><span class="dseg">${[['ortho', 'Orthographic', 'Parallel projection: every plant at the same scale'], ['persp', 'Perspective', 'A perspective on the same geometry: what is near is drawn larger. A way of looking in Axo, not another output.']].map(([k, n, t]) => `<button type="button" data-ov="lens" data-lens="${k}" data-ovw-lens="${k}" class="${!this.footprints && this.lens === (k === 'persp') ? 'on' : ''}" aria-pressed="${!this.footprints && this.lens === (k === 'persp')}" ${this.footprints ? 'disabled' : ''} title="${esc(t)}">${n}</button>`).join('')}</span></div>` : ''}<label class="dchk"><input type="checkbox" data-ov="estimate" data-ovw-estimate ${this.estimate ? 'checked' : ''} ${this.footprints || !this.noHeight ? 'disabled' : ''}><span>Estimated heights<small>${this.noHeight ? `${plural(this.noHeight, 'species', 'species')} without a recorded height: a visual estimate, for the drawing only` : 'every plant has a recorded height'}</small></span></label><label class="dchk"><input type="checkbox" data-ov="footprints" data-ovw-footprints="${this.footprints}" ${this.footprints ? 'checked' : ''}><span>Footprints<small>the working drawing: the circle of every plant's spread</small></span></label></div>` : ''}</span><button type="button" data-ov="panel" data-panel="plants" data-ovw-open="plants" class="${this.panel === 'plants' || this.panel === 'plant' ? 'on' : ''}" ${any ? '' : 'disabled'}>Plants</button><button type="button" data-ov="layers" data-ovw-open="layers" class="${this.layersOpen ? 'on' : ''}" aria-expanded="${this.layersOpen}">Layers</button><button type="button" class="primary" data-ov="export" data-ovw-open="export" ${any ? '' : 'disabled'}>Export</button><span class="zoomset" role="group" aria-label="Camera"><button type="button" data-ov="zoom" data-k="0.8" aria-label="Zoom out">−</button><button type="button" data-ov="fit" title="Fit what is looked at">Fit</button><button type="button" data-ov="zoom" data-k="1.25" aria-label="Zoom in">+</button></span><button type="button" data-ov="fullscreen" data-ovw-full aria-pressed="${full}">${full ? 'Exit full screen' : 'Full screen'}</button></div>`;
+    if (this.real) for (const e of this.bar.querySelectorAll('[data-ovw-display], [data-ovw-open="plants"], [data-ovw-open="layers"], .zoomset, [data-ovw-full]')) e.remove();      // the tools of the drawing
   }
   renderLeft() {
-    const on = this.layersOpen; this.left.hidden = !on; if (!on) { this.left.replaceChildren(); return; }
+    const on = this.layersOpen && !this.real; this.left.hidden = !on; if (!on) { this.left.replaceChildren(); return; }
     renderLayerTree(this.ui, this.left, { readOnly: true, onClose: () => this.run('layers') });
-    const n = this.D.plants.length - this.shown.length, p = document.createElement('p'); p.className = 'lnote'; p.dataset.ovwLayernote = ''; p.textContent = 'Showing and hiding changes what is drawn here. It changes no plant and no count.' + (this.isolating ? ' While one bed is looked at, existing trees, buildings and contours are left out of this view: Site context in the bar brings them back.' : '') + (n ? ` ${plural(n, 'plant')} hidden now.` : ''); this.left.append(p);
+    const n = this.D.plants.length - this.shown.length, p = document.createElement('p'); p.className = 'lnote'; p.dataset.ovwLayernote = ''; p.textContent = 'Showing and hiding changes what is drawn here. It changes no plant and no count.' + (this.isolating ? ' Existing trees, buildings and contours are left out of this view: Site context in the bar brings them back.' : '') + (n ? ` ${plural(n, 'plant')} hidden now.` : ''); this.left.append(p);
   }
   spec(info, look, cls = 'ovspec') { return `<svg viewBox="0 0 100 100" class="${cls}" aria-hidden="true">${glyph({ f: info.form, c: look.color }, 50, 91, 75, info.form === 'Groundcover' ? 34 : 75, 1)}</svg>`; }
   bloomStrip(info) { const rec = info.flowering, sea = !rec && info.seasons && info.seasons.length ? info.seasons : null, m = this.month; return `<div class="bloom" data-ovw-bloom="${rec ? 'months' : sea ? 'season' : 'none'}">${MON.map((x, i) => { const s = sea && sea.includes(SEASON_OF[i]); return `<i class="${rec ? (rec[i] ? 'f' : '') : sea ? (s ? 's' : '') : 'u'}${i === m ? ' now' : ''}" style="${rec && rec[i] ? `background:${info.flowerTone || info.color}` : ''}" title="${MONTHS[i]}: ${rec ? (rec[i] ? 'flowering on record' : 'no record for this month') : sea ? (s ? 'in the flowering season a source gives (' + SEASON_OF[i] + '); the month itself is not on record' : 'outside the recorded season') : 'no month is on record'}"><b>${x[0]}</b></i>`; }).join('')}</div>`; }
   assetLine(plantId) { const c = this.assets.confirmed[plantId], ph = this.assets.photos[plantId]; return (c ? 'Approximate form · confirmed by the designer' : 'Approximate form · not confirmed') + (ph ? ` · photo: ${ph.name}` : ''); }
+  assetRows(list) { const m = this.month; return `<div class="alist" data-ovw-assets>${list.map((s) => { const c = this.assets.confirmed[s.plantId], ph = this.assets.photos[s.plantId], url = this.photos.get(s.plantId), k = lookOf(s.info, m);
+        return `<div class="arow" data-ovw-assetrow="${esc(s.plantId)}" data-confirmed="${c ? 1 : 0}">${url ? `<img src="${esc(url)}" alt="">` : this.spec(s.info, k, 'ovspec sm')}<div class="grow"><b>${esc(this.name(s))}</b><small>${esc(HABIT_WORD[this.habit({ plantId: s.plantId, mixId: [...s.mixes.keys()][0], memberId: s.info.memberId }).hb.level])} · ${c ? 'confirmed · approximate' : 'needs confirmation · approximate'}</small>${ph ? `<small class="ph-name">Photo: ${esc(ph.name)}${url ? '' : ' (attached in an earlier session; the image itself is not saved)'} <button type="button" class="link" data-ov="photoOff" data-id="${esc(s.plantId)}">remove</button></small>` : ''}<div class="btns"><button type="button" data-ov="confirm" data-id="${esc(s.plantId)}" data-ovw-confirm="${esc(s.plantId)}" class="${c ? 'on' : ''}" aria-pressed="${!!c}">${c ? 'Confirmed ✓' : 'Confirm'}</button><button type="button" data-ov="photo" data-id="${esc(s.plantId)}">${ph ? 'Replace photo' : 'Photo…'}</button></div></div></div>`; }).join('')}</div>`; }
+  // THE REALISTIC PAGE. It covers the drawing: what a render would be made from (the references of the plants, confirmed
+  // by the designer; the committed design, as it stands), and the state of the render. No image generation is connected,
+  // so it says that none can be made, and shows no picture in its place.
+  renderReal() {
+    const el = this.realEl, on = this.real && this.D.plants.length > 0; el.hidden = !on; if (!on) { if (el.firstChild) el.innerHTML = ''; return; }
+    const D = this.D, list = this.speciesList(), done = list.filter((s) => this.assets.confirmed[s.plantId]).length, photos = list.filter((s) => this.assets.photos[s.plantId]).length, fb = this.focusBed(), top = el.scrollTop, n = fb ? D.beds.get(fb.bedId).count : D.plants.length, sp = fb ? list.filter((s) => s.byBed.get(fb.bedId)).length : list.length;
+    el.innerHTML = `<div class="rwrap"><header><div class="eyebrow">REALISTIC</div><h2>Photo-level render</h2><p class="lead">A picture made from the committed design and from references of its plants. It is an output of its own: Plan is the technical drawing, Axo is the drawing in three dimensions, and neither is shown here in its place.</p>
+<div class="rstate" data-ovw-realstate="unavailable"><b>It cannot be generated yet</b><span>No image generation is connected to this build. No picture is shown here, and none is made up.</span></div></header>
+<div class="rcols"><section class="rcol" data-ovw-realstep="references"><h3><i>1</i>Plant references</h3><p class="small">How each plant should look. Confirm the approximate form, or attach your own photo as the reference. <span data-ovw-assetcount><b>${done}</b> of ${list.length} confirmed${photos ? ` · ${plural(photos, 'photo')}` : ''}</span>${done < list.length ? ` · <button type="button" class="link" data-ov="confirmAll" data-ovw-confirmall>Confirm all as approximate</button>` : ''}</p>${this.assetRows(list)}</section>
+<section class="rcol" data-ovw-realstep="scene"><h3><i>2</i>What would be rendered</h3><dl class="kv"><dt>Scope</dt><dd>${fb ? esc(short(fb.name || fb.bedId)) : 'Whole site'}<small>chosen in the bar above</small></dd><dt>Plants</dt><dd><b>${n.toLocaleString()}</b> of ${sp} species<small>the committed design, as placed</small></dd><dt>Month</dt><dd>${MONTHS[this.month]}<small>the month picked in Plan or Axo</small></dd><dt>Sizes</dt><dd>${this.noHeight ? `${plural(this.noHeight, 'species', 'species')} without a recorded height` : 'every plant has a recorded height'}<small>${this.noHeight ? 'a render would need a height for them: an estimate would be said, never written to the design' : 'as recorded'}</small></dd></dl><p class="small foot">Read from the same committed design as Plan and Axo. No plant, place, size or count is changed for a render.</p></section>
+<section class="rcol" data-ovw-realstep="render"><h3><i>3</i>Render</h3><button type="button" class="primary wide" disabled data-ovw-generate>Generate · not available</button><p class="small">Kept with the project now: which references are confirmed (${done} of ${list.length}) and the names of the photos attached. A render, once it can be made, is kept as a result of its own with the revision of the design it was made from.</p><p class="small">A photo is kept for this session as a reference; only its name is saved. Matching references by a language model is not enabled.</p><button type="button" class="wide" data-ov="view" data-view="axo" data-ovw-toaxo>Open the Axo drawing</button></section></div></div>`;
+    el.scrollTop = top;
+  }
   renderRight() {
-    const D = this.D, p = this.panel, el = this.right, m = this.month, fb = this.focusBed(); el.hidden = !p; el.dataset.panel = p || ''; if (!p) { el.innerHTML = ''; return; }
+    const D = this.D, p = this.real ? null : this.panel, el = this.right, m = this.month, fb = this.focusBed(); el.hidden = !p; el.dataset.panel = p || ''; if (!p) { el.innerHTML = ''; return; }
     const top = el.scrollTop, head = (t, back = false) => `<header class="ph">${back ? '<button type="button" class="back" data-ov="panel" data-panel="plants" aria-label="All plants">←</button>' : ''}<h2>${t}</h2><button type="button" class="x" data-ov="panel" data-panel="${esc(p)}" data-ovw-close aria-label="Close">×</button></header>`;
     if (p === 'plants') {
       const list = this.speciesList(), hid = D.plants.length - this.shown.length;
@@ -379,18 +413,17 @@ class OverviewUI {
       el.innerHTML = `${head(esc(this.name(s)), true)}<div class="latin">${esc(info.latin || '')}</div><div class="fig">${this.spec(info, k)}<span class="st" data-ovw-state="${k.state}">${MONTHS[m]} · ${esc(STATE_WORD[k.state])}</span></div>
 <dl class="kv" data-ovw-plantcard="${esc(s.plantId)}"><dt>Role</dt><dd data-k="role">${roles.length ? esc(roles.map(word).join(', ')) : '<span class="unk">not recorded</span>'}</dd><dt>Count</dt><dd data-k="count"><b>${s.count}</b> in the design${fb ? ` · ${nf} in ${esc(short(fb.name || fb.bedId))}` : ''}</dd><dt>Size</dt><dd data-k="size">${size}<small>Placed at an operational radius of ${rs.map((r) => f2(r)).join(' / ')} m.</small>${noH && this.landscape ? `<small class="est" data-ovw-est="${this.estimate ? 'estimate' : 'ground'}">${this.estimate ? `Drawn ${f2(hab.trial.height)} m high: a visual estimate for this drawing only. The design and the exports keep “not on record”.` : 'Drawn as ground foliage: no height is assumed.'}</small>` : ''}</dd><dt>Form</dt><dd>${esc(info.form)}${info.evergreen === true ? ' · evergreen' : info.evergreen === false ? ' · deciduous' : ''}</dd><dt>Drawing</dt><dd data-k="habit" data-ovw-habit="${hab.level}">${esc(HABIT_WORD[hab.level] || HABIT_WORD.form)}${hab.level === 'genus' && hab.latin ? ` (<i>${esc(hab.latin)}</i>)` : ''}</dd><dt>Source mix</dt><dd data-k="mix">${[...s.mixes].map(([id, n]) => `<button type="button" class="link" data-ov="stage" data-stage="mix" data-mix="${esc(id)}" title="Open this mix in Intention &amp; Mix">${esc(short(n))}</button>`).join(' · ')}</dd></dl>
 <div class="eyebrow">Bloom</div>${this.bloomStrip(info)}<p class="small">${info.flowering ? 'Months a source gives for flowering' + (info.flowerColours ? ` (${esc(info.flowerColours.join(', '))})` : '') + '. A recorded month is not a forecast for this site.' : info.seasons ? `No month is on record; a source gives the season: ${esc(info.seasons.join(', '))}. The three months of a season are drawn paler, as a season record, never as recorded months.` : 'No flowering record is held for this plant. It is drawn neutral all year.'}${info.growth ? ` Active growth on record: ${esc(info.growth.join(', '))}.` : ''}</p>
-<div class="eyebrow">Visual asset</div><p class="small" data-ovw-asset="${this.assets.confirmed[s.plantId] ? 'confirmed' : 'open'}">${esc(this.assetLine(s.plantId))}</p><button type="button" class="wide" data-ov="panel" data-panel="assets">Visual assets…</button>`;
+<div class="eyebrow">Visual asset</div><p class="small" data-ovw-asset="${this.assets.confirmed[s.plantId] ? 'confirmed' : 'open'}">${esc(this.assetLine(s.plantId))}</p><button type="button" class="wide" data-ov="view" data-view="realistic">Plant references · Realistic…</button>`;
     } else {
       const list = this.speciesList(), done = list.filter((s) => this.assets.confirmed[s.plantId]).length;
       el.innerHTML = `${head('Visual assets')}<p class="small">Each plant is drawn from a parametric habit at its recorded size: the habit of its species where one is written, else of its growth form. An approximate morphology, not a photoreal model. Confirm the approximation, or attach your own photo as a reference.</p><p class="small" data-ovw-assetcount><b>${done}</b> of ${list.length} confirmed${done < list.length ? ` · <button type="button" class="link" data-ov="confirmAll" data-ovw-confirmall>Confirm all as approximate</button>` : ''}</p>
-<div class="alist" data-ovw-assets>${list.map((s) => { const c = this.assets.confirmed[s.plantId], ph = this.assets.photos[s.plantId], url = this.photos.get(s.plantId), k = lookOf(s.info, m);
-        return `<div class="arow" data-ovw-assetrow="${esc(s.plantId)}" data-confirmed="${c ? 1 : 0}">${url ? `<img src="${esc(url)}" alt="">` : this.spec(s.info, k, 'ovspec sm')}<div class="grow"><b>${esc(this.name(s))}</b><small>${esc(HABIT_WORD[this.habit({ plantId: s.plantId, mixId: [...s.mixes.keys()][0], memberId: s.info.memberId }).hb.level])} · ${c ? 'confirmed · approximate' : 'needs confirmation · approximate'}</small>${ph ? `<small class="ph-name">Photo: ${esc(ph.name)}${url ? '' : ' (attached in an earlier session; the image itself is not saved)'} <button type="button" class="link" data-ov="photoOff" data-id="${esc(s.plantId)}">remove</button></small>` : ''}<div class="btns"><button type="button" data-ov="confirm" data-id="${esc(s.plantId)}" data-ovw-confirm="${esc(s.plantId)}" class="${c ? 'on' : ''}" aria-pressed="${!!c}">${c ? 'Confirmed ✓' : 'Confirm'}</button><button type="button" data-ov="photo" data-id="${esc(s.plantId)}">${ph ? 'Replace photo' : 'Photo…'}</button></div></div></div>`; }).join('')}</div>
+${this.assetRows(list)}
 <p class="small foot" data-ovw-llm>Matching assets by a language model is not enabled in this build. A photo is kept for this session as a reference; only its name is saved. It makes no 3D model and changes no plant.</p>`;
     }
     el.scrollTop = top;
   }
   renderSeason() {
-    const D = this.D, m = this.month, el = this.season, any = D.plants.length > 0; el.hidden = !any; if (!any) return;
+    const D = this.D, m = this.month, el = this.season, any = D.plants.length > 0 && !this.real; el.hidden = !any; if (!any) return;
     const play = el.querySelector('[data-ovw-play]'); play.textContent = this.playing ? 'Ⅱ' : '▶'; play.setAttribute('aria-label', this.playing ? 'Pause' : 'Play the year'); play.setAttribute('aria-pressed', String(this.playing));
     if (Number(this.range.value) !== m) this.range.value = String(m); this.range.setAttribute('aria-valuetext', MONTHS[m]); el.querySelector('[data-ovw-month]').textContent = MONTHS[m]; el.dataset.month = String(m);
     for (const b of el.querySelectorAll('[data-ovw-m]')) { const on = Number(b.dataset.ovwM) === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
@@ -401,8 +434,7 @@ class OverviewUI {
     const D = this.D, el = this.noteEl, parts = [], out = [D.trial ? plural(D.trial, 'trial placement') : null, D.stale ? plural(D.stale, 'out-of-date assignment') : null, D.open ? plural(D.open, 'assignment') + ' without a placement' : null].filter(Boolean);
     if (!D.plants.length) parts.push(`<div class="ncard" data-ovw-empty><div class="eyebrow">OVERVIEW</div><h2>No committed planting yet</h2><p>Overview shows what Composition has placed and kept: plants with positions, through the year.${out.length ? ` Not shown: ${out.join(', ')}.` : ''}</p><button type="button" class="primary" data-ov="stage" data-stage="composition" data-ovw-go="composition">Go to Composition</button></div>`);
     else {
-      if (this.view === 'realistic' && this.landscape) parts.push(`<div class="npill" data-ovw-realnote>Parametric plant habits at their recorded size · not photoreal. <button type="button" class="link" data-ov="panel" data-panel="assets">${this.allConfirmed() ? 'Assets confirmed' : 'Confirm assets…'}</button></div>`);
-      if (this.landscape && this.noHeight) { const n = this.noHeight, one = n === 1; parts.push(`<div class="npill" data-ovw-estnote="${this.estimate ? 'estimate' : 'ground'}">${plural(n, 'species', 'species')} without a recorded height ${this.estimate ? `stand${one ? 's' : ''} at a visual estimate · this drawing only` : `${one ? 'is' : 'are'} drawn as ground foliage`}. <button type="button" class="link" data-ov="estimate">${this.estimate ? 'Draw as ground foliage' : 'Show the estimate'}</button></div>`); }
+      if (this.landscape && this.noHeight && !this.real) { const n = this.noHeight, one = n === 1; parts.push(`<div class="npill" data-ovw-estnote="${this.estimate ? 'estimate' : 'ground'}">${plural(n, 'species', 'species')} without a recorded height ${this.estimate ? `stand${one ? 's' : ''} at a visual estimate · this drawing only` : `${one ? 'is' : 'are'} drawn as ground foliage`}. <button type="button" class="link" data-ov="estimate">${this.estimate ? 'Draw as ground foliage' : 'Show the estimate'}</button></div>`); }
       if (out.length) parts.push(`<div class="npill" data-ovw-left-out>Committed design only · not shown: ${out.join(', ')}. <button type="button" class="link" data-ov="stage" data-stage="composition">Composition</button></div>`);
     }
     el.hidden = !parts.length; el.dataset.empty = D.plants.length ? '0' : '1'; el.innerHTML = parts.join('');
@@ -413,7 +445,7 @@ class OverviewUI {
     el.innerHTML = `<div class="modal-back"><div class="modal" role="dialog" aria-modal="true" aria-label="Export the design"><div class="eyebrow">OVERVIEW · EXPORT</div><h2>Export the design</h2><p class="minor" data-ovw-exportscope>The committed design: ${plural(D.plants.length, 'plant')} of ${D.species.size} species in ${plural(D.beds.size, 'bed')}. Trials, out-of-date results and unplaced assignments are in no file.</p>
 <div class="entry" data-ovw-class="package"><div class="grow"><h3>Planting package</h3><p>The plan as drawn, the schedule counted from the placed plants, the mixes as specified and the bloom calendar on record.</p></div><div class="btns">${b('plan', 'Plan · SVG')}${b('schedule', 'Schedule · CSV')}${b('mixes', 'Mix specification · JSON')}${b('bloom', 'Bloom calendar · CSV')}${b('print', 'Printable page · PDF', 'Opens a page to print or to save as PDF')}</div></div>
 <div class="entry" data-ovw-class="model"><div class="grow"><h3>Editable model</h3><p>Project data, beds and every placed plant with its coordinates. Coordinates are local site metres (${esc(F.name)}), not WGS84 longitude and latitude.</p></div><div class="btns">${b('model', 'Project · JSON')}${b('geometry', 'Geometry · local XY JSON')}${na('GLB', 'A 3D model file is not written by this build: the conversion has not been verified.')}${na('DXF', 'A CAD drawing is not written by this build: the conversion has not been verified.')}</div></div>
-<div class="entry" data-ovw-class="view"><div class="grow"><h3>Visualization</h3><p>The view as it stands now: ${esc(VIEWS.find((v) => v[0] === this.view)[1])}, ${MONTHS[this.month]}${this.landscape ? `, ${STYLE_NAME[this.style].toLowerCase()} drawing (parametric habits, not photoreal${this.assumedHeights ? '; heights not on record are a visual estimate' : ''})` : ', footprints'}. The model canvas without the labels of the page.</p></div><div class="btns">${b('png', 'Current view · PNG')}</div></div>
+<div class="entry" data-ovw-class="view"><div class="grow"><h3>Visualization</h3><p>${this.real ? 'Realistic has no picture to save: no render can be made yet.' : ''}<span ${this.real ? 'hidden' : ''}>The view as it stands now: ${esc(VIEWS.find((v) => v[0] === this.view)[1])}, ${MONTHS[this.month]}${this.landscape ? `, ${STYLE_NAME[this.style].toLowerCase()} drawing (parametric habits, not photoreal${this.assumedHeights ? '; heights not on record are a visual estimate' : ''})` : ', footprints'}. The model canvas without the labels of the page.</span></p></div><div class="btns">${this.real ? na('Render', 'No render exists: image generation is not connected. Plan and Axo can be saved as drawings.') : b('png', 'Current view · PNG')}</div></div>
 <p class="small">Review exports of a working design, not construction documents. Nothing is uploaded and no link is made: the files are written by this browser.</p><div class="actions"><button type="button" data-ov="closeModal" data-ovw-closemodal>Close</button></div></div></div>`;
   }
 
@@ -500,7 +532,7 @@ class OverviewUI {
   api() {
     const self = this;
     return { ready: () => !!(self.on && self.P),
-      state: () => { const D = self.D, m = self.month; return { on: self.on, focus: self.focus, view: self.view, sceneView: self.ui.S.view, month: m, monthName: MONTHS[m], playing: self.playing, panel: self.panel, sel: self.sel, layersOpen: self.layersOpen, modal: self.modal, committed: D.plants.length, species: D.species.size, assignments: D.asg.length, trial: D.trial, stale: D.stale, open: D.open, beds: self.bedsWith().map((b) => ({ bedId: b.bedId, name: b.name || null, plants: D.beds.get(b.bedId).count })), shown: self.shown.length, drawn: self.layer ? { symbols: self.layer.count, volumes: self.layer.volumes, visible: self.layer.group.visible, pending: self.layer.pending } : null, geo: self.geo ? { visible: self.geo.group.visible, style: self.geo.style, light: self._light, ...self.geo.stats } : null, style: self.style, footprints: self.footprints, estimate: self.estimate, noHeight: self.noHeight, assumedHeights: self.assumedHeights || 0, confirmed: Object.keys(self.assets.confirmed).length, photos: Object.keys(self.assets.photos).length, camera: self.ui.scene.getCamera() }; },
+      state: () => { const D = self.D, m = self.month; return { on: self.on, focus: self.focus, view: self.view, sceneView: self.ui.S.view, month: m, monthName: MONTHS[m], playing: self.playing, panel: self.panel, sel: self.sel, layersOpen: self.layersOpen, modal: self.modal, committed: D.plants.length, species: D.species.size, assignments: D.asg.length, trial: D.trial, stale: D.stale, open: D.open, beds: self.bedsWith().map((b) => ({ bedId: b.bedId, name: b.name || null, plants: D.beds.get(b.bedId).count })), shown: self.shown.length, drawn: self.layer ? { symbols: self.layer.count, volumes: self.layer.volumes, visible: self.layer.group.visible, pending: self.layer.pending } : null, geo: self.geo ? { visible: self.geo.group.visible, style: self.geo.style, light: self._light, ...self.geo.stats } : null, style: self.style, lens: self.lens ? 'persp' : 'ortho', real: self.real, footprints: self.footprints, estimate: self.estimate, noHeight: self.noHeight, assumedHeights: self.assumedHeights || 0, confirmed: Object.keys(self.assets.confirmed).length, photos: Object.keys(self.assets.photos).length, camera: self.ui.scene.getCamera() }; },
       instances: () => self.shown.map((q) => ({ id: q.id, plantId: q.plantId, x: q.x, y: q.y, radiusM: q.radiusM })),
       looks: (month = self.month) => self.speciesList().map((s) => ({ plantId: s.plantId, name: self.name(s), count: s.count, ...lookOf(s.info, month), flowering: s.info.flowering, evergreen: s.info.evergreen })),
       species: () => self.speciesList().map((s) => ({ plantId: s.plantId, name: self.name(s), latin: s.info.latin, count: s.count, roles: [...s.roles], mixes: [...s.mixes.keys()], form: s.info.form })),

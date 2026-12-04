@@ -151,3 +151,24 @@
 .ov .disppop .dchk input:disabled + span { color: var(--mut); }
 .ov .disppop .dchk small { display: block; margin-top: 1px; font-size: 11px; line-height: 1.35; color: var(--mut); }
 .ov .kv small.est { color: #8a6a3c; }
+
+/* Final targeted corrections · Realistic: a page of its own over the drawing (references, what would be rendered, the state of the render) */
+#ovwreal { position: absolute; inset: 0; z-index: 4; background: #fbfaf6; overflow: auto; padding: 150px 40px 48px; }
+#ovwreal .rwrap { max-width: 1120px; margin: 0 auto; }
+#ovwreal header { max-width: 660px; }
+#ovwreal .eyebrow { margin-top: 0; }
+#ovwreal h2 { font-size: 24px; font-weight: 500; letter-spacing: -.01em; margin: 0 0 8px; text-transform: none; color: var(--ink); }
+#ovwreal .lead { color: var(--mut); font-size: 13.5px; margin: 0 0 16px; }
+#ovwreal .rstate { display: flex; flex-direction: column; gap: 2px; padding: 11px 14px; border: 1px solid #e3d5c2; border-radius: 8px; background: #fbf6ee; color: #6f5631; }
+#ovwreal .rstate b { font-weight: 600; color: #5d4521; }
+#ovwreal .rcols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, .9fr); gap: 0; margin-top: 28px; border-top: 1px solid var(--line); }
+#ovwreal .rcol { padding: 18px 26px 0 0; min-width: 0; }
+#ovwreal .rcol + .rcol { padding-left: 26px; border-left: 1px solid var(--line); }
+#ovwreal .rcol:last-child { padding-right: 0; }
+#ovwreal h3 { font-size: 14px; font-weight: 600; margin: 0 0 8px; display: flex; align-items: center; gap: 9px; }
+#ovwreal h3 i { font-style: normal; font-size: 11px; font-weight: 600; width: 20px; height: 20px; border-radius: 50%; border: 1px solid #b9c9b1; color: var(--accent); display: inline-grid; place-items: center; }
+#ovwreal .kv { grid-template-columns: 64px 1fr; gap: 9px 12px; }
+#ovwreal .foot { margin-top: 14px; }
+#ovwreal button.wide { margin: 0 0 10px; }
+#ovwreal [data-ovw-generate]:disabled { opacity: 1; background: #e9ece5; border-color: #d9e0d5; color: #7c8878; }
+@media (max-width: 1080px) { #ovwreal { padding: 196px 20px 40px; } #ovwreal .rcols { grid-template-columns: 1fr; } #ovwreal .rcol, #ovwreal .rcol + .rcol { padding: 18px 0; border-left: 0; border-top: 1px solid var(--line); } #ovwreal .rcol:first-child { border-top: 0; } }
