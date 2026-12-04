@@ -217,6 +217,45 @@
 #siteinsp .asmlist { list-style: none; margin: 0; padding: 0; display: grid; }
 #siteinsp .asmrow { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; align-items: baseline; text-align: left; border: 0; border-top: 1px solid #EEEFEB; background: none; padding: 6px 2px; font: inherit; font-size: 12px; cursor: pointer; }
 #siteinsp .asmrow:hover { background: #F8F9F5; } #siteinsp .asmrow b { font-weight: 500; } #siteinsp .asmrow small { color: var(--text-2, #62665F); font-size: 11px; } #siteinsp .asmrow .from { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #siteinsp .asmrow .for { text-align: right; white-space: nowrap; }
+
+/* Final · 01 Site Setup, the Inspector read as one hierarchy: title and values in ink, labels and notes in one secondary grey
+   at one size, controls on one left and right edge. Assembly, Properties and Source keep their content. */
+#siteinsp .ttl h2 { letter-spacing: 0; text-transform: none; color: var(--ink); display: block; }
+#siteinsp .ttl .st { align-self: center; }
+#siteinsp .sub, #siteinsp .note, #siteinsp .effect, #siteinsp .link { font-size: 11px; line-height: 1.45; }
+#siteinsp .effect b { font-weight: 500; }
+#siteinsp table.kv td { padding: 5px 0; } #siteinsp table.kv td:first-child { color: var(--text-2, #62665F); width: 35%; padding-right: 8px; }
+#siteinsp table.kv .v { font-weight: 500; } #siteinsp table.kv .v .null { font-weight: 400; }
+#siteinsp table.kv small, #siteinsp .asmrow small, #siteinsp .srclist small { color: var(--text-2, #62665F); font-size: 11px; line-height: 1.4; }
+#siteinsp h3 { align-items: baseline; } #siteinsp h3 small { font-size: 11px; }
+#siteinsp .asmrow { padding: 6px 0; } #siteinsp .asmrow .st { justify-self: end; }
+#siteinsp .note a { color: inherit; text-underline-offset: 2px; }
+/* Properties: every statement is a label over its control; the controls share both edges */
+#siteinsp .propform { display: grid; gap: 10px; }
+#siteinsp .prow, #siteinsp .prow.col { flex-direction: column; align-items: stretch; gap: 4px; margin: 0; }
+#siteinsp .prow .pl { justify-content: space-between; font-size: 12px; }
+#siteinsp .prow .seg { display: flex; } #siteinsp .prow .seg button { flex: 1; padding: 4px 6px; }
+#siteinsp .prow input[type="text"], #siteinsp .prow textarea { padding: 5px 8px; }
+#siteinsp .propform .note { margin: 0; }
+/* Source: name, licence and date of each record; its full record opens under it */
+#siteinsp .srclist { gap: 0; }
+#siteinsp .srclist li { border-top: 1px solid #EEEFEB; padding: 6px 0; } #siteinsp .srclist li.rec { padding: 0; }
+#siteinsp .srclist summary { display: grid; grid-template-columns: 1fr auto 10px; gap: 1px 8px; align-items: baseline; padding: 6px 0; cursor: pointer; list-style: none; }
+#siteinsp .srclist summary::-webkit-details-marker { display: none; }
+#siteinsp .srclist summary:hover { background: #F8F9F5; }
+#siteinsp .srclist summary b { grid-column: 1 / 3; font-weight: 500; font-size: 12px; }
+#siteinsp .srclist summary::after { content: '+'; grid-row: 1; grid-column: 3; color: var(--text-2, #62665F); font-size: 12px; text-align: right; }
+#siteinsp .srclist details[open] > summary::after { content: '\2013'; }
+#siteinsp .srclist summary .lic { grid-column: 1; } #siteinsp .srclist summary .when { grid-column: 2 / 4; grid-row: 2; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#siteinsp .srclist details > table.kv { margin: 0 0 8px; font-size: 11px; } #siteinsp .srclist details > table.kv td { padding: 3px 0; overflow-wrap: anywhere; } #siteinsp .srclist details > table.kv td:first-child { width: 34%; }
+#siteinsp .srclist details > table.kv a { color: inherit; text-underline-offset: 2px; }
+#siteinsp details.srcmore { font-size: 12px; border-top: 1px solid #EEEFEB; border-bottom: 1px solid #EEEFEB; } #siteinsp details.srcmore summary { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0; cursor: pointer; list-style: none; }
+#siteinsp details.srcmore summary::-webkit-details-marker { display: none; } #siteinsp details.srcmore summary::after { content: '+'; color: var(--text-2, #62665F); } #siteinsp details.srcmore[open] summary::after { content: '\2013'; }
+#siteinsp details.srcmore summary:hover { background: #F8F9F5; } #siteinsp details.srcmore .note { margin: 0 0 8px; }
+/* Import / input, the assembly desk: one weight for names and values, the last line on one row */
+#siteinput .asm-file b, #siteinput .asm-layers td b, #siteinput .asm-check b { font-weight: 500; }
+#siteinput .asm-layers th:first-child, #siteinput .asm-layers td:first-child { width: 142px; }
+#siteinput .row.end .sp { display: none; }
 #views [data-explode] { display: none; } #app[data-step="site"] #views [data-explode] { display: block; }
 .lab.exlab { pointer-events: auto; transform: translate(-100%, -50%); margin-left: -10px; border: 0; background: rgba(255,255,255,.9); border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 11.5px; letter-spacing: .04em; color: var(--ink); cursor: pointer; white-space: nowrap; }
 .lab.exlab:hover { background: var(--ink); color: #fff; }
