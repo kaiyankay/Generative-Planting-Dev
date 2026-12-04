@@ -173,7 +173,9 @@ export function renderTrace(h, html, D, sel, onPick, onPlant = null) {
 const EV = [['e:crit', 'Trait records'], ['e:regional', 'Regional records'], ['e:case', 'Recorded cases'], ['e:rel', 'Plant relations'], ['e:site', 'Site comparison'], ['e:gap', 'Open and unknown']];
 export function graphOf(D) {
   const { m, V, roles, origin } = D, mem = new Map(V.conditions.members.map((x) => [x.id, x])), rule = origin === 'rule' && !!D.cand, by = Object.fromEntries(EV.map(([k]) => [k, []])), edges = [], claims = V.sources.claims || [];
-  const E = (a, b, soft = false, hidden = false) => edges.push({ a, b, soft, hidden });
+  // kind: in (input → system) · sys (system → role) · mem (role → plant) · pe (plant → evidence) · ro (open role → open) · out (evidence → outcome)
+  const kindOf = (a, b) => (b === 'system' ? 'in' : a === 'system' ? 'sys' : b === 'result' ? 'out' : a.startsWith('role:') ? (b.startsWith('plant:') ? 'mem' : 'ro') : a.startsWith('plant:') ? 'pe' : 'in');
+  const E = (a, b, soft = false, hidden = false) => edges.push({ a, b, soft, hidden, kind: kindOf(a, b) });
   const picked = !!D.chosenSystem && D.chosenSystem === D.sys.key;
   E('site', 'system', !rule); E('priority', 'system', !rule); E('intention', 'system', !(origin === 'model' || (rule && (picked || !!D.words))));
   for (const r of roles) { E('system', 'role:' + r.id); if (r.open) { by['e:gap'].push('role:' + r.id); E('role:' + r.id, 'e:gap'); }
@@ -188,19 +190,21 @@ export function graphOf(D) {
   E('site', 'e:site', false, true); if (by['e:site'].length) E('e:site', 'result'); if (by['e:gap'].length) E('e:gap', 'result'); if (!by['e:site'].length && !by['e:gap'].length) for (const r of roles) for (const p of r.members) E('plant:' + p.id, 'result', false, true);
   return { edges, by, rule, picked };
 }
-// what a selection lights: the node, everything it rests on and everything that rests on it, along recorded lines only
-export function litOf(G, sel) {
-  if (!sel) return null; const seeds = sel === 'q:strategy' ? ['system'] : sel === 'q:roles' ? null : sel === 'q:plants' ? null : sel === 'q:knowledge' ? null : [sel], lit = new Set();
-  const up = (n) => { for (const e of G.edges) if (e.b === n && !lit.has(e.a)) { lit.add(e.a); up(e.a); } }, down = (n) => { for (const e of G.edges) if (e.a === n && !lit.has(e.b)) { lit.add(e.b); down(e.b); } };
-  if (sel === 'q:strategy') { lit.add('system'); up('system'); return lit; }
-  if (sel === 'q:roles') { lit.add('system'); for (const e of G.edges) if (e.a === 'system') lit.add(e.b); return lit; }
-  if (sel === 'q:plants') { for (const e of G.edges) if (e.a.startsWith('role:') && e.b.startsWith('plant:')) { lit.add(e.a); lit.add(e.b); } for (const k of ['e:crit', 'e:regional', 'e:case']) if (G.by[k].length && G.edges.some((e) => e.b === k && !e.soft)) lit.add(k); return lit; }
-  if (sel === 'q:knowledge') { for (const [k] of EV) if (k !== 'e:gap' && G.by[k].length) { lit.add(k); for (const id of G.by[k]) lit.add(id); } return lit; }
-  for (const s of seeds) { lit.add(s); up(s); if (!s.startsWith('e:') || s === 'e:site' || s === 'e:gap') down(s); }
-  // an evidence kind lights only the plants that hold it, not the other evidence of those plants
-  if (sel.startsWith('plant:') || sel.startsWith('role:')) for (const [k] of EV) if (lit.has(k) && !G.by[k].some((id) => lit.has(id))) lit.delete(k);
-  return lit;
+// what a selection shows: the nodes AND the very lines walked from it, along recorded lines only. A line is on the path
+// because it was walked (up to what the selection rests on, down to what rests on it), never because both of its ends
+// happen to be lit: another plant's line to the same kind of evidence is not this plant's derivation.
+export function pathOf(G, sel) {
+  if (!sel || sel === 'all') return null; const nodes = new Set(), edges = new Set(), Es = G.edges;
+  const up = (n) => { nodes.add(n); Es.forEach((e, i) => { if (e.b === n && !edges.has(i)) { edges.add(i); up(e.a); } }); }, down = (n) => { nodes.add(n); Es.forEach((e, i) => { if (e.a === n && !edges.has(i)) { edges.add(i); down(e.b); } }); };
+  const take = (f) => Es.forEach((e, i) => { if (f(e)) { edges.add(i); nodes.add(e.a); nodes.add(e.b); } });
+  if (sel === 'q:strategy') { nodes.add('system'); take((e) => e.kind === 'in' && e.b === 'system'); }
+  else if (sel === 'q:roles') { nodes.add('system'); take((e) => e.kind === 'sys'); }
+  else if (sel === 'q:plants') { const ks = ['e:crit', 'e:regional', 'e:case'].filter((k) => G.by[k].length && Es.some((e) => e.b === k && !e.soft)); take((e) => e.kind === 'mem' || (e.kind === 'pe' && ks.includes(e.b))); }
+  else if (sel === 'q:knowledge') take((e) => e.kind === 'pe' && e.b !== 'e:gap');
+  else { up(sel); down(sel); }
+  return { nodes, edges };
 }
+export function litOf(G, sel) { const P = pathOf(G, sel); return P ? P.nodes : null; }
 function detailKG(D, G, id) {
   const { m, V, roles, origin } = D, mem = new Map(V.conditions.members.map((x) => [x.id, x])), nameOf = (pid) => { const p = D.M.ps.find((k) => 'plant:' + k.id === pid); return p ? p.name : pid.replace(/^role:/, ''); }, X = (pid) => m.members.find((k) => 'plant:' + k.id === pid) || {}, claims = V.sources.claims || [];
   const src = (cs) => { const t = new Map(); for (const c of cs) t.set(c.sourceId, (t.get(c.sourceId) || 0) + 1); return [...t].map(([sid, n]) => { const S = D.sourcesById.get(sid); return { text: `${S ? S.title : sid} · ${n} record${n === 1 ? '' : 's'}`, url: S ? S.url : null }; }); };
@@ -232,17 +236,27 @@ function detailKG(D, G, id) {
 const QUESTIONS = [['q:strategy', 'Why this strategy?'], ['q:roles', 'Why these roles?'], ['q:plants', 'How were the plants chosen?'], ['q:knowledge', 'Which knowledge took part?'], ['e:gap', 'What is still open?']];
 function placeEdges(root) {
   const g = root.querySelector('.kg-graph'), sv = g && g.querySelector('svg.kg-edges'); if (!sv) return; const R = g.getBoundingClientRect(); if (!R.width) return; const W = g.scrollWidth, H = g.scrollHeight;
-  sv.setAttribute('viewBox', `0 0 ${W} ${H}`); sv.setAttribute('width', W); sv.setAttribute('height', H); const pos = new Map();
+  sv.setAttribute('viewBox', `0 0 ${W} ${H}`); sv.setAttribute('width', W); sv.setAttribute('height', H); const pos = new Map(), f = (v) => v.toFixed(1);
   for (const n of g.querySelectorAll('[data-kg]')) { const r = n.getBoundingClientRect(); pos.set(n.dataset.kg, { l: r.left - R.left + g.scrollLeft, r: r.right - R.left + g.scrollLeft, y: (r.top + r.bottom) / 2 - R.top + g.scrollTop }); }
-  for (const p of sv.querySelectorAll('path')) { const a = pos.get(p.dataset.a), b = pos.get(p.dataset.b); if (!a || !b) { p.setAttribute('d', ''); continue; } const x0 = a.r + 1, x1 = b.l - 1, mx = (x0 + x1) / 2; p.setAttribute('d', `M${x0.toFixed(1)} ${a.y.toFixed(1)}C${mx.toFixed(1)} ${a.y.toFixed(1)} ${mx.toFixed(1)} ${b.y.toFixed(1)} ${x1.toFixed(1)} ${b.y.toFixed(1)}`); }
+  const curve = (x0, y0, x1, y1) => { const mx = (x0 + x1) / 2; return `M${f(x0)} ${f(y0)}C${f(mx)} ${f(y0)} ${f(mx)} ${f(y1)} ${f(x1)} ${f(y1)}`; };
+  for (const p of sv.querySelectorAll('path[data-a]')) { const a = pos.get(p.dataset.a), b = pos.get(p.dataset.b); p.setAttribute('d', a && b ? curve(a.r + 1, a.y, b.l - 1, b.y) : ''); }
+  // summed lines: the plants that hold a kind of evidence are gathered on a bracket, and one line leaves it for that kind
+  const span = (ids) => { const ps = ids.split(' ').map((k) => pos.get(k)).filter(Boolean); return ps.length ? { ps, x: Math.max(...ps.map((q) => q.r)) + 9, lo: Math.min(...ps.map((q) => q.y)), hi: Math.max(...ps.map((q) => q.y)) } : null; };
+  const bus = sv.querySelector('path[data-bus]'), B = bus ? span(bus.dataset.bus) : null;
+  if (bus) bus.setAttribute('d', B ? B.ps.map((q) => `M${f(q.r + 1)} ${f(q.y)}H${f(B.x)}`).join('') + `M${f(B.x)} ${f(B.lo)}V${f(B.hi)}` : '');
+  for (const p of sv.querySelectorAll('path[data-sum]')) { const b = pos.get(p.dataset.sum), S = B && span(p.dataset.from); p.setAttribute('d', b && S ? curve(B.x, Math.max(S.lo, Math.min(S.hi, b.y)), b.l - 1, b.y) : ''); }
 }
 export function renderDerivation(h, html, D, sel, onPick, onPlant = null) {
-  const { sys, roles, ctx, cls } = D, G = graphOf(D), lit = litOf(G, sel), S3 = D.m.validation.suitability, isLit = (id) => !lit || lit.has(id);
+  const { sys, roles, ctx, cls } = D, G = graphOf(D), all = sel === 'all', P = pathOf(G, sel), lit = P ? P.nodes : null, S3 = D.m.validation.suitability;
+  // one object in hand (a plant, a role, a kind of evidence): its own lines, one by one. Otherwise the plant → evidence lines are summed per kind.
+  const single = !!sel && !all && /^(plant:|role:|e:)/.test(sel);
   const node = (id, cls2, ...kids) => h('button', { class: 'tr-node ' + cls2 + (sel === id ? ' on' : '') + (lit && lit.has(id) ? ' lit' : ''), 'data-kg': id, 'data-trace-node': id, 'aria-pressed': String(sel === id), onclick: () => onPick(id) }, kids);
   const col = (key, ...kids) => h('div', { class: 'kg-col', 'data-kg-col': key }, kids), n = (k) => G.by[k].length, pl = (c) => `${c} plant${c === 1 ? '' : 's'}`;
   const evSmall = { 'e:crit': n('e:crit') ? `criteria met · ${pl(n('e:crit'))}` : 'none recorded as met', 'e:regional': n('e:regional') ? `${G.rule ? 'tried first' : 'on record'} · ${pl(n('e:regional'))}` : 'none for these plants', 'e:case': n('e:case') ? `${G.rule ? 'ordered the trying' : 'on record'} · ${pl(n('e:case'))}` : 'no plant occurs in one', 'e:rel': D.rels.length ? `${D.rels.length} on record · not used to choose` : 'none on record', 'e:site': n('e:site') ? `checked here · ${pl(n('e:site'))}` : 'nothing could be compared', 'e:gap': n('e:gap') ? `${G.by['e:gap'].filter((k) => k.startsWith('role:')).length ? G.by['e:gap'].filter((k) => k.startsWith('role:')).length + ' open role · ' : ''}${pl(G.by['e:gap'].filter((k) => k.startsWith('plant:')).length)} with something unknown` : 'nothing open' };
   const heads = ['Site & intention', 'Planting system', 'Community roles', 'Selected plants', 'Knowledge evidence', 'Design outcome'].map((t) => h('div', { class: 'kg-hd' }, t));
-  const edges = `<svg class="kg-edges" aria-hidden="true">${G.edges.filter((e) => !e.hidden).map((e) => `<path data-a="${e.a}" data-b="${e.b}" class="${e.soft ? 'soft' : ''}${lit && lit.has(e.a) && lit.has(e.b) ? ' lit' : ''}"/>`).join('')}</svg>`;
+  const drawn = G.edges.map((e, i) => ({ e, i })).filter(({ e, i }) => !e.hidden && (all || (P ? P.edges.has(i) : true))), one = drawn.filter(({ e }) => all || single || e.kind !== 'pe'), summed = all || single ? [] : drawn.filter(({ e }) => e.kind === 'pe');
+  const kinds = EV.map(([k]) => k).filter((k) => summed.some(({ e }) => e.b === k)), fromOf = (k) => [...new Set(summed.filter(({ e }) => !k || e.b === k).map(({ e }) => e.a))].join(' '), on = P ? ' lit' : '';
+  const edges = `<svg class="kg-edges" aria-hidden="true">${one.map(({ e }) => `<path data-a="${e.a}" data-b="${e.b}" class="${e.soft ? 'soft' : ''}${on}"/>`).join('')}${summed.length ? `<path data-bus="${fromOf(null)}" class="sum${on}"/>` : ''}${kinds.map((k) => `<path data-sum="${k}" data-from="${fromOf(k)}" class="sum${summed.filter(({ e }) => e.b === k).every(({ e }) => e.soft) ? ' soft' : ''}${on}"/>`).join('')}</svg>`;
   const graph = h('div', { class: 'kg-graph', 'data-kg-graph': '' }, html(edges), heads,
     col('in', node('site', 'in', h('b', {}, 'Site conditions'), h('small', {}, `${ctx.label}${ctx.areaM2 ? ` · ${m2(ctx.areaM2)} m²` : ''}`)), node('priority', 'in', h('b', {}, 'Designer priority'), h('small', {}, ctx.priorities && ctx.priorities.length ? ctx.priorities.map((c) => c.schemeLabel).join(' + ') : cls ? cls.schemeLabel || cls.scheme : 'not recorded')), node('intention', 'in', h('b', {}, 'Design intention'), h('small', {}, D.origin === 'example' ? 'of the example' : D.words ? `“${D.words.slice(0, 30)}${D.words.length > 30 ? '…' : ''}”` : 'no words given'))),
     col('system', node('system', 'sys', h('b', {}, sys.name), h('small', {}, D.dir ? `direction: ${D.dir.name.toLowerCase()}` : sys.basis === 'recorded' ? 'planting system' : sys.basis === 'inferred' ? 'an inference of this page' : 'roles of its author'))),
@@ -250,15 +264,15 @@ export function renderDerivation(h, html, D, sel, onPick, onPlant = null) {
     col('plants', roles.flatMap((r) => r.members.map((p) => node('plant:' + p.id, 'plant', html(specimen(p)), h('span', {}, h('b', {}, p.name)), h('small', { class: 'pct', title: `${r.name}${p.shareKnown ? '' : ' · share not set'}` }, p.shareKnown ? p.pct + ' %' : '—'))))),
     col('evidence', EV.map(([k, name]) => node(k, 'ev' + (k === 'e:gap' ? ' gap' : '') + ((k === 'e:rel' ? D.rels.length : n(k)) ? '' : ' none'), h('b', {}, name), h('small', {}, evSmall[k])))),
     col('result', node('result', 'res', h('b', {}, short(D.m.name)), h('small', {}, S3.state === 'known_mismatch' ? 'a plant is known not to fit' : S3.maySayFits ? 'fits what is known' : 'site fit not known yet'))));
-  const d = sel ? detailKG(D, G, sel) : null, pid = sel && sel.startsWith('plant:') ? sel.slice(6) : null;
+  const d = sel && !all ? detailKG(D, G, sel) : null, pid = sel && sel.startsWith('plant:') ? sel.slice(6) : null;
   const detail = d ? h('div', { class: 'tr-detail kg-detail', 'data-trace-detail': sel, role: 'region', 'aria-live': 'polite', 'aria-label': d.title },
     h('div', { class: 'row between' }, h('h3', {}, d.title), d.tag ? h('span', { class: 'tag' }, d.tag) : null),
     d.rows && d.rows.length ? h('table', { class: 'kv' }, h('tbody', {}, d.rows.map(([k, v]) => h('tr', {}, h('td', {}, k), h('td', {}, v))))) : null,
     (d.notes || []).map((t) => h('p', {}, t)),
     d.records && d.records.length ? h('details', { class: 'kg-src', 'data-trace-sources': '' }, h('summary', {}, d.recordNote || `Sources · ${d.records.length}`), h('ul', { class: 'tr-src' }, d.records.map((r) => h('li', {}, r.url ? h('a', { href: r.url, target: '_blank', rel: 'noopener' }, r.text) : r.text)))) : d.recordNote ? h('p', { class: 'recs' }, h('small', {}, d.recordNote)) : null,
     pid && onPlant ? h('button', { class: 'link', 'data-trace-plant': pid, onclick: () => onPlant(pid) }, 'Open this plant in Customize →') : null)
-    : h('p', { class: 'tr-hint' }, 'Select a role, a plant or a kind of evidence: the lines it rests on stay, the rest steps back. Solid lines took part in choosing or checking; dashed lines are on record only.');
-  const root = h('div', { class: 'kg' + (lit ? ' has-sel' : ''), 'data-mix-trace': D.m.id, 'data-kg-sel': sel || '' }, h('div', { class: 'kg-q', role: 'group', 'aria-label': 'Questions' }, QUESTIONS.map(([k, t]) => h('button', { class: sel === k ? 'on' : '', 'data-kg-question': k, 'aria-pressed': String(sel === k), onclick: () => onPick(k) }, t)), sel ? h('button', { class: 'link', 'data-kg-clear': '', onclick: () => onPick(sel) }, 'Show all') : null), graph, detail);
+    : h('p', { class: 'tr-hint' }, all ? 'Every recorded line, plant by plant. Solid lines took part in choosing or checking; dashed lines are on record only.' : 'Select a role, a plant or a kind of evidence to see its own lines only. Here the plants are joined to each kind of evidence by one line; Show all draws every line. Solid took part in choosing or checking; dashed is on record only.');
+  const root = h('div', { class: 'kg' + (lit ? ' has-sel' : '') + (all ? ' is-all' : ''), 'data-mix-trace': D.m.id, 'data-kg-sel': sel || '' }, h('div', { class: 'kg-q', role: 'group', 'aria-label': 'Questions' }, QUESTIONS.map(([k, t]) => h('button', { class: sel === k ? 'on' : '', 'data-kg-question': k, 'aria-pressed': String(sel === k), onclick: () => onPick(k) }, t)), ), h('span', { class: 'kg-acts' }, sel ? h('button', { 'data-kg-clear': '', onclick: () => onPick(sel) }, all ? 'Show summary' : 'Clear selection') : null, all ? null : h('button', { 'data-kg-all': '', title: 'Every recorded line, plant by plant', onclick: () => onPick('all') }, 'Show all')), graph, detail);
   const place = () => placeEdges(root); requestAnimationFrame(() => { const on = sel && root.querySelector('.kg-graph .tr-node.on'); if (on) on.scrollIntoView({ block: 'nearest' }); place(); }); setTimeout(place, 120); if (typeof ResizeObserver === 'function') new ResizeObserver(place).observe(graph);
   return root;
 }

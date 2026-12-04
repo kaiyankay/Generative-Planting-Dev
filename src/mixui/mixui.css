@@ -513,10 +513,20 @@
 .mx .kg .tr-node.sys, .mx .kg .tr-node.res { border-color: #CFD6C9; }
 .mx .kg .tr-node.role.open, .mx .kg .tr-node.ev.none { border-color: #D3D7CE; }
 .mx .kg .tr-node.on { border-color: #7F9876; box-shadow: none; }
-.mx svg.kg-edges path { stroke: #D2D9CC; stroke-width: .9; }
+/* Final corrections · only the lines of what is selected are drawn (the others are not in the document at all); a
+   selected line differs by colour, not by weight; by default the plants reach each kind of evidence by one summed line */
+.mx svg.kg-edges path { stroke: #C3CCBC; stroke-width: .7; transition: none; }
 .mx svg.kg-edges path.soft { stroke-dasharray: 2 4; }
-.mx .kg.has-sel svg.kg-edges path { stroke: #ECEEE8; }
-.mx .kg.has-sel svg.kg-edges path.lit { stroke: #7C9672; stroke-width: 1.2; }
+.mx svg.kg-edges path.lit, .mx .kg.has-sel svg.kg-edges path.lit { stroke: #56774C; stroke-width: .75; }
+.mx .kg-graph { column-gap: 40px; }
+.mx .kg .kg-col[data-kg-col="plants"] { padding-right: 10px; }
+/* the nodes never move: the diagram keeps its own height whatever is selected, the detail takes what is left below it and
+   scrolls inside itself; Clear selection / Show all sit on the title line, so the question row never wraps on a click */
+.mx .kg, .mx .kg:not(.has-sel) { position: relative; grid-template-rows: auto minmax(0, auto) minmax(88px, 1fr); }
+.mx .kg .kg-detail { align-self: start; max-height: 100%; }
+.mx .kg .kg-acts { position: absolute; right: 0; top: -31px; display: inline-flex; gap: 4px; }
+.mx .kg .kg-acts button { border: 1px solid #E3E6DE; background: #fff; border-radius: 999px; padding: 3px 11px; font-size: 12px; color: #3D423A; }
+.mx .kg .kg-acts button:hover { border-color: #8fa285; }
 .mx .kg .kg-detail, .mx .kg > .tr-hint { border-color: #E9EBE5; }
 .mx .kg-q button { border-color: #E3E6DE; }
 .mx .kg-q button.on { border-color: #3B3F38; }
