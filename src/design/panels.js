@@ -71,6 +71,10 @@ export function renderPanel(ui) {
   const body = h('div', { class: 'body' });
   const zones = step === 'beds' && ui.S.zones; if (zones) { el.dataset.mode = 'zones'; head.querySelector('h2').textContent = 'Design priority'; head.querySelector('[data-doing]').textContent = ''; }
   if (!ui.panelHidden) { if (step === 'conditions') conditions(ui, body); else if (zones) zonesPanel(ui, body); else beds(ui, body); }
+  // R3.3 · MINIMISED: the panel still says what stands, in one line that opens it. No empty box is left on the plan.
+  else { const own = ws.beds.filter((b) => b.priority && b.priority !== ws.scheme), text = zones ? `${SCHEMES[ws.scheme].label} for the site${ws.beds.length ? ` · ${ws.beds.length - own.length} of ${ws.beds.length} beds follow it` : ''}${own.length ? ` · ${own.map((b) => `${b.name} ${SCHEMES[b.priority] ? SCHEMES[b.priority].label : b.priority}`).join(', ')}` : ''}`
+      : step === 'conditions' ? `${SCHEMES[ws.scheme].label} rules · ${doing}` : sb ? `${sb.name} selected · ${Math.round(sb.areaM2)} m²` : ws.beds.length ? `${ws.beds.length} ${ws.beds.length === 1 ? 'bed' : 'beds'} drawn` : 'No bed drawn yet';
+    body.classList.add('minsum'); body.append(h('button', { class: 'minline', 'data-panel-summary': '', title: 'Open', onclick: () => { ui.panelHidden = false; ui.refresh(); requestAnimationFrame(() => ui.relayout()); } }, text)); }
   el.replaceChildren(head, body); el.dataset.key = step + '|' + el.dataset.mode; el.scrollTop = was === el.dataset.key ? keep : 0;
   if (ui.focusAfter) { const t = el.querySelector(ui.focusAfter); ui.focusAfter = null; if (t) { t.focus(); if (t.scrollIntoView) t.scrollIntoView({ block: 'nearest' }); } }
 }

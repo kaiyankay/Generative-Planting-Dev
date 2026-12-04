@@ -9,7 +9,7 @@
 // site, Fit). It never moves while a shape is being drawn, a corner dragged or a confirmation is open: a fit asked
 // for in that time waits until the operation ends.
 
-const PANELS = ['#sitetop', '#title', '#flow', '#modes', '#foot', '#work', '#dinspect', '#aibar', '#mixboard', '#mixchrome', '#mixplace', '#cmptools', '#cmpnote', '#leftcol', '#bedbar', '#siteinsp', '#ovwleft', '#ovwright', '#ovwtop', '#ovwseason', '#cmpleft', '#cmpright', '#cmpbar', '#views', '#tools', '#layers', '#inspector', '#legend', '#extent', '#orient', '#north', '#readout', '#propbar', '#hint', '#sectionPane'];
+const PANELS = ['#sitetop', '#title', '#flow', '#modes', '#foot', '#work', '#dinspect', '#aibar', '#mixboard', '#mixchrome', '#mixplace', '#cmptools', '#cmpnote', '#leftcol', '#bedbar', '#siteinsp', '#ovwleft', '#ovwright', '#ovwtop', '#ovwseason', '#ovwnote', '#cmpleft', '#cmpright', '#cmpbar', '#views', '#tools', '#layers', '#inspector', '#legend', '#extent', '#orient', '#north', '#readout', '#propbar', '#hint', '#sectionPane'];
 export const BAR_RESERVE = 150;                // px: the command bar is counted at the height it has when its question and suggestions are open
 export const FIT_MARGIN = 18;                 // px between the target and the edge of the free rectangle
 export const MAX_FIT_ZOOM = 30;               // px per metre: a small lawn is not blown up past a comfortable drawing scale
@@ -68,27 +68,29 @@ export class DesignCamera {
     return pts;
   }
   // the camera that shows a target in the free part of the window, keeping the current direction of view
-  cameraFor(t, { az, el } = {}) {
+  // rect: a function giving the rectangle to use instead of the largest free one (a stage that knows its own layout)
+  cameraFor(t, { az, el, maxZoom, rect } = {}) {
+    const MAXZ = maxZoom || MAX_FIT_ZOOM;
     const sc = this.scene, cur = sc.getCamera(), A = az ?? cur.az, E = el ?? cur.el, pts = this.points(t); if (!pts.length) return null;
-    const r = this.safeRect(this.aspect(pts, A, E)), m = FIT_MARGIN;
+    const own = typeof rect === 'function' ? rect() : null, r = own && own[2] - own[0] > 160 && own[3] - own[1] > 120 ? own.slice() : this.safeRect(this.aspect(pts, A, E)), m = FIT_MARGIN;
     // On the Site step the drawing keeps the generous air of the existing-site view (Phase 01): the target also stays 104 px inside the window.
     if (this.ui.S.step === 'site') { const q = [Math.max(r[0], 104 - m), Math.max(r[1], 104 - m), Math.min(r[2], sc.w - 104 + m), Math.min(r[3], sc.h - 104 + m)]; if (q[2] - q[0] > 160 && q[3] - q[1] > 120) { r[0] = q[0]; r[1] = q[1]; r[2] = q[2]; r[3] = q[3]; } }
     const ins = (k) => { const w = Math.max(40, r[2] - r[0] - 2 * m), h = Math.max(40, r[3] - r[1] - 2 * m), dx = (w - w / k) / 2, dy = (h - h / k) / 2; return { l: r[0] + m + dx, r: sc.w - r[2] + m + dx, t: r[1] + m + dy, b: sc.h - r[3] + m + dy }; };
     const cam = sc.frame(pts, A, E, ins(1));
     // a small target is not blown up: the free rectangle is shrunk about its own centre until the scale is the largest allowed
-    return cam.zoom > MAX_FIT_ZOOM ? sc.frame(pts, A, E, ins(cam.zoom / MAX_FIT_ZOOM)) : cam;
+    return cam.zoom > MAXZ ? sc.frame(pts, A, E, ins(cam.zoom / MAXZ)) : cam;
   }
   // Ask for a fit. Returns 'done', 'deferred' (an operation is in progress; it runs when that ends) or 'none'.
-  fit(t, { animate = true, az, el } = {}) {
-    if (this.ui.busy()) { this.pending = { t, az, el }; return 'deferred'; }
-    const cam = this.cameraFor(t, { az, el }); if (!cam) return 'none';
-    this.pending = null; this.target = t; this.last = { at: performance.now(), target: t };
+  fit(t, { animate = true, az, el, maxZoom, rect } = {}) {
+    if (this.ui.busy()) { this.pending = { t, az, el, maxZoom, rect }; return 'deferred'; }
+    const cam = this.cameraFor(t, { az, el, maxZoom, rect }); if (!cam) return 'none';
+    this.pending = null; this.target = t; this.targetMax = maxZoom || null; this.targetRect = rect || null; this.last = { at: performance.now(), target: t };
     if (animate) this.scene.flyTo(cam); else { this.scene.setCamera(cam); this.scene._after(); }
     return 'done';
   }
-  flush() { if (this.pending && !this.ui.busy()) { const p = this.pending; this.pending = null; this.fit(p.t, { az: p.az, el: p.el }); } }
+  flush() { if (this.pending && !this.ui.busy()) { const p = this.pending; this.pending = null; this.fit(p.t, { az: p.az, el: p.el, maxZoom: p.maxZoom, rect: p.rect }); } }
   // the window or a panel changed size: keep an automatic fit valid, leave a view the user set by hand alone
-  relayout() { if (!this.target || this.scene._userMoved) return false; if (this.ui.busy()) { this.pending = { t: this.target }; return true; } const cam = this.cameraFor(this.target); if (!cam) return false; this.scene.setCamera(cam); this.scene._after(); return true; }
+  relayout() { if (!this.target || this.scene._userMoved) return false; if (this.ui.busy()) { this.pending = { t: this.target }; return true; } const cam = this.cameraFor(this.target, { maxZoom: this.targetMax, rect: this.targetRect }); if (!cam) return false; this.scene.setCamera(cam); this.scene._after(); return true; }
   // same place on the ground, another view: used when a step or a drawing tool needs the plan
   sameSpot(view, planAz) { const c = this.scene.getCamera(); return view === 'plan' ? { ...c, az: planAz, el: 90, zoom: c.el < 89 ? c.zoom * 1.12 : c.zoom } : { ...c, az: 292, el: 38, zoom: c.el >= 89 ? c.zoom / 1.12 : c.zoom }; }
   // QA: where the target lies on screen against the free rectangle and the panels

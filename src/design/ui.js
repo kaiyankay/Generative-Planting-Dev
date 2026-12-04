@@ -80,7 +80,10 @@ class DesignUI {
 
   // ---------------------------------------------------------------- what is shown, what is in focus
   vis() { const p = this.S.step === 'beds' && this.S.zones ? PRESET.zones : PRESET[this.S.step] || PRESET.site, o = this.S.dl || {}, v = {}; for (const k of Object.keys(p)) v[k] = k in o ? !!o[k] : p[k]; if (this.S.view === 'section' || this.S.step === 'site') return { classes: false, grid: false, beds: false, overlay: false }; return v; }      // Site Setup is the existing site: nothing the designer drew is shown there (it stays saved and returns in 02)
-  theme() { const v = this.vis(); return v.classes || v.overlay ? 'analysis' : this.S.step === 'beds' && this.drawing() ? 'drawing' : this.S.step === 'beds' || this.S.step === 'compose' || this.S.step === 'overview' ? 'design' : null; }
+  // R3.3: in Beds and in Composition the planting leads and the site is a faint reference, until Site context is asked for
+  focused() { const st = this.S.step; return (st === 'beds' || st === 'compose') && !this.S.context && this.S.view !== 'section'; }
+  setContext(on) { this.S.context = !!on; this.applyAll(); }
+  theme() { const v = this.vis(); return v.classes || v.overlay ? 'analysis' : this.S.step === 'beds' && this.drawing() ? 'drawing' : this.focused() ? 'focus' : this.S.step === 'overview' ? (this.overview ? this.overview.sceneTheme() : 'design') : this.S.step === 'beds' || this.S.step === 'compose' ? 'design' : null; }
   allIds() { return this.model.candidates.map((c) => c.id); }
   // The selection is the focus: what the user is looking at. It scopes the figures of the legend and the panel; it never limits drawing.
   focusIds() { return this.S.sel.slice(); }
@@ -270,7 +273,8 @@ class DesignUI {
     // linework
     const ringsOf = (mp) => mp.flatMap((p) => p), set = (k, spec) => sc.designLines(k, spec), geomRings = (ids) => ids.flatMap((id) => ringsOf(toMP(m.byId.get(id).geometry)));
     const bedRings = V.beds || V.overlay ? beds.filter((b) => b.bedId !== this.selBed || step === 'site' || step === 'conditions').flatMap((b) => ringsOf(toMP(b.geometry))) : [];
-    set('beds', bedRings.length ? { rings: bedRings, color: BED.line, width: V.overlay ? 1.9 : step === 'beds' ? 1.5 : 1.25, order: 16, lift: 0.14 } : null);
+    const ovLand = step === 'overview' && this.overview.landscape;      // R3.3 · a landscape drawing: the bed edge is a thin pale line under the plants
+    set('beds', bedRings.length ? { rings: bedRings, color: ovLand ? '#b4beae' : BED.line, width: ovLand ? 0.7 : V.overlay ? 1.9 : step === 'beds' ? 1.5 : 1.25, order: 16, lift: ovLand ? 0.04 : 0.14 } : null);
     const sb = (V.beds || V.overlay) && step === 'beds' ? this.bed() : null;
     set('bedSel', sb ? { rings: ringsOf(toMP(sb.geometry)), color: BED.sel, width: 2.1, order: 17, lift: 0.15 } : null);
     // focus: a quiet dashed outline around the selected lawns. Working area: a firm outline, because it is a limit.

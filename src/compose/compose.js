@@ -251,6 +251,7 @@ class ComposeUI {
       case 'unselect': this.swap = null; this.edit = null; this.issue = null; this.plantId = null; this.asgId = null; this.bedId = null; ui.layerSel = null; this.moving = false; this.refine = null; this.focusOn = false; this.fit(); return ui.refresh();
       case 'lock': return this.act(() => P.setLock(d.id, d.on === '1'), d.on === '1' ? 'This plant stays where it is when the bed is placed again' : 'Released');
       case 'move': if (!this.plantId) { this.toast('Select one plant first (zoom in to a bed and click it), then Move.', 'warn'); return; } { const ed = P.editable(this.plantId); if (!ed.ok) { this.toast(ed.note || 'This plant cannot be moved.', 'warn'); return; } } this.tool = 'select'; this.moving = !this.moving; if (this.moving && ui.S.view !== 'plan') this.setView('plan'); return ui.refresh();
+      case 'context': ui.setContext(!ui.S.context); return ui.refresh();
       case 'refine': return this.refineStart(d.id);
       case 'refineWhole': return this.refinePreview(null);
       case 'refineDraw': this.refine = { ...this.refine, drawing: true, pts: [], preview: null }; if (ui.S.view !== 'plan') return this.setView('plan'); return ui.refresh();

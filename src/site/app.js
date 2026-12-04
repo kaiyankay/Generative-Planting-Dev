@@ -81,7 +81,9 @@ function applyAll(first) {
   for (const k of Object.keys(scene.vis)) if (k in S.base) scene.vis[k] = S.solo ? false : S.base[k];      // show alone = the data and nothing else
   if (S.env.elevation && !S.solo) scene.vis.contours = false;                                               // the elevation drawing brings its own 0.5 m contours
   if (S.step === 'overview') design.overview.contextVis(scene.vis);                                         // 05, one bed looked at: the surroundings step out of this view only (S.base is not touched)
-  scene.restyle(analysis ? THEMES.analysis : dth === 'drawing' ? THEMES.drawing : dth === 'design' ? THEMES.design : S.focus === 'site' ? THEMES.site : THEMES.planting);
+  if (design.focused() && !S.solo) { scene.vis.contours = false; }                                          // the planting leads: terrain lines step out of this view (S.base is not touched)
+  { const cb = document.getElementById('ctxbtn'); if (cb) { cb.hidden = !(S.step === 'beds' && S.view !== 'section'); cb.setAttribute('aria-pressed', String(!!S.context)); cb.dataset.on = S.context ? '1' : '0'; } }
+  scene.restyle(analysis ? THEMES.analysis : dth === 'drawing' ? THEMES.drawing : dth === 'focus' ? THEMES.focus : dth === 'landscape' ? THEMES.landscape : dth === 'design' ? THEMES.design : S.focus === 'site' ? THEMES.site : THEMES.planting);
   scene.vis.baseFills = !S.solo; scene.applyVisibility();
   scene.setTreeMode(analysis && S.trees !== 'solid' ? 'outline' : S.trees);
   scene.resize();
@@ -193,6 +195,7 @@ function buildChrome() {
   $('#btnFit').addEventListener('click', fit); $('#btnReset').addEventListener('click', resetAll);
   $('#north').addEventListener('click', () => { if (S.view === 'plan') setPlanNorth(!S.planNorth); });
   const or = h('div', { id: 'orient', class: 'seg', role: 'group', 'aria-label': 'Plan orientation' }, h('button', { 'data-orient': 'mall', title: 'Mall aligned: long axis horizontal, Agricultural Road on the left. Camera only.', onclick: () => setPlanNorth(false) }, 'Mall aligned'), h('button', { 'data-orient': 'north', title: 'Grid north up. Camera only.', onclick: () => setPlanNorth(true) }, 'North up')); app.append(or);
+  app.append(h('button', { id: 'ctxbtn', type: 'button', hidden: '', 'aria-pressed': 'false', title: 'Buildings, paving, tree crowns and terrain lines at full strength again. A view only: the model and every analysis stay as they are.', onclick: () => design.setContext(!S.context) }, 'Site context'));
   const lab = $('#labels'); labels = [];
   const add = (cls, text, pos, layer) => { const e = h('div', { class: 'lab ' + cls }, text); lab.append(e); labels.push({ e, pos, layer }); };
   for (const b of model.buildings) { const t = scene.bldTop.get(b.id); if (t) add('', (b.shortName || b.name).replace(/ Building.*| - .*/, ''), [t.x, t.y, t.z + 1], 'buildings'); }

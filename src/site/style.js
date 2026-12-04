@@ -99,6 +99,18 @@ export const THEMES = {
     lines: { bldMain: [0.8, '#B4B8B0'], bldVert: [0.5, '#D0D3CC'], bldBase: [0.5, '#D0D3CC'], context: [0.8, '#B4B8B0'], contextThin: [0.45, '#D3D6CF'], trunk: [0.8, '#C2C9BB'], vein: [0.3, '#E0E4DA'], soft: [0.55, '#BDC2B8'], hard: [0.4, '#D2D5CE'], candidate: [1.6, '#4F6645'], fixed: [0.8, '#B0B8B8'], contour: [0.35, '#DADDD4'], contourIndex: [0.45, '#CED2C7'] },
     fills: { candidate: '#DDE9CC', lawn: '#F6F7F2', bed: '#F1F3EC' }, treeOutline: '#C3CABB', crownOpacity: 0.18,
   },
+  // R3.3 · THE PLANTING IS THE SUBJECT (02 Beds, 04 Composition, unless Site context is on): lawns, beds and what is planted
+  // lead; buildings, paving, tree crowns and the linework of the site stay as a faint reference. Trunks stay readable: they
+  // are real constraints. A view state only: nothing is taken out of the model and no analysis reads it.
+  // R3.3 · Overview as a landscape drawing: the planting is the subject, everything else is pale context (no lawn is offered)
+  landscape: {
+    lines: { bldMain: [0.6, '#CDD0CA'], bldVert: [0.4, '#DFE1DC'], bldBase: [0.4, '#DFE1DC'], context: [0.6, '#CED1CB'], contextThin: [0.35, '#E2E4DF'], trunk: [0.8, '#B4BCAD'], vein: [0.25, '#EAEDE6'], soft: [0.45, '#CFD3CA'], hard: [0.3, '#E0E2DC'], candidate: [0.45, '#CBD2C5'], fixed: [0.6, '#C4CACA'], contour: [0.3, '#E6E8E2'], contourIndex: [0.4, '#DCDFD7'] },
+    fills: { candidate: '#F1F4EC', lawn: '#F7F8F4', bed: '#F2F4EE' }, treeOutline: '#D3D8CD', crownOpacity: 0.08,
+  },
+  focus: {
+    lines: { bldMain: [0.7, '#C6C9C2'], bldVert: [0.45, '#DADCD6'], bldBase: [0.45, '#DADCD6'], context: [0.7, '#C6C9C2'], contextThin: [0.4, '#DEE0DA'], trunk: [0.9, '#A9B3A1'], vein: [0.25, '#E8EBE3'], soft: [0.5, '#C6CAC1'], hard: [0.35, '#DCDED8'], candidate: [1.3, '#6B8160'], fixed: [0.7, '#BAC1C1'], contour: [0.3, '#E4E6DF'], contourIndex: [0.4, '#D9DCD3'] },
+    fills: { candidate: '#E4EDD8', lawn: '#F7F8F4', bed: '#F2F4EE' }, treeOutline: '#CDD3C6', crownOpacity: 0.1,
+  },
   analysis: {
     lines: { bldMain: [0.9, '#9FA49C'], bldVert: [0.55, '#C4C7C0'], bldBase: [0.55, '#C4C7C0'], trunk: [0.9, '#B5BDAE'], vein: [0.4, '#D2D8CC'], soft: [0.6, '#A4A9A0'], hard: [0.5, '#B3B7AF'], candidate: [1.3, '#53674A'], fixed: [0.8, '#A4ACAD'], contour: [0.4, '#D0D3CA'], contourIndex: [0.55, '#C3C7BC'] },
     fills: { candidate: '#FFFFFF', lawn: '#F7F8F4', bed: '#F3F5EF', pedestrian: '#FFFFFF', driveway: '#FAFAF8', concrete: '#FBFBF9', water: '#EEF3F4' }, treeOutline: '#B2BBAA', crownOpacity: 0,
