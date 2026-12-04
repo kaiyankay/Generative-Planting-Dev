@@ -39,6 +39,7 @@ export * from './solvers.js';
 export * from './assignment.js';
 export * from './verify.js';
 export * from './project.js';
+export * from './estimate.js';
 
 export const PLACEMENT_ENGINE = { name: 'placement-engine', version: '1.1.0', phase: '04', resultSchema: 'planting-intelligence/placement-result', resultVersion: '1.0.0',
   note: 'Area fill, point pattern and row on real geometry, with the boundary policy of solvers.js (physical outline apart from internal lines). Used by the Composition workspace through src/place/project.js. No model is called and nothing is sent anywhere.' };

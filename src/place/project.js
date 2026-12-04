@@ -284,13 +284,15 @@ export class CompositionProject {
   // shares and sizes. A pattern and a row are set by their points and their order: they are placed again on the same lattice
   // or line. A kept (locked) plant of a changed member cannot stay: its lock is released, and that is said.
   // -> the shape of previewRefine, with `replace` and a before/after table by member
-  previewReplace(id, mixId, memberIds = [], { label = null } = {}) {
+  // R3.3 · the same path carries a change of VALUES: `options` (packingRatio …) and `gridSpacingM` belong to this assignment
+  // alone and may be given with the same mix; the caller then names every member in `memberIds`, so nothing is kept in place.
+  previewReplace(id, mixId, memberIds = [], { label = null, options = null, gridSpacingM = null, resolveAll = false } = {}) {
     const a0 = this.plan.get(id), prev = this.results.get(id); if (!a0) throw new PlaceError('NO_ASSIGNMENT', `no assignment ${id}`); if (staleness(a0, this.E).stale) throw new PlaceError('STALE', 'this assignment is stale: re-check it first'); if (!prev || !prev.ok) throw new PlaceError('NO_RESULT', 'there is no placement to change yet');
-    const mix = this.plan.mix(mixId), changed = new Set(memberIds), fromMixId = a0.mixId; if (mixId === fromMixId) throw new PlaceError('NO_CHANGE', 'this placement already uses that mix');
+    const mix = this.plan.mix(mixId), changed = new Set(memberIds), fromMixId = a0.mixId, patched = !!options || gridSpacingM !== null; if (mixId === fromMixId && !patched) throw new PlaceError('NO_CHANGE', 'this placement already uses that mix');
     const before = this._snap(), nu = this.undoStack.length, redo = this.redoStack.slice(), rev = this.rev, pu = this.plan.undoStack.slice(), pr = this.plan.redoStack.slice();
-    try { const a = this.plan.get(id); Object.assign(a, { mixId: mix.id, mixRevision: mix.revision, mixName: mix.name, fingerprint: fingerprintFor(this.out, this.palette, mix, a.bedIds) }); a.revision++; a.key = keyOf(a);
+    try { const a = this.plan.get(id); Object.assign(a, { mixId: mix.id, mixRevision: mix.revision, mixName: mix.name, fingerprint: fingerprintFor(this.out, this.palette, mix, a.bedIds) }); if (options) a.options = { ...(a.options || {}), ...options }; if (gridSpacingM !== null && a.points && a.points.grid) a.points = { ...a.points, grid: { ...a.points.grid, spacingM: gridSpacingM, layout: a.points.grid.layout || (prev.geometry && prev.geometry.grid && prev.geometry.grid.layout) || 'square', spacingSource: 'assignment' } }; a.revision++; a.key = keyOf(a);
       const tr = this._isTrial(a), fixed = []; let res, keep = [];
-      if (a.pattern === 'area_fill') { fixed.push(...this._worldPlants(a).filter((q) => q.assignmentId !== id)); keep = prev.plants.filter((q) => !changed.has(q.memberId)).map((q) => ({ ...q, mixId: mix.id, memberKey: `${mix.id}:${q.memberId}` }));
+      if (a.pattern === 'area_fill') { fixed.push(...this._worldPlants(a).filter((q) => q.assignmentId !== id)); keep = prev.plants.filter((q) => !changed.has(q.memberId) && (!resolveAll || this.locks.has(q.id))).map((q) => ({ ...q, mixId: mix.id, memberKey: `${mix.id}:${q.memberId}` }));
         res = this.E.solveOne(a, { fixed, locked: keep, idStart: Math.max(a.idSeq || 0, prev.idSeq || 0) }); }
       else { for (const x of this.plan.ordered()) { if (x.id === id || (!tr && this._isTrial(x))) continue; const rx = this.results.get(x.id); if (!rx || !rx.ok) continue; const first = SOLVE_ORDER[x.pattern] < SOLVE_ORDER[a.pattern] || (SOLVE_ORDER[x.pattern] === SOLVE_ORDER[a.pattern] && x.order < a.order); fixed.push(...(first ? rx.plants : rx.plants.filter((q) => this.locks.has(q.id)))); }
         res = this.E.solveOne(a, { fixed, idStart: 0 }); }
