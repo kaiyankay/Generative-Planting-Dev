@@ -354,3 +354,18 @@
 .cx .issue .pager { display: inline-flex; gap: 4px; margin-left: 8px; vertical-align: middle; }
 .cx .issue .pager .btn-sm { min-width: 26px; padding: 2px 6px; }
 .cx .issue .eyebrow + p.minor { margin-top: 6px; }
+
+/* R3.2 · replace in place, gap decisions, the three paths */
+.cx .swap h2 { margin-bottom: 2px; } .cx .swaprow { border-top: 1px solid var(--line); padding: 10px 0 11px; } .cx .swaprow:first-of-type { border-top: 0; }
+.cx .swaphead { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; } .cx .swaphead b { font-size: 13px; font-weight: 600; color: var(--ink); } .cx .swaphead .latin { font-size: 11px; color: var(--muted, #7a8776); }
+.cx .swaprow .small, .cx .swap .callout .small { margin: 3px 0; } .cx .swaprow .inline { margin-top: 7px; gap: 6px; flex-wrap: wrap; }
+.cx .fitbar { display: flex; height: 5px; border-radius: 3px; overflow: hidden; background: #eef1eb; margin: 5px 0 3px; } .cx .fitbar i { display: block; height: 100%; } .cx .fitbar .ok { background: #87a87a; } .cx .fitbar .un { background: #d9e1d2; } .cx .fitbar .no { background: #c98d7c; }
+.cx .swaprule { margin-top: 10px; } .cx .swaprule summary { font-size: 11px; color: #6a7766; cursor: pointer; }
+.cx .count-row .cr-end { display: inline-flex; align-items: center; gap: 9px; } .cx .btn-xs { font-size: 10.5px; padding: 3px 7px; border-radius: 6px; border: 1px solid var(--line); background: #fff; color: #536b4d; cursor: pointer; opacity: 0; transition: opacity .12s; }
+.cx .count-row:hover .btn-xs, .cx .count-row:focus-within .btn-xs, .cx .btn-xs:focus-visible { opacity: 1; } @media (hover: none) { .cx .btn-xs { opacity: 1; } }
+.cx .density { margin-top: 8px; color: #6a7766; } .cx .density b { color: #8a5a2b; font-weight: 600; }
+.cx .ptable.delta { width: 100%; margin: 8px 0 6px; } .cx .ptable.delta td, .cx .ptable.delta th { padding: 5px 6px 5px 0; font-size: 11.5px; text-align: left; } .cx .ptable.delta tr.chg td { background: #f5f8f2; } .cx .refine h3 { font-size: 14px; font-weight: 600; margin: 4px 0 2px; }
+.cx .choose.own { display: grid; gap: 4px; } .cx .choose.own .numfield { gap: 6px; font-size: 12px; } .cx .choose.own .paths { font-size: 11.5px; color: #6a7766; }
+.cx .ptable th small { display: block; font-weight: 400; font-size: 10px; color: #7a8776; text-transform: none; letter-spacing: 0; }
+.cx .recform { display: flex; gap: 14px; flex-wrap: wrap; margin: 10px 0; } .cx .recline { display: grid; gap: 4px; font-size: 12px; color: #536b4d; margin: 8px 0; } .cx .recline input { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+.cx .swapopen { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 9px; } .cx .swapopen summary { font-size: 11.5px; color: #536b4d; cursor: pointer; } .cx .swaprow .numfield { font-size: 11.5px; gap: 5px; }
