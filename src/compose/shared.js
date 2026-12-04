@@ -4,6 +4,8 @@ export const f1 = (n) => Number(n).toFixed(1), f2 = (n) => Number(n).toFixed(2),
 export const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 export const ringOf = (x, y, r, n = 28) => { const o = []; for (let i = 0; i <= n; i++) o.push([x + Math.cos((i / n) * 6.2832) * r, y + Math.sin((i / n) * 6.2832) * r]); return o; };
 // the short name of a mix or a plant, as Phase 03 shortens it (the full name stays in the title and in "About this mix")
+// a LOCAL VERSION of a mix: made in Composition for one placement (a plant replaced, values changed); not a mix of My Palette
+export const LOCAL_RE = / \((with|edited)[^)]*\)( \d+)?$/;
 export const short = (n) => String(n || '').split(' · ')[0].replace(/ var\..*$/, '');
 export const WHY = { environment: 'Known environmental mismatch', edge: 'Too close to bed edge', obstacle: 'Existing tree trunk', fixed_element: 'Kept site element', neighbour: 'Another plant already there', own: 'Too close to its own row', unknown_environment: 'Fit unknown (skipped)', outside: 'Outside the target' };
 export const ANGLES = [[0, 'Mall aligned'], [30, '30°'], [45, '45°'], [90, '90°']];

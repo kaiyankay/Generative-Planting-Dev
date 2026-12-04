@@ -15,7 +15,7 @@ import { replacementsFor, GROUP_WORD } from '../mix/assist.js';
 import { roleFillOf } from '../mix/candidates.js';
 import { evalFragment } from '../mix/niche.js';
 import { buildMember } from '../mix/member.js';
-import { esc, f1, f2, plural, short, KIND_WORD, WHY } from './shared.js';
+import { esc, f1, f2, plural, short, KIND_WORD, WHY, LOCAL_RE } from './shared.js';
 
 const pc = (v) => Math.round(v * 100) + ' %';
 const FIT_WORD = { supported: 'fits here', unknown: 'fit unknown here', not_supported: 'known not to fit here' };
@@ -83,23 +83,23 @@ const assist = {
   // a variant made for a trial that was not applied is taken out of the palette again (nothing was placed with it)
   swapDrop(variantId = null) { const id = variantId || (this.refine && this.refine.swap && this.refine.swap.variantId) || null; if (!id || !this.P) return; if (this.P.plan.list.some((x) => x.mixId === id)) return; try { this.s.remove(id); this.ui.mix.save(); this.sync(); } catch { /* already gone */ } },
   // a variant no placement uses any more (its placement took another plant, or was undone) leaves the palette too
-  swapSweep() { const s = this.s, used = new Set(this.P.plan.list.map((x) => x.mixId)); let n = 0; for (const m of s.mixes.slice()) if (m.copiedFrom && / \(with [^)]*\)( \d+)?$/.test(m.name) && !used.has(m.id) && m.id !== this.mixId && !this.P.undoStack.concat(this.P.redoStack).some((u) => String(u.state.plan).includes(`"${m.id}"`))) { try { s.remove(m.id); n++; } catch { /* kept */ } } if (n) { this.ui.mix.save(); this.sync(); } return n; },
+  swapSweep() { const s = this.s, used = new Set(this.P.plan.list.map((x) => x.mixId)); let n = 0; for (const m of s.mixes.slice()) if (m.copiedFrom && LOCAL_RE.test(m.name) && !used.has(m.id) && m.id !== this.mixId && !this.P.undoStack.concat(this.P.redoStack).some((u) => String(u.state.plan).includes(`"${m.id}"`))) { try { s.remove(m.id); n++; } catch { /* kept */ } } if (n) { this.ui.mix.save(); this.sync(); } return n; },
   swapApply() {
     const R = this.refine, pv = R && R.preview, W = R && R.swap; if (!pv || !pv.ok || !W) return; this.refine = null; this.trialView = 'trial';
     const r = this.act(() => this.P.commitRefine(pv), `${W.oldName} replaced by ${W.newName} · Undo available`); if (r) { this._styles.clear(); this.swapSweep(); if (this.syncLayerState) this.syncLayerState(); this.ui.project.note('composition', `${W.oldName} replaced by ${W.newName} in ${this.P.targetLabel(this.P.plan.get(pv.id))}`); this.ui.refresh(); }
   },
   // the before / after of a replacement trial, by plant: what the designer watches before applying
-  swapDelta(pv) {
+  swapDelta(pv, edit = false) {
     const D = pv.replace.delta, a = this.P.plan.get(pv.id), nm = (x) => (x ? this.speciesName(x.plantId).common || short(x.name) : '–'), sz = (x) => (x && x.radiusM ? `${f2(x.radiusM * 2)} m` : '–');
-    const rows = D.byMember.map((m) => `<tr class="${m.changed ? 'chg' : ''}" data-cmp-deltarow="${esc(m.memberId)}"><td>${m.changed ? `${esc(nm(m.before))} → <b>${esc(nm(m.after))}</b>` : esc(nm(m.after || m.before))}</td><td>${m.before ? m.before.count : 0} → <b>${m.after ? m.after.count : 0}</b></td><td>${m.changed ? `${sz(m.before)} → <b>${sz(m.after)}</b>` : sz(m.after || m.before)}</td></tr>`).join('');
+    const rows = D.byMember.map((m) => `<tr class="${m.changed ? 'chg' : ''}" data-cmp-deltarow="${esc(m.memberId)}"><td>${m.changed && !(m.before && m.after && m.before.plantId === m.after.plantId) ? `${esc(nm(m.before))} → <b>${esc(nm(m.after))}</b>` : esc(nm(m.after || m.before))}</td><td>${m.before ? m.before.count : 0} → <b>${m.after ? m.after.count : 0}</b></td><td>${m.changed ? `${sz(m.before)} → <b>${sz(m.after)}</b>` : sz(m.after || m.before)}</td></tr>`).join('');
     const line = [D.cover.before !== null && D.cover.after !== null ? `crown cover ${pc(D.cover.before)} → ${pc(D.cover.after)}` : '', D.empty.before !== null ? `empty positions ${D.empty.before} → ${D.empty.after}` : '', `fit unknown ${D.fitUnknown.before} → ${D.fitUnknown.after}`].filter(Boolean).join(' · ');
-    return `<table class="ptable delta" data-cmp-swapdelta><thead><tr><th>Plant</th><th>Count</th><th>Spread</th></tr></thead><tbody>${rows}</tbody></table><p class="small">${plural(D.plants.before, 'plant')} → <b>${D.plants.after}</b> · ${esc(line)}.</p><p class="small">Only ${esc(this.P.targetLabel(a))} changes: ${a.pattern === 'area_fill' ? `${pv.kept} plants of the other members stay exactly where they are` : `a ${a.pattern === 'row' ? 'row is set by its line and its order' : 'pattern is set by its lattice'}, so every position is set out again with the new plant; the ${a.pattern === 'row' ? 'line stays' : 'points stay'} where ${a.pattern === 'row' ? 'it is' : 'they are'} and the counts follow the new size`}${pv.replace.locksReleased.length ? `; ${plural(pv.replace.locksReleased.length, 'kept plant')} of the replaced kind cannot stay and ${pv.replace.locksReleased.length === 1 ? 'is' : 'are'} released` : ''}. Plan, Axo and the schedule follow when you apply.</p>`;
+    return `<table class="ptable delta" data-cmp-swapdelta><thead><tr><th>Plant</th><th>Count</th><th>Spread</th></tr></thead><tbody>${rows}</tbody></table><p class="small">${plural(D.plants.before, 'plant')} → <b>${D.plants.after}</b> · ${esc(line)}.</p><p class="small">Only ${esc(this.P.targetLabel(a))} changes: ${a.pattern === 'area_fill' ? `${pv.kept} ${edit ? 'plants stay' : 'plants of the other members stay'} exactly where they are` : `a ${a.pattern === 'row' ? 'row is set by its line and its order' : 'pattern is set by its lattice'}, so every position is set out again with the new ${edit ? 'values' : 'plant'}; the ${a.pattern === 'row' ? 'line stays' : edit ? 'bed and the origin of the lattice stay' : 'points stay'} where ${a.pattern === 'row' ? 'it is' : 'they are'} and the counts follow the new ${edit ? 'spacing' : 'size'}`}${pv.replace.locksReleased.length ? `; ${plural(pv.replace.locksReleased.length, 'kept plant')} of the ${edit ? 'changed' : 'replaced'} kind cannot stay and ${pv.replace.locksReleased.length === 1 ? 'is' : 'are'} released` : ''}. Plan, Axo and the schedule follow when you apply.</p>`;
   },
 
   // DENSITY, read from the result: plants per m² and what the largest count follows from. The count of a ground share is
   // share × area ÷ crown area (pi r²), so it grows with 1 ÷ spread²: a small stated spread is named, not judged.
   densityLine(a, r) { if (!r || !r.ok || a.pattern === 'row' || !(a.areaM2 > 0) || !r.plants.length) return ''; const A = a.areaM2, by = r.counts.byMember.filter((x) => x.count > 0), tot = r.plants.length / A, small = by.filter((x) => x.radiusM && x.radiusM < 0.1), top = by.slice().sort((x, y) => y.count - x.count)[0], nm = (x) => this.memberName(a.mixId, x.memberId) || short(x.name);
-    return `<p class="small density" data-cmp-density="${tot.toFixed(2)}">${f1(tot)} plants per m² on ${f1(A)} m².${top && top.radiusM ? ` ${esc(nm(top))}: ${top.count} at a spread of ${f2(top.radiusM * 2)} m (${f1(top.count / A)} per m²).` : ''}${small.length ? ` <b>Check the spread:</b> ${esc(small.map(nm).join(', '))} ${small.length === 1 ? 'stands' : 'stand'} at under 0.2 m across; a count grows with 1 ÷ spread².` : ''}</p>`; },
+    return `<p class="small density" data-cmp-density="${tot.toFixed(2)}">${f1(tot)} plants per m² on ${f1(A)} m².${top && top.radiusM ? ` ${esc(nm(top))}: ${top.count} at a spread of ${f2(top.radiusM * 2)} m (${f1(top.count / A)} per m²).` : ''}${small.length ? ` ${esc(small.map(nm).join(', '))} ${small.length === 1 ? 'stands' : 'stand'} at under 0.2 m across; a count grows with 1 ÷ spread².` : ''}${tot > 30 || small.length ? ` <button class="link" data-act="editAsg" data-id="${a.id}" data-cmp-densityedit>Change spread, spacing or density…</button>` : ''}</p>`; },
 
   // ================================================================ gaps kept by decision
   gapKeep() { const I = this.issueNow(); if (!I) return; const r = this.act(() => this.P.keepGap(I.a.id, I.u), 'Kept as a gap · recorded as your decision · Undo available'); if (r) this.ui.project.note('composition', `A gap kept by decision in ${this.P.targetLabel(I.a)} (${(WHY[I.u.reason] || I.u.reason).toLowerCase()})`); },
@@ -118,6 +118,28 @@ const assist = {
     const fit = (f) => (f ? [f.supported > 0.005 ? `fits ${pc(f.supported)}` : '', f.unknown > 0.005 ? `unknown ${pc(f.unknown)}` : '', f.notSupported > 0.005 ? `does not fit ${pc(f.notSupported)}` : ''].filter(Boolean).join(' · ') : '');
     const rows = R.rows.map((r) => `<tr data-cmp-swaprow="${esc(r.plantId)}"><td><b>${esc(r.common || short(r.name))}</b><small class="latin">${esc(short(r.name))}</small></td><td>${f2(r.radiusM * 2)} m${r.heightM ? ` · ${f2(r.heightM)} m high` : ''}</td><td>${esc(fit(r.fit))}${r.regional ? '' : '<small>no regional record</small>'}</td><td><button class="btn-sm primary" data-act="settleSwapUse" data-member="${esc(memberId)}" data-plant="${esc(r.plantId)}">Use</button></td></tr>`).join('');
     this.settleKeep = { ...S }; this.ask(`Another plant for ${nm}`, `<div data-cmp-settleswap="${esc(memberId)}"><p class="minor">${esc(nm)} has no spread on record. These plants of the same form have one${ctx && ctx.label ? `, compared here with ${esc(ctx.label)}` : ''}. Choosing one makes a variant of ${esc(short(mix.name))}; the mix itself stays as it is.</p>${R.rows.length ? `<table class="ptable"><thead><tr><th>Plant</th><th>Spread</th><th>On this ground</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : `<div class="callout warn"><strong>None on record</strong><p>${esc(R.none || 'No plant of the same form has a spread on record.')}</p></div>`}<p class="small">${esc(R.rule)}</p></div>`, [{ label: 'Back to the values', act: 'settleBack' }], { cancel: null, wide: true });
+  },
+  // A REFERENCE for a spread no source records: the spreads recorded for the other plants of the same form group (of a similar
+  // height where enough of them have one). It is read from the records and said to be what it is: a range of the form, not a
+  // value of this plant. With fewer than three records there is no range.
+  spreadRef(mixId, memberId) {
+    const mix = this.s.mix(mixId), x = mix ? mix.members.find((k) => k.id === memberId) : null; if (!x) return null; let R = null; try { R = replacementsFor(this.s.store, this.s.region, mix, memberId, null, { limit: 200 }); } catch (e) { if (!(e instanceof MixError)) throw e; return null; }
+    const all = R.order.filter((r) => !r.widened && r.spreadsRecorded && r.spreadsRecorded.length), near = all.filter((r) => r.heightRatio && r.heightRatio >= 0.5 && r.heightRatio <= 2), use = near.length >= 3 ? near : all; if (use.length < 3) return null;
+    // one value per plant: its spread, or the middle of the spreads its sources record
+    const v = use.map((r) => { const o = r.spreadsRecorded.slice().sort((p, q) => p - q); return o[Math.floor((o.length - 1) / 2)]; }).sort((p, q) => p - q), g = R.old && R.old.group ? GROUP_WORD[R.old.group] : null; if (!g) return null;
+    return { n: v.length, min: v[0], max: v[v.length - 1], median: v[Math.floor((v.length - 1) / 2)], word: `${g === 'grass or sedge' ? 'grasses and sedges' : g + 's'}${use === near ? ' of a similar height' : ''}`, plantIds: use.map((r) => r.plantId) };
+  },
+  // LOOKING IT UP is the assistant's work. The request is made here as the provider will receive it (what is asked, of which
+  // plant, for which ground). With the model off it is kept with the project and said to be kept: nothing is searched.
+  settleLookup(memberId) {
+    const S = this.settle, mix = S ? this.s.mix(S.mixId) : null, x = mix ? mix.members.find((k) => k.id === memberId) : null; if (!x) return; const ctx = this.settleGround(), live = !!(this.ui.provider && this.ui.provider.live);
+    const request = { kind: 'knowledge_lookup', field: 'mature_spread', unit: 'm', plantId: x.plantId, plantName: x.plantName, neededFor: 'the spread of a placement', mixId: S.mixId, ground: ctx && ctx.label ? ctx.label : null, answerAs: 'a proposal with its source, reviewed by the designer before anything is recorded' };
+    // what was typed is read first: a note to the project draws the page again
+    const typed = [...this.modalEl.querySelectorAll('[data-settle-spread]')].map((i) => [i.dataset.settleSpread, i.value, i.dataset.fromRef || '']);
+    (this._lookupLog || (this._lookupLog = [])).push(request); (this._lookups || (this._lookups = new Set())).add(S.mixId + '|' + memberId);
+    this.ui.project.note('composition', `Question kept for the assistant: the mature spread of ${short(x.plantName)}${request.ground ? ' (' + request.ground + ')' : ''}. ${live ? 'Ask it in the command bar.' : 'The model is off; nothing was searched.'}`);
+    this.settleDialog(S.mixId, S.asgId, { req: S.req, overlap: S.overlap, kind: S.kind });
+    for (const [id, v, f] of typed) { const i = this.modalEl.querySelector(`[data-settle-spread="${CSS.escape(id)}"]`); if (i) { i.value = v; if (f) i.dataset.fromRef = f; } } this.settleEst();
   },
   settleBack() { const S = this.settleKeep; this.settleKeep = null; if (!S) return this.closeModal(); return this.settleDialog(S.mixId, S.asgId, { req: S.req, overlap: S.overlap, kind: S.kind }); },
   settleSwapUse(memberId, plantId) {
@@ -152,10 +174,19 @@ const assist = {
       case 'swapTryOwn': { const inp = el && el.closest('.swaprow') ? el.closest('.swaprow').querySelector('[data-swap-spread]') : null, v = inp ? Number(inp.value) : NaN; if (!(v > 0) || v > 20) { this.toast('State its spread first: the full width in metres. No source records one.', 'warn'); if (inp) inp.focus(); return true; } this.swapTry(d.plant, v); return true; }
       case 'swapLocal': this.swapLocal(d.plant); return true;
       case 'settleSwap': this.settleSwap(d.member); return true;
+      case 'settleEst': this.settleEst(); return true;
+      case 'settleRefUse': this.settleRefUse(d.member, d.value); return true;
+      case 'settleRefAll': this.settleRefAll(); return true;
+      case 'settleLookup': this.settleLookup(d.member); return true;
       case 'settleSwapUse': this.settleSwapUse(d.member, d.plant); return true;
       case 'settleRecord': this.settleRecord(d.member); return true;
       case 'settleRecordYes': this.settleRecordYes(d.member); return true;
       case 'settleBack': this.settleBack(); return true;
+      case 'issueEdit': { const I = this.issueNow(); if (!I) return true; this.issue = null; this.editStart(I.a.id); return true; }
+      // the next plant of the mix at the points where the one due cannot stand: as a trial, beside the design
+      case 'subTry': { const P = this.P, a = P.plan.get(d.id); if (!a) return true; if (this.refine) { this.toast('Apply or discard the trial first.', 'warn'); return true; } this.issue = null; this.holdLayerLocks(); this.trialView = 'trial'; let pv = null;
+        try { pv = P.previewReplace(a.id, a.mixId, [], { label: `let another plant of the mix take the unfit points in ${P.targetLabel(a)}`, options: { pointUnfit: 'substitute' }, resolveAll: true }); } catch (e) { if (!(e instanceof PlaceError)) throw e; pv = { ok: false, id: a.id, note: e.message, reasons: [e.message] }; }
+        this.asgId = a.id; this.refine = { id: a.id, drawing: false, pts: [], within: null, preview: pv, swap: { asgId: a.id, edit: true, variantId: null, oldName: short(a.mixName), newName: 'the next plant of the mix takes the points where the one due cannot stand', values: null } }; this.ui.refresh(); return true; }
       case 'subAsk': { const a = this.P.plan.get(d.id), r = a ? this.P.result(a.id) : null; if (!r || !r.points) return true; const n = r.points.unfilled.length; this.ask('Let another plant of the mix take the points?', `<p class="minor">${plural(n, 'point')} of ${esc(short(a.mixName))} ${n === 1 ? 'is' : 'are'} empty because the plant due there cannot stand. With this, the next plant of the mix that passes at such a point takes it; a point where none passes stays empty, with its reason.</p><div class="callout warn">The shares of the mix move away from what it asks for, and the placement reports by how much. Only this placement changes. Undo takes it back.</div>`, [{ label: 'Place again this way', act: 'subYes', data: { id: d.id }, primary: true }]); return true; }
       case 'subYes': { this.closeModal(); const before = (this.P.result(d.id).points || { unfilled: [] }).unfilled.length; this.issue = null; this.act(() => this.P.setOptions(d.id, { pointUnfit: 'substitute' }, 'let another plant of the mix take the unfit points'), (r) => { const p = r.result && r.result.points; return p ? `${before - p.unfilled.length} of ${before} points taken by another plant of the mix · ${p.unfilled.length} stay empty · Undo available` : 'Placed again'; }); return true; }
       case 'gapKeep': this.gapKeep(); return true;

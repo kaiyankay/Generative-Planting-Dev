@@ -42,7 +42,7 @@
 // end was the ground being full, or the conditions keeping the due plant out while ground stayed open (an early end), whether
 // the fill is clearly underfilled, and whether the shares came out away from what the mix asks for.
 import { PlaceError, r4, hashText, DiscIndex, partAt, areaMP, requiredDistance } from './geometry.js';
-import { makeContext, checkPosition, plantOut, checkLine, REASONS, STORE_TOL } from './solvers.js';
+import { makeContext, checkPosition, plantOut, checkLine, tally, REASONS, STORE_TOL } from './solvers.js';
 import { staleness, resolveTarget, fingerprintFor, SOLVE_ORDER } from './assignment.js';
 import { fitChecker } from './environment.js';
 import { verifyPlacement } from './verify.js';
@@ -72,12 +72,12 @@ export function fillReportOf(r) {
   if (early) lines.push(`Ended early because of the conditions: ${name} was due next and is known not to fit ${pc(sh(dueClosedM2))} of this ground, while ${sq(openM2)} could still take another plant of the mix. The fill stopped there to keep the mix.`);
   else if (end === 'capacity') lines.push(`Ended at capacity: ${name} was due next and no room is left for it.`);
   else if (end === 'all_ran_out') lines.push('Ended when every plant of the mix had run out of positions (it went on past the first plant that ran out).');
-  if (underfilled) lines.push(`Clearly underfilled: ${[underOpen ? `${sq(openM2)} (${pc(sh(openM2))}) could still take a plant` : '', underClosed ? `on ${sq(noFitM2)} (${pc(sh(noFitM2))}) no plant of this mix is known to fit` : ''].filter(Boolean).join('; ')}. The crowns placed cover ${pc(A.targetM2 > 0 ? A.discsM2 / A.targetM2 : 0)} of the ground.`);
+  if (underfilled) lines.push(`Clearly underfilled: ${[underOpen ? `${sq(openM2)} (${pc(sh(openM2))}) could still take a plant` : '', underClosed ? `on ${sq(noFitM2)} (${pc(sh(noFitM2))}) no plant of this mix is known to fit` : ''].filter(Boolean).join('; ')}. ${A.layers && A.layers.length > 1 ? 'Cover by layer: ' + A.layers.map((L) => `${L.layer} ${pc(L.coverShare)}`).join(', ') + '.' : `The crowns placed cover ${pc(A.targetM2 > 0 ? A.discsM2 / A.targetM2 : 0)} of the ground.`}`);
   if (sharesOff && worst) lines.push(`Proportions off the mix: ${worst.name} is ${pc(worst.achieved)} of the ${cover ? 'crown area' : 'plants'} where the mix asks for ${pc(worst.target)}.`);
   const word = { ended_early_environment: 'ended early: conditions', underfilled: 'clearly underfilled', shares_off: 'proportions off the mix' };
   return { assignmentId: r.assignmentId, end, endedEarly: early, normal: flags.length === 0, flags, summary: flags.map((f) => word[f]).join(' · '), lines, plants: N, ...(r.refined && !r.refined.whole ? { partial: true, partialNote: 'the last solve covered a part of this assignment only: the open and closed ground below is of that part' } : {}),
     stoppedAt: S && S.memberId ? { memberId: S.memberId, name: S.name, policy: S.policy } : null,
-    ground: { targetM2: A.targetM2, examinedM2: ground, crownsM2: A.discsM2, coverShare: A.targetM2 > 0 ? r4(A.discsM2 / A.targetM2) : 0, openM2, openShare: sh(openM2), noPlantFitsM2: noFitM2, noPlantFitsShare: sh(noFitM2), dueClosedByConditionsM2: dueClosedM2, dueClosedByConditionsShare: sh(dueClosedM2) },
+    ground: { targetM2: A.targetM2, examinedM2: ground, crownsM2: A.discsM2, coverShare: A.targetM2 > 0 ? r4(A.discsM2 / A.targetM2) : 0, layers: A.layers || null, underCrown: A.underCrown || 0, openM2, openShare: sh(openM2), noPlantFitsM2: noFitM2, noPlantFitsShare: sh(noFitM2), dueClosedByConditionsM2: dueClosedM2, dueClosedByConditionsShare: sh(dueClosedM2) },
     underfilled, underfilledBecause: [underOpen ? 'open_ground' : '', underClosed ? 'closed_by_conditions' : ''].filter(Boolean),
     shares: { basis: cover ? 'cover' : 'count', maxDeviation: maxDev, offByPlants: offBy, off: sharesOff, byMember: rows }, thresholds: { earlyOpenShare: FILL_REPORT.earlyOpenShare, underfillShare: FILL_REPORT.underfillShare, shareDeviation: FILL_REPORT.shareDeviation },
     note: 'Read from the placement result: areas are areas of possible plant centres on the candidate lattice, not uncovered ground. A report of how the fill ended, not a judgement of the planting.' };
@@ -251,6 +251,20 @@ export class CompositionProject {
       this.locks.add(plantId); this.results.set(a.id, this._recount({ ...r, plants: r.plants.map((p) => (p.id === plantId ? moved : p)), edited: { moves: ((r.edited && r.edited.moves) || 0) + 1, at: this.now() } })); if (this.trials().length) this._settle();
       const V = this.verify(); if (!V.ok) throw new PlaceError('VERIFY_FAILED', 'the move did not pass the independent check: ' + V.checks.filter((c) => !c.ok).map((c) => c.title).join(', '), V); return { plant: moved, verification: V }; });
   }
+  // ERASE plants by hand (R3.3). They leave the result and the counts follow; nothing else of the placement moves, and the
+  // bed and the ground of the assignment stay as they are. Each position is recorded as an opening the designer made, so the
+  // schedule and the Composition file can say that it is empty on purpose. A later re-placement of the assignment sets its
+  // plants out anew and these openings end with the result they belonged to.
+  erasePlants(ids) {
+    const by = new Map(); for (const pid of ids) { const f = this.find(pid); if (!f) continue; if (staleness(f.a, this.E).stale) throw new PlaceError('STALE', 'this assignment is stale: re-check it first'); if (!by.has(f.a.id)) by.set(f.a.id, []); by.get(f.a.id).push(f.q); }
+    const n = [...by.values()].reduce((s, l) => s + l.length, 0); if (!n) throw new PlaceError('NO_CHANGE', 'no placed plant was chosen');
+    return this._do(n === 1 ? 'erase a plant' : `erase ${n} plants`, () => { const out = [];
+      for (const [id, qs] of by) { const a = this.plan.get(id), r = this.results.get(id), gone = new Set(qs.map((q) => q.id)), left = r.plants.filter((q) => !gone.has(q.id)), { plants } = this._ctx(a), discs = qs.reduce((s, q) => s + Math.PI * q.radiusM * q.radiusM, 0);
+        for (const q of qs) { this.locks.delete(q.id); this.decisions.set(`${id}|erased|${q.id}`, { assignmentId: id, kind: 'erased', plantId: q.id, x: r4(q.x), y: r4(q.y), reason: 'erased', memberId: q.memberId, decision: 'kept_as_gap', note: null, by: 'designer', at: this.now() }); out.push(q.id); }
+        this.results.set(id, this._recount({ ...r, plants: left, counts: tally(plants, left), ...(r.area ? { area: { ...r.area, discsM2: r4(Math.max(0, r.area.discsM2 - discs)) } } : {}), edited: { ...(r.edited || {}), moves: (r.edited && r.edited.moves) || 0, erased: ((r.edited && r.edited.erased) || 0) + qs.length, at: this.now() } })); }
+      if (this.trials().length) this._settle(); const V = this.verify(); if (!V.ok) throw new PlaceError('VERIFY_FAILED', 'the change did not pass the independent check: ' + V.checks.filter((c) => !c.ok).map((c) => c.title).join(', '), V);
+      return { erased: out, verification: V }; });
+  }
   _recount(r) { const unknown = r.plants.filter((q) => q.fit === 'unknown').length, over = r.plants.filter((q) => q.overhangM > 1e-6), overPath = r.plants.filter((q) => q.overPathM > 1e-6), overIn = r.plants.filter((q) => q.overInternalM > 1e-6);
     return { ...r, fit: { ...r.fit, supported: r.plants.length - unknown, unknown }, edge: { ...r.edge, overhanging: over.length, maxOverhangM: r4(Math.max(0, ...over.map((q) => q.overhangM))), overPath: overPath.length, maxOverPathM: r4(Math.max(0, ...overPath.map((q) => q.overPathM))), overInternal: overIn.length, maxOverInternalM: r4(Math.max(0, ...overIn.map((q) => q.overInternalM))) }, hash: hashText(JSON.stringify(r.plants.map((q) => [q.memberId, q.x, q.y]))) }; }
 
@@ -284,13 +298,15 @@ export class CompositionProject {
   // shares and sizes. A pattern and a row are set by their points and their order: they are placed again on the same lattice
   // or line. A kept (locked) plant of a changed member cannot stay: its lock is released, and that is said.
   // -> the shape of previewRefine, with `replace` and a before/after table by member
-  previewReplace(id, mixId, memberIds = [], { label = null } = {}) {
+  // R3.3 · the same path carries a change of VALUES: `options` (packingRatio …) and `gridSpacingM` belong to this assignment
+  // alone and may be given with the same mix; the caller then names every member in `memberIds`, so nothing is kept in place.
+  previewReplace(id, mixId, memberIds = [], { label = null, options = null, gridSpacingM = null, resolveAll = false } = {}) {
     const a0 = this.plan.get(id), prev = this.results.get(id); if (!a0) throw new PlaceError('NO_ASSIGNMENT', `no assignment ${id}`); if (staleness(a0, this.E).stale) throw new PlaceError('STALE', 'this assignment is stale: re-check it first'); if (!prev || !prev.ok) throw new PlaceError('NO_RESULT', 'there is no placement to change yet');
-    const mix = this.plan.mix(mixId), changed = new Set(memberIds), fromMixId = a0.mixId; if (mixId === fromMixId) throw new PlaceError('NO_CHANGE', 'this placement already uses that mix');
+    const mix = this.plan.mix(mixId), changed = new Set(memberIds), fromMixId = a0.mixId, patched = !!options || gridSpacingM !== null; if (mixId === fromMixId && !patched) throw new PlaceError('NO_CHANGE', 'this placement already uses that mix');
     const before = this._snap(), nu = this.undoStack.length, redo = this.redoStack.slice(), rev = this.rev, pu = this.plan.undoStack.slice(), pr = this.plan.redoStack.slice();
-    try { const a = this.plan.get(id); Object.assign(a, { mixId: mix.id, mixRevision: mix.revision, mixName: mix.name, fingerprint: fingerprintFor(this.out, this.palette, mix, a.bedIds) }); a.revision++; a.key = keyOf(a);
+    try { const a = this.plan.get(id); Object.assign(a, { mixId: mix.id, mixRevision: mix.revision, mixName: mix.name, fingerprint: fingerprintFor(this.out, this.palette, mix, a.bedIds) }); if (options) a.options = { ...(a.options || {}), ...options }; if (gridSpacingM !== null && a.points && a.points.grid) a.points = { ...a.points, grid: { ...a.points.grid, spacingM: gridSpacingM, layout: a.points.grid.layout || (prev.geometry && prev.geometry.grid && prev.geometry.grid.layout) || 'square', spacingSource: 'assignment' } }; a.revision++; a.key = keyOf(a);
       const tr = this._isTrial(a), fixed = []; let res, keep = [];
-      if (a.pattern === 'area_fill') { fixed.push(...this._worldPlants(a).filter((q) => q.assignmentId !== id)); keep = prev.plants.filter((q) => !changed.has(q.memberId)).map((q) => ({ ...q, mixId: mix.id, memberKey: `${mix.id}:${q.memberId}` }));
+      if (a.pattern === 'area_fill') { fixed.push(...this._worldPlants(a).filter((q) => q.assignmentId !== id)); keep = prev.plants.filter((q) => !changed.has(q.memberId) && (!resolveAll || this.locks.has(q.id))).map((q) => ({ ...q, mixId: mix.id, memberKey: `${mix.id}:${q.memberId}` }));
         res = this.E.solveOne(a, { fixed, locked: keep, idStart: Math.max(a.idSeq || 0, prev.idSeq || 0) }); }
       else { for (const x of this.plan.ordered()) { if (x.id === id || (!tr && this._isTrial(x))) continue; const rx = this.results.get(x.id); if (!rx || !rx.ok) continue; const first = SOLVE_ORDER[x.pattern] < SOLVE_ORDER[a.pattern] || (SOLVE_ORDER[x.pattern] === SOLVE_ORDER[a.pattern] && x.order < a.order); fixed.push(...(first ? rx.plants : rx.plants.filter((q) => this.locks.has(q.id)))); }
         res = this.E.solveOne(a, { fixed, idStart: 0 }); }
@@ -321,8 +337,15 @@ export class CompositionProject {
     return this._do(u === 'fill' ? 'accept the fill as it ended' : 'keep a gap', () => { const d = { assignmentId: id, kind: u === 'fill' ? 'fill' : 'position', ...(u === 'fill' ? {} : { x: r4(u.x), y: r4(u.y) }), reason: reason || (u !== 'fill' && u.reason) || null, memberId: memberId || (u !== 'fill' && (u.planned || u.memberId)) || null, decision: 'kept_as_gap', note: note || null, by: 'designer', at: this.now() }; this.decisions.set(k, d); return d; }); }
   reopenGap(id, u) { const k = this.gapKey(id, u); if (!this.decisions.has(k)) return null; return this._do('reopen a kept gap', () => { this.decisions.delete(k); return { reopened: k }; }); }
   // the decisions that still stand on something the current result reports
-  keptGaps(id = null) { const out = []; for (const [k, d] of this.decisions) { if (id && d.assignmentId !== id) continue; const a = this.plan.get(d.assignmentId), r = this.results.get(d.assignmentId); if (!a || !r || !r.ok) continue;
+  // R3.3 · TRIM IS A PLANTING EXCLUSION. A region cut out of a placement is ground of the bed kept free of that mix: the
+  // placement's own region shrinks, the bed outline of Spatial Design is never touched, and the cut is kept here as the
+  // designer's decision (it stands while the placement stands, travels with the project and is undone with the trim).
+  noteExclusion(id, { areaM2, x, y, plants = 0 }) { if (!this.plan.get(id)) return null; const d = { assignmentId: id, kind: 'trim', x: r4(x), y: r4(y), areaM2: r4(areaM2), plants, reason: 'trimmed', decision: 'kept_free', note: null, by: 'designer', at: this.now() }; this.decisions.set(`${id}|${Number(d.x).toFixed(2)},${Number(d.y).toFixed(2)}`, d); return d; }
+  exclusions(id = null) { return [...this.decisions.values()].filter((d) => d.kind === 'trim' && (!id || d.assignmentId === id) && this.plan.get(d.assignmentId)); }
+  keptGaps(id = null) { const out = []; for (const [k, d] of this.decisions) { if (id && d.assignmentId !== id) continue; if (d.kind === 'trim') continue; const a = this.plan.get(d.assignmentId), r = this.results.get(d.assignmentId); if (!a || !r || !r.ok) continue;
       if (d.kind === 'fill') { if (a.pattern === 'area_fill' && fillReportOf(r) && !fillReportOf(r).normal) out.push({ key: k, ...d }); continue; }
+      // an erased plant stands as an opening while the result it was taken from stands
+      if (d.kind === 'erased') { if (r.edited && r.edited.erased && !r.plants.some((q) => q.id === d.plantId)) out.push({ key: k, ...d }); continue; }
       const list = r.points ? r.points.unfilled : r.row ? r.row.gaps : []; if (list.some((u) => this.gapKey(d.assignmentId, u) === k)) out.push({ key: k, ...d }); }
     return out; }
 

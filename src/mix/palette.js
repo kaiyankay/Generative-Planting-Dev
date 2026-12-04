@@ -42,6 +42,8 @@ export function exportPalette({ mixes, palette, intents, region, out, store, now
     spatialRef: { schema: out.schema, schemaVersion: out.schemaVersion, site: out.versions.site.id }, spatialFingerprint: clone(out.downstream.fingerprint),
     knowledgeRevision: store.revision, knowledgeSeed: store.seedRevision, knowledgeLayers: store.layers.map((l) => ({ id: l.id, revision: l.revision, visibility: l.visibility })),
     intents: intents.filter((i) => intentIds.has(i.id)).map(intentForContract), mixes: kept.map(mixForContract), palette: kept.map((m) => m.id),
+    // the growth form of every plant of the palette, as the knowledge base records it: the placement step reads the LAYER of a plant from it
+    plantForms: Object.fromEntries(uniq(kept.flatMap((m) => m.members.map((x) => x.plantId))).map((id) => [id, (store.plant(id) || {}).growthForm || null])),
     sources: uniq(kept.flatMap((m) => m.members.flatMap((x) => (x.claimRefs || []).map((id) => (store.claim(id) ? store.claim(id).source.id : null)).filter(Boolean)))).sort(),
     assumptions: { ...ASSUMPTIONS, ...Object.fromEntries(Object.entries(WEIGHT_ASSUMPTIONS).map(([k, text]) => [k, { field: 'proportion', text }])), ...PARAMETER_RULES },
     knowledgeDelta: includeDelta && store.events.length ? { ...store.export(), why: userPlants.length ? `the palette refers to ${userPlants.length} plant(s) the user added; they are in this delta` : 'the user\'s own additions at the time of export' } : null,

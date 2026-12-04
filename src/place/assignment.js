@@ -77,6 +77,9 @@ export function staleness(a, { out, palette }) {
   if (was.rule !== now.rule && a.target && (a.target.kind === 'zone' || a.target.kind === 'classGroup')) reasons.push('the classification rule changed: the zone this was placed on has a new identity');
   const mix = (palette.mixes || []).find((m) => m.id === a.mixId);
   if (!mix || !(palette.palette || []).includes(a.mixId)) reasons.push(`mix ${a.mixId} is no longer in the palette`); else if (mix.revision !== a.fingerprint.mix.revision) reasons.push(`mix ${a.mixId} changed (revision ${a.fingerprint.mix.revision} -> ${mix.revision})`);
+  // R3.3: a mix that was checked against an earlier design (the terrain was assembled anew, a bed moved) cannot be placed
+  // again as it stands, so what was placed with it is out of date too, and says so instead of refusing every change
+  else if (mix.validation && mix.validation.readiness === 'stale') reasons.push(`mix ${a.mixId} is stale: it was checked against an earlier design`);
   if ((palette.knowledgeRevision || null) !== a.fingerprint.knowledge) reasons.push('the knowledge changed: sizes and conditions of the plants may have been read differently');
   return { stale: reasons.length > 0, reasons };
 }

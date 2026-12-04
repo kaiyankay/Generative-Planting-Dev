@@ -71,6 +71,10 @@ export function renderPanel(ui) {
   const body = h('div', { class: 'body' });
   const zones = step === 'beds' && ui.S.zones; if (zones) { el.dataset.mode = 'zones'; head.querySelector('h2').textContent = 'Design priority'; head.querySelector('[data-doing]').textContent = ''; }
   if (!ui.panelHidden) { if (step === 'conditions') conditions(ui, body); else if (zones) zonesPanel(ui, body); else beds(ui, body); }
+  // R3.3 · MINIMISED: the panel still says what stands, in one line that opens it. No empty box is left on the plan.
+  else { const own = ws.beds.filter((b) => b.priority && b.priority !== ws.scheme), text = zones ? `${SCHEMES[ws.scheme].label} for the site${ws.beds.length ? ` · ${ws.beds.length - own.length} of ${ws.beds.length} beds follow it` : ''}${own.length ? ` · ${own.map((b) => `${b.name} ${SCHEMES[b.priority] ? SCHEMES[b.priority].label : b.priority}`).join(', ')}` : ''}`
+      : step === 'conditions' ? `${SCHEMES[ws.scheme].label} rules · ${doing}` : sb ? `${sb.name} selected · ${Math.round(sb.areaM2)} m²` : ws.beds.length ? `${ws.beds.length} ${ws.beds.length === 1 ? 'bed' : 'beds'} drawn` : 'No bed drawn yet';
+    body.classList.add('minsum'); body.append(h('button', { class: 'minline', 'data-panel-summary': '', title: 'Open', onclick: () => { ui.panelHidden = false; ui.refresh(); requestAnimationFrame(() => ui.relayout()); } }, text)); }
   el.replaceChildren(head, body); el.dataset.key = step + '|' + el.dataset.mode; el.scrollTop = was === el.dataset.key ? keep : 0;
   if (ui.focusAfter) { const t = el.querySelector(ui.focusAfter); ui.focusAfter = null; if (t) { t.focus(); if (t.scrollIntoView) t.scrollIntoView({ block: 'nearest' }); } }
 }
@@ -218,7 +222,7 @@ function beds(ui, el) {
   if (mode === 'draw') {
     const ses = ui.session && ui.bed(ui.session.bedId);
     put(el, h('div', { class: 'banner new', 'data-banner': 'draw' }, icon('draw'), h('div', {}, h('b', {}, ses ? `Painting ${ses.name}` : 'New bed'), h('small', {}, ses ? `${m2(ui, ses.areaM2)} m² so far · strokes join this bed until you finish` : sb ? `${sb.name} stays as it is` : 'anywhere on the lawns')), h('button', { class: 'btn' + (ses ? ' pri' : ''), 'data-done': '', title: ses ? 'Finish this bed (Enter)' : 'Stop drawing (Esc)', onclick: () => ui.go(ses ? 'DONE' : 'ESC') }, ses ? 'Done' : 'Cancel')),
-      shapeSeg(), h('p', { class: 'note', 'data-hint': '' }, shapeHint[ui.shape]), ui.shape === 'brush' ? width('Brush width') : null, lockNote());
+      h('p', { class: 'note', 'data-hint': '' }, shapeHint[ui.shape]), ui.shape === 'brush' ? width('Brush width') : null, lockNote());
     return;
   }
   if (mode === 'whole') { put(el, h('div', { class: 'banner new', 'data-banner': 'whole' }, icon('whole'), h('div', {}, h('b', {}, 'Use a whole lawn'), h('small', {}, 'click a lawn: all of it becomes one bed')), h('button', { class: 'btn', 'data-done': '', onclick: () => ui.go('ESC') }, 'Cancel')), lockNote()); return; }

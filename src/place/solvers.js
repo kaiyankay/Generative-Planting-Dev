@@ -16,7 +16,7 @@
 //   · the mix is not changed to fill more: where the plant that is due cannot be placed, the solver says so and stops or
 //     leaves a gap; it does not hand its place to another plant unless the assignment says so explicitly.
 //   · the same input and the same seed give the same plants, in the same order, with the same ids.
-import { PlaceError, isNum, r4, rng, partAt, inPoly, distToPoly, bboxOfMP, areaMP, edgeIndex, DiscIndex, requiredDistance, gapOf, lineLength, pointAtArc, segInPoly } from './geometry.js';
+import { PlaceError, isNum, r4, rng, partAt, inPoly, distToPoly, bboxOfMP, areaMP, edgeIndex, DiscIndex, requiredDistance, gapOf, lineLength, pointAtArc, segInPoly, LAYERS, LAYER_RULE, standsUnder } from './geometry.js';
 
 export const EPS = 1e-9;
 // Coordinates are stored to 0.1 mm. A distance between two stored positions can therefore be off by up to 0.15 mm from the
@@ -91,7 +91,7 @@ export function clearOf(index, plant, x, y, C, req = requiredDistance) {
 }
 // one finished plant of a result
 export function plantOut(a, plant, x, y, P, J, n, extra = {}) {
-  return { id: `${a.id}:p${String(n).padStart(4, '0')}`, assignmentId: a.id, mixId: a.mixId, memberId: plant.memberId, memberKey: plant.memberKey, plantId: plant.plantId, name: plant.name, x: r4(x), y: r4(y), radiusM: plant.radiusM, heightM: plant.heightM ?? null, gapM: plant.gapM ?? null,
+  return { id: `${a.id}:p${String(n).padStart(4, '0')}`, assignmentId: a.id, mixId: a.mixId, memberId: plant.memberId, memberKey: plant.memberKey, plantId: plant.plantId, name: plant.name, x: r4(x), y: r4(y), radiusM: plant.radiusM, heightM: plant.heightM ?? null, gapM: plant.gapM ?? null, ...(plant.layer ? { layer: plant.layer, shade: plant.shade || 'unknown' } : {}),
     bedId: P.frag ? P.frag.bedId : null, fragmentId: P.frag ? P.frag.fragmentId : null, cellId: P.frag ? P.frag.cellId : null, part: P.part, fit: J.fit.state === 'supported' ? 'supported' : 'unknown', ...(J.fit.state === 'unknown' ? { fitUnknownBecause: J.fit.why } : {}),
     edgeDistanceM: Number.isFinite(P.dB) ? r4(P.dB) : null, overhangM: r4(J.overhangM || 0), ...(J.overPathM > 0 ? { overPathM: r4(J.overPathM), pathId: J.pathId || null } : {}), ...(J.overInternalM > 0 ? { overInternalM: r4(J.overInternalM) } : {}), locked: false, ...extra };
 }
@@ -166,7 +166,7 @@ export function solveArea(spec) {
     const pr = probe(q.x, q.y, C), J = judge(plants[k], pr, C); if (!J.ok) { lockedBad.push({ id: q.id, reason: J.reason, detail: J.detail || null }); continue; }
     const nb = clearOf(C.fixed, plants[k], q.x, q.y, C); if (nb.hit) { lockedBad.push({ id: q.id, reason: 'neighbour', detail: nb.hit }); continue; }
     const ow = clearOf(own, plants[k], q.x, q.y, C, req); if (ow.hit && ow.hit.neededM - ow.hit.distanceM > STORE_TOL) { lockedBad.push({ id: q.id, reason: 'own', detail: ow.hit }); continue; }
-    lockedOut.push({ ...q, bedId: pr.frag ? pr.frag.bedId : q.bedId, fragmentId: pr.frag ? pr.frag.fragmentId : q.fragmentId, cellId: pr.frag ? pr.frag.cellId : q.cellId, part: pr.part, fit: J.fit.state === 'supported' ? 'supported' : 'unknown', edgeDistanceM: Number.isFinite(pr.dB) ? r4(pr.dB) : null, overhangM: r4(J.overhangM || 0), locked: true }); own.add({ ...q, radiusM: plants[k].radiusM, gapM: plants[k].gapM }); n[k]++; mark(k, q.x, q.y); }
+    lockedOut.push({ ...q, ...(plants[k].layer ? { layer: plants[k].layer, shade: plants[k].shade || 'unknown' } : {}), bedId: pr.frag ? pr.frag.bedId : q.bedId, fragmentId: pr.frag ? pr.frag.fragmentId : q.fragmentId, cellId: pr.frag ? pr.frag.cellId : q.cellId, part: pr.part, fit: J.fit.state === 'supported' ? 'supported' : 'unknown', edgeDistanceM: Number.isFinite(pr.dB) ? r4(pr.dB) : null, overhangM: r4(J.overhangM || 0), locked: true }); own.add({ ...q, radiusM: plants[k].radiusM, gapM: plants[k].gapM, layer: plants[k].layer, shade: plants[k].shade }); n[k]++; mark(k, q.x, q.y); }
   // a new plant never takes the number of a plant that is or was in this assignment: ids stay the identity of one plant
   const numOf = (id) => { const k = /:[pr](\d+)$/.exec(String(id)); return k ? Number(k[1]) : 0; };
   let N = lockedOut.length, seq = Math.max(idStart, 0, ...locked.map((q) => numOf(q.id))), stopped = null; const exhausted = [];
@@ -186,13 +186,18 @@ export function solveArea(spec) {
   // what is left: where a centre could still go, and where the conditions keep every plant out
   let open = 0, envAll = 0, unkAny = 0; const openBy = plants.map(() => 0);
   for (let c = 0; c < Cn; c++) { let any = false, allNo = true, unk = false; for (let k = 0; k < m; k++) { if (valid[k][c]) { any = true; openBy[k]++; } if (fitOf[k][c] !== 3) allNo = false; if (fitOf[k][c] === 2) unk = true; } if (any) open++; if (allNo) envAll++; if (unk) unkAny++; }
-  const all = [...lockedOut, ...placed], cell = h * h;
+  const all = [...lockedOut, ...placed], cell = h * h, T = areaMP(region);
+  // LAYERS: the cover of each layer is counted on its own (a crown and the plants under it are not one 100 %), and how many
+  // lower plants stand under a crown or a shrub of this assignment
+  const lay = new Map(); let under = 0; for (const q of all) { const L = q.layer || 'unlayered', e = lay.get(L) || lay.set(L, { layer: L, plants: 0, discsM2: 0 }).get(L); e.plants++; e.discsM2 += Math.PI * q.radiusM * q.radiusM;
+    if (q.layer && q.layer !== 'canopy') { let u = false; own.near(q.x, q.y, q.radiusM + own.maxR, (d, dist) => { if (!u && d.id !== q.id && standsUnder(q, d, dist)) u = true; }); if (u) { under++; q.under = true; } } }
+  const layers = [...LAYERS, 'unlayered'].filter((L) => lay.has(L)).map((L) => { const e = lay.get(L); return { layer: L, plants: e.plants, discsM2: r4(e.discsM2), coverShare: T > 0 ? r4(e.discsM2 / T) : 0 }; });
   return { plants: all, counts: tally(plants, all), stopped, exhausted,
-    area: { targetM2: r4(areaMP(region)), candidates: Cn, candidateStepM: r4(h), sampledM2: r4(Cn * cell), discsM2: r4(all.reduce((s, q) => s + Math.PI * q.radiusM * q.radiusM, 0)),
+    area: { targetM2: r4(T), candidates: Cn, candidateStepM: r4(h), sampledM2: r4(Cn * cell), discsM2: r4(all.reduce((s, q) => s + Math.PI * q.radiusM * q.radiusM, 0)), layers, underCrown: under,
       unresolved: { openCentresM2: r4(open * cell), openCentresByMember: plants.map((p, k) => ({ memberId: p.memberId, m2: r4(openBy[k] * cell) })), noPlantFitsM2: r4(envAll * cell), fitUnknownM2: r4(unkAny * cell),
         note: 'areas of possible CENTRES, counted on the candidate lattice: where one more plant could still stand (left open so the mix stays as asked), where every plant of the mix is known not to fit, and where a fit is unknown' },
       blockedCandidates: plants.map((p, k) => ({ memberId: p.memberId, ...blocked[k] })) },
-    locked: { kept: lockedOut.length, refused: lockedBad }, idSeq: seq, rulesUsed: { ...rules, candidateStepM: r4(h), widening: r4(widen) }, warnings: [] };
+    locked: { kept: lockedOut.length, refused: lockedBad }, idSeq: seq, rulesUsed: { ...rules, candidateStepM: r4(h), widening: r4(widen), layers: LAYER_RULE.id }, warnings: [] };
 }
 
 // ============================================================================================================ POINT PATTERN

@@ -76,4 +76,35 @@ export class DiscIndex {
 // inside a mix, between two mixes and against a plant that was there before.
 // A plant without a spacing of its own (a point pattern ignores it) contributes an edge gap of 0 to a pair.
 export const gapOf = (p) => (isNum(p.gapM) ? p.gapM : 0);
-export const requiredDistance = (a, b) => a.radiusM + b.radiusM + Math.max(gapOf(a), gapOf(b));
+
+// ---- LAYERS (R3.3 · rule L-1) -----------------------------------------------------------------------------------------------
+// A planting is not one plane. Each plant stands in one layer, read from its growth form and its height:
+//   canopy   a tree                         shrub    a shrub above 0.3 m
+//   herb     grasses, ferns, perennials     ground   a shrub up to 0.3 m, a perennial up to 0.12 m (the same line the drawings use)
+// A plant whose growth form is not on record has no layer and keeps the full distance to everything.
+// Two plants of the SAME layer keep the contract's centre distance (their discs do not overlap). Across layers:
+//   under a canopy     a lower plant may stand under the crown. It keeps clear of the TRUNK: the larger of 0.5 m and 15 % of the
+//                      crown radius, plus its own radius. Not if it is taller than half the tree (both heights on record), and
+//                      not if its light record names full sun only.
+//   under a shrub      a ground-layer plant may run under the outer half of the shrub's spread (half the shrub's radius plus its own)
+//   herb and ground    share the ground plane: full distance
+// These are placement rules of this engine, stated here and in the result (rulesUsed.layers); they are not plant facts.
+export const LAYERS = ['canopy', 'shrub', 'herb', 'ground'];
+export const LAYER_WORD = { canopy: 'canopy', shrub: 'shrub layer', herb: 'herbaceous layer', ground: 'groundcover' };
+export const LAYER_RULE = { id: 'L-1', trunkClearM: 0.5, trunkClearShare: 0.15, shrubUnderShare: 0.5, maxHeightShare: 0.5,
+  text: 'Plants of one layer keep their full distance. A lower plant may stand under a tree crown, clear of the trunk (the larger of 0.5 m and 15 % of the crown radius, plus its own radius), unless it is taller than half the tree or its light record names full sun only. A groundcover may run under the outer half of a shrub.' };
+export function layerOf(p) { const gf = String(p.growthForm || '').toLowerCase(), h = isNum(p.heightM) ? p.heightM : null; if (!gf) return null;
+  if (gf === 'tree') return 'canopy'; if (gf === 'shrub') return h !== null && h <= 0.3 ? 'ground' : 'shrub'; if (gf === 'vine') return 'ground'; return h !== null && h <= 0.12 ? 'ground' : 'herb'; }
+// does the light record of a plant allow shade? 'yes' · 'no' (full sun only) · 'unknown' (no light record)
+export function shadeOf(niche) { const r = (niche || []).find((x) => x.field === 'light' && Array.isArray(x.value)); if (!r) return 'unknown'; const v = [...r.value, ...(r.disputed || [])]; return v.some((c) => c !== 'full_sun') ? 'yes' : 'no'; }
+const RANK = { canopy: 0, shrub: 1, herb: 2, ground: 3 };
+export const trunkClear = (tree) => Math.max(LAYER_RULE.trunkClearM, LAYER_RULE.trunkClearShare * tree.radiusM);
+// may `lo` stand under `up`? -> the centre distance that then holds, or null when the full distance holds
+export function underDistance(up, lo) {
+  if (up.layer === 'canopy') { if (lo.shade === 'no') return null; if (isNum(up.heightM) && isNum(lo.heightM) && lo.heightM > LAYER_RULE.maxHeightShare * up.heightM) return null; return trunkClear(up) + lo.radiusM; }
+  if (up.layer === 'shrub' && lo.layer === 'ground') return LAYER_RULE.shrubUnderShare * up.radiusM + lo.radiusM;
+  return null; }
+export function requiredDistance(a, b) { const full = a.radiusM + b.radiusM + Math.max(gapOf(a), gapOf(b)), la = a.layer, lb = b.layer; if (!la || !lb || la === lb) return full;
+  const u = RANK[la] < RANK[lb] ? underDistance(a, b) : underDistance(b, a); return u === null ? full : Math.min(full, u); }
+// is the plant `lo` standing under the crown or spread of `up` (their discs overlap and the layers allow it)
+export const standsUnder = (lo, up, dist) => !!lo.layer && !!up.layer && RANK[up.layer] < RANK[lo.layer] && dist < lo.radiusM + up.radiusM - 1e-6;

@@ -26,7 +26,7 @@
 // solved earlier stands, and what comes later keeps its distance from it. So no plant is counted twice and no ground is
 // filled twice: fills hold disjoint regions (assignment.js), and a row's plants are neighbours of the fill around them.
 import { readPlacementInput, canPlaceAs } from '../mix/placement.js';
-import { PlaceError, isNum, r4, hashText, DiscIndex, areaMP, partAt } from './geometry.js';
+import { PlaceError, isNum, r4, hashText, DiscIndex, areaMP, partAt, layerOf, shadeOf, LAYER_RULE } from './geometry.js';
 import { fragmentIndex, fitChecker, obstaclesFromSite } from './environment.js';
 import { solveArea, solvePoints, solveRow, gridPoints, EDGE_RULES, UNKNOWN_POLICIES, EXHAUSTED_POLICIES } from './solvers.js';
 import { Composition, staleness, operationsFor } from './assignment.js';
@@ -39,13 +39,14 @@ export * from './solvers.js';
 export * from './assignment.js';
 export * from './verify.js';
 export * from './project.js';
+export * from './estimate.js';
 
 export const PLACEMENT_ENGINE = { name: 'placement-engine', version: '1.1.0', phase: '04', resultSchema: 'planting-intelligence/placement-result', resultVersion: '1.0.0',
   note: 'Area fill, point pattern and row on real geometry, with the boundary policy of solvers.js (physical outline apart from internal lines). Used by the Composition workspace through src/place/project.js. No model is called and nothing is sent anywhere.' };
 
 // the reader's plants as the solvers take them; only members with a share of the count
 export function plantsOf(input) {
-  return input.plants.filter((p) => isNum(p.targetCountShare) && p.targetCountShare > 0).map((p) => ({ memberKey: `${input.mixId}:${p.memberId}`, memberId: p.memberId, plantId: p.plantId, name: p.name, share: p.targetCountShare, radiusM: p.radiusM, heightM: p.heightM ?? null, gapM: p.selfEdgeGapM ?? null, clusterRadiusM: p.clusterRadiusM ?? null, niche: p.niche || [], proportion: p.proportion || null, basis: p.basis || {} }));
+  return input.plants.filter((p) => isNum(p.targetCountShare) && p.targetCountShare > 0).map((p) => ({ memberKey: `${input.mixId}:${p.memberId}`, memberId: p.memberId, plantId: p.plantId, name: p.name, share: p.targetCountShare, radiusM: p.radiusM, heightM: p.heightM ?? null, gapM: p.selfEdgeGapM ?? null, clusterRadiusM: p.clusterRadiusM ?? null, niche: p.niche || [], proportion: p.proportion || null, basis: p.basis || {}, growthForm: p.growthForm || null, layer: layerOf(p), shade: shadeOf(p.niche) }));
 }
 // the rules of one solve: the mix's where it has them, the placement step's choice where the contract leaves them open
 export function rulesFor(a, input) {

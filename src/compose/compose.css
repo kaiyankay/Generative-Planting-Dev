@@ -369,3 +369,25 @@
 .cx .ptable th small { display: block; font-weight: 400; font-size: 10px; color: #7a8776; text-transform: none; letter-spacing: 0; }
 .cx .recform { display: flex; gap: 14px; flex-wrap: wrap; margin: 10px 0; } .cx .recline { display: grid; gap: 4px; font-size: 12px; color: #536b4d; margin: 8px 0; } .cx .recline input { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
 .cx .swapopen { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 9px; } .cx .swapopen summary { font-size: 11.5px; color: #536b4d; cursor: pointer; } .cx .swaprow .numfield { font-size: 11.5px; gap: 5px; }
+
+/* R3.3 · edit a placed assignment in place; the estimate before placing */
+.cx .ptable.edt { width: 100%; margin: 10px 0 8px; border-collapse: collapse; } .cx .ptable.edt th { font-size: 10.5px; font-weight: 500; color: #6a7766; text-align: left; padding: 0 6px 5px 0; white-space: nowrap; } .cx .ptable.edt td { padding: 4px 6px 4px 0; font-size: 12px; vertical-align: middle; } .cx .ptable.edt td:first-child { line-height: 1.25; } .cx .ptable.edt .n { text-align: right; font-variant-numeric: tabular-nums; padding-right: 0; color: #536b4d; }
+.cx .ptable.edt .lay { display: block; font-size: 10.5px; color: #7b8676; margin-left: 15px; } .cx .edin { width: 52px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; font: inherit; font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; background: #fff; } .cx .edin:focus-visible { outline: 2px solid #87a87a; outline-offset: 1px; } .cx .edin::placeholder { color: #a9b2a4; }
+.cx .edline { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; margin: 8px 0; } .cx .edline select { font: inherit; font-size: 12px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; max-width: 190px; }
+.cx .estimate { margin: 12px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fafbf8; } .cx .estimate.dense { border-color: #c9a25a; background: #fdf9ef; } .cx .estimate .estrow { display: flex; gap: 18px; margin: 6px 0 4px; } .cx .estimate .estrow b { display: block; font-size: 19px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.15; } .cx .estimate p { margin: 4px 0 0; } .cx .estimate .warn { color: #8a5a12; }
+.cx .localnote { font-size: 11.5px; color: #536b4d; margin: 4px 0 0; }
+.cx .pallocal { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 6px; } .cx .pallocal summary { font-size: 11px; color: #6a7766; cursor: pointer; padding: 2px 0 6px; } .cx .pallocal .mixcard strong { font-weight: 500; }
+.cx .ptable.edt .edin { width: 46px; } .cx .ptable.edt th:last-child, .cx .ptable.edt td:last-child { min-width: 34px; }
+/* R3.3 · Missing Values Review: what is open first, what is on record folded, the estimate before placing */
+.cx .mvr .mvsec { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 6px; } .cx .mvr .mvsec .eyebrow { margin: 0; color: #8a5a12; }
+.cx .mvcard { border: 1px solid #dcc9a0; background: #fdfaf2; border-radius: 10px; padding: 12px 14px; margin: 0 0 10px; } .cx .mvcard .mvhead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; } .cx .mvcard .mvhead .pname { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; } .cx .mvcard .mvhead .latin { display: inline; margin-left: 6px; font-style: italic; color: #7b8676; font-size: 11.5px; }
+.cx .mvcard .mvwhy { margin: 8px 0 6px; font-size: 12px; color: #5d4a1c; } .cx .mvcard .mvfill { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .cx .mvcard .mvfill .numfield { font-size: 12.5px; font-weight: 500; gap: 6px; } .cx .mvcard .mvfill .edin { width: 64px; font-size: 13px; padding: 5px 7px; }
+.cx .mvcard .mvref { margin: 8px 0 0; font-size: 11.5px; color: #536b4d; line-height: 1.45; } .cx .mvcard .mvref.norange { color: #7b8676; } .cx .mvcard .mvref .link { font-weight: 500; }
+.cx .mvcard .mvpaths { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; } .cx .mvcard .choose label { display: block; padding: 3px 0; font-size: 12px; }
+.cx .mvknown { margin: 12px 0 0; border-top: 1px solid var(--line); padding-top: 8px; } .cx .mvknown summary { font-size: 12px; color: #536b4d; cursor: pointer; padding: 2px 0 6px; } .cx .mvknown .ptable { margin-top: 4px; }
+.cx .mvr .estimate { margin-top: 14px; } .cx .estimate .estrow { flex-wrap: wrap; row-gap: 8px; }
+/* the whole name of a mix on its card: two mixes of one system differ after the dot */
+.cx .mixcard.mini strong { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+
+/* placements to re-check sit beside the diagnostics line, never over the stage bar */
+.cx .diagsum { display: flex; gap: 6px; align-items: center; } .cx .diagsum .restale { flex: none; font-weight: 600; white-space: nowrap; background: #fbf1ea; border-color: #c99a85; }

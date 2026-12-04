@@ -29,7 +29,7 @@ export class SiteScene {
     this.scene = new THREE.Scene();
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -3000, 3000);
     this.controls = new OrbitControls(this.camera, canvas);
-    Object.assign(this.controls, { enableDamping: false, zoomToCursor: true, screenSpacePanning: true, minZoom: 0.6, maxZoom: 60, maxPolarAngle: 86 * DEG, rotateSpeed: 0.7, zoomSpeed: 1.4 });
+    Object.assign(this.controls, { enableDamping: false, zoomToCursor: true, screenSpacePanning: true, minZoom: 0.6, maxZoom: 240, maxPolarAngle: 86 * DEG, rotateSpeed: 0.7, zoomSpeed: 1.4 });
     this.controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
     this.controls.addEventListener('change', () => { this._userMoved = true; this.requestRender(); });
     this.controls.addEventListener('start', () => { this._cancelTween(); });
@@ -295,7 +295,7 @@ export class SiteScene {
   restyle(theme = {}) {
     const key = JSON.stringify(theme); if (key === this._themeKey) return; this._themeKey = key;
     const L = theme.lines || {};
-    this.scene.traverse((o) => { const k = o.userData && o.userData.style; if (k && LINE[k] && o.material && o.material.isLineMaterial) { const s = L[k] || LINE[k]; o.material.linewidth = s[0]; o.material.color.set(s[1]); } });
+    this.scene.traverse((o) => { const k = o.userData && o.userData.style; if (k && LINE[k] && o.material && o.material.isLineMaterial) { const s = L[k] || LINE[k]; o.material.linewidth = s[0]; o.material.color.set(s[1]); } if (o.isPoints && o.userData && POINT[o.userData.kind]) o.material.color.set(theme.points || POINT[o.userData.kind][0]); });
     this.fills = { ...FILL, ...(theme.fills || {}) };
     this.hullMat.uniforms.uColor.value.set(theme.treeOutline || TREE_OUTLINE.color);
     this.crownK = theme.crownOpacity ?? 1; this.setTreeMode(this.treeMode); this.paintGround();
