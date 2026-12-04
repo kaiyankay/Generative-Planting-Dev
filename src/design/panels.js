@@ -222,7 +222,7 @@ function beds(ui, el) {
   if (mode === 'draw') {
     const ses = ui.session && ui.bed(ui.session.bedId);
     put(el, h('div', { class: 'banner new', 'data-banner': 'draw' }, icon('draw'), h('div', {}, h('b', {}, ses ? `Painting ${ses.name}` : 'New bed'), h('small', {}, ses ? `${m2(ui, ses.areaM2)} m² so far · strokes join this bed until you finish` : sb ? `${sb.name} stays as it is` : 'anywhere on the lawns')), h('button', { class: 'btn' + (ses ? ' pri' : ''), 'data-done': '', title: ses ? 'Finish this bed (Enter)' : 'Stop drawing (Esc)', onclick: () => ui.go(ses ? 'DONE' : 'ESC') }, ses ? 'Done' : 'Cancel')),
-      shapeSeg(), h('p', { class: 'note', 'data-hint': '' }, shapeHint[ui.shape]), ui.shape === 'brush' ? width('Brush width') : null, lockNote());
+      h('p', { class: 'note', 'data-hint': '' }, shapeHint[ui.shape]), ui.shape === 'brush' ? width('Brush width') : null, lockNote());
     return;
   }
   if (mode === 'whole') { put(el, h('div', { class: 'banner new', 'data-banner': 'whole' }, icon('whole'), h('div', {}, h('b', {}, 'Use a whole lawn'), h('small', {}, 'click a lawn: all of it becomes one bed')), h('button', { class: 'btn', 'data-done': '', onclick: () => ui.go('ESC') }, 'Cancel')), lockNote()); return; }

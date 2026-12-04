@@ -225,9 +225,10 @@ const paint = {
   // under each bed, afterRender). A bed: what is open in that bed. Plants: the same, with every position marked where it is.
   // It also opens the Diagnostics layer, which marks everything at any scale.
   renderSum() {
-    const el = this.$('#cmpsum'); if (!el) return; const parts = this.issueParts(), on = this.show.diag, lv = this.level, b = lv !== 'site' ? this.bed() : null, local = b ? (this.bedIssues().get(b.bedId) || { parts: [] }).parts : null; el.hidden = (!parts.length && !on) || this.ui.S.view === 'section';
+    const el = this.$('#cmpsum'); if (!el) return; const parts = this.issueParts(), on = this.show.diag, lv = this.level, b = lv !== 'site' ? this.bed() : null, local = b ? (this.bedIssues().get(b.bedId) || { parts: [] }).parts : null, stale = this.P ? this.waiting().length : 0; el.hidden = (!parts.length && !on && !stale) || this.ui.S.view === 'section';
     const text = local ? `${short(b.name || b.bedId)} · ${local.length ? local.slice(0, 3).join(' · ') : 'nothing to report here'}` : parts.length ? parts.slice(0, 4).join(' · ') : 'Nothing to report';
-    el.innerHTML = `<button data-act="layer" data-layer="diag" data-cmp-sum data-level="${lv}" data-scope="${local ? 'bed' : 'site'}" aria-pressed="${on}" title="${on ? 'Back to the design view' : 'Mark where: empty positions, edge restrictions, plants whose fit is unknown, internal lines'}"><span class="sumtext">${esc(text)}</span><span class="sumact">${on ? 'Hide diagnostics' : 'Show diagnostics'}</span></button>`;
+    const re = stale ? `<button class="restale" data-act="recheckAsk" data-cmp-stale title="Made against an earlier state of the design or of a mix. See them all and re-check them in one step.">${stale} to re-check</button>` : '';
+    el.innerHTML = `${re}${parts.length || on ? `<button data-act="layer" data-layer="diag" data-cmp-sum data-level="${lv}" data-scope="${local ? 'bed' : 'site'}" aria-pressed="${on}" title="${on ? 'Back to the design view' : 'Mark where: empty positions, edge restrictions, plants whose fit is unknown, internal lines'}"><span class="sumtext">${esc(text)}</span><span class="sumact">${on ? 'Hide diagnostics' : 'Show diagnostics'}</span></button>` : ''}`;
   },
   // view tools, beside the Layers: Plan · Axo, fit, zoom, and the two layers over the same result
   renderTools() {
