@@ -104,7 +104,6 @@ function conditions(ui, el) {
     h('div', { class: 'acts' }, h('button', { class: 'btn' + (sc.assumption ? '' : ' pri'), 'data-scenario': sc.assumption ? 'observed' : 'vancouver-demo', onclick: () => ui.setScenario(sc.assumption ? 'observed' : 'vancouver-demo') }, sc.assumption ? 'Switch the demo off' : 'Switch the demo on'), h('small', {}, sc.assumption ? 'on: marked as demo everywhere' : 'off: observed data only'))));
   put(el, fold(ui, 'classify', C.fold === 'classify', 'Rules', SCHEMES[ws.scheme].label, openFold('classify'), (b) => classification(ui, b, lg)));
   if (recs.length || sc.points.length || sc.assumption) put(el, fold(ui, 'records', C.fold === 'records', 'Records', [recs.length ? plural(recs.length, 'record') : null, sc.points.length ? plural(sc.points.length, 'point') : null, sc.assumption ? 'demo values' : null].filter(Boolean).join(' · '), openFold('records'), (b) => records(ui, b)));
-  put(el, fold(ui, 'files', C.fold === 'files', 'Project file', 'export · import · reset', openFold('files'), (b) => files(ui, b)));
 }
 // the honest short name of the active classification: what it really sorts by now, not what the scheme could hold
 export function schemeTitle(ws) {
@@ -244,7 +243,6 @@ function beds(ui, el) {
     put(b, h('label', { class: 'fld range' }, h('span', {}, `Freehand smoothing ${ui.fmt(ui.tolM, 2)} m`), h('input', { type: 'range', min: 0.05, max: 0.6, step: 0.05, value: ui.tolM, 'data-tol': '', 'aria-label': 'Freehand simplification tolerance in metres', oninput: (e) => { ui.tolM = +e.target.value; e.target.previousSibling.textContent = `Freehand smoothing ${ui.fmt(ui.tolM, 2)} m`; } })),
       h('label', { class: 'chk' }, h('input', { type: 'checkbox', 'data-snap': '', checked: ui.snap, onchange: (e) => { ui.snap = e.target.checked; } }), 'Snap corners to lawn edges and bed corners'));
   }));
-  put(el, fold(ui, 'files', ui.cond.fold === 'files', 'Project file', 'export · import · reset', () => { ui.cond.fold = ui.cond.fold === 'files' ? null : 'files'; ui.refresh(); }, (b) => files(ui, b)));
 }
 export function importBeds(ui, text, name, crs) {
   const r = readBedsGeoJson(text, ui.model, { crs }); ui.bedImp = null;
@@ -256,15 +254,6 @@ export function importBeds(ui, text, name, crs) {
 }
 
 // ================================================================ FILES (the whole design: both modes)
-function files(ui, el) {
-  const h = ui.h, ws = ui.ws;
-  put(el, h('div', { class: 'acts wrap' }, h('button', { class: 'btn', 'data-export': '', title: 'One JSON file: frame, grid, scenario, rule, fields, cells, beds, zones. Saves your work; can be imported again.', onclick: () => ui.exportContext() }, 'Export design'),
-    h('label', { class: 'btn file' }, 'Import…', h('input', { type: 'file', accept: '.json,application/json', 'data-import-context': '', onchange: async (e) => { const file = e.target.files[0]; if (file) ui.importContextText(await readFile(file)); } })),
-    h('button', { class: 'btn', 'data-export-contract': '', title: 'The Spatial Design output for the next stage: versions, cells with their evidence, beds, exact zone fragments, area closure, unknowns. Data only: no plant is chosen in it.', onclick: () => ui.exportContract() }, 'Spatial Design output')),
-    h('div', { class: 'acts wrap' },     h('button', { class: 'btn', 'data-reset-design': '', title: 'Remove all beds, your condition records and fields, back to the existing site. Can be undone until you reload.', onclick: () => { ws.resetAll(); ui.selBed = null; ui.mode = 'idle'; ui.hint('Design reset to the existing site.', 'info', { label: 'Undo', run: () => ui.undo() }); ui.refresh(); } }, 'Reset design')),
-    h('p', { class: 'note', 'data-saved': '' }, ws.storage ? 'Saved in this browser as you work; not uploaded.' : 'This window does not store the design: export it to keep it.'));
-}
-
 // ---------------------------------------------------------------- decision bar: only when the user must choose
 export function renderProposal(ui) {
   const el = ui.propbar, P = ui.proposal, h = ui.h; if (!P || ui.S.step !== 'beds') { el.hidden = true; el.replaceChildren(); return; }

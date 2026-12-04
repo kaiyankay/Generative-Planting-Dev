@@ -129,3 +129,6 @@
 /* R3.1 refinement · the surroundings of a focused bed (view only) */
 .ov .focusnav button.ctx { border-style: dashed; color: var(--mut); margin-left: 6px; }
 .ov .focusnav button.ctx.on { border-style: solid; background: #e7eee1; border-color: #aabca3; color: var(--ink); }
+
+/* R3.2 · a season on record (no month): paler, hatched, never the tone of a recorded month */
+.ov .bloom i.s { background: repeating-linear-gradient(135deg, #d9cdd6 0 3px, #ece5ea 3px 6px); } .ov .skey .k.s { background: repeating-linear-gradient(135deg, #c4b6c2 0 2px, #e6dee4 2px 4px); }

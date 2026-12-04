@@ -402,3 +402,35 @@ kbd { font: inherit; font-size: 10px; color: #73776F; letter-spacing: .04em; }
   #work, #dinspect { bottom: calc(var(--aibar-h, 86px) + 66px); max-height: min(42%, calc(100% - var(--col-top) - var(--aibar-h, 86px) - 86px)); } }
 #work .offs .link { min-width: 0; padding: 0 3px; } #work .offs { gap: 2px 3px; }
 #title p { color: #666A62; }
+
+/* R3.2 · Conditions Inspector: what the classification is, what it sorts by, its legend; the single values on demand */
+#dinspect .scheme { display: grid; gap: 7px; margin: 0 0 8px; }
+#dinspect .schead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; } #dinspect .schead h3 { margin: 0; font-size: 13.5px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink); }
+#dinspect .scmean { margin: 0; font-size: 12px; line-height: 1.45; color: var(--ink); }
+#dinspect .scaxes { margin: 0; display: grid; grid-template-columns: 92px 1fr; gap: 4px 10px; font-size: 11.5px; line-height: 1.4; padding: 7px 9px; border-radius: 7px; background: #F4F6F0; }
+#dinspect .scaxes dt { color: var(--text-2, #62665F); } #dinspect .scaxes dd { margin: 0; } #dinspect .scaxes small { display: block; color: var(--text-2, #62665F); font-size: 11px; }
+#dinspect .scnot { margin: 0; font-size: 11.5px; line-height: 1.4; color: var(--text-2, #62665F); display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: baseline; } #dinspect .scnot.quiet { font-size: 11px; }
+#dinspect .valtoggle { width: 100%; display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: baseline; text-align: left; margin-top: 10px; padding: 8px 2px 6px; border: 0; border-top: 1px solid #EEEFEB; background: none; font: inherit; font-size: 12px; cursor: pointer; color: var(--ink); }
+#dinspect .valtoggle small { color: var(--text-2, #62665F); font-size: 11.5px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #dinspect .valtoggle i { font-style: normal; color: var(--text-2, #62665F); width: 12px; text-align: center; }
+
+/* R3.2 · bed-specific priority */
+#dinspect .bedprio { margin: 0 0 14px; padding: 0 0 12px; border-bottom: 1px solid var(--line, #E3E0D6); }
+#dinspect .bedprio .bphead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+#dinspect .bedprio .bphead b { font-weight: 600; font-size: 12.5px; }
+#dinspect .bedprio .bphead small { font-size: 11px; color: var(--ink-3, #7A7F74); }
+#dinspect .bedprio .bphead small[data-bed-priority-state="own"] { color: var(--accent, #2F6B4F); }
+#dinspect .bedprio .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+#dinspect .bedprio .bpbasis { margin: 7px 0 0; font-size: 11.5px; line-height: 1.4; color: var(--ink-2, #555A50); }
+.priohead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 6px; }
+.priohead b { font-size: 12.5px; font-weight: 600; } .priohead small { font-size: 11px; color: var(--ink-3, #7A7F74); }
+.prioown { list-style: none; margin: 8px 0 0; padding: 0; font-size: 12px; }
+.prioown li { display: flex; align-items: center; gap: 6px; padding: 3px 0; } .prioown li span { margin-left: auto; color: var(--ink-2, #555A50); }
+.prioown .x { border: 0; background: none; cursor: pointer; color: var(--ink-3, #7A7F74); font-size: 14px; line-height: 1; padding: 2px 4px; }
+/* R3.2 · the Assistant is compact until it is used: one line with its state and the field. Focus opens the full bar over the
+   workspace (nothing is pushed); a proposal, a kept draft, the notes or the status note keep it open. */
+#aibar:not(:focus-within):not([data-open="true"]):not(:has(.aiprop:not([hidden]), .aihist:not([hidden]), .aiinfo:not([hidden]), .aipin:not([hidden]), .aimsg:not([hidden]), textarea:not(:placeholder-shown))) { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 8px; width: min(430px, calc(100% - 2 * (var(--right-w) + var(--side) + 16px))); border-radius: 999px; }
+#aibar:not(:focus-within):not([data-open="true"]):not(:has(.aiprop:not([hidden]), .aihist:not([hidden]), .aiinfo:not([hidden]), .aipin:not([hidden]), .aimsg:not([hidden]), textarea:not(:placeholder-shown))) :is(.aichips, .ib, .aiq, .aisugs, .aihist, [data-ai-keep], [data-ai-send]) { display: none; }
+#aibar:not(:focus-within):not([data-open="true"]):not(:has(.aiprop:not([hidden]), .aihist:not([hidden]), .aiinfo:not([hidden]), .aipin:not([hidden]), .aimsg:not([hidden]), textarea:not(:placeholder-shown))) .aitop { flex: none; }
+#aibar:not(:focus-within):not([data-open="true"]):not(:has(.aiprop:not([hidden]), .aihist:not([hidden]), .aiinfo:not([hidden]), .aipin:not([hidden]), .aimsg:not([hidden]), textarea:not(:placeholder-shown))) .airow { flex: 1 1 auto; min-width: 0; margin: 0; }
+#aibar:not(:focus-within):not([data-open="true"]):not(:has(.aiprop:not([hidden]), .aihist:not([hidden]), .aiinfo:not([hidden]), .aipin:not([hidden]), .aimsg:not([hidden]), textarea:not(:placeholder-shown))) textarea { min-height: 0; height: 28px; padding: 5px 8px; border-color: transparent; background: transparent; resize: none; overflow: hidden; white-space: nowrap; }
+#aibar[data-step="mix"]:not(:focus-within):not(:has(.aiprop:not([hidden]), .aihist:not([hidden]), .aiinfo:not([hidden]), .aipin:not([hidden]), .aimsg:not([hidden]), textarea:not(:placeholder-shown))) { width: min(430px, calc(100% - 60px)); padding: 4px 6px 4px 12px; }

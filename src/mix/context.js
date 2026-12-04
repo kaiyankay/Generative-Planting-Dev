@@ -12,6 +12,7 @@
 // was only selected is not a bed: without beds the context is an explicit empty state, never a made-up site.
 import { MixError, r4, mark, sum } from './util.js';
 import { siteRegionRef } from './region.js';
+import { prioritiesOf } from '../design/contract.js';
 
 export const SCOPE_KINDS = ['allBeds', 'selectedBeds', 'bed', 'zone', 'classGroup'];
 // site fields read from a fragment: [key in fragment.conditions, kind, unit, key of its evidence, label]
@@ -93,6 +94,7 @@ export function buildContext(out, scope, region) {
     closure: { expectedM2: r4(expected), fragmentM2: r4(area), differenceM2: r4(area - expected), toleranceM2: r4(tol), closed: Math.abs(area - expected) <= tol },
     fields, unknowns: Object.values(fields).filter((F) => F.unknownAreaM2 > 1e-6).map((F) => ({ field: F.key, label: F.label, areaM2: F.unknownAreaM2, share: r4(F.unknownAreaM2 / area) })),
     classes: [...byClass].map(([classKey, a]) => { const c = out.classes.find((k) => k.classKey === classKey) || {}; return { classKey, classId: c.classId || null, label: c.label || null, areaM2: r4(a), share: r4(a / area) }; }).sort((a, b) => b.areaM2 - a.areaM2),
+    priorities: prioritiesOf(out, bedIds),
     classNote: 'classes group like conditions under the current rule; they are an aid for reading the site, not a prescription: one mix may span several classes and one class may take several mixes',
     scenario: { id: sc.id, revision: sc.revision, kind: sc.kind, assumption: !!sc.assumption }, hypothetical,
     sun: { day: sun.day, date: sun.date, variant: sun.variant, meaning: 'potential direct sun on one modelled day (clear sky, buildings and tree crowns as recorded); a representative day, not a year of measurement and not field-checked' },

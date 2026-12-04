@@ -134,7 +134,7 @@ export class SiteScene {
   paintGround() {
     const m = this.m, c = this.gCanvas, g = c.getContext('2d'), V = this.vis;
     const F = this.fills; g.fillStyle = F.paper; g.fillRect(0, 0, c.width, c.height);
-    if (V.baseFills) {
+    if (V.baseFills && !this.exploded) {
       if (V.hardscape) for (const h of m.hardscape) { g.fillStyle = h.type === 'Driveway' ? F.driveway : h.type === 'Concrete' ? F.concrete : F.pedestrian; g.fill(this._path(h.geometry), 'evenodd'); }
       if (V.softscape) for (const s of m.softscape) { g.fillStyle = s.type === 'Lawn' ? F.lawn : F.bed; g.fill(this._path(s.geometry), 'evenodd'); }
       if (V.candidatePlantable) for (const k of m.candidates) { g.fillStyle = F.candidate; g.fill(this._path(k.geometry), 'evenodd'); }
@@ -263,6 +263,27 @@ export class SiteScene {
     for (const k of ['buildings', 'hardscape', 'softscape', 'existingTrees', 'fixedElements', 'candidatePlantable', 'contours', 'sections']) if (this.layers[k]) this.layers[k].visible = !!this.vis[k];
     this.paintGround(); this.requestRender();
   }
+  // R3.2 · EXPLODED AXONOMETRIC. The layers of the one model, lifted apart so that what the Site Model is assembled from can be
+  // read: terrain, surfaces, plantable areas, buildings, trees. The same groups, moved; nothing is rebuilt, no query changes,
+  // and picking is switched off by the caller while it is shown.
+  explodeLevels() {
+    const m = this.m, b = this.uvBox, top = Math.max(0, ...m.buildings.map((x) => Math.max(0, ...(x.displayParts || x.parts || []).map((q) => q.heightM || 0)))), g = 20;
+    const lv = [['contours', 'Terrain', 0, ['ground', 'contours']], ['hardscape', 'Paths, lawns and planting', g, ['hardscape', 'softscape']], ['candidatePlantable', 'Plantable areas', g * 2, ['candidatePlantable', 'fixedElements']], ['buildings', 'Buildings', g * 3, ['buildings']], ['existingTrees', 'Existing trees', g * 3 + Math.min(34, top) + 10, ['existingTrees']]];
+    const c = m.xy(b[0], b[3]); return lv.map(([key, label, dy, groups]) => ({ key, label, dy, groups, pos: [c[0], c[1], this.z0 + dy] }));
+  }
+  setExplode(on) {
+    on = !!on; if (!!this.exploded === on) return; this.exploded = on; const L = this.explodeLevels();
+    for (const l of L) for (const n of l.groups) if (this.layers[n]) this.layers[n].position.y = on ? l.dy : 0;
+    if (this.plateG) { this.scene.remove(this.plateG); this.plateG.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); this.plateG = null; }
+    if (on) { const m = this.m, b = this.uvBox, g = new THREE.Group(); g.name = 'plates'; this.plateG = g; this.scene.add(g);
+      const ring = [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]].map(([u, v]) => m.xy(u, v));
+      for (const l of L.slice(1)) { const seg = [], pos = []; for (let i = 0; i < 4; i++) { const a = ring[i], q = ring[(i + 1) % 4], o = seg.length; seg.length += 6; this.w3(a[0], a[1], this.z0 + l.dy - 0.6, seg, o); this.w3(q[0], q[1], this.z0 + l.dy - 0.6, seg, o + 3); const t = [0, 0, 0]; this.w3(a[0], a[1], this.z0 + l.dy - 0.7, t, 0); pos.push(...t); }
+        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex([0, 1, 2, 0, 2, 3]);
+        const plate = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#FDFDFB', transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide })); plate.renderOrder = 1; g.add(plate); this._lines(g, 'contextThin', seg, { order: 6 }); }
+      this._res(); }
+    this.paintGround(); this.requestRender();
+  }
+  explodePoints() { const pts = this.sitePoints(), L = this.explodeLevels(), top = L[L.length - 1]; for (const p of this.sitePoints()) pts.push([p[0], p[1], p[2] + top.dy]); return pts; }
   setLayer(id, on) { if (this.vis[id] === !!on) return; this.vis[id] = !!on; this.applyVisibility(); }
   setTreeMode(mode) { // solid | veil | outline
     this.treeMode = mode; const f = this.crownFill;

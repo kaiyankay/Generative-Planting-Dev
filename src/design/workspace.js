@@ -63,7 +63,7 @@ export class DesignWorkspace {
           base('demo.moisture', { soilMoisture: 'moist' }, demoEv('assumption', { method: 'trial value for the demo scenario; no observation exists', uncertainty: 'not derived from terrain, irrigation or drainage records' }), 'Trial moisture'),
         ] },
     };
-    this.fields = []; this.fieldSeq = 0; this.fieldsRev = 0; this._extra = null; this.workArea = null; this.scheme = this.defaultScheme;
+    this._bedClsCache = new Map(); this.fields = []; this.fieldSeq = 0; this.fieldsRev = 0; this._extra = null; this.workArea = null; this.scheme = this.defaultScheme;
     this.activeScenarioId = 'observed'; this.rule = normalizeRule(DEFAULT_RULE); this.day = DEFAULT_RULE.day; this.variant = DEFAULT_RULE.variant; this.ruleRevision = 1; this.registry = {};
     this.beds = []; this.bedSeq = 0; this.recSeq = 0; this.ptSeq = 0; this.removedLog = []; this.undoStack = []; this.redoStack = [];
     this._ov = new Map(); this._regions = new Map(); this._classKey = null; this.changeSeq = 0; this.condSeq = 0; this._custKey = null;
@@ -318,31 +318,55 @@ export class DesignWorkspace {
   getBeds() { return clone(this.beds); }
   bedUV(bed) { return this.grid.uvMP(toMP(bed.geometry)); }
   _fragments(bed) { let o = this._ov.get(bed.bedId); if (!o || o.revision !== bed.revision) { const fr = bedFragments(this.grid, this.bedUV(bed)); o = { revision: bed.revision, fragments: fr, computedAt: this.now() }; this._ov.set(bed.bedId, o); } return o; }
+  // ---- BED-SPECIFIC PRIORITY (R3.2). The Design Priority of Zones is one classification for all beds (the global one), and a
+  // bed may be read by another: `bed.priority` = a scheme id. That bed's cells are then classified by that scheme's rule, here,
+  // for that bed only: no other bed, no condition value and no geometry is touched. A class of such a bed carries the rule it
+  // comes from in its key (`…@rule.<key>`), so classes are only ever merged across beds that are read by the SAME rule; its
+  // short id is prefixed (L01, H01, S01) so that it cannot be mistaken for class 01 of the global rule.
+  bedPriority(bed) { const p = bed && bed.priority; return p && SCHEMES[p] && p !== 'custom' && p !== 'phase02' ? p : null; }
+  _bedCls(bed) {
+    const p = this.bedPriority(bed); if (!p) return null; const rule = this._schemeRule(p), rk = this._rk(rule); if (rk === this._rk()) return null;
+    this._ensure(); const key = [p, rk, this._classKey, bed.revision].join('|'), had = this._bedClsCache.get(bed.bedId); if (had && had.key === key) return had;
+    const g = this.grid, X = this._axisExtra(), regKey = rk + '|' + this.activeScenarioId, reg = this.registry[regKey] || (this.registry[regKey] = []), by = new Map(), fresh = new Map();
+    for (const f of this._fragments(bed).fragments) { const c = f.cell, k = classify(rule, (fld) => g.value(c, fld), X); by.set(c, k); if (!reg.includes(k.key) && !fresh.has(k.key)) fresh.set(k.key, k.sort); }
+    for (const [k] of [...fresh].sort((a, b) => compareSort(a[1], b[1]))) reg.push(k);
+    const tag = { habitat: 'H', light: 'L', spatial: 'S' }[p] || 'B';
+    for (const k of by.values()) { const n = reg.indexOf(k.key) + 1; k.n = n; k.id = tag + String(n).padStart(2, '0'); k.classKey = `${k.key}@rule.${rk}`; }
+    const m = { key, by, rule, rk, scheme: p }; this._bedClsCache.set(bed.bedId, m); return m;
+  }
+  clsIn(bed, cell) { const m = this._bedCls(bed); return m ? m.by.get(cell) : cell.cls; }
+  // the classification a bed is read by: { scheme, schemeLabel, own (true = its own priority), ruleVersion, axes }
+  bedScheme(bed) { const m = this._bedCls(bed), X = this._axisExtra(), rule = m ? m.rule : this.rule, scheme = m ? m.scheme : this.scheme;
+    return { scheme, schemeLabel: SCHEMES[scheme].label, own: !!m, ruleVersion: 'rule.' + (m ? m.rk : this._rk()), axes: rule.axes.map((a) => { const d = axisDef(a.field, X); return { field: a.field, label: d.label, unit: d.unit || null, limits: a.breaks || null, groups: a.breaks ? null : d.order, custom: a.field.startsWith('custom.') }; }) }; }
+  // null = follow the global priority. One bed, nothing else.
+  setBedPriority(bedId, scheme) { const bed = this.beds.find((b) => b.bedId === bedId); if (!bed) throw new DesignError('NO_BED', 'no bed ' + bedId); const next = scheme && SCHEMES[scheme] && scheme !== 'custom' ? scheme : null; if ((bed.priority || null) === next) return bed; this.checkpoint('bed priority'); if (next) bed.priority = next; else delete bed.priority; this._bedClsCache.delete(bedId); this._regions.clear(); this.emit('rule', { bed: bedId, priority: next }); return bed; }
+  // the legend of the classes a bed is read by (its own priority, or the global legend)
+  bedClassLegend(bed) { const m = this._bedCls(bed); if (!m) return this.getClassLegend('all').classes; const seen = new Map(); for (const k of m.by.values()) if (!seen.has(k.id)) seen.set(k.id, { classId: k.id, number: k.n, classKey: k.classKey, label: k.label, color: classColor(k.n), hasUnknown: k.hasUnknown, conditions: k.bins.map((b) => ({ field: b.field, group: b.key, label: b.label, min: b.lo ?? null, maxExclusive: b.hi ?? null, unknown: !!b.unknown })), present: true }); return [...seen.values()].sort((a, b) => a.number - b.number); }
   // merged class regions of a bed for drawing and for counting contiguous parts: { classId -> { mpUV, parts: [{ areaM2, label: [u, v] }] } }
   bedRegions(bed) {
-    this._ensure(); const key = bed.bedId + '|' + bed.revision + '|' + this._classKey; if (this._regions.has(key)) return this._regions.get(key);
-    const fr = this._fragments(bed).fragments, buv = this.bedUV(bed), out = new Map();
-    for (const [id, full] of this.grid.regions(fr.map((f) => f.cell), (c) => c.cls.id)) { const mp = intersection(full, buv); out.set(id, { mpUV: mp, areaM2: areaMP(mp), parts: mp.map((p) => { const l = labelPoint(p); return { areaM2: polyArea(p), label: [l[0], l[1]], clearance: l[2] }; }) }); }
+    this._ensure(); const key = bed.bedId + '|' + bed.revision + '|' + this._classKey + '|' + (this.bedPriority(bed) || ''); if (this._regions.has(key)) return this._regions.get(key);
+    const fr = this._fragments(bed).fragments, buv = this.bedUV(bed), out = new Map(), nOf = new Map(); for (const f of fr) { const k = this.clsIn(bed, f.cell); nOf.set(k.id, k); }
+    for (const [id, full] of this.grid.regions(fr.map((f) => f.cell), (c) => this.clsIn(bed, c).id)) { const mp = intersection(full, buv); out.set(id, { n: nOf.get(id).n, hasUnknown: nOf.get(id).hasUnknown, mpUV: mp, areaM2: areaMP(mp), parts: mp.map((p) => { const l = labelPoint(p); return { areaM2: polyArea(p), label: [l[0], l[1]], clearance: l[2] }; }) }); }
     this._regions.set(key, out); return out;
   }
   getBedOverlay(bedId, { fragments = true, compact = true } = {}) {
     this._ensure(); const bed = this.tools.bed(bedId), o = this._fragments(bed), g = this.grid, fr = o.fragments, total = fr.reduce((a, f) => a + f.areaM2, 0), by = new Map(), regions = this.bedRegions(bed);
-    for (const f of fr) { const k = f.cell.cls.id; let e = by.get(k); if (!e) by.set(k, e = { cls: f.cell.cls, items: [] }); e.items.push(f); }
+    const BS = this.bedScheme(bed); for (const f of fr) { const kc = this.clsIn(bed, f.cell), k = kc.id; let e = by.get(k); if (!e) by.set(k, e = { cls: kc, items: [] }); e.items.push(f); }
     const byClass = [...by.values()].sort((a, b) => a.cls.n - b.cls.n).map((e) => { const a = e.items.reduce((s, f) => s + f.areaM2, 0), reg = regions.get(e.cls.id); return { classId: e.cls.id, classKey: e.cls.classKey, label: e.cls.label, hasUnknown: e.cls.hasUnknown, color: classColor(e.cls.n), areaM2: r4(a), share: total ? r4(a / total) : 0, fragmentCount: e.items.length, contiguousParts: reg ? reg.parts.length : null, stats: conditionStats(g, e.items) }; });
-    const out = { bedId: bed.bedId, name: bed.name, bedRevision: bed.revision, areaM2: bed.areaM2, frameworkIds: bed.frameworkIds, scenarioId: this.activeScenarioId, scenarioRevision: this.scenario.revision, ruleVersion: this.ruleVersion, day: this.day, variant: this.variant, modelVersions: this.modelVersions,
+    const out = { bedId: bed.bedId, name: bed.name, bedRevision: bed.revision, areaM2: bed.areaM2, frameworkIds: bed.frameworkIds, scenarioId: this.activeScenarioId, scenarioRevision: this.scenario.revision, ruleVersion: BS.ruleVersion, priority: { scheme: BS.scheme, label: BS.schemeLabel, own: BS.own, axes: BS.axes }, day: this.day, variant: this.variant, modelVersions: this.modelVersions,
       closure: (() => { const c = closure(areaMP(toMP(bed.geometry)), fr); return { bedAreaM2: r4(c.bedAreaM2), fragmentAreaM2: r4(c.fragmentAreaM2), differenceM2: Math.round(c.differenceM2 * 1e9) / 1e9, toleranceM2: c.toleranceM2, closed: c.closed }; })(),
       fragmentCount: fr.length, classCount: byClass.length, byClass, stats: conditionStats(g, fr),
       contiguity: 'parts of one class inside the bed that share an edge are one part; parts that meet only at a corner, or not at all, are separate and keep the same class number',
       regions: byClass.map((c) => { const reg = regions.get(c.classId); return { classId: c.classId, areaM2: r4(reg.areaM2), geometry: fromMP(g.xyMP(reg.mpUV)), parts: reg.parts.map((p) => ({ areaM2: r4(p.areaM2), labelPoint: g.m.xy(p.label[0], p.label[1]).map(r3) })) }; }) };
-    if (fragments) out.fragments = fr.map((f) => { const cj = this.cellJSON(f.cell, { compact }); return { fragmentId: `${bed.bedId}:${f.cell.id}`, bedId: bed.bedId, bedRevision: bed.revision, cellId: f.cell.id, classId: f.cell.cls.id, classKey: f.cell.cls.classKey, areaM2: r6(f.areaM2), coverageOfCell: r6(f.areaM2 / f.cell.areaM2), coverageOfSquare: r6(f.areaM2), geometry: fromMP(g.xyMP(f.mpUV)), conditions: cj.conditions, evidence: cj.evidence, scenarioId: this.activeScenarioId, ruleVersion: this.ruleVersion, modelVersion: this.modelVersions.geometry }; });
+    if (fragments) out.fragments = fr.map((f) => { const cj = this.cellJSON(f.cell, { compact }); return { fragmentId: `${bed.bedId}:${f.cell.id}`, bedId: bed.bedId, bedRevision: bed.revision, cellId: f.cell.id, classId: this.clsIn(bed, f.cell).id, classKey: this.clsIn(bed, f.cell).classKey, areaM2: r6(f.areaM2), coverageOfCell: r6(f.areaM2 / f.cell.areaM2), coverageOfSquare: r6(f.areaM2), geometry: fromMP(g.xyMP(f.mpUV)), conditions: cj.conditions, evidence: cj.evidence, scenarioId: this.activeScenarioId, ruleVersion: BS.ruleVersion, modelVersion: this.modelVersions.geometry }; });
     return out;
   }
   // all beds together: totals by class, designed and undesigned area of the framework
   getOverlaySummary() {
     this._ensure(); const by = new Map(); let bedsArea = 0; const perBed = [];
-    for (const bed of this.beds) { const fr = this._fragments(bed).fragments; bedsArea += bed.areaM2; const cl = {}; for (const f of fr) { const c = f.cell.cls; cl[c.id] = (cl[c.id] || 0) + f.areaM2; const e = by.get(c.id) || { classId: c.id, label: c.label, color: classColor(c.n), n: c.n, areaM2: 0 }; e.areaM2 += f.areaM2; by.set(c.id, e); } perBed.push({ bedId: bed.bedId, name: bed.name, areaM2: bed.areaM2, byClassM2: Object.fromEntries(Object.entries(cl).map(([k, v]) => [k, r4(v)])) }); }
+    for (const bed of this.beds) { const fr = this._fragments(bed).fragments; bedsArea += bed.areaM2; const cl = {}; for (const f of fr) { const c = this.clsIn(bed, f.cell); cl[c.id] = (cl[c.id] || 0) + f.areaM2; const e = by.get(c.id) || { classId: c.id, classKey: c.classKey, label: c.label, hasUnknown: c.hasUnknown, color: classColor(c.n), n: c.n, own: c.id !== f.cell.cls.id, areaM2: 0 }; e.areaM2 += f.areaM2; by.set(c.id, e); } perBed.push({ bedId: bed.bedId, name: bed.name, areaM2: bed.areaM2, priority: this.bedScheme(bed).scheme, ownPriority: !!this._bedCls(bed), byClassM2: Object.fromEntries(Object.entries(cl).map(([k, v]) => [k, r4(v)])) }); }
     const fwArea = this.model.getDesignExtent('all').areaM2;
-    return { bedCount: this.beds.length, bedsAreaM2: r4(bedsArea), frameworkAreaM2: fwArea, undesignedAreaM2: r4(fwArea - bedsArea), undesignedNote: 'area of the framework without a bed stays existing lawn; nothing is planted there', byClass: [...by.values()].sort((a, b) => a.n - b.n).map(({ n, ...e }) => ({ ...e, areaM2: r4(e.areaM2), share: bedsArea ? r4(e.areaM2 / bedsArea) : 0 })), perBed };
+    return { bedCount: this.beds.length, bedsAreaM2: r4(bedsArea), frameworkAreaM2: fwArea, undesignedAreaM2: r4(fwArea - bedsArea), undesignedNote: 'area of the framework without a bed stays existing lawn; nothing is planted there', byClass: [...by.values()].sort((a, b) => (a.own ? 1 : 0) - (b.own ? 1 : 0) || a.n - b.n).map(({ n, ...e }) => ({ ...e, areaM2: r4(e.areaM2), share: bedsArea ? r4(e.areaM2 / bedsArea) : 0 })), perBed };
   }
   bedAt(x, y) { for (let i = this.beds.length - 1; i >= 0; i--) if (pointInMP(toMP(this.beds[i].geometry), x, y)) return this.beds[i]; return null; }
   // Everything known at one point: the exact site query, the cell that holds it, its class, the bed it is in.

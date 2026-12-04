@@ -26,8 +26,10 @@ import { sceneModel, section, plan, specimen, specimenOfForm, glyph, shareBarHtm
 import { runMixTurn, mixLimits } from './live.js';
 import { icon } from '../design/panels.js';
 import { topBar } from '../project/flow.js';
-import { SYSTEM_IDS, SYSTEM_TITLE, SYSTEM_FORMS, BASIS_WORD, REL_WORD, REL_NOTE, systemsOf, systemOf, rolesWithPlants, systemTree } from './r31.js';
+import { SYSTEM_IDS, SYSTEM_TITLE, SYSTEM_FORMS, SYSTEM_USE, systemSketch, BASIS_WORD, REL_WORD, REL_NOTE, systemsOf, systemOf, rolesWithPlants, systemTree } from './r31.js';
 import { traceData, renderTrace, seasonStrip } from './trace.js';
+import { buildCandidates, directionAsks } from '../mix/candidates.js';
+import { replacementsFor } from '../mix/assist.js';
 
 export const MIX_TABS = [['composition', 'Composition'], ['season', 'Season'], ['relationships', 'Relationships'], ['conditions', 'Site fit'], ['sources', 'Knowledge']];
 const VIEW_WORD = { site: 'Intention', board: 'Discover', focus: 'Customize', palette: 'My Palette' };
@@ -47,7 +49,7 @@ const arrOf = (m) => (m.placementRules && m.placementRules.pattern) || null, arr
 // only: a blocker that is about an arrangement is not counted here. A pattern an older mix carries is shown as a note at most.
 const ARR_BLOCK = /arrangement|memberOrder|pointPattern|order along the line|order over the points|centreline|has no reader/i;
 const sizesOf = (m) => { const v = m.validation, all = v.ruleBlockers || v.parameterBlockers || v.blockers || [], blockers = all.filter((b) => !ARR_BLOCK.test(b)), st = rs(m); return { blockers, state: st === 'invalid' && (v.structuralBlockers || []).some((b) => !ARR_BLOCK.test(b)) ? 'invalid' : blockers.length ? 'concept' : (v.assumed || []).length ? 'provisional' : 'validated_input' }; };
-const METHOD_WORD = { manual: 'Made by hand', deterministic_prototype: 'Offline prototype · not AI', test_fixture: 'Example · hand-authored, not AI', live_model: 'Proposed by a model, checked by the engine' };
+const METHOD_WORD = { knowledge_candidate: 'Candidate · built by rule, not AI', manual: 'Made by hand', deterministic_prototype: 'Offline prototype · not AI', test_fixture: 'Example · hand-authored, not AI', live_model: 'Proposed by a model, checked by the engine' };
 const FIELD_FORMS = { exposure: 'light', water_drainage: 'water', mature_spread: 'range', mature_height: 'range', hardiness_zone: 'zone', regional_selection: 'text', seasonal_interest: 'months' };
 const m2 = (v) => (Math.round(v * 10) / 10).toFixed(1);
 // the level of a regional record in plain words (the engine's words are identifiers)
@@ -59,6 +61,8 @@ const svg = (str, cls = '') => { const d = document.createElement('div'); d.clas
 const svgs = (str, cls = '') => { const d = document.createElement('span'); d.className = 'svgi ' + cls; d.innerHTML = str; return d; };
 // display only: the short name of a mix or a plant (the full name stays in the data and in the title)
 const shortName = (n) => String(n || '').split(' · ')[0].replace(/ var\..*$/, '');
+// a candidate is named `System · Direction`: under the system's own heading the direction is the name that tells the cards apart
+const nameIn = (m, sys) => { const p = String(m.name || '').split(' · '); return p.length > 1 && sys && p[0].toLowerCase() === String(sys.name).toLowerCase() ? p.slice(1).join(' · ').replace(/ var\..*$/, '') : shortName(m.name); };
 const shareOf = (x) => (x.proportion && typeof x.proportion.value === 'number' ? x.proportion.value : typeof x.countShare === 'number' ? x.countShare : typeof x.weight === 'number' ? x.weight : null);
 const seedOf = (m) => m.members.map((x) => x.plantId).join('+');
 const html = (str) => { const d = document.createElement('div'); d.innerHTML = str; return d.firstChild; };
@@ -100,6 +104,7 @@ class MixUI {
       // ?layers=public: the tracked public seed alone, without the local knowledge layers (what a public checkout has)
       this.engine = await createMixEngine({ workspace: this.ui.ws, base: './', storage, provider: this.ui.provider, layers: this.ui.Q.get('layers') === 'public' ? false : undefined });
       try { this.ST = await (await fetch('./src/mixui/starters.json')).json(); } catch { this.ST = null; }
+      try { const r = await fetch('./data/knowledge/system_directions.json'); this.DIR = r.ok ? await r.json() : null; } catch { this.DIR = null; }
       if (this.demo) { this.FIX = await (await fetch('./tests/fixtures/mix-intent-fixtures.json')).json(); this.PFIX = await (await fetch('./tests/fixtures/mix-proposal-fixtures.json')).json(); }
       try { this.s.load(); } catch (e) { this.note = { kind: 'warn', text: 'The mixes saved in this browser could not be read and were left alone: ' + e.message }; }
       this.ready = true; if (this.ui.S.step === 'mix') this.enter(null); this.ui.refresh();
@@ -311,7 +316,7 @@ class MixUI {
     const typed = A.drafts.mix.text.trim(); if (this.view === 'site') this.words = typed; const words = this.words || '';
     if (ui.provider.describe().live && this.view === 'site' && typed) return this.send();
     const sysAll = systemsOf(this.store), disp = this.system ? [sysAll.find((x) => x.id === this.system), ...sysAll.filter((x) => x.id !== this.system)].filter(Boolean) : sysAll;
-    const seq0 = s.mixSeq, info = new Map(), ex = [], hidden = [], rule = new Map(), why = new Map(); let n = seq0;
+    const seq0 = s.mixSeq, info = new Map(), ex = [], hidden = [], rule = new Map(), why = new Map(), cand = new Map(); let n = seq0;
     try {
       for (const f of this.ST ? this.ST.fixtures : []) {
         await s.ask(f.text, { adapter: fixtureAdapter(this.ST.fixtures, 'starter-mixes') }); let P = null; s.mixSeq = n; try { P = s.previewProposals(JSON.parse(JSON.stringify(f.submission)), { method: 'test_fixture' }); } finally { s.mixSeq = seq0; }
@@ -321,19 +326,28 @@ class MixUI {
       }
       for (const x of disp.slice().reverse()) {
         await s.ask({ text: words || `${x.name} planting`, interpretation: { requests: [{ text: `Planting system: ${x.name}`, kind: 'prefer', facet: 'planting system', compose: { structure: x.id } }, ...(words ? [{ text: words.slice(0, 300), kind: 'open', facet: 'your words' }] : [])], note: 'The planting system was set by the page. The words were read by no model: they are kept as an open request.' } });
+        // R3.2 · candidates of the system: its directions, filled by rule from the records held and checked like any proposal
+        const C = this.DIR ? buildCandidates(this.store, ctx, s.region, this.DIR, x.id) : null; cand.set(x.id, C);
+        if (C && C.built.length) { let P = null; s.mixSeq = n; try { P = s.previewProposals({ proposals: C.built.map((b) => b.proposal) }, { method: 'knowledge_candidate' }); } finally { s.mixSeq = seq0; }
+          if (P && P.ok && P.mixes && P.mixes.length) { n += P.mixes.length; rule.set(x.id, P.mixes); P.mixes.forEach((m, i) => { const B = C.built[i];
+            // the reasons the builder recorded travel with the member: the criteria it met (with the records), the case, the caution
+            m.members.forEach((mm, k) => { const pk = B.picks[k]; if (!pk || pk.plantId !== mm.plantId) return; mm.why = { ...mm.why, role: pk.because.length ? pk.because : mm.why.role, case: pk.case ? { recipeId: pk.case.recipeId, recipeName: pk.case.recipeName, roleWord: pk.case.roleWord } : null, fromRecords: true }; });
+            m.proposal.candidate = { tried: C.tried, dryFirst: !!C.dryFirst, asks: directionAsks(this.store, this.DIR, x.id, B.direction.id), cases: ((this.DIR.cases || {})[x.id] || []).map((id) => { const r = this.store.recipes.find((q) => q.id === id); return r ? { id, name: r.name } : null; }).filter(Boolean), fillBasis: this.DIR.roleFillBasis, casesBasis: this.DIR.casesBasis };
+            info.set(m.id, { kind: 'candidate', direction: B.direction, picks: B.picks, open: B.open }); }); continue; }
+          if (P && !P.ok) C.refused = (P.errors || []).map((e) => e.message).slice(0, 3); }
         let r = null; s.mixSeq = n; try { r = s.propose(); } finally { s.mixSeq = seq0; }
         n += r.proposals.length; rule.set(x.id, r.proposals); for (const m of r.proposals) info.set(m.id, { kind: 'rule' });
         if (!r.proposals.length) why.set(x.id, (r.notProposed || []).find((q) => q.structureId === x.id) || null);
       }
     } catch (e) { s.mixSeq = Math.max(seq0, n); if (!(e instanceof MixError)) throw e; this.note = { kind: 'warn', text: e.message, code: e.code }; ui.refresh(); return null; }
     const keyOf = (m) => systemOf(m, this.store).key, rank = (k) => { const i = disp.findIndex((x) => x.id === k); return i < 0 ? disp.length : i; };
-    const all = [...ex, ...disp.flatMap((x) => rule.get(x.id) || [])].map((m, i) => ({ m, i, r: rank(keyOf(m)) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.m);
+    const all = [...disp.flatMap((x) => rule.get(x.id) || []), ...ex].map((m, i) => ({ m, i, r: rank(keyOf(m)) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.m);
     const shown = new Set(all.map(keyOf)), empty = disp.filter((x) => !shown.has(x.id)).map((x) => ({ id: x.id, why: why.get(x.id) || null }));
     s.proposals = all; s.proposalInfo = { notProposed: [...why.values()].filter(Boolean), leftOut: [], method: 'deterministic_prototype', label: 'Offline · rule drafts and hand-written examples · not AI', role: 'starting points side by side', order: 'not_ranked', note: 'Not ranked, not scored.', structuresTried: disp.map((x) => x.id), assumptions: [], intentId: s.intent ? s.intent.id : null, contextKey: ctx.key };
     s.mixSeq = Math.max(seq0, n);
     // the asks above are bookkeeping: only the requests a mix still refers to are kept
     const used = new Set([...s.mixes, ...all].flatMap((m) => (m.intentRefs || []).map((r) => (typeof r === 'string' ? r : r && r.id)))); if (s.intent) used.add(s.intent.id); s.intents = s.intents.filter((i) => used.has(i.id));
-    this.cardInfo = info; this.disc = { words, system: this.system, empty, hidden, contextKey: ctx.key }; this.systemRun = this.system ? { id: this.system, name: SYSTEM_TITLE[this.system] || this.system, proposals: (rule.get(this.system) || []).length } : null; this.demoRun = null;
+    this.cardInfo = info; this.disc = { words, system: this.system, empty, hidden, contextKey: ctx.key, notBuilt: Object.fromEntries([...cand].filter(([, C]) => C).map(([id, C]) => [id, { tried: C.tried, refused: C.refused || null, list: C.notBuilt.map((q) => ({ name: q.direction.name, reason: q.reason, lacks: q.lacks })) }])) }; this.systemRun = this.system ? { id: this.system, name: SYSTEM_TITLE[this.system] || this.system, proposals: (rule.get(this.system) || []).length } : null; this.demoRun = null;
     if (this.view === 'focus') { s.openMixId = null; s.memberId = null; } if (this.lastOpen && !s.mix(this.lastOpen)) this.lastOpen = null;
     this.view = 'board'; this.modal = null; this.pending = null; this.note = null; A.note = null; A.drafts.mix.text = ''; s.setDraft(''); if (words) this.say('Intention: ' + words.slice(0, 300)); this.save(); ui.refresh();
     return { proposals: all.length, empty: empty.length, hidden: hidden.length };
@@ -396,7 +410,7 @@ class MixUI {
     A.sendBtn.title = pv.live ? (pv.backend === 'fixture' ? 'Runs the scripted test fixture. Not AI.' : pv.exhausted ? 'The budget of the local server is used up. Nothing is sent.' : 'Sends your words and the context of this stage to the local server, which asks the model.') : 'AI is offline: the words are kept with the project as a note. Nothing is sent and nothing is changed.';
     this.stopBtn.hidden = !(this.busy && pv.live);
     A.msg.hidden = !A.note; A.msg.textContent = A.note || ''; A.msg.dataset.kind = A.noteKind || 'info';
-    requestAnimationFrame(() => { const hgt = Math.round(el.getBoundingClientRect().height); if (hgt) ui.app.style.setProperty('--mixbar-h', hgt + 'px'); });
+    requestAnimationFrame(() => { const hgt = Math.round(el.getBoundingClientRect().height); if (hgt && !el.matches(':focus-within')) ui.app.style.setProperty('--mixbar-h', hgt + 'px'); });      // the page keeps the room of the compact bar; an opened bar lies over the page
     // what the local server has spent and may still spend, and the switch that stops it (only where there is a local server)
     if (A.info && pv.backend === 'local') { const B = pv.budget, hl = ui.provider.health || {};
       put(A.infoEl, B ? h('p', { class: 'sm', 'data-ai-budget': B.exhausted ? 'exhausted' : 'open' }, `Used on this computer since ${String(B.since || '').slice(0, 10)}: ${B.usedRequests} of ${B.maxRequests} requests, about US$ ${Number(B.usedUsd).toFixed(2)} of ${Number(B.maxUsd).toFixed(2)}.${B.exhausted ? ' The limit is reached: nothing more is sent until its owner raises it.' : ''}`) : null,
@@ -435,22 +449,22 @@ class MixUI {
     const ui = this.ui, h = this.h, d = ui.ai.drafts.mix, pv = ui.provider.describe(), S = systemsOf(this.store), refs = ui.project && ui.project.attachmentsOf ? ui.project.attachmentsOf('reference') : [];
     const ta = h('textarea', { 'data-intent-text': '', 'aria-label': 'Design intention', placeholder: 'A low evergreen carpet under the maples, with something flowering in summer…', oninput: (e) => { d.text = e.target.value; if (this.s) this.s.setDraft(d.text); }, onkeydown: (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); this.discover(); } } }); ta.value = d.text || '';
     // a planting strategy is a way in, not a setting: one click goes to Discover with the scope, the words and the priority as they are
-    const ill = (x) => h('span', { class: 'ill', 'aria-hidden': 'true' }, (SYSTEM_FORMS[x.id] || []).map((f) => html(specimenOfForm(f))));
+    const ill = (x) => h('span', { class: 'ill sketch', 'aria-hidden': 'true' }, html(systemSketch(x.id)));
     return h('div', { class: 'intention', 'data-mix-intention': '' }, h('h1', {}, 'What would you like to achieve here?'),
       h('div', { class: 'prompt' }, ta, h('div', { class: 'row between wrap' }, h('div', { class: 'row wrap' },
         ui.project && ui.project.attach ? h('label', { class: 'file', title: 'Attach a reference image to this intention. It stays in this browser.' }, '＋ Reference image', h('input', { type: 'file', accept: 'image/*', 'data-intent-reference': '', onchange: (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) ui.project.attach(f, 'reference'); } })) : null,
         refs.map((a) => h('span', { class: 'refchip', 'data-reference': a.id, title: a.name }, ui.project.urlOf && ui.project.urlOf(a.id) ? h('img', { src: ui.project.urlOf(a.id), alt: '' }) : null, h('span', {}, a.name), h('button', { class: 'iconbtn', 'aria-label': 'Remove ' + a.name, onclick: () => ui.project.detach(a.id) }, '×')))),
         h('button', { class: 'green', 'data-mix-discover': '', disabled: !!this.busy, onclick: () => { this.system = null; this.discover(); } }, this.busy ? 'Working…' : 'Discover →'))),
-      S.length ? [h('h3', {}, 'Planting strategies'), h('div', { class: 'preset', role: 'group', 'aria-label': 'Planting strategies', 'data-systems': '' }, S.map((x) => h('button', { 'data-system': x.id, disabled: !!this.busy, title: `${x.name}: ${x.roles.map((r) => r.name).join(', ')}`, onclick: () => this.runSystem(x.id) }, ill(x), h('b', {}, x.name), h('span', { class: 'go', 'aria-hidden': 'true' }, '→'))))] : null,
+      S.length ? [h('h3', {}, 'Planting strategies'), h('div', { class: 'preset', role: 'group', 'aria-label': 'Planting strategies', 'data-systems': '' }, S.map((x) => h('button', { 'data-system': x.id, disabled: !!this.busy, title: `${x.name}: ${x.roles.map((r) => r.name).join(', ')}`, onclick: () => this.runSystem(x.id) }, ill(x), h('b', {}, x.name), h('small', { class: 'use', 'data-system-use': '' }, SYSTEM_USE[x.id] || ''), h('span', { class: 'go', 'aria-hidden': 'true' }, '→'))))] : null,
       this.noteEl());
   }
 
   // ---------------------------------------------------------------- 02 DISCOVER
   card(m) {
     const h = this.h, { V, M } = this.model(m), sys = systemOf(m, this.store), roles = rolesWithPlants(V, M), tw = this.twin(m), I = this.cardInfo.get(m.id), openD = () => { this.modal = { kind: 'detail', id: m.id }; this.ui.refresh(); };
-    const src = m.method === 'live_model' ? 'Model proposal' : m.method === 'deterministic_prototype' ? 'Rule draft' : I && I.kind === 'example' ? 'Offline example' : m.method === 'test_fixture' ? (this.ui.provider.describe().backend === 'fixture' ? 'Test fixture' : 'Offline example') : 'By hand';
+    const src = m.method === 'live_model' ? 'Model proposal' : m.method === 'knowledge_candidate' ? 'Candidate' : m.method === 'deterministic_prototype' ? 'Rule draft' : I && I.kind === 'example' ? 'Offline example' : m.method === 'test_fixture' ? (this.ui.provider.describe().backend === 'fixture' ? 'Test fixture' : 'Offline example') : 'By hand';
     return h('article', { class: 'card', 'data-mix-card': m.id, 'data-system': sys.key, 'data-card-source': m.method }, this.art(M, 'art', openD),
-      h('div', { class: 'body' }, h('div', { class: 'caprow' }, h('span', { class: 'cap', title: sys.note }, sys.name), h('small', {}, src)), h('h2', {}, h('button', { class: 'title', 'data-mix-open': m.id, onclick: openD }, shortName(m.name))), h('p', {}, this.whyOf(m, M)), html(shareBarHtml(M)),
+      h('div', { class: 'body' }, h('div', { class: 'caprow' }, h('span', { class: 'cap', title: sys.note }, sys.name), h('small', {}, src)), h('h2', {}, h('button', { class: 'title', 'data-mix-open': m.id, onclick: openD }, nameIn(m, sys))), h('p', {}, I && I.direction ? I.direction.idea : this.whyOf(m, M)), I && I.direction ? h('p', { class: 'differs', 'data-card-differs': I.direction.id, title: 'What sets this candidate apart from the others of the same system' }, I.direction.differs) : null, html(shareBarHtml(M)),
         h('div', { class: 'roles' }, roles.map((r) => h('span', { class: r.open && r.required ? 'open' : '', title: r.members.map((p) => p.name).join(', ') || 'no plant yet' }, r.members[0] ? h('i', { class: 'dot', style: `background:${r.members[0].c}` }) : null, `${r.name} ${r.open ? '–' : r.shareKnown ? r.pct + '%' : ''}`))),
         this.fitLine(m), h('div', { class: 'acts' }, h('button', { 'data-mix-explore': m.id, onclick: openD }, 'Explore →'), tw ? h('button', { 'data-mix-saved': tw.id, title: 'Opens your saved copy', onclick: () => this.open(tw.id, 'board') }, '✓ In palette') : h('button', { class: 'green', 'data-mix-keep': m.id, onclick: () => this.keep(m.id) }, '＋ Palette'))));
   }
@@ -468,13 +482,15 @@ class MixUI {
   boardView() {
     const h = this.h, s = this.s, ps = s.proposals, I = s.proposalInfo || {}, off = I.method === 'deterministic_prototype', D = this.disc && off ? this.disc : { empty: [], hidden: [], words: '', system: null }, ctx = s.context(), words = D.words || (!off && s.intent ? s.intent.text : '');
     const cls = (s.out && s.out.versions && s.out.versions.classification) || null, chosen = D.system || null, keyOf = (m) => systemOf(m, this.store).key;
-    const origin = I.method === 'live_model' ? 'Model proposals · checked by the engine' : I.method === 'test_fixture' ? I.label || 'Test input' : 'Offline · rule drafts and examples';
+    const origin = I.method === 'live_model' ? 'Model proposals · checked by the engine' : I.method === 'test_fixture' ? I.label || 'Test input' : 'Offline · candidates built by rule, and examples';
     const mine = chosen ? ps.filter((m) => keyOf(m) === chosen) : ps, rest = chosen ? ps.filter((m) => keyOf(m) !== chosen) : [], eMine = chosen ? D.empty.filter((e) => e.id === chosen) : [], eRest = chosen ? D.empty.filter((e) => e.id !== chosen) : D.empty;
     return h('div', { class: 'fullpage discoverpage', 'data-mix-discover-page': '', 'data-discover-system': chosen || '' }, h('div', { class: 'heading' }, h('div', {}, h('h1', { 'data-discover-title': '' }, words ? `“${cutTo(words, 90)}”` : 'Planting strategies'),
-      h('p', { class: 'ctxline', 'data-discover-context': '' }, h('span', {}, `${ctx.label}${ctx.areaM2 ? ` · ${m2(ctx.areaM2)} m²` : ''}`), cls ? h('span', {}, `Priority ${cls.schemeLabel || cls.scheme}`) : null, h('span', { class: 'tag', 'data-discover-origin': I.method || '', title: off ? 'Composed by rules from the knowledge base, and hand-written examples checked by the same engine. Not AI, not ranked.' : null }, origin))), h('button', { 'data-mix-edit-intention': '', onclick: () => this.go('site') }, 'Edit intention')),
+      h('p', { class: 'ctxline', 'data-discover-context': '' }, h('span', {}, `${ctx.label}${ctx.areaM2 ? ` · ${m2(ctx.areaM2)} m²` : ''}`), cls ? h('span', { 'data-discover-priority': '' }, `Priority ${ctx.priorities && ctx.priorities.length ? ctx.priorities.map((c) => c.schemeLabel + (ctx.priorities.length > 1 ? ` (${c.bedNames.join(', ')})` : '')).join(' · ') : cls.schemeLabel || cls.scheme}`) : null, h('span', { class: 'tag', 'data-discover-origin': I.method || '', title: off ? 'Candidates: the directions of each planting system, filled by rule from the records held. Examples: hand-written. Both are checked by the same engine. Not AI, not ranked.' : null }, origin))), h('button', { 'data-mix-edit-intention': '', onclick: () => this.go('site') }, 'Edit intention')),
       this.noteEl(),
       chosen ? h('h2', { class: 'grouphead', 'data-discover-group': 'chosen' }, SYSTEM_TITLE[chosen] || chosen, h('small', {}, mine.length ? `${mine.length} for this scope` : 'no complete community from the records')) : null,
       eMine.map((e) => this.sysCard(e, true)), mine.length ? h('div', { class: 'cards' }, mine.map((m) => this.card(m)), chosen ? null : eRest.map((e) => this.sysCard(e))) : !chosen && eRest.length ? h('div', { class: 'cards' }, eRest.map((e) => this.sysCard(e))) : null,
+      (() => { const NB = D.notBuilt || {}, ids = chosen ? [chosen] : Object.keys(NB), rows = ids.flatMap((id) => ((NB[id] || {}).list || []).map((q) => ({ id, ...q }))); if (!rows.length) return null;
+        return h('details', { class: 'more', 'data-candidates-not-built': String(rows.length) }, h('summary', {}, `${rows.length} direction${rows.length === 1 ? '' : 's'} not built from the records held`), h('ul', {}, rows.map((q) => h('li', {}, h('b', {}, `${chosen ? '' : (SYSTEM_TITLE[q.id] || q.id) + ' · '}${q.name}`), ` · ${q.reason}${q.lacks && q.lacks.length ? ` Not on record: ${q.lacks.slice(0, 3).join('; ')}.` : ''}`)))); })(),
       chosen && (rest.length || eRest.length) ? [h('h2', { class: 'grouphead', 'data-discover-group': 'other' }, 'Other strategies for this scope'), h('div', { class: 'cards' }, rest.map((m) => this.card(m)), eRest.map((e) => this.sysCard(e)))] : null,
       D.hidden.length ? h('details', { class: 'more', 'data-discover-hidden': String(D.hidden.length) }, h('summary', {}, `${D.hidden.length} example${D.hidden.length === 1 ? '' : 's'} not shown: the place ${D.hidden.length === 1 ? 'it is' : 'they are'} written for does not occur in this scope`), h('ul', {}, D.hidden.map((x) => h('li', {}, `${x.name} · for ${x.why.toLowerCase()}`)))) : null);
   }
@@ -498,7 +514,7 @@ class MixUI {
     const D = traceData(this, m, { V, M, sys, roles }), behind = h('div', { class: 'behind', 'data-detail-knowledge': '' }); if (this.modal.node === undefined) this.modal.node = 'system';
     const draw = () => behind.replaceChildren(h('div', { class: 'cap' }, 'Knowledge behind the mix'), renderTrace(h, html, D, this.modal.node, (k) => { this.modal.node = this.modal.node === k ? null : k; draw(); }, (pid) => goCustom(pid))); draw();
     const why = this.whyOf(m, M), mode = MODE_WORD[M.mode] + '.', same = why.trim().replace(/\.$/, '') === mode.replace(/\.$/, '');
-    return this.dialog('detaildlg', 'Strategy detail', h('div', {}, h('div', { class: 'cap' }, `${sys.name} · strategy detail`), h('h1', { 'data-detail-name': m.id }, shortName(m.name))),
+    return this.dialog('detaildlg', 'Strategy detail', h('div', {}, h('div', { class: 'cap' }, `${sys.name} · strategy detail`), h('h1', { 'data-detail-name': m.id }, nameIn(m, sys))),
       h('div', { class: 'detail2', 'data-mix-detail': m.id }, h('div', { class: 'outcome' }, h('div', { class: 'cap' }, 'Design outcome'),
         h('div', { class: 'pair' }, h('div', {}, svg(plan(M)), h('small', {}, 'Concept plan')), h('div', {}, svg(section(M)), h('small', {}, 'Form'))),
         h('p', { class: 'strategyline' }, same ? why : `${why} ${mode}`),
@@ -526,7 +542,7 @@ class MixUI {
       h('td', { class: 'acts' }, h('button', { 'data-row-replace': x.id, onclick: (e) => { e.stopPropagation(); finder('replace', x); } }, 'Replace'), h('button', { class: 'iconbtn', 'data-row-remove': x.id, 'aria-label': `Remove ${x.commonName || x.name}`, title: 'Remove from this community', disabled: C.members.length < 2, onclick: (e) => { e.stopPropagation(); this.propose(() => T(`remove ${x.commonName || shortName(x.name)}`, { type: 'remove_member', memberId: x.id })); } }, '×'))); });
     const gaps = roles.filter((r) => r.open).map((r) => h('tr', { 'data-role-open': r.id }, h('td', { class: r.required ? 'warnc' : 'unkv' }, 'No plant yet'), h('td', {}, r.name), h('td', {}, h('small', {}, r.required ? 'required' : 'optional')), h('td', { class: 'acts' }, h('button', { 'data-role-fill': r.id, onclick: () => finder('add', null, r.name) }, '＋ Add'))));
     // one screen: the drawings stay, the member table and the calendar scroll on their own, the knowledge of the selection is beside them
-    return h('div', { class: 'fullpage custom', 'data-mix-customize': m.id }, h('div', { class: 'heading' }, h('div', { class: 'row namerow' }, h('h1', { 'data-mix-name': m.id, title: this.whyOf(m, M) }, shortName(m.name)), h('span', { class: 'tag', title: sys.note }, sys.name + (sys.basis === 'inferred' ? ' · inferred' : ''))),
+    return h('div', { class: 'fullpage custom', 'data-mix-customize': m.id }, h('div', { class: 'heading' }, h('div', { class: 'row namerow' }, h('h1', { 'data-mix-name': m.id, title: this.whyOf(m, M) }, nameIn(m, sys)), h('span', { class: 'tag', title: sys.note }, sys.name + (sys.basis === 'inferred' ? ' · inferred' : ''))),
         h('div', { class: 'row wrap' }, open.length ? h('span', { class: 'tag warn', 'data-mix-incomplete': '' }, `Incomplete draft · needs ${open.map((r) => r.name).join(', ')}`) : null, h('button', { class: 'link', 'data-mix-history': '', onclick: () => { this.modal = { kind: 'history' }; this.ui.refresh(); } }, 'History'), inPal ? h('span', { class: 'tag', 'data-mix-saved': m.id }, '✓ In My Palette') : h('button', { class: 'green', 'data-mix-keep': m.id, onclick: () => this.keep(m.id) }, '＋ Palette'), inPal ? h('button', { 'data-open-palette': '', onclick: () => this.go('palette') }, 'My Palette →') : null)),
       this.noteEl(),
       h('div', { class: 'mixgrid' }, h('section', { class: 'study', 'aria-label': 'Community' }, h('div', { class: 'large' }, drawing('Concept plan', plan(M)), drawing('Form', section(M))), bar,
@@ -675,9 +691,13 @@ class MixUI {
     // nothing has all of it on record: the trait that is recorded for the fewest plants is left out, and that is said
     let active = tests.slice(), pool = match(active); const relaxed = [];
     while (!pool.length && active.length > 1) { const k = active.reduce((bi, t, i) => (t.w >= active[bi].w ? i : bi), 0); relaxed.push(active.splice(k, 1)[0].label); pool = match(active); }
-    pool.sort((a, b) => Number(b.regional) - Number(a.regional) || a.name.localeCompare(b.name));
+    // REPLACING a member: the order and the fit on this scope come from the shared Knowledge Assist (src/mix/assist.js), the
+    // same reader 04 Composition uses, so that a plant is recommended for the same reasons in both stages
+    let assist = null; if (old) { const key = `${m.id}@${m.revision}|${old.id}|${JSON.stringify(m.scope || null)}|${this.store.revision || ''}`; if (!this._asst || this._asst.key !== key) { let A = null; try { A = replacementsFor(this.store, s.region, m, old.id, s.context(m.scope), { limit: 999 }); } catch { A = null; } this._asst = { key, A, rank: new Map(A ? A.order.map((r, i) => [r.plantId, { i, row: r }]) : []) }; } assist = this._asst.A ? this._asst : null; }
+    const rk = (r) => (assist && assist.rank.has(r.id) ? assist.rank.get(r.id).i : 1e6);
+    pool.sort((a, b) => rk(a) - rk(b) || Number(b.regional) - Number(a.regional) || a.name.localeCompare(b.name));
     const rows = [...named.filter((r) => !have.has(r.id)), ...pool.filter((r) => !named.includes(r))];
-    return { rows: rows.slice(0, 40), total: rows.length, named: named.length, read: W, ref, gap, relaxed, unread: !!q && !named.length && !W.chips.size && !W.forms.size && !W.months.length };
+    return { rows: rows.slice(0, 40), total: rows.length, named: named.length, read: W, ref, gap, relaxed, assist, unread: !!q && !named.length && !W.chips.size && !W.forms.size && !W.months.length };
   }
   finderView() {
     const h = this.h, s = this.s, fd = this.fd; if (!fd) return null; const m = fd.mixId ? s.mix(fd.mixId) : null, old = m && fd.memberId ? m.members.find((x) => x.id === fd.memberId) : null, st = fd.system ? this.store.structure(fd.system) : null, R = this.finderRows(), live = this.ui.provider.describe().live, re = () => this.ui.refresh();
@@ -691,6 +711,8 @@ class MixUI {
     const use = (r) => { if (fd.mode === 'first') return this.createFrom(fd.system, r.id, role()); const nm = r.common || shortName(r.name);
       if (fd.mode === 'replace') return this.propose(() => { const t = s.planReplace(m.id, old.id, r.name); t.label = `replace ${oldName} with ${nm}`; return t; }); return this.propose(() => addTurn({ id: r.id }, nm)); };
     const byName = (q) => { if (fd.mode === 'replace') return this.propose(() => { const t = s.planReplace(m.id, old.id, q); t.label = `replace ${oldName} with ${q}`; return t; }); return this.propose(() => addTurn({ id: 'my:' + slug(q) }, q, [{ type: 'add_plant', plant: { name: q } }])); };
+    const pc = (v) => Math.round(v * 100), fitNote = (r) => { const a = R.assist && R.assist.rank.get(r.id), f = a && a.row.fit; if (!f) return null; const parts = [f.supported > 0.005 ? `fits ${pc(f.supported)} %` : null, f.notSupported > 0.005 ? `known not to fit ${pc(f.notSupported)} %` : null, f.unknown > 0.005 ? `not known ${pc(f.unknown)} %` : null].filter(Boolean);
+      return h('div', { class: 'fitnote' + (f.notSupported > 0.005 ? ' warn' : ''), 'data-candidate-fit': r.id }, h('small', {}, `On this ground: ${parts.join(' · ')}${a.row.spreadOnRecord ? '' : ' · no spread on record'}`)); };
     const chip = (id, label, set = fd.chips) => { const auto = set === fd.chips ? R.read.chips.has(id) : R.read.forms.has(id), on = set.has(id) || auto; return h('button', { class: on ? 'on' : '', 'data-trait': id, 'aria-pressed': String(on), title: auto && !set.has(id) ? 'Read from your words' : '', onclick: () => { if (set.has(id)) set.delete(id); else set.add(id); re(); } }, label); };
     const traits = [...(R.ref ? [['form', 'Similar form'], ['height', 'Similar height'], ['taller', 'Taller'], ['lower', 'Lower']] : []), ['shade', 'Tolerates shade'], ['sun', 'Full sun'], ['dry', 'Tolerates dry'], ['moist', 'Moist to wet'], ['evergreen', 'Evergreen'], ...(m && R.gap.length ? [['gap', `Flowers in a gap (${R.gap.map((k) => (MONTHS[k - 1] || '').slice(0, 3)).join(' ')})`]] : []), ['regional', 'Regional record'], ...[['hasSpread', 'Spread on record'], ['hasHeight', 'Height on record'], ['hasLight', 'Light on record'], ['hasWater', 'Soil moisture on record'], ['hasMonths', 'Flowering months on record']].filter(([k]) => fd.chips.has(k))];
     const facts = (r) => [r.f, r.hMax === null ? 'height not on record' : r.hMin === r.hMax ? `${r.hMax} m` : `${r.hMin}–${r.hMax} m`, r.light.length ? r.light.map((v) => v.replace(/_/g, ' ')).join(', ') : 'light not on record', r.months.length ? 'flowers ' + r.months.map((k) => (MONTHS[k - 1] || '').slice(0, 3)).join(' ') : null, r.evergreen ? 'evergreen' : null, r.regional ? null : 'no regional record'].filter(Boolean).join(' · ');
@@ -703,7 +725,8 @@ class MixUI {
         fd.mode === 'add' ? [h('input', { type: 'number', min: '0', step: 'any', style: 'width:64px', 'data-finder-share': '', value: fd.share, placeholder: cover ? '10' : '1', 'aria-label': cover ? 'Share of the ground in percent' : 'Relative number of plants', oninput: (e) => { fd.share = e.target.value; } }), h('small', {}, cover ? '% of the ground' : 'relative number')] : null) : null,
       R.relaxed.length && R.rows.length ? h('p', { class: 'note-line', style: 'margin:0', 'data-finder-relaxed': '' }, `No plant has all of this on record. Shown without: ${R.relaxed.join(', ')}.`) : null,
       R.unread ? h('p', { class: 'note-line warn', 'data-finder-unread': '' }, 'No trait and no plant name was recognised in these words. Use the traits above, or a plant name.') : null,
-      h('div', { class: 'cands', 'data-finder-rows': String(R.total) }, R.rows.length ? R.rows.map((r) => h('div', { class: 'line', 'data-candidate': r.id }, html(specimenOfForm(r.f)), h('div', { class: 'grow' }, h('b', {}, r.common || shortName(r.name)), r.common ? h('small', { class: 'latin', style: 'font-style:italic;margin-left:6px' }, shortName(r.name)) : null, h('div', {}, h('small', {}, facts(r)))), h('button', { 'data-candidate-use': r.id, onclick: () => use(r) }, fd.mode === 'first' ? 'Start with this' : 'Preview'))) : h('p', { style: 'padding:10px 0' }, 'No plant of the knowledge base has all of these on record. Remove a trait.')),
+      R.assist && R.assist.A.ground ? h('p', { class: 'asstrule', 'data-assist-rule': '1', title: R.assist.A.rule }, `Ordered for ${R.assist.A.ground.label || 'this scope'}: plants known not to fit most of it last; then a spread on record, then the least ground known not to fit.${R.assist.A.widened ? ' ' + R.assist.A.widened : ''}`) : null,
+      h('div', { class: 'cands', 'data-finder-rows': String(R.total) }, R.rows.length ? R.rows.map((r) => h('div', { class: 'line', 'data-candidate': r.id }, html(specimenOfForm(r.f)), h('div', { class: 'grow' }, h('b', {}, r.common || shortName(r.name)), r.common ? h('small', { class: 'latin', style: 'font-style:italic;margin-left:6px' }, shortName(r.name)) : null, h('div', {}, h('small', {}, facts(r))), fitNote(r)), h('button', { 'data-candidate-use': r.id, onclick: () => use(r) }, fd.mode === 'first' ? 'Start with this' : 'Preview'))) : h('p', { style: 'padding:10px 0' }, 'No plant of the knowledge base has all of these on record. Remove a trait.')),
       h('small', {}, `${R.total} candidate${R.total === 1 ? '' : 's'}${R.total > R.rows.length ? `, first ${R.rows.length} shown` : ''}. A trait counts only where it is on record.`),
       fd.mode === 'first' ? null : h('details', { 'data-finder-manual': '' }, h('summary', {}, 'Enter a plant by hand'), h('div', { class: 'stack' }, h('div', { class: 'row' }, manual, h('button', { 'data-finder-new-use': '', onclick: () => { const q = manual.value.trim(); if (q) byName(q); } }, 'Preview')), h('small', {}, 'It becomes a provisional name: nothing is assumed about it, and what a placement needs is listed afterwards.')))));
   }

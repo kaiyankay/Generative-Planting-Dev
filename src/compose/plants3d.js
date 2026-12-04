@@ -63,9 +63,10 @@ export class PlantLayer {
       if (volumes && !e.tall) this.flat += e.list.length;
       if (e.tall) {
         // the standing forms: one picture per radius and height of a member (plants of one member share both)
+        // R3.2 · the ink of a standing form writes depth: a plant in front covers the one behind it, whatever the drawing order
         const sizes = new Map(); for (const q of e.list) { const sk = q.radiusM + '|' + q.heightM; (sizes.get(sk) || sizes.set(sk, []).get(sk)).push(q); }
         for (const [sk, list] of sizes) { const q0 = list[0], G = sideSvg(e.st.color, e.st.form, q0.radiusM * 2, q0.heightM, e.known), tex = this._svgTexture(['side', e.st.color, e.st.form, e.known, sk].join('|'), G.svg, G.px[0], G.px[1]);
-          const body = new THREE.InstancedMesh(this.card, new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: e.op, depthWrite: false, side: THREE.DoubleSide }), list.length); body.renderOrder = 19.6; body.frustumCulled = false; body.userData = { list, G }; this.group.add(body); this.upright.push(body); this.volumes += list.length; }
+          const body = new THREE.InstancedMesh(this.card, new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: e.op, depthWrite: true, alphaTest: 0.08, side: THREE.DoubleSide }), list.length); body.renderOrder = 19.6; body.frustumCulled = false; body.userData = { list, G }; this.group.add(body); this.upright.push(body); this.volumes += list.length; }
       }
     }
     this._az = null; this.face(); sc.requestRender();

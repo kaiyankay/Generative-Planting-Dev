@@ -14,7 +14,8 @@ const fresh = () => ({
   entry: null,                       // 'demo' | 'import' | 'create' | null (not started)
   intro: { text: '', kept: null },   // the designer's words; `kept` is the text that was saved as the project context
   attachments: [],                   // [{ id, name, kind: 'site-photo' | 'reference' | 'drawing', mime, bytes, staged, note }]
-  site: { terrain: 'existing', props: {}, treeStatus: {}, stale: [] },   // designer statements about site objects; `stale` names analyses they outdate
+  site: { terrain: 'existing', props: {}, treeStatus: {}, stale: [], assembly: null, reference: [] },   // `assembly`: the record of the input drawing the terrain was assembled from (R3.2); `reference`: its linework kept as reference
+  // designer statements about site objects; `stale` names analyses they outdate
   placing: {},                       // 04: the order and grid accepted once for a mix as a kind ('mixId|kind' -> { revision, order, spacingM, layout })
   layers: { folders: {}, hidden: {}, locked: {} },   // the Layers tree: open folders, hidden and locked functional layers ('mixId' or 'mixId|roleId')
   overview: { focus: null, month: null, view: 'axo', realistic: false },
@@ -25,6 +26,8 @@ const fresh = () => ({
 const FILES = 'gp.project.files.v1';
 const files = () => new Promise((res, rej) => { try { const r = indexedDB.open(FILES, 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } });
 const tx = async (mode, fn) => { const db = await files(); try { return await new Promise((res, rej) => { const t = db.transaction('f', mode), q = fn(t.objectStore('f')); t.oncomplete = () => res(q ? q.result : undefined); t.onerror = t.onabort = () => rej(t.error); }); } finally { db.close(); } };
+// R3.2 · the same store keeps the terrain surface a Site Assembly built (one binary record), so that it is there after a reload
+export const fileStore = { get: (id) => tx('readonly', (st) => st.get(id)), put: (id, v) => tx('readwrite', (st) => st.put(v, id)), del: (id) => tx('readwrite', (st) => st.delete(id)) };
 const merge = (base, saved) => { for (const [k, v] of Object.entries(saved || {})) { if (v && typeof v === 'object' && !Array.isArray(v) && base[k] && typeof base[k] === 'object' && !Array.isArray(base[k])) merge(base[k], v); else base[k] = v; } return base; };
 
 export class Project {
@@ -38,7 +41,7 @@ export class Project {
   on(fn) { this.fns.add(fn); return () => this.fns.delete(fn); }
   touch(what = 'change') { this.save(); for (const f of this.fns) f(what); }
   get started() { return !!this.d.entry; }
-  start(entry) { this.d.entry = entry; if (entry !== 'demo') this.d.attachments = this.d.attachments.filter((a) => a.kind !== 'demo-photo'); this.note('intro', entry === 'demo' ? 'Started with the Main Mall demo' : 'Started with imported inputs (staged)'); }
+  start(entry) { this.d.entry = entry; if (entry !== 'demo') this.d.attachments = this.d.attachments.filter((a) => a.kind !== 'demo-photo'); this.note('intro', entry === 'demo' ? 'Started with the Main Mall demo' : 'Started with an input drawing'); }
   reset() { for (const u of this.urls.values()) URL.revokeObjectURL(u); this.urls.clear(); if (this.storage) tx('readwrite', (st) => st.clear()).catch(() => {}); this.d = fresh(); this.touch('reset'); }
   // A NEW PROJECT: the project and everything designed in it (beds and condition records, mixes and palette, placements) leave
   // this browser. The designer's own plant knowledge is not part of one project and stays. The caller reloads the page.

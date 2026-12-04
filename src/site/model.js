@@ -92,6 +92,21 @@ export class SiteModel {
   }
 
   // ---------------------------------------------------------------- terrain
+  // R3.2 · SITE ASSEMBLY: the terrain surface is replaced by one assembled from an input drawing (src/site/assembly.js).
+  // The surface the model was built with is kept (tzBase) and can be put back. Everything that reads the ground (sampleZ,
+  // slope, elevation, the drawing) reads the assembled surface from then on; `doc.terrain.assembly` says where it came from.
+  setTerrain(z, info, lines = null) {
+    if (!this.tz || z.length !== this.tz.length) throw new Error('the assembled surface does not fit the lattice of the site model');
+    const T = this.doc.terrain, E = this.doc.environment;
+    if (!this.tzBase) { this.tzBase = this.tz; this._terrainBase = { stats: T.statsInContext, lines: T.contours.lines, survey: T.survey, evidence: T.evidence, version: this.doc.site.terrainVersion, elev: E.elevation && E.elevation.evidence }; }
+    this.tz = z; const st = info.stats, src = `${info.provenance.kind === 'mesh' ? 'Mesh' : 'Contours'} · ${info.provenance.file}`;
+    T.statsInContext = { minM: st.minM, maxM: st.maxM, meanM: st.meanM }; T.assembly = info; if (lines) T.contours = { ...T.contours, lines };
+    T.survey = { sourceId: 'site-assembly', date: info.provenance.at.slice(0, 10), label: src, short: info.provenance.kind === 'mesh' ? 'Input mesh' : 'Input contours' };
+    T.evidence = { status: 'user_defined', sourceId: 'site-assembly', date: info.provenance.at.slice(0, 10), method: `assembled from the designer's drawing: ${st.detail}`, resolutionM: this.tg.cellM, uncertainty: `covers ${Math.round(st.coverageOfSite * 100)} % of the site; differs from the surface the model held before by ${st.rmsVsPreviousM} m (RMS), ${st.maxVsPreviousM} m at most` };
+    if (E.elevation && E.elevation.evidence) E.elevation.evidence = { ...E.elevation.evidence, status: 'user_defined', sourceId: 'site-assembly', method: T.evidence.method };
+    this.doc.site.terrainVersion = `${this._terrainBase.version || 'terrain'}+assembly.${info.provenance.at}`;
+  }
+  resetTerrain() { if (!this.tzBase) return false; const T = this.doc.terrain, B = this._terrainBase; this.tz = this.tzBase; this.tzBase = null; T.statsInContext = B.stats; T.contours = { ...T.contours, lines: B.lines }; T.survey = B.survey; T.evidence = B.evidence; delete T.assembly; if (B.elev) this.doc.environment.elevation.evidence = B.elev; this.doc.site.terrainVersion = B.version; return true; }
   // Elevation in metres at local x, y. Bilinear between cell centres. null outside the grid.
   sampleZ(x, y) {
     const g = this.tg; if (!this.tz) return null;

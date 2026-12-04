@@ -86,6 +86,12 @@ export function normalize(c) {
       if (d.fruit) o.fruit = String(d.fruit);
       return Object.keys(o).length ? o : null;
     }
+    // R3.2 · characteristics a planting system asks for (USDA PLANTS layer; any layer may write the same fields)
+    case 'active_growth_period': { const ss = d && Array.isArray(d.seasons) ? uniq(d.seasons.map((x) => String(x).toLowerCase()).filter((x) => SEASONS.includes(x))) : []; return ss.length ? { growthSeasons: ss } : null; }
+    case 'nitrogen_fixation': { const l = d && d.level ? String(d.level).toLowerCase() : null; return l ? { nFixation: l } : null; }
+    case 'lifespan': { const k = d && d.class ? String(d.class).toLowerCase() : null, du = d && Array.isArray(d.durations) ? d.durations.map((x) => String(x).toLowerCase()) : []; return k || du.length ? { lifespan: { class: k, durations: du } } : null; }
+    case 'drought_tolerance': { const l = d && d.level ? String(d.level).toLowerCase() : null; return l ? { droughtTolerance: l } : null; }
+    case 'seed_spread_rate': { const r = d && d.rate ? String(d.rate).toLowerCase() : null; return r ? { seedSpread: r } : null; }
     case 'habit': { const habit = uniq(arr(d).map(tail)); return habit.length ? { habit } : null; }
     case 'form': { const form = uniq(arr(d).map(tail)); return form.length ? { form } : null; }
     case 'landscape_use': { const uses = uniq(arr(d).map(tail)); return uses.length ? { uses } : null; }
@@ -107,10 +113,10 @@ export function normalize(c) {
   }
 }
 
-const FACT_KEYS = ['light', 'water', 'soil', 'phRange', 'tolerates', 'heightM', 'spreadM', 'usda', 'canadianZone', 'floweringMonths', 'floweringSeasons', 'evergreen', 'winterInterest', 'fallColour', 'flowerColours', 'habit', 'form', 'uses', 'ecology', 'invasive', 'maintenance', 'growthRate', 'spreads'];
-const SET_KEYS = new Set(['light', 'water', 'soil', 'tolerates', 'flowerColours', 'floweringSeasons', 'habit', 'form', 'uses', 'ecology']);
+const FACT_KEYS = ['light', 'water', 'soil', 'phRange', 'tolerates', 'heightM', 'spreadM', 'usda', 'canadianZone', 'floweringMonths', 'floweringSeasons', 'evergreen', 'winterInterest', 'fallColour', 'flowerColours', 'habit', 'form', 'uses', 'ecology', 'invasive', 'maintenance', 'growthRate', 'spreads', 'growthSeasons', 'nFixation', 'lifespan', 'seedSpread', 'droughtTolerance'];
+const SET_KEYS = new Set(['growthSeasons', 'light', 'water', 'soil', 'tolerates', 'flowerColours', 'floweringSeasons', 'habit', 'form', 'uses', 'ecology']);
 const RANGE_KEYS = new Set(['heightM', 'spreadM', 'phRange']);
-const FIELD_OF = { light: 'exposure', water: 'water_drainage', soil: 'soil_type', phRange: 'soil_type', tolerates: 'resistances', heightM: 'mature_height', spreadM: 'mature_spread', usda: 'hardiness_zone', canadianZone: 'hardiness_zone', floweringMonths: 'seasonal_interest', floweringSeasons: 'seasonal_interest', evergreen: 'seasonal_interest', winterInterest: 'seasonal_interest', flowerColours: 'seasonal_interest', habit: 'habit', form: 'form', uses: 'landscape_use', ecology: 'ecological_value', invasive: 'invasive_status' };
+const FIELD_OF = { growthSeasons: 'active_growth_period', nFixation: 'nitrogen_fixation', lifespan: 'lifespan', seedSpread: 'seed_spread_rate', droughtTolerance: 'drought_tolerance', light: 'exposure', water: 'water_drainage', soil: 'soil_type', phRange: 'soil_type', tolerates: 'resistances', heightM: 'mature_height', spreadM: 'mature_spread', usda: 'hardiness_zone', canadianZone: 'hardiness_zone', floweringMonths: 'seasonal_interest', floweringSeasons: 'seasonal_interest', evergreen: 'seasonal_interest', winterInterest: 'seasonal_interest', flowerColours: 'seasonal_interest', habit: 'habit', form: 'form', uses: 'landscape_use', ecology: 'ecological_value', invasive: 'invasive_status' };
 // the facts an engine operation may need; a plant without one of them shows it as a gap
 export const CORE_FACTS = ['light', 'water', 'heightM', 'spreadM', 'floweringMonths', 'evergreen', 'usda'];
 const LOCAL_TIERS = ['direct', 'regional'], TIER_ORDER = ['direct', 'regional', 'broader', 'elsewhere', 'none'];
@@ -185,6 +191,17 @@ export function plantFacts(store, plantId, region) {
   if (plant.originStatus) F.origin = { status: plant.originStatus, basis: plant.originStatusBasis };
   F.spreading = (F.habit || []).includes('spreading') || (F.form || []).includes('creeping_mat_like') || !!F.spreads ? true : (F.habit || F.form) ? false : null;
   F.spreadingRefs = uniq([...(F.used.habit ? F.used.habit.claimIds : []), ...(F.used.form ? F.used.form.claimIds : []), ...(F.used.spreads ? F.used.spreads.claimIds : [])]);
+  // R3.2 · readings of this project, each from one recorded field and said as a reading wherever it is shown:
+  //   growth season   cool = the recorded active growth lies in spring / fall / winter and not in summer;
+  //                   warm = it lies in summer (and fall) and not in spring; active across spring AND summer = 'long', which
+  //                   counts for neither role (a plant is not given a season the record does not single out)
+  //   nitrogen fixer  the record gives a fixation level other than none
+  //   dynamic filler  a short lifespan, an annual or biennial duration, or a rapid seed spread
+  const gs = F.growthSeasons || null; F.growthSeason = !gs ? null : gs.includes('summer') ? (gs.includes('spring') ? 'long' : 'warm') : 'cool';
+  F.nFixer = F.nFixation === undefined || F.nFixation === null ? null : F.nFixation !== 'none';
+  const LS = F.lifespan || null, short = !!LS && (LS.class === 'short' || (LS.durations || []).some((x) => x === 'annual' || x === 'biennial'));
+  F.dynamic = !LS && !F.seedSpread ? null : short || F.seedSpread === 'rapid';
+  F.dynamicWhy = F.dynamic ? [short ? (LS.class === 'short' ? 'a short lifespan' : `${LS.durations.filter((x) => x !== 'perennial').join(' / ')} duration`) : null, F.seedSpread === 'rapid' ? 'a rapid seed spread' : null].filter(Boolean).join(' and ') : null;
   F.observations = store.observations(plantId).map((c) => c.id);
   F.pending = store.pendingClaims(plantId).map((c) => ({ claimId: c.id, field: c.field, status: c.evidenceStatus }));
   store._facts.set(key, F); return F;

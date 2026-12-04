@@ -116,7 +116,7 @@ export class MixSession {
     const mixes = this._buildProposals(chk, method, null, null, this.mixSeq + 1);
     return { ok: true, stage: 'ok', errors: [], warnings: chk.warnings, newPlants: [], needsKnowledge: [], cards: mixes.map((m) => this._card(m)), mixes };
   }
-  _buildProposals(chk, method, label, source, idStart, scope = this.scope) { const by = method === 'manual' ? 'user' : 'model';
+  _buildProposals(chk, method, label, source, idStart, scope = this.scope) { const by = method === 'manual' ? 'user' : method === 'knowledge_candidate' ? 'rule' : 'model';
     return chk.proposals.map((R, i) => this._derive(buildProposedMix(R, { store: this.store, region: this.region, id: 'mix.' + String(idStart + i).padStart(3, '0'), method, intentId: this.intent ? this.intent.id : null, scope, by, label, source, warnings: chk.warnings.filter((w) => w.proposal === i) }))); }
   // Take a submission: one or several independent mixes, all or none. `addPlants: true` is the user's confirmation that names
   // the base does not hold may be added as provisional plants (a knowledge change, recorded and undone on its own).

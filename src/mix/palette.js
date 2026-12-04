@@ -85,6 +85,7 @@ export function staleness(fingerprint, scope, out) {
     else if (c === 'fields') reasons.push('a condition field was defined, changed or removed');
     else if (c === 'rule') { if (classScoped) reasons.push('the classification rule changed: the class this scope names has a new identity'); else ignored.push('rule: raw cell values and bed geometry are unchanged; a scope of whole beds does not depend on classes'); }
   }
+  for (const c of changed) if (c.startsWith('bedRule:')) { const id = c.slice(8); if (!inScope(id)) ignored.push(`priority of bed ${id}: outside this scope`); else if (classScoped) reasons.push(`the priority of bed ${id} changed: the class this scope names has a new identity`); else ignored.push(`priority of bed ${id}: a scope of whole beds does not depend on classes`); }
   for (const id of beds) { const was = fingerprint.beds[id], now = out.downstream.fingerprint.beds[id]; if (!inScope(id)) { ignored.push(`bed ${id}: outside this scope`); continue; } reasons.push(was === undefined ? `bed ${id} was added: the summary over all beds changed` : now === undefined ? `bed ${id} no longer exists` : `bed ${id} changed (revision ${was} -> ${now})`); }
   return { stale: reasons.length > 0 || missing.length > 0, reasons, scopeMissing: missing.map((e) => e.message), changed, unaffectedBy: ignored };
 }

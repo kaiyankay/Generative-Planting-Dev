@@ -94,6 +94,11 @@ export const THEMES = {
     lines: { bldMain: [0.9, '#9EA39B'], bldVert: [0.6, '#BCC0B8'], bldBase: [0.6, '#BCC0B8'], trunk: [1.0, '#A8B3A0'], vein: [0.45, '#C3CCBC'], soft: [0.65, '#A6ABA2'], candidate: [1.1, '#7F9273'], fixed: [0.9, '#8F9A9B'] },
     fills: { candidate: '#EEF3E6', lawn: '#F4F6EF', bed: '#EAEFE3' }, treeOutline: '#A4AF9C', crownOpacity: 0.45,
   },
+  // a drawing tool is in the hand: the ground that can be planted leads, everything else is a faint reference under the pen
+  drawing: {
+    lines: { bldMain: [0.8, '#B4B8B0'], bldVert: [0.5, '#D0D3CC'], bldBase: [0.5, '#D0D3CC'], context: [0.8, '#B4B8B0'], contextThin: [0.45, '#D3D6CF'], trunk: [0.8, '#C2C9BB'], vein: [0.3, '#E0E4DA'], soft: [0.55, '#BDC2B8'], hard: [0.4, '#D2D5CE'], candidate: [1.6, '#4F6645'], fixed: [0.8, '#B0B8B8'], contour: [0.35, '#DADDD4'], contourIndex: [0.45, '#CED2C7'] },
+    fills: { candidate: '#DDE9CC', lawn: '#F6F7F2', bed: '#F1F3EC' }, treeOutline: '#C3CABB', crownOpacity: 0.18,
+  },
   analysis: {
     lines: { bldMain: [0.9, '#9FA49C'], bldVert: [0.55, '#C4C7C0'], bldBase: [0.55, '#C4C7C0'], trunk: [0.9, '#B5BDAE'], vein: [0.4, '#D2D8CC'], soft: [0.6, '#A4A9A0'], hard: [0.5, '#B3B7AF'], candidate: [1.3, '#53674A'], fixed: [0.8, '#A4ACAD'], contour: [0.4, '#D0D3CA'], contourIndex: [0.55, '#C3C7BC'] },
     fills: { candidate: '#FFFFFF', lawn: '#F7F8F4', bed: '#F3F5EF', pedestrian: '#FFFFFF', driveway: '#FAFAF8', concrete: '#FBFBF9', water: '#EEF3F4' }, treeOutline: '#B2BBAA', crownOpacity: 0,
