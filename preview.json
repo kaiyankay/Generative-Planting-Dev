@@ -1,6 +1,6 @@
 {
  "preview": "development preview, not a release",
- "sourceBranch": "feature/r3-1-workflow-integration",
- "sourceCommit": "f10b1d0f2e5b0b1bf1cd65db55c5386d75b4656c",
- "deployed": "2026-12-04T08:47:36Z"
+ "sourceBranch": "feature/final-workflow-integration",
+ "sourceCommit": "8aaea35093f837bc525b84cb50f519cb1988ef5a",
+ "deployed": "2026-12-04T20:34:08Z"
 }

@@ -136,3 +136,18 @@
 /* R3.3 · the working drawing on request */
 .ov .viewmenu button.fp { border-style: dashed; color: var(--mut); border-radius: 999px; padding: 5px 11px; font-size: 11.5px; }
 .ov .viewmenu button.fp.on { border-style: solid; background: #e7eee1; border-color: #aabca3; color: var(--ink); }
+
+/* Final integration · Display: how the planting is drawn (style, estimated heights, footprints), one compact control */
+.ov .dispwrap { position: relative; display: inline-flex; }
+.ov .disppop { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; width: 268px; padding: 12px; display: grid; gap: 10px; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(40,52,42,.12); text-align: left; }
+.ov .disppop .drow { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; }
+.ov .disppop .dl { font-size: 10px; letter-spacing: 1.1px; text-transform: uppercase; color: #798b73; font-weight: 650; }
+.ov .disppop .dseg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
+.ov .viewmenu .disppop .dseg button { border: 0; background: none; color: var(--mut); padding: 4px 8px; font-size: 11.5px; }
+.ov .viewmenu .disppop .dseg button.on { background: #3B3F38; color: #fff; font-weight: 500; }
+.ov .viewmenu .disppop .dseg button:disabled { opacity: .45; }
+.ov .disppop .dchk { display: grid; grid-template-columns: 16px 1fr; gap: 8px; align-items: start; font-size: 12px; color: var(--ink); cursor: pointer; }
+.ov .disppop .dchk input { margin: 2px 0 0; accent-color: #51774b; }
+.ov .disppop .dchk input:disabled + span { color: var(--mut); }
+.ov .disppop .dchk small { display: block; margin-top: 1px; font-size: 11px; line-height: 1.35; color: var(--mut); }
+.ov .kv small.est { color: #8a6a3c; }

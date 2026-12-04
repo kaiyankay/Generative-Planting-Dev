@@ -391,3 +391,24 @@
 
 /* placements to re-check sit beside the diagnostics line, never over the stage bar */
 .cx .diagsum { display: flex; gap: 6px; align-items: center; } .cx .diagsum .restale { flex: none; font-weight: 600; white-space: nowrap; background: #fbf1ea; border-color: #c99a85; }
+
+/* Final integration · Composition: Quick Edit on a palette card, the plant's three actions, the two edit modes */
+.cx .mixcard.mini { padding-right: 96px; }
+.cx .mixcard .qe { position: absolute; right: 30px; top: 50%; transform: translateY(-50%); padding: 3px 8px; border-radius: 999px; font-size: 10.5px; line-height: 1.3; color: #3f5a35; background: #fff; border: 1px solid #b9c8b2; white-space: nowrap; }
+.cx .mixcard .qe:hover { background: #eef3ea; border-color: #7d9474; }
+.cx .pallocal .mixcard.mini { padding-right: 26px; }
+.cx .plantacts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 12px 0 10px; }
+.cx .plantacts button { padding: 7px 4px; font-size: 12.5px; font-weight: 550; border-radius: 8px; }
+.cx .plantacts button.on { background: #e7eee1; border-color: #8ea387; }
+.cx .plantacts button.danger { color: #9a4a35; border-color: #dcc3ba; }
+.cx .plantacts button.danger:hover { background: #f8ece8; }
+.cx .plantacts button:disabled { opacity: .45; }
+.cx .edmode { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 10px 0; }
+.cx .edmode button { display: grid; gap: 3px; text-align: left; padding: 8px 9px; border-radius: 8px; align-content: start; }
+.cx .edmode button b { font-size: 12.5px; font-weight: 600; }
+.cx .edmode button small { font-size: 11px; line-height: 1.35; color: var(--mut); white-space: normal; }
+.cx .edmode button.on { background: #eef3ea; border-color: #7d9474; box-shadow: inset 0 0 0 1px #7d9474; }
+.cx .edkey { margin: 6px 0 8px; color: var(--mut); } .cx .edkey b { color: var(--ink); font-weight: 600; }
+.cx .toolgroup button:disabled { opacity: .42; cursor: default; }
+.cx .ptable.delta .spc { display: block; font-size: 11px; color: var(--mut); margin-top: 2px; } .cx .ptable.delta .spc b { color: var(--ink); }
+.cx .trialmode { margin: 6px 0 10px; } .cx .trialmode b { font-weight: 600; }

@@ -24,10 +24,13 @@ const PROPS = {
 const NAMES = { site: 'Whole site', contours: 'Terrain', buildings: 'Buildings', hardscape: 'Paths', softscape: 'Lawns and planting', existingTrees: 'Existing trees', fixedElements: 'Fixed elements', candidatePlantable: 'Plantable areas', labels: 'Names' };
 const SOURCES = { contours: ['cov-lidar-2022', 'hrdem-2016'], buildings: ['ubc-buildings', 'cov-lidar-2022'], hardscape: ['ubc-landscape'], softscape: ['ubc-landscape'], existingTrees: ['ubc-trees', 'cov-lidar-2022'], fixedElements: ['ubc-waterfeatures', 'ubc-bollards'], candidatePlantable: ['ubc-landscape', 'ubc-sitemap-annotated'], labels: ['ubc-buildings'] };
 const TREE_STATUS = [['retain', 'Retain'], ['remove', 'Remove'], ['', 'Unknown']];
+// Source: a record is read by its name, licence and date; everything else the record holds is its full record, opened on demand
+const SHORT = (t) => String(t || '').replace(/\s*\([^)]*\)\s*$/, '');
+const RECORD = [['title', 'Record'], ['publisher', 'Publisher'], ['version', 'Version'], ['versionDate', 'Version date'], ['accessed', 'Accessed'], ['crs', 'Coordinates'], ['epoch', 'Epoch'], ['resolutionM', 'Resolution', ' m'], ['status', 'Status'], ['redistribution', 'Redistribution'], ['notes', 'Notes']];
 
 export function initSiteSetup(ui) { return new SiteSetup(ui); }
 class SiteSetup {
-  constructor(ui) { this.ui = ui; this.tab = 'geometry'; this.min = false; this.el = ui.h('aside', { id: 'siteinsp', 'aria-label': 'Site object inspector', hidden: true }); ui.app.append(this.el); }
+  constructor(ui) { this.ui = ui; this.tab = 'geometry'; this.min = false; this.open = new Set(); this.el = ui.h('aside', { id: 'siteinsp', 'aria-label': 'Site object inspector', hidden: true }); ui.app.append(this.el); }
   get P() { return this.ui.project; }
   feats(k) { const L = this.ui.model.doc.layers[k]; return Array.isArray(L) ? L : (L && L.features) || []; }
   props(k) { const S = this.P.d.site; return S.props[k] || (S.props[k] = {}); }
@@ -50,6 +53,15 @@ class SiteSetup {
     const h = this.ui.h, cur = this.treeStatus(tree.id);
     return h('div', { class: 'treestat', 'data-tree-status': tree.id }, h('span', { class: 'cap2' }, 'Design status'), h('div', { class: 'seg', role: 'group', 'aria-label': 'Design status of this tree' }, TREE_STATUS.map(([v, label]) => h('button', { 'aria-pressed': String(cur === v), 'data-tree-set': v || 'unknown', onclick: () => this.setTreeStatus(tree.id, v) }, label))),
       cur === 'remove' ? h('small', {}, 'Sun exposure and canopy coverage were computed with this tree standing: they are marked as outdated, not recomputed.') : null);
+  }
+
+  // one record of the site model: name, licence and date as the row; the full record folded under it
+  source(s) {
+    const h = this.ui.h, lic = s.licence || s.license, date = s.date || s.retrieved || s.accessed, rec = RECORD.map(([key, label, unit]) => [label, s[key] == null || s[key] === '' ? null : String(s[key]) + (unit || '')]).filter((r) => r[1]);
+    let host = null; try { host = s.url ? new URL(s.url).hostname : null; } catch { host = null; }
+    return h('li', { class: 'rec', 'data-source': s.id }, h('details', { open: this.open.has(s.id) ? '' : null, ontoggle: (e) => { if (e.target.open) this.open.add(s.id); else this.open.delete(s.id); } },
+      h('summary', { title: 'Full record' }, h('b', {}, SHORT(s.title || s.name || s.id)), h('small', { class: 'lic' }, lic || 'licence not stated'), date ? h('small', { class: 'when' }, date) : null),
+      h('table', { class: 'kv', 'data-source-record': s.id }, rec.map(([label, v]) => h('tr', {}, h('td', {}, label), h('td', {}, v))), host ? h('tr', {}, h('td', {}, 'Published at'), h('td', {}, h('a', { href: s.url, target: '_blank', rel: 'noopener' }, host))) : null)));
   }
 
   geometry(k) {
@@ -110,10 +122,10 @@ class SiteSetup {
         body.append(form);
       } else {
         const ids = k === 'site' ? ui.model.doc.sources.map((s) => s.id) : SOURCES[k] || [], list = h('ul', { class: 'srclist', 'data-site-sources': k });
-        for (const id of ids) { const s = ui.model.doc.sources.find((x) => x.id === id); if (!s) continue; list.append(h('li', {}, h('b', {}, s.title || s.name || s.id), h('small', {}, [s.licence || s.license, s.date || s.retrieved || s.accessed].filter(Boolean).join(' · ')))); }
-        body.append(list);
+        for (const id of ids) { const s = ui.model.doc.sources.find((x) => x.id === id); if (s) list.append(this.source(s)); }
+        body.append(h('h3', {}, 'Records', h('small', {}, String(list.children.length))), list);
         if (k === 'site') { const G = ui.model.doc.georef; body.append(h('table', { class: 'kv', 'data-site-frame': '' }, h('tr', {}, h('td', {}, 'Drawing frame'), h('td', {}, h('div', { class: 'v' }, G.frameId), h('small', {}, `Local metres (x east, y north). Projected reference ${G.projectedCrs}; coordinates here are local XY, not longitude and latitude.`))))); }
-        if (k === 'contours') body.append(h('p', { class: 'note' }, ui.model.doc.terrain.evidence.method));
+        if (k === 'contours') body.append(h('details', { class: 'srcmore', 'data-source-method': '', open: this.open.has('method') ? '' : null, ontoggle: (e) => { if (e.target.open) this.open.add('method'); else this.open.delete('method'); } }, h('summary', {}, 'Survey method'), h('p', { class: 'note' }, ui.model.doc.terrain.evidence.method)));
         const att = P.attachmentsOf('drawing', 'site-photo'); if (att.length) body.append(h('h3', {}, 'Attached by the designer', h('small', {}, String(att.length))), h('ul', { class: 'srclist' }, att.map((a) => h('li', {}, h('b', {}, a.name), h('small', {}, a.kind === 'drawing' ? 'drawing or model file · staged: kept as a reference, not read by this build' : 'site photo · kept with the project in this browser')))));
         body.append(h('p', { class: 'note' }, h('a', { href: 'docs/main-mall/SOURCE_MANIFEST.md', target: '_blank', rel: 'noopener' }, 'Source manifest'), ' lists every record with its checksum and licence.'));
       }

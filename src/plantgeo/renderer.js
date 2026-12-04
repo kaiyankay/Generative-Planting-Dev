@@ -14,6 +14,8 @@
 //               not submitted at all, so a close view of a bed of thousands costs what is seen.
 //   style       'A' fine-line botanical drawing · 'B' soft illustrated landscape. One geometry, two sets of uniforms.
 //   shadow      style B: the leaf surfaces and stems cast onto the ground plane of each plant, once (stencil), softly.
+//   dim         a plant may come with `dim` (0..1): it is drawn that much nearer to the paper, so that a picked plant or a
+//               focused bed reads against the rest. A way of drawing only; the default 0 changes nothing.
 import * as THREE from 'three';
 import { GENERATORS } from './forms.js';
 import { habitOf } from './species.js';
@@ -47,27 +49,27 @@ vec3 turned(vec3 v) { float c = cos(iRS.x), s = sin(iRS.x); return vec3(c * v.x 
 vec3 shadowAt(vec3 p) { float h = max(p.y - iPos.y, 0.0); return vec3(p.x - uLight.x / uLight.y * h, iPos.y + 0.015, p.z - uLight.z / uLight.y * h); }`;
 
 const FILL_V = /* glsl */`
-attribute vec3 a; varying vec3 vN; varying vec3 vA; varying vec3 vLeaf; varying vec3 vFlower;
+attribute vec3 a; varying vec3 vN; varying vec3 vA; varying vec3 vLeaf; varying vec3 vFlower; varying float vDim;
 ${COMMON}${INSTANCE}
 void main() { vec3 p = placed(position);
 #ifdef SHADOW
   p = shadowAt(p);
 #endif
-  vN = turned(normal); vA = a; vLeaf = iLeaf; vFlower = iFlower; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`;
+  vN = turned(normal); vA = a; vLeaf = iLeaf; vFlower = iFlower; vDim = iRS.w; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`;
 const FILL_F = /* glsl */`
-varying vec3 vN; varying vec3 vA; varying vec3 vLeaf; varying vec3 vFlower; uniform vec4 uShadow;
+varying vec3 vN; varying vec3 vA; varying vec3 vLeaf; varying vec3 vFlower; varying float vDim; uniform vec4 uShadow;
 ${COMMON}
 void main() {
 #ifdef SHADOW
   gl_FragColor = uShadow;
 #else
   vec3 n = normalize(vN); if (n.y < 0.0) n = -n; float lit = 0.8 + 0.32 * dot(n, uLight);
-  gl_FragColor = vec4(toned(vA.x, vLeaf, vFlower, vA.y, vA.z, lit), 1.0);
+  gl_FragColor = vec4(mix(toned(vA.x, vLeaf, vFlower, vA.y, vA.z, lit), uPaper, vDim), 1.0);
   #include <colorspace_fragment>
 #endif
 }`;
 const STROKE_V = /* glsl */`
-attribute vec3 tangent3; attribute vec4 s; attribute vec3 a; varying vec3 vA; varying vec3 vLeaf; varying vec3 vFlower; varying vec4 vS;
+attribute vec3 tangent3; attribute vec4 s; attribute vec3 a; varying vec3 vA; varying vec3 vLeaf; varying vec3 vFlower; varying vec4 vS; varying float vDim;
 uniform float uUpp, uOrtho, uLinePx, uMinPx, uDpr;
 ${COMMON}${INSTANCE}
 void main() { vec3 p = placed(position), t = turned(tangent3 * vec3(iRS.y, iRS.z, iRS.y));
@@ -75,14 +77,14 @@ void main() { vec3 p = placed(position), t = turned(tangent3 * vec3(iRS.y, iRS.z
   vec3 q = shadowAt(p + t * 0.01); p = shadowAt(p); t = q - p;
   if (s.z > 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
 #endif
-  vec4 mv = modelViewMatrix * vec4(p, 1.0); vec2 d = (modelViewMatrix * vec4(t, 0.0)).xy; float dl = length(d); d = dl > 1e-6 ? d / dl : vec2(0.0, 1.0); vec2 perp = vec2(-d.y, d.x);
+  vDim = iRS.w; vec4 mv = modelViewMatrix * vec4(p, 1.0); vec2 d = (modelViewMatrix * vec4(t, 0.0)).xy; float dl = length(d); d = dl > 1e-6 ? d / dl : vec2(0.0, 1.0); vec2 perp = vec2(-d.y, d.x);
   float upp = uOrtho > 0.5 ? uUpp : uUpp * -mv.z, rail = s.x * iRS.y, hw = 0.0;
   if (s.z < 0.5) { rail = sign(s.x) * max(abs(rail), uMinPx * 0.5 * upp); }
   else { hw = uLinePx * mix(0.62, 1.0, min(1.0, s.w)) * 0.5; mv.z += 0.008 + abs(rail) * 0.5; }
   mv.xy += perp * (rail + s.y * (hw + 1.0 / uDpr) * upp);
   vS = vec4(s.y * (hw + 1.0 / uDpr), s.z, s.w, hw); vA = a; vLeaf = iLeaf; vFlower = iFlower; gl_Position = projectionMatrix * mv; }`;
 const STROKE_F = /* glsl */`
-varying vec3 vA; varying vec3 vLeaf; varying vec3 vFlower; varying vec4 vS; uniform float uInkTone, uInkAlpha, uInner, uDpr; uniform vec4 uShadow;
+varying vec3 vA; varying vec3 vLeaf; varying vec3 vFlower; varying vec4 vS; varying float vDim; uniform float uInkTone, uInkAlpha, uInner, uDpr; uniform vec4 uShadow;
 ${COMMON}
 void main() {
 #ifdef SHADOW
@@ -93,6 +95,7 @@ void main() {
     // a weak line is not a faint one: it leans toward the colour of the leaf it is drawn on
     float k = uInkAlpha * mix(0.62, 1.0, min(1.0, vS.z)) * mix(uInner, 1.0, vA.y); vec3 own = roleColor(vA.x, vLeaf, vFlower);
     gl_FragColor = vec4(mix(toned(vA.x, vLeaf, vFlower, vA.y, vA.z, 1.0), mix(uInk, own * 0.56, uInkTone), k), cov); }
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, uPaper, vDim);
   #include <colorspace_fragment>
 #endif
 }`;
@@ -117,7 +120,7 @@ export class PlantRenderer {
       let k = kinds.get(key); if (!k) kinds.set(key, k = { key, hb, st, H0, S0, v, list: [], lods: [], lod: -1 }); k.list.push(q); if (q.trial) trial++; }
     const col = new THREE.Color();
     for (const k of kinds.values()) { const n = k.list.length; k.n = n; k.src = { pos: new Float32Array(n * 3), rs: new Float32Array(n * 4), leaf: new Float32Array(n * 3), flower: new Float32Array(n * 3) }; k.rad = Math.max(k.H0, k.S0) * 1.2;
-      k.list.forEach((q, i) => { k.src.pos.set([q.x, q.y, q.z], i * 3); k.src.rs.set([hash(q.id + 'a') * 6.2832, q.spread / k.S0, q.height / k.H0, hash(q.id)], i * 4);
+      k.list.forEach((q, i) => { k.src.pos.set([q.x, q.y, q.z], i * 3); k.src.rs.set([hash(q.id + 'a') * 6.2832, q.spread / k.S0, q.height / k.H0, Math.max(0, Math.min(1, q.dim || 0))], i * 4);
         col.set(q.color || '#9fb38f'); k.src.leaf.set([col.r, col.g, col.b], i * 3); if (q.flower) col.set(q.flower); else col.copy(NEUTRAL); k.src.flower.set([col.r, col.g, col.b], i * 3); });
       k.attr = { iPos: new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3), iRS: new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), iLeaf: new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3), iFlower: new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3) };
       for (const a of Object.values(k.attr)) a.setUsage(THREE.DynamicDrawUsage); }

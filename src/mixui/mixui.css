@@ -506,3 +506,30 @@
 .mx select.syssel { border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 12px; background: #fff; color: var(--ink); }
 .mx .palettecard .acts.wrap { flex-wrap: wrap; row-gap: 8px; }
 .mx .pallocals ul { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 12.5px; }
+
+/* Final · Community Knowledge (Discover): the diagram and its recorded relations are unchanged; lines and frames step back so the words lead */
+.mx .kg .tr-node { border-color: #E9EBE5; }
+.mx .kg .tr-node:hover { border-color: #C9CFC4; }
+.mx .kg .tr-node.sys, .mx .kg .tr-node.res { border-color: #CFD6C9; }
+.mx .kg .tr-node.role.open, .mx .kg .tr-node.ev.none { border-color: #D3D7CE; }
+.mx .kg .tr-node.on { border-color: #7F9876; box-shadow: none; }
+.mx svg.kg-edges path { stroke: #D2D9CC; stroke-width: .9; }
+.mx svg.kg-edges path.soft { stroke-dasharray: 2 4; }
+.mx .kg.has-sel svg.kg-edges path { stroke: #ECEEE8; }
+.mx .kg.has-sel svg.kg-edges path.lit { stroke: #7C9672; stroke-width: 1.2; }
+.mx .kg .kg-detail, .mx .kg > .tr-hint { border-color: #E9EBE5; }
+.mx .kg-q button { border-color: #E3E6DE; }
+.mx .kg-q button.on { border-color: #3B3F38; }
+
+/* Final · Customize, Plant knowledge: a plant reads as the plant, a line as Relation / Evidence / Source; one replaces the other */
+.mx .know table.relkv td:first-child { width: 24%; }
+.mx .know table.relkv + table.relkv { margin-top: 6px; border-top: 1px solid var(--hair); }
+.mx .know table.relkv p { margin: 3px 0 0; font-size: 12px; }
+.mx .know table.relkv b { font-weight: 500; }
+.mx .know table.relkv ul.tr-src { margin: 0; padding: 0; color: var(--ink); } .mx .know table.relkv ul.tr-src small { display: inline; }
+.mx .know .unkv small { color: inherit; display: inline; }
+.mx .know table[data-member-facts] td { padding-top: 4px; padding-bottom: 4px; }
+.mx .know table[data-member-facts] select { padding-top: 4px; padding-bottom: 4px; }
+/* a hidden command bar stays hidden: the collapsed-bar rule of the workspace is more specific than [hidden], and showed the
+   bar of this stage on 01, 04 and 05 after a visit here */
+#aibar[hidden] { display: none !important; }
