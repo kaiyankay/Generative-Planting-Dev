@@ -74,7 +74,7 @@ export function renderAiBar(ui) {
   // context chips: step, scope, what was clicked; then the working-area limit, always with its way out
   const out = [h('span', { class: 'chip step', 'data-chip': 'step' }, step === 'beds' && S.zones ? 'Zones' : STEP_NAME[step])];
   const pc = ui.project ? ui.project.contextLine() : ''; if (pc) out.push(h('button', { class: 'chipbtn', 'data-chip': 'project', title: 'The project context from the Intro travels with the conversation. Click to read or change it.', onclick: () => ui.setStage('intro') }, h('span', { class: 'ct' }, pc)));      // R3.1: one conversation chain
-  if (step === 'beds' && S.zones) out.push(h('span', { class: 'chip class', 'data-chip': 'priority', title: 'Design priority: the classification the zones are read by' }, h('span', { class: 'ct' }, 'Priority: ' + SCHEMES[ws.scheme].label)));
+  if (step === 'beds' && S.zones) out.push(h('span', { class: 'chip class', 'data-chip': 'priority', title: 'Design priority: the classification the zones are read by' }, h('span', { class: 'ct' }, 'Priority: ' + (ui.bed() ? ws.bedScheme(ui.bed()).schemeLabel : SCHEMES[ws.scheme].label))));
   for (const c of chips(shown)) out.push(h('span', { class: 'chip ' + c.kind, 'data-chip': c.kind, 'data-chip-id': c.id || '', title: c.label }, h('span', { class: 'ct' }, c.label),
     c.removable && !P && !moved ? h('button', { class: 'cx', 'aria-label': `Remove ${c.label}`, title: c.kind === 'scope' ? 'Clear the selection: the whole site again' : 'Remove', onclick: () => ui.aiRemoveChip(c) }, icon('x')) : null));
   const lock = ws.workAreaIds(), sel = S.sel, whole = !sel.length || sel.length === ui.allIds().length;

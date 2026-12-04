@@ -34,11 +34,14 @@ const r4 = (v) => Math.round(v * 1e4) / 1e4;
 export function spatialDesignOutput(ws, { selection = null } = {}) {
   const ctx = ws.getDesignContext({ fragments: true }), lg = ctx.classLegend, zones = [], fragments = [], perBed = [], unknownPerBed = {};
   const SOIL = [['soilMoisture', 'soilMoisture'], ['soilPH', 'soilPH'], ['texture', 'soilCharacteristics.texture'], ['drainage', 'soilCharacteristics.drainage'], ['soilDepthM', 'soilCharacteristics.effectiveDepthM']];
+  const bedPrio = {}, bedClasses = new Map();
   for (const b of ctx.beds) {
+    const P = ctx.overlay.byBed[b.bedId].priority; bedPrio[b.bedId] = { scheme: P.scheme, schemeLabel: P.label, own: P.own, ruleVersion: ctx.overlay.byBed[b.bedId].ruleVersion, axes: P.axes };
+    if (P.own) for (const c of ws.bedClassLegend(ws.beds.find((k) => k.bedId === b.bedId))) if (!bedClasses.has(c.classKey)) bedClasses.set(c.classKey, { classId: c.classId, classKey: c.classKey, label: c.label, conditions: c.conditions, hasUnknown: c.hasUnknown, presentOnSite: true, siteAreaM2: null, scheme: P.scheme, bedRule: true });
     const o = ctx.overlay.byBed[b.bedId], byClass = new Map(o.byClass.map((c) => [c.classId, c])), reg = new Map(o.regions.map((r) => [r.classId, r])), ids = new Map();
     for (const f of o.fragments) { fragments.push(f); (ids.get(f.classId) || ids.set(f.classId, []).get(f.classId)).push(f.fragmentId); }
     for (const c of o.byClass) { const r = reg.get(c.classId);
-      zones.push({ zoneId: `${b.bedId}/${c.classKey}`, bedId: b.bedId, bedRevision: b.revision, classId: c.classId, classKey: c.classKey, label: c.label, hasUnknown: c.hasUnknown, areaM2: c.areaM2, shareOfBed: c.share, contiguousParts: c.contiguousParts, parts: r ? r.parts : [], geometry: r ? r.geometry : null, fragmentIds: ids.get(c.classId) || [], conditions: c.stats }); }
+      zones.push({ zoneId: `${b.bedId}/${c.classKey}`, bedId: b.bedId, bedRevision: b.revision, priority: bedPrio[b.bedId].scheme, ruleVersion: bedPrio[b.bedId].ruleVersion, classId: c.classId, classKey: c.classKey, label: c.label, hasUnknown: c.hasUnknown, areaM2: c.areaM2, shareOfBed: c.share, contiguousParts: c.contiguousParts, parts: r ? r.parts : [], geometry: r ? r.geometry : null, fragmentIds: ids.get(c.classId) || [], conditions: c.stats }); }
     perBed.push({ bedId: b.bedId, bedRevision: b.revision, ...o.closure });
     unknownPerBed[b.bedId] = SOIL.filter(([, layer]) => { const st = o.stats.numeric[layer] || o.stats.category[layer]; return !st || st.knownFraction < 1; }).map(([k, layer]) => { const st = o.stats.numeric[layer] || o.stats.category[layer]; return { field: k, unknownAreaM2: st ? st.unknownAreaM2 : b.areaM2, knownFraction: st ? st.knownFraction : 0 }; });
     void byClass;
@@ -47,7 +50,7 @@ export function spatialDesignOutput(ws, { selection = null } = {}) {
   return {
     schema: SPATIAL_SCHEMA, schemaVersion: SPATIAL_VERSION, exportedAt: ctx.exportedAt,
     producedBy: { stage: '02 Spatial Design', product: 'Planting Intelligence', designContext: `${DESIGN_SCHEMA}@${DESIGN_SCHEMA_VERSION}`, designApiVersion: DESIGN_API_VERSION, note: 'a view over the design context; the design context export of Phase 02 is unchanged and remains the file that is imported back' },
-    versions: { site: ctx.site, grid: ctx.grid.version, scenario: { id: ctx.scenario.id, revision: ctx.scenario.revision, kind: ctx.scenario.kind, assumption: ctx.scenario.assumption }, classification: { scheme: ctx.classification.scheme, schemeLabel: ctx.classification.schemeLabel, ruleVersion: ctx.rule.version, ruleRevision: ctx.rule.revision, axes: lg.axes }, sun: ctx.sun, extensions: ctx.extensions },
+    versions: { site: ctx.site, grid: ctx.grid.version, scenario: { id: ctx.scenario.id, revision: ctx.scenario.revision, kind: ctx.scenario.kind, assumption: ctx.scenario.assumption }, classification: { scheme: ctx.classification.scheme, schemeLabel: ctx.classification.schemeLabel, ruleVersion: ctx.rule.version, ruleRevision: ctx.rule.revision, axes: lg.axes, scope: 'global', byBed: bedPrio, note: 'the global Design Priority reads every bed that has none of its own; byBed states the classification each bed is actually read by. Classes are merged across beds only under one and the same rule (classKey carries the rule).' }, sun: ctx.sun, extensions: ctx.extensions },
     frame: ctx.frame, units: ctx.units,
     provenance: {
       raw: { 'environment.cells[].conditions (elevation, slope, sun, distances, crowns)': 'site model: surveyed or calculated, see environment.evidenceCatalog', 'environment.cells[].conditions (soil) and .custom': 'stated by the user in environment.records, each with scope and evidence; null where nothing was stated', 'beds[].geometry': 'authored by the designer', lawns: 'site model' },
@@ -55,10 +58,10 @@ export function spatialDesignOutput(ws, { selection = null } = {}) {
       nulls: 'a missing value is null (never 0, false or a default); its evidence reads "unknown"',
     },
     environment: { cellSizeM: ctx.grid.cellM ?? 1, cells: ctx.cells, coverage: ctx.coverage, customFields: ctx.customFields, records: ctx.scenario.records, points: ctx.scenario.points, evidenceCatalog: ctx.evidenceCatalog, rule: ctx.rule },
-    classes: lg.classes.map((c) => ({ classId: c.classId, classKey: c.classKey, label: c.label, conditions: c.conditions, hasUnknown: c.hasUnknown, presentOnSite: c.present, siteAreaM2: c.areaM2 })),
+    classes: lg.classes.map((c) => ({ classId: c.classId, classKey: c.classKey, label: c.label, conditions: c.conditions, hasUnknown: c.hasUnknown, presentOnSite: c.present, siteAreaM2: c.areaM2 })).concat([...bedClasses.values()]),
     classNote: 'classId is a short alias that is stable for one rule and scenario; classKey (group keys @ rule version) is the identity. A class is not a suitability rating and not a planting mix.',
     lawns: ctx.lawns, framework: ctx.framework,
-    beds: ctx.beds.map((b) => ({ bedId: b.bedId, name: b.name, revision: b.revision, areaM2: b.areaM2, frameworkIds: b.frameworkIds, geometry: b.geometry, source: b.source || null, createdAt: b.createdAt || null, updatedAt: b.updatedAt || null })),
+    beds: ctx.beds.map((b) => ({ bedId: b.bedId, name: b.name, revision: b.revision, priority: bedPrio[b.bedId].scheme, ownPriority: bedPrio[b.bedId].own, ruleVersion: bedPrio[b.bedId].ruleVersion, areaM2: b.areaM2, frameworkIds: b.frameworkIds, geometry: b.geometry, source: b.source || null, createdAt: b.createdAt || null, updatedAt: b.updatedAt || null })),
     zones, fragments,
     closure: { perBed, allClosed: perBed.every((c) => c.closed), note: 'the fragments of a bed add up to the bed within toleranceM2; cut cells count with their real part' },
     targets: {
@@ -74,7 +77,7 @@ export function spatialDesignOutput(ws, { selection = null } = {}) {
       note: 'Design intention, plant knowledge and planting mixes belong to later stages and are not part of this file.',
       rules: ['No plant is recommended or assigned by this stage.', 'The same mix may be used across several zones and beds.', 'The same class may receive different mixes under different design intentions.', 'Raw cell values are kept so that a later stage can reason from conditions directly, without recomputing the site.'],
       invalidation: INVALIDATION,
-      fingerprint: { siteData: ctx.site.dataVersion, rule: ctx.rule.version, scenario: `${ctx.scenario.id}#${ctx.scenario.revision}`, fields: ctx.customFields.map((f) => `${f.fieldId}:${f.revision || 1}`).join(','), beds: Object.fromEntries(ctx.beds.map((b) => [b.bedId, b.revision])) },
+      fingerprint: { siteData: ctx.site.dataVersion, rule: ctx.rule.version, scenario: `${ctx.scenario.id}#${ctx.scenario.revision}`, fields: ctx.customFields.map((f) => `${f.fieldId}:${f.revision || 1}`).join(','), beds: Object.fromEntries(ctx.beds.map((b) => [b.bedId, b.revision])), bedRules: Object.fromEntries(ctx.beds.filter((b) => bedPrio[b.bedId].own).map((b) => [b.bedId, bedPrio[b.bedId].ruleVersion])) },
     },
   };
 }
@@ -113,5 +116,15 @@ export function changedSince(fingerprint, out) {
   const now = out.downstream.fingerprint, ch = [];
   for (const k of ['siteData', 'rule', 'scenario', 'fields']) if (fingerprint[k] !== now[k]) ch.push(k);
   for (const id of new Set([...Object.keys(fingerprint.beds), ...Object.keys(now.beds)])) if (fingerprint.beds[id] !== now.beds[id]) ch.push('bed:' + id);
+  const a = fingerprint.bedRules || {}, b = now.bedRules || {}; for (const id of new Set([...Object.keys(a), ...Object.keys(b)])) if (a[id] !== b[id] && now.beds[id] !== undefined) ch.push('bedRule:' + id);
   return ch;
+}
+
+// The Design Priority the beds of a scope are read by: [{ scheme, schemeLabel, own, ruleVersion, axes, bedIds, bedNames }].
+// One entry when every bed follows the same classification; several when a bed has a priority of its own.
+export function prioritiesOf(out, bedIds = null) {
+  const C = out.versions.classification, by = new Map();
+  for (const b of out.beds) { if (bedIds && !bedIds.includes(b.bedId)) continue; const P = (C.byBed && C.byBed[b.bedId]) || { scheme: C.scheme, schemeLabel: C.schemeLabel, own: false, ruleVersion: C.ruleVersion, axes: C.axes };
+    const e = by.get(P.ruleVersion) || by.set(P.ruleVersion, { ...P, bedIds: [], bedNames: [] }).get(P.ruleVersion); e.bedIds.push(b.bedId); e.bedNames.push(b.name); e.own = e.own && P.own; }
+  return [...by.values()];
 }

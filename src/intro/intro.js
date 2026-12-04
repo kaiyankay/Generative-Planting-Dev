@@ -6,6 +6,7 @@
 //   Create a site    not in this build; said so, not simulated.
 // "Interpret" does not call a model. With the assistant offline it saves the words and files as the project context
 // and says that nothing was interpreted. The manual way on is always there.
+import { AssemblyDesk } from '../project/assembly.js';
 import { topBar } from '../project/flow.js';
 
 // the photograph of the demo site: kept with its credit (assets/demo/CREDITS.md) for the demo story, not shown and not attached here
@@ -14,8 +15,8 @@ const KINDS = { 'site-photo': 'Site photo', reference: 'Reference image', drawin
 const ASSEMBLY = [['contours', 'Terrain'], ['hardscape', 'Paths'], ['softscape', 'Lawns and planting'], ['buildings', 'Buildings'], ['existingTrees', 'Existing trees'], ['fixedElements', 'Fixed elements'], ['candidatePlantable', 'Plantable areas'], ['labels', 'Names']];
 // the slots of Import / input: [id, title, what it takes, accept, what this build does with it]
 const SLOTS = [
-  ['model', 'Drawings or model', 'Plan, survey or 3D model of the site', '.dwg,.dxf,.3dm,.vwx,.skp,.ifc,.pdf,.geojson,.json', 'Staged. DWG, DXF, Rhino (3DM), Vectorworks, SketchUp and IFC are not read into the site model by this build.'],
-  ['terrain', 'Terrain', 'Contours, spot heights or a surface mesh', '.dxf,.xyz,.csv,.tif,.tiff,.obj,.las,.laz', 'Staged. The terrain of the workspace stays the surveyed surface of the demo site.'],
+  ['terrain', 'Terrain', 'Contours or a surface mesh · DXF, GeoJSON, OBJ', '', ''],
+  ['model', 'Other drawings', 'Plans and models kept with the project', '.dwg,.3dm,.vwx,.skp,.ifc,.pdf', 'Kept as a reference by name. DWG, 3DM, Vectorworks, SketchUp, IFC and PDF are not read into the site model.'],
   ['reference', 'Reference', 'Photographs of the site, precedents, sketches', 'image/*', 'Kept with the project in this browser and shown as references. Nothing is recognised in a picture.'],
 ];
 
@@ -112,13 +113,12 @@ class Intro {
     const ui = this.ui, h = ui.h, P = this.P, el = this.dlg; el.hidden = !this.dialog; if (!this.dialog) { el.replaceChildren(); return; }
     const of = (slot) => P.d.attachments.filter((a) => a.slot === slot);
     const box = h('div', { class: 'sheet' }, h('header', {}, h('h2', {}, 'Import / input'), h('button', { class: 'x', 'aria-label': 'Close', 'data-input-close': '', onclick: () => this.closeInput() }, '×')),
-      h('p', { class: 'lead' }, 'One place for everything that describes the site. What this build can read is read; everything else is staged: named, kept with the project as a reference, and never passed off as part of the model.'),
+      h('p', { class: 'lead' }, 'Bring the ground as contours or as a mesh. Its layers are read, unit and coordinates are unified, and the terrain is assembled into the site model that every later stage reads.'),
       h('div', { class: 'slots' }, SLOTS.map(([id, title, what, accept, does]) => h('section', { class: 'slot', 'data-slot': id }, h('h3', {}, title, h('small', {}, what)),
-        id === 'terrain' ? h('div', { class: 'prow' }, h('span', { class: 'pl' }, 'This terrain is'), h('div', { class: 'seg', role: 'group', 'aria-label': 'Grading the terrain file describes' }, [['existing', 'Existing grading'], ['proposed', 'Proposed grading']].map(([v, l]) => h('button', { 'aria-pressed': String(this.grading === v), 'data-grading': v, onclick: () => { this.grading = v; this.render(true); } }, l)))) : null,
-        h('div', { class: 'row' }, this.pick('Choose files', id === 'reference' ? 'reference' : 'drawing', accept, id, 'data-input-slot'), h('small', { class: 'does' }, does)),
+        id === 'terrain' ? (this.desk || (this.desk = new AssemblyDesk(ui, () => this.render(true)))).render(h) : h('div', { class: 'row' }, this.pick('Choose files', id === 'reference' ? 'reference' : 'drawing', accept, id, 'data-input-slot'), h('small', { class: 'does' }, does)),
         of(id).length ? h('ul', { class: 'files' }, of(id).map((a) => h('li', {}, h('b', {}, a.name), h('span', { class: 'st ' + (a.staged ? 'estimated' : 'source') }, a.staged ? 'staged' : 'reference'), a.grading ? h('span', { class: 'st' }, a.grading) : null, h('button', { class: 'x', 'aria-label': 'Remove ' + a.name, onclick: () => { P.detach(a.id); this.render(true); } }, '×')))) : null))),
-      h('section', { class: 'slot can' }, h('h3', {}, 'Read by this build', h('small', {}, 'in the stage where it is used')), h('ul', {}, h('li', {}, h('b', {}, 'Condition data'), ' as CSV or GeoJSON (soil moisture, pH, your own fields): 02 Spatial Design, Conditions, Import data.'), h('li', {}, h('b', {}, 'Bed outlines'), ' as GeoJSON polygons with a stated coordinate system: 02 Spatial Design, Beds, Import boundary.'), h('li', {}, h('b', {}, 'A saved design'), ' of this tool (JSON): 02 Spatial Design, Files.'))),
-      h('footer', {}, h('small', {}, 'Files stay in this browser. Pictures are kept with the project; other files are kept by name.'), h('span', { class: 'sp' }), P.started ? h('button', { class: 'btn pri', 'data-input-done': '', onclick: () => this.closeInput() }, 'Done') : h('button', { class: 'btn pri', 'data-input-start': '', title: 'Opens the workspace on the Main Mall demo model, with your files as staged references', onclick: () => this.startImport() }, 'Continue with the demo model')));
+      h('p', { class: 'elsewhere' }, 'Condition data and bed outlines are imported where they are used: 02 Spatial Design.'),
+      h('footer', {}, h('small', {}, 'Files stay in this browser.'), h('span', { class: 'sp' }), h('button', { class: 'btn', 'data-input-done': '', onclick: () => this.closeInput() }, P.started ? 'Close' : 'Cancel')));
     el.replaceChildren(h('div', { class: 'scrim', onclick: () => this.closeInput() }), box);
   }
 }

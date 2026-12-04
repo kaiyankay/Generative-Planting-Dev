@@ -28,5 +28,22 @@ export function topBar(ui, current = stageOf(ui), ...right) {
   const sm = document.createElement('small'); sm.textContent = ui.project && !ui.project.started ? 'New project' : (ui.project && ui.project.d && ui.project.d.name) || 'UBC Main Mall · Sections 3–5'; brand.append(sm); brand.addEventListener('click', () => ui.setStage('intro'));
   const side = document.createElement('div'); side.className = 'side'; let pv = null; try { pv = ui.provider.describe(); } catch { pv = null; }
   const st = document.createElement('span'); st.className = 'aistate'; st.dataset.aiState = pv && pv.live ? 'live' : 'offline'; st.textContent = pv && pv.live ? 'AI connected' : 'AI offline'; st.title = (pv && (pv.detail || pv.label)) || 'No model is connected. Nothing is sent anywhere.';
-  side.append(...right.flat().filter(Boolean), st); el.append(brand, flowNav(ui, current), side); return el;
+  side.append(...right.flat().filter(Boolean), projectMenu(ui), st); el.append(brand, flowNav(ui, current), side); return el;
+}
+// THE PROJECT MENU (R3.2): what is done to the project as a whole lives in one place on every stage, not in a tool panel of 02.
+// Export and import of the design file, the Spatial Design output, reset of the design, and the way to a new project.
+function projectMenu(ui) {
+  if (!ui.project || !ui.project.started) return null;
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const wrap = mk('div', 'pmenu'), btn = mk('button', 'pmbtn', 'Project'), pop = mk('div', 'pmpop'); btn.type = 'button'; btn.dataset.projectMenu = ''; btn.setAttribute('aria-haspopup', 'menu'); btn.setAttribute('aria-expanded', 'false'); pop.setAttribute('role', 'menu'); pop.hidden = true;
+  const close = () => { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', away, true); }, away = (e) => { if (!wrap.contains(e.target)) close(); };
+  const item = (label, hint, run, key) => { const b = mk('button', 'pmitem'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.dataset.projectAct = key; b.append(mk('b', null, label), mk('small', null, hint)); b.addEventListener('click', () => { close(); run(); }); return b; };
+  const imp = mk('label', 'pmitem file'); imp.dataset.projectAct = 'import'; imp.append(mk('b', null, 'Import design file…'), mk('small', null, 'A design exported from this tool (JSON)')); const inp = mk('input'); inp.type = 'file'; inp.accept = '.json,application/json'; inp.dataset.importContext = ''; inp.addEventListener('change', async () => { const f = inp.files[0]; inp.value = ''; close(); if (f) ui.importContextText(await f.text()); }); imp.append(inp);
+  pop.append(item('Export design file', 'Conditions, rules, beds and zones as one JSON file', () => ui.exportContext(), 'export'), imp,
+    item('Spatial Design output', 'The data handed to the next stage, with evidence and versions', () => ui.exportContract(), 'contract'),
+    item('Reset design', 'Removes beds, your condition records and fields. Can be undone until you reload.', () => { ui.ws.resetAll(); ui.selBed = null; ui.mode = 'idle'; ui.hint('Design reset to the existing site.', 'info', { label: 'Undo', run: () => ui.undo() }); ui.refresh(); }, 'reset'),
+    item('New project…', 'Back to the Intro. A saved project is only replaced after you confirm.', () => ui.setStage('intro'), 'new'),
+    mk('p', 'pmnote', ui.ws && ui.ws.storage ? 'Saved in this browser as you work; not uploaded.' : 'This window does not store the design: export it to keep it.'));
+  btn.addEventListener('click', () => { const open = pop.hidden; if (open) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); document.addEventListener('pointerdown', away, true); } else close(); });
+  wrap.append(btn, pop); return wrap;
 }

@@ -153,6 +153,10 @@ class DesignUI {
   // pointing at things in the Inspector: a reference in the shared context, nothing else. Nothing is written and nothing is sent.
   pickField(id, { focus = false } = {}) { this.fieldRef = id && fieldById(this.ws, id) ? id : null; this.classFocus = null; this.ai.note = null; this.refresh(); if (this.fieldRef && focus) this.focusAi(); }
   pickClass(id) { this.classFocus = id || null; this.fieldRef = null; this.ai.note = null; this.refresh(); }
+  // the priority of ONE bed (null = follow the global one). Only that bed's zones are read anew; a class picked in it is dropped
+  // because it has a new identity.
+  setBedPriority(bedId, scheme) { const ws = this.ws, bed = ws.beds.find((b) => b.bedId === bedId); if (!bed) return; const before = ws.bedScheme(bed).ruleVersion; ws.setBedPriority(bedId, scheme); const now = ws.bedScheme(bed); if (now.ruleVersion === before) { this.refresh(); return; }
+    this.zoneClass = null; this.project.note('spatial', `${bed.name}: priority ${now.own ? now.schemeLabel : 'follows the global priority (' + now.schemeLabel + ')'}`); this.applyAll(); }
   pickZone(id) { this.zoneClass = id || null; this.ai.note = null; if (id && !this.S.zones) { this.S.zones = true; this.applyAll(); return; } this.refresh(); }
   // open one of the manual tools on the left (from the Inspector or from the command bar)
   openTool(name, o = {}) {
@@ -254,7 +258,7 @@ class DesignUI {
         if (V.overlay) {
           g.fillStyle = '#FFFFFF'; g.fill(path, 'evenodd');
           const back = zc && this.selBed && b.bedId !== this.selBed;      // a class picked inside the selected bed: the other beds and the other classes step back
-          for (const [cid, reg] of ws.bedRegions(b)) { const n = +cid, rp = new Path2D(), xy = g0.xyMP(reg.mpUV); add(rp, xy); g.fillStyle = classColor(n); g.fill(rp, 'evenodd'); const cls = ws._fragments(b).fragments.find((f) => f.cell.cls.id === cid).cell.cls; if (cls.hasUnknown) { g.fillStyle = hatch(g); g.fill(rp, 'evenodd'); } if (zc && (back || cid !== zc)) { g.globalAlpha = 0.7; g.fillStyle = '#FFFFFF'; g.fill(rp, 'evenodd'); g.globalAlpha = 1; }
+          for (const [cid, reg] of ws.bedRegions(b)) { const n = reg.n, rp = new Path2D(), xy = g0.xyMP(reg.mpUV); add(rp, xy); g.fillStyle = classColor(n); g.fill(rp, 'evenodd'); if (reg.hasUnknown) { g.fillStyle = hatch(g); g.fill(rp, 'evenodd'); } if (zc && (back || cid !== zc)) { g.globalAlpha = 0.7; g.fillStyle = '#FFFFFF'; g.fill(rp, 'evenodd'); g.globalAlpha = 1; }
             for (const part of reg.parts) if (part.areaM2 >= 1.2 && part.clearance >= 0.42) { const q = m.xy(part.label[0], part.label[1]); labels.push({ cls: 'cnum', text: cid, x: q[0], y: q[1], w: part.areaM2, r: part.clearance }); } }
           any = true;
         } else if (V.beds && step === 'compose') { this.compose.paintBed(g, P, b, path, add); any = true;

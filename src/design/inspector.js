@@ -22,6 +22,7 @@ const put = (el, ...kids) => { for (const k of kids.flat()) if (k != null && k !
 
 import { rawSection } from '../project/conditions.js';
 import { bedsOfClass, clearBeds } from '../project/spatial.js';
+import { axisDef } from './cells.js';
 export function renderInspector(ui) {
   const el = ui.inspectEl, S = ui.S, step = S.step, h = ui.h;
   if (step === 'site' || S.view === 'section' || S.inspect) { el.hidden = true; el.replaceChildren(); return; }      // a point read (the site inspector) takes this place while it is open
@@ -62,6 +63,7 @@ function conditions(ui, el) {
     const by = {}; let sum = 0, w = 0; for (const c of cells) { const v = g.value(c, f.id); if (v === null || v === undefined || v === '') continue; if (typeof v === 'number') { sum += v * c.areaM2; w += c.areaM2; } else by[v] = (by[v] || 0) + c.areaM2; }
     return { text: w ? `${ui.fmt(sum / w, 1)}${f.unit ? ' ' + f.unit : ''}` : catText(by), known: k };
   };
+  const vals = h('div', { class: 'vals', 'data-values': '' });
   const cat = fieldCatalog(ws), sunDay = SUN_DAYS.find((d) => d[0] === ws.day)[1], sunVar = SUN_VARIANTS.find((v) => v[0] === ws.variant)[1].toLowerCase();
   for (const [gid, glabel] of FIELD_GROUPS) {
     const fs = cat.filter((f) => f.group === gid); if (!fs.length && gid !== 'custom') continue;
@@ -81,19 +83,27 @@ function conditions(ui, el) {
       put(list, row);
     }
     if (gid === 'custom') put(list, h('li', { class: 'frow add' }, h('button', { class: 'fbtn', 'data-new-field': '', onclick: () => ui.openTool('field') }, icon('add'), h('span', { class: 'fl' }, fs.length ? 'Another condition' : 'A condition of your own'))));
-    put(el, h('h3', {}, glabel, gid === 'soil' && !SOIL_INPUTS.slice(0, 5).some((s) => cov.layers[s.layer].knownFraction > 0) ? h('small', { 'data-soil-status': 'unknown' }, 'no test or observation yet') : null), list);
+    put(vals, h('h3', {}, glabel, gid === 'soil' && !SOIL_INPUTS.slice(0, 5).some((s) => cov.layers[s.layer].knownFraction > 0) ? h('small', { 'data-soil-status': 'unknown' }, 'no test or observation yet') : null), list);
   }
+  // the single values of the scope are a second reading: one line, opened on demand (they stay open while one is being edited)
+  const open = !!ui.insp.values || !!ui.fieldRef, sun = num('sunExposure', 1, ' h'), sl = num('slope', 1, ' %');
+  put(el, h('button', { class: 'valtoggle', 'data-values-toggle': '', 'aria-expanded': String(open), onclick: () => { ui.insp.values = !open; ui.refresh(); } }, h('span', {}, 'Values on this ground'), h('small', {}, [sun ? 'sun ' + sun.text : null, sl ? 'slope ' + sl.text : null].filter(Boolean).join(' · ')), h('i', { 'aria-hidden': 'true' }, open ? '–' : '+')));
+  if (open) put(el, vals);
   if (ui.rawField) classes(ui, el, ids);
 }
+// what each classification is for, in the designer's terms. What it really sorts by is read from the rule and listed under it.
+const SCHEME_MEANING = { habitat: 'Where a plant community would differ: light, the cover of tree crowns, and soil wherever soil is known.', light: 'How much direct sun the ground gets. Read it when light decides the planting.', spatial: 'Where the ground sits in the layout: beside a path, under a crown. Read it when edges and structure decide.', custom: 'Your own choice of conditions and limits.', phase02: 'Sun exposure with one limit.' };
 // the classification: an honest title, what is not in it, and the classes that are present here
 function classes(ui, el, ids) {
   const h = ui.h, ws = ui.ws, lg = ws.getClassLegend(ids), present = lg.classes.filter((c) => c.present), absent = lg.classes.filter((c) => !c.present), soil = Object.values(lg.soilNotInRule), unk = soil.filter((s) => s.knownFraction === 0), part = soil.filter((s) => s.knownFraction > 0 && s.knownFraction < 1);
-  put(el, h('h3', { class: 'ch first' }, SCHEMES[ws.scheme].label + ' classes', h('button', { class: 'link', 'data-class-info': '', 'aria-expanded': String(!!ui.insp.info), onclick: () => { ui.insp.info = !ui.insp.info; ui.refresh(); } }, ui.insp.info ? 'less' : 'about')),
-    h('p', { class: 'ctitle', 'data-class-title': '' }, h('span', { 'data-class-basis': '' }, 'Sorted by ', h('b', {}, schemeBasis(lg))), unk.length === 5 ? h('span', { class: 'st unknown', 'data-soil-unknown': '', title: 'No soil condition is known here, so soil takes no part in the classes' }, 'Soil unknown') : unk.length + part.length ? h('span', { class: 'st unknown', title: `Not in the classes or only partly known: ${[...unk, ...part].map((s) => s.label.toLowerCase()).join(', ')}` }, 'Soil partly known') : null));
-  if (ui.insp.info) put(el, h('div', { class: 'cinfo', 'data-class-about': '' },
-    h('p', {}, 'A class groups 1 m cells with like conditions. It is not a suitability rating and not a planting mix. Numbers are names, not ranks; they stay the same when you select or zoom.'),
-    ws.rule.day ? h('p', {}, `Sun: potential direct sun on ${SUN_DAYS.find((d) => d[0] === ws.day)[1]}, ${SUN_VARIANTS.find((v) => v[0] === ws.variant)[1].toLowerCase()}. The limits (${(ws.rule.axes.find((a) => a.field === 'sunExposure') || { breaks: [] }).breaks.join(' h, ')} h) are working assumptions. `, h('button', { class: 'link', 'data-edit-rule': '', onclick: () => ui.openTool('classify') }, 'Change')) : h('p', {}, h('button', { class: 'link', 'data-edit-rule': '', onclick: () => ui.openTool('classify') }, 'Change the classification')),
-    h('p', {}, 'Slope, elevation, distances and every soil value stay in each cell, whether or not the classes use them.')));
+  const X = ws._axisExtra ? ws._axisExtra() : {}, day = SUN_DAYS.find((d) => d[0] === ws.day)[1];
+  const groups = (a) => { if (a.limits) { const L = a.limits, u = a.unit ? ' ' + a.unit : ''; return [`under ${L[0]}${u}`, ...L.slice(1).map((v, k) => `${L[k]}–${v}${u}`), `${L[L.length - 1]}${u} or more`]; } const d = axisDef(a.field, X); return (a.groups || d.order || []).map((k) => (d.labels && d.labels[k]) || String(k).replace(/_/g, ' ')); };
+  put(el, h('div', { class: 'scheme', 'data-scheme-card': ws.scheme },
+    h('div', { class: 'schead' }, h('h3', { class: 'ch first' }, SCHEMES[ws.scheme].label), h('button', { class: 'link', 'data-edit-rule': '', title: 'Fields and limits of this classification', onclick: () => ui.openTool('classify') }, 'Edit rules')),
+    h('p', { class: 'scmean', 'data-scheme-meaning': '' }, SCHEME_MEANING[ws.scheme] || SCHEME_MEANING.custom),
+    h('dl', { class: 'scaxes', 'data-class-basis': '' }, lg.axes.map((a) => [h('dt', {}, a.label), h('dd', {}, groups(a).join(' · '), a.field === 'sunExposure' ? h('small', {}, `direct sun on ${day}`) : null)])),
+    unk.length === 5 ? h('p', { class: 'scnot', 'data-soil-unknown': '' }, h('span', { class: 'st unknown' }, 'Soil unknown'), 'No soil value is recorded here, so soil takes no part.') : unk.length + part.length ? h('p', { class: 'scnot' }, h('span', { class: 'st unknown' }, 'Soil partly known'), `Outside the classes or only partly known: ${[...unk, ...part].map((x) => x.label.toLowerCase()).join(', ')}.`) : null,
+    h('p', { class: 'scnot quiet' }, 'A class groups ground with like conditions. It is not a suitability rating.')));
   const list = h('ul', { class: 'crows', 'data-classes': '', 'data-scheme': ws.scheme, 'data-partial': String(lg.partial) });
   const row = (c) => { const on = ui.classFocus === c.classId, li = h('li', { class: 'crow' + (c.present ? '' : ' absent') + (on ? ' on' : ''), 'data-class': c.classId, 'data-class-key': c.classKey },
     h('button', { class: 'cbtn', 'aria-pressed': String(on), 'aria-expanded': String(on), disabled: c.present ? null : true, title: c.present ? 'Click to show this class on the drawing; click again to clear' : 'Not present in this area', onclick: () => ui.pickClass(on ? null : c.classId) },
@@ -108,7 +118,7 @@ function classes(ui, el, ids) {
 // ================================================================ BEDS
 function bedsHead(ui) {
   const h = ui.h, ws = ui.ws, sb = ui.bed(), total = ws.beds.reduce((a, b) => a + b.areaM2, 0);
-  if (ui.zones) return h('header', {}, h('div', { class: 'ttl' }, h('h2', { 'data-inspector-title': '' }, 'Zones'), h('span', { class: 'num' }, sb ? sb.name : ws.beds.length ? `${plural(ws.beds.length, 'bed')}` : 'no bed yet')), h('div', { class: 'sub' }, h('span', { 'data-zones-priority': ws.scheme }, `Priority ${SCHEMES[ws.scheme].label} · conditions inside ${sb ? 'this bed' : 'the beds'}`)), minBtn(ui));
+  if (ui.zones) return h('header', {}, h('div', { class: 'ttl' }, h('h2', { 'data-inspector-title': '' }, 'Zones'), h('span', { class: 'num' }, sb ? sb.name : ws.beds.length ? `${plural(ws.beds.length, 'bed')}` : 'no bed yet')), h('div', { class: 'sub' }, h('span', { 'data-zones-priority': sb ? ws.bedScheme(sb).scheme : ws.scheme }, sb ? `Read by ${ws.bedScheme(sb).schemeLabel}` : `Global priority ${SCHEMES[ws.scheme].label} · conditions inside the beds`)), minBtn(ui));
   if (sb) return h('header', {}, h('div', { class: 'ttl' }, h('i', { class: 'sw bed' }), h('input', { type: 'text', value: sb.name, title: sb.name, 'data-bed-name': sb.bedId, 'aria-label': 'Bed name', onchange: (e) => { try { ws.tools.rename(sb.bedId, e.target.value); } catch (x) { ui.hint(x.message, 'warn'); ui.refresh(); } }, onkeydown: (e) => { if (e.key === 'Enter') e.target.blur(); } }), h('span', { class: 'num', 'data-bed-area': '' }, `${ui.fmt(sb.areaM2, sb.areaM2 < 100 ? 1 : 0)} m²`)),
     h('div', { class: 'sub' }, h('span', {}, `${lawnNames(ui, sb.frameworkIds)}${sb.geometry.coordinates.length > 1 ? ` · ${sb.geometry.coordinates.length} parts` : ''}${sb.source && sb.source.demo ? ' · sample' : ''}`), ws.beds.length > 1 ? h('button', { class: 'link', 'data-all-beds': '', onclick: () => ui.selectBed(null) }, 'all beds') : null), minBtn(ui));
   return h('header', {}, h('div', { class: 'ttl' }, h('h2', { 'data-inspector-title': '' }, 'Beds'), h('span', { class: 'num', 'data-beds-total': '' }, ws.beds.length ? `${ws.beds.length} · ${ui.fmt(total, 0)} m²` : 'none yet')),
@@ -122,6 +132,11 @@ function zonesInspect(ui, el) {
   const h = ui.h, ws = ui.ws, sb = ui.bed();
   put(el, h('div', { class: 'chips zscope', role: 'group', 'aria-label': 'Scope', 'data-zone-scope-pick': '' }, h('button', { class: 'chipbtn2', 'aria-pressed': String(!sb), 'data-scope-bed': '', onclick: () => ui.selectBed(null) }, 'All beds'),
     ws.beds.map((b) => h('button', { class: 'chipbtn2', 'aria-pressed': String(!!sb && sb.bedId === b.bedId), 'data-scope-bed': b.bedId, title: `${ui.fmt(b.areaM2, 1)} m²`, onclick: () => ui.selectBed(b.bedId) }, b.name))));
+  if (sb) { const BS = ws.bedScheme(sb), cur = ws.bedPriority(sb) && BS.own ? BS.scheme : null;
+    put(el, h('div', { class: 'bedprio', 'data-bed-priority': sb.bedId }, h('div', { class: 'bphead' }, h('b', {}, 'Priority for this bed'), h('small', { 'data-bed-priority-state': cur ? 'own' : 'global' }, cur ? 'its own' : 'follows global')),
+      h('div', { class: 'chips', role: 'radiogroup', 'aria-label': 'Priority for ' + sb.name }, [[null, `Global · ${SCHEMES[ws.scheme].label}`], ...['habitat', 'light', 'spatial'].filter((id) => id !== ws.scheme).map((id) => [id, SCHEMES[id].label])].map(([id, label]) => h('button', { class: 'chipbtn2', role: 'radio', 'aria-checked': String(cur === id), 'aria-pressed': String(cur === id), 'data-bed-scheme': id || 'global', title: id ? SCHEMES[id].hint : 'Read this bed by the global priority', onclick: () => ui.setBedPriority(sb.bedId, id) }, label))),
+      h('p', { class: 'bpbasis', 'data-bed-priority-basis': '' }, BS.axes.map((a) => a.label + (a.limits ? ` (${a.limits.join(', ')}${a.unit ? ' ' + a.unit : ''})` : '')).join(' × ')))); }
+  else { const own = ws.beds.filter((b) => ws.bedScheme(b).own); if (own.length) put(el, h('p', { class: 'note', 'data-priority-mixed': '' }, `${own.map((b) => `${b.name} (${SCHEMES[ws.bedPriority(b)].label})`).join(', ')} ${own.length === 1 ? 'is' : 'are'} read by ${own.length === 1 ? 'its' : 'their'} own priority. Classes are joined across beds only where the beds share one rule.`)); }
   const o = sb ? ws.getBedOverlay(sb.bedId, { fragments: false }) : null, S = sb ? null : ws.getOverlaySummary(), rows = sb ? o.byClass : S.byClass.map((c) => ({ ...c, contiguousParts: 0 })), area = sb ? sb.areaM2 : S.bedsAreaM2;
   put(el, h('h3', {}, 'Environmental composition', h('small', { 'data-zone-scope': sb ? 'bed' : 'all' }, `${ui.fmt(area, area < 100 ? 1 : 0)} m² · ${plural(rows.length, 'class')}`)));
   if (!rows.length) { put(el, h('p', { class: 'empty', 'data-zones-empty': '' }, 'No class is read on this ground under the current classification. ', h('button', { class: 'link', onclick: () => ui.setSpatialMode('conditions') }, 'Open Conditions'))); return; }
@@ -130,7 +145,7 @@ function zonesInspect(ui, el) {
   if (!rows.some((c) => c.classId === ui.zoneClass)) put(el, h('button', { class: 'btn pri wide', 'data-use-scope': sb ? 'bed' : 'allBeds', onclick: () => ui.useAsScope(sb ? { bedId: sb.bedId } : {}) }, sb ? 'Design this bed →' : 'Design all beds →'));
 }
 function zoneRows(ui, list, scope, shown) {
-  const h = ui.h, ul = h('ul', { class: 'crows', 'data-zone-classes': scope }), lg = new Map(ui.ws.getClassLegend('all').classes.map((c) => [c.classId, c]));
+  const h = ui.h, ul = h('ul', { class: 'crows', 'data-zone-classes': scope }), lg = new Map(ui.ws.getClassLegend('all').classes.map((c) => [c.classId, c])); for (const b of ui.ws.beds) if (ui.ws.bedScheme(b).own) for (const c of ui.ws.bedClassLegend(b)) lg.set(c.classId, c);
   put(list, zoneBar(ui, shown, scope));
   for (const c of shown) { const on = ui.zoneClass === c.classId, full = lg.get(c.classId) || c;
     const li = h('li', { class: 'crow' + (on ? ' on' : ''), 'data-class': c.classId }, h('button', { class: 'cbtn', 'aria-pressed': String(on), 'aria-expanded': String(on), title: on ? 'Click to clear' : 'Click to show where this class lies inside ' + (scope === 'bed' ? 'the bed' : 'the beds'), onclick: () => ui.pickZone(on ? null : c.classId) },

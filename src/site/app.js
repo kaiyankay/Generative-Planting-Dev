@@ -4,6 +4,7 @@ import { SiteScene, VIEW_PRESETS } from './scene.js';
 import { renderSection, wind } from './sectionview.js';
 import { RAMPS, cssRgb, ENV_LAYERS, BASE_LAYERS, SUN_DAYS, SUN_VARIANTS, PROX_TARGETS, THEMES, SCOPES } from './style.js';
 import { initDesign } from '../design/ui.js';
+import { restoreAssembly } from '../project/assembly.js';
 import { legendBox, inspectRows, layerRows, renderSelectionBar } from '../design/panels.js';
 import { classesFor, displayLattice, latticeAt, isolines, clipSegments, simplifySegments, classShares, PROXIMITY, LINE_COLOR, NODATA_FILL } from './analysis.js';
 
@@ -35,6 +36,7 @@ async function main() {
   // site data versions: 1.1 (default) corrects the plantable framework; 1.0 is the Phase 01 record. ?data=1.0 opens the older one, a path opens any other folder.
   const DATA = { '1.0': 'data/main-mall/', '1.1': 'data/main-mall/v1.1/' };
   model = await SiteModel.load(DATA[Q.get('data')] || Q.get('data') || DATA['1.1']);
+  model.assemblyState = await restoreAssembly(model, Q);      // R3.2: a terrain the project assembled from an input drawing is in the model before anything is drawn or analysed
   if (Q.get('ui') === '0') app.dataset.ui = '0';
   scene = new SiteScene($('#c3d'), model, { noMotion: Q.get('motion') === '0', preserve: Q.has('preserve') });
   S.cut = model.sectionPresets().find((p) => p.id === S.cutPreset).cut;
@@ -71,6 +73,9 @@ function applyAll(first) {
   $('#sectionPane').hidden = S.view !== 'section';
   for (const b of $('#views').children) b.setAttribute('aria-selected', String(b.dataset.v === S.view));
   scene.setView(S.view === 'axo' ? 'axo' : 'plan');
+  const ex = !!S.explode && S.step === 'site' && S.view === 'axo' && !(design.intro && design.intro.open); if (ex !== !!scene.exploded) { scene.setExplode(ex); explodeLabels(ex); if (!first) scene.flyTo(ex ? scene.frame(scene.explodePoints(), VIEW_PRESETS.axo.az, 30, { ...INSET(), l: 300, r: 320 }) : homeCamera()); } app.dataset.explode = ex ? '1' : '0';
+  for (const b of document.querySelectorAll('#views [data-explode]')) b.setAttribute('aria-selected', String(ex));
+  if (ex) for (const b of $('#views').children) if (!('explode' in b.dataset)) b.setAttribute('aria-selected', 'false');
   const dth = design.theme(), analysis = Object.keys(S.env).length > 0 || dth === 'analysis';      // class fills and overlays are read like an analysis layer: the site steps back
   app.dataset.analysis = analysis ? '1' : '0'; app.dataset.planNorth = S.planNorth ? '1' : '0';
   for (const k of Object.keys(scene.vis)) if (k in S.base) scene.vis[k] = S.solo ? false : S.base[k];      // show alone = the data and nothing else
@@ -182,7 +187,8 @@ function applySelection() { scene.setHighlight({ candidateIds: S.step === 'site'
 
 // ---------------------------------------------------------------- chrome
 function buildChrome() {
-  const v = $('#views'); for (const [id, label] of [['axo', 'Axo'], ['plan', 'Plan'], ['section', 'Section']]) v.append(h('button', { role: 'tab', 'data-v': id, onclick: () => setView(id, true) }, label));
+  const v = $('#views'); for (const [id, label] of [['axo', 'Axo'], ['plan', 'Plan'], ['section', 'Section']]) v.append(h('button', { role: 'tab', 'data-v': id, onclick: () => { if (S.explode) { S.explode = false; if (id === S.view) { applyAll(); return; } } setView(id, true); } }, label));
+  v.append(h('button', { role: 'tab', 'data-explode': '', title: 'Exploded axonometric: the layers the site model is assembled from, lifted apart. A view of the same model.', onclick: () => { S.explode = true; if (S.view !== 'axo') setView('axo', true); else applyAll(); } }, 'Exploded'));
   $('#btnLayers').addEventListener('click', () => { S.layersOpen = !S.layersOpen; $('#btnLayers').setAttribute('aria-expanded', String(S.layersOpen)); $('#layers').hidden = !S.layersOpen; app.dataset.layers = S.layersOpen ? '1' : '0'; writeUrl(); requestAnimationFrame(() => design.relayout()); });
   $('#btnFit').addEventListener('click', fit); $('#btnReset').addEventListener('click', resetAll);
   $('#north').addEventListener('click', () => { if (S.view === 'plan') setPlanNorth(!S.planNorth); });
@@ -195,9 +201,12 @@ function buildChrome() {
   add('scale', '0', scene.scaleBar.a, null); add('scale', '20 m', scene.scaleBar.b, null);
   const hd = $('#handles'); for (const k of [0, 1]) { const e = h('div', { class: 'handle', tabindex: 0, role: 'slider', 'aria-label': k ? 'Section end A′' : 'Section end A' }, k ? 'A′' : 'A'); hd.append(e); bindHandle(e, k); }
 }
-let labels = [];
+let labels = [], exLabels = [];
+// the names of the lifted layers, at the corner of each plate
+function explodeLabels(on) { for (const l of exLabels) l.e.remove(); exLabels = on ? scene.explodeLevels().map((l) => { const e = h('button', { class: 'lab exlab', 'data-explode-layer': l.key, onclick: () => { design.siteObj = l.key; applyAll(); } }, l.label); $('#labels').append(e); return { e, pos: l.pos }; }) : []; }
 function afterRender() {
-  const c = scene.getCamera(), showNames = S.base.labels && app.dataset.ui !== '0' && innerWidth >= 760;
+  for (const l of exLabels) { const p = scene.project(...l.pos); l.e.style.left = p[0] + 'px'; l.e.style.top = p[1] + 'px'; }
+  const c = scene.getCamera(), showNames = S.base.labels && app.dataset.ui !== '0' && innerWidth >= 760 && !scene.exploded;
   for (const l of labels) {
     const vis = l.layer === null ? true : S.solo ? false : l.layer === 'sections*' ? showNames : showNames && S.base[l.layer] && scene.vis[l.layer] !== false;      // a name follows what is drawn: none for a thing a view leaves out
     if (!vis) { l.e.style.display = 'none'; continue; }
