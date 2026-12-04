@@ -42,7 +42,7 @@
 // end was the ground being full, or the conditions keeping the due plant out while ground stayed open (an early end), whether
 // the fill is clearly underfilled, and whether the shares came out away from what the mix asks for.
 import { PlaceError, r4, hashText, DiscIndex, partAt, areaMP, requiredDistance } from './geometry.js';
-import { makeContext, checkPosition, plantOut, checkLine, REASONS, STORE_TOL } from './solvers.js';
+import { makeContext, checkPosition, plantOut, checkLine, tally, REASONS, STORE_TOL } from './solvers.js';
 import { staleness, resolveTarget, fingerprintFor, SOLVE_ORDER } from './assignment.js';
 import { fitChecker } from './environment.js';
 import { verifyPlacement } from './verify.js';
@@ -251,6 +251,20 @@ export class CompositionProject {
       this.locks.add(plantId); this.results.set(a.id, this._recount({ ...r, plants: r.plants.map((p) => (p.id === plantId ? moved : p)), edited: { moves: ((r.edited && r.edited.moves) || 0) + 1, at: this.now() } })); if (this.trials().length) this._settle();
       const V = this.verify(); if (!V.ok) throw new PlaceError('VERIFY_FAILED', 'the move did not pass the independent check: ' + V.checks.filter((c) => !c.ok).map((c) => c.title).join(', '), V); return { plant: moved, verification: V }; });
   }
+  // ERASE plants by hand (R3.3). They leave the result and the counts follow; nothing else of the placement moves, and the
+  // bed and the ground of the assignment stay as they are. Each position is recorded as an opening the designer made, so the
+  // schedule and the Composition file can say that it is empty on purpose. A later re-placement of the assignment sets its
+  // plants out anew and these openings end with the result they belonged to.
+  erasePlants(ids) {
+    const by = new Map(); for (const pid of ids) { const f = this.find(pid); if (!f) continue; if (staleness(f.a, this.E).stale) throw new PlaceError('STALE', 'this assignment is stale: re-check it first'); if (!by.has(f.a.id)) by.set(f.a.id, []); by.get(f.a.id).push(f.q); }
+    const n = [...by.values()].reduce((s, l) => s + l.length, 0); if (!n) throw new PlaceError('NO_CHANGE', 'no placed plant was chosen');
+    return this._do(n === 1 ? 'erase a plant' : `erase ${n} plants`, () => { const out = [];
+      for (const [id, qs] of by) { const a = this.plan.get(id), r = this.results.get(id), gone = new Set(qs.map((q) => q.id)), left = r.plants.filter((q) => !gone.has(q.id)), { plants } = this._ctx(a), discs = qs.reduce((s, q) => s + Math.PI * q.radiusM * q.radiusM, 0);
+        for (const q of qs) { this.locks.delete(q.id); this.decisions.set(`${id}|erased|${q.id}`, { assignmentId: id, kind: 'erased', plantId: q.id, x: r4(q.x), y: r4(q.y), reason: 'erased', memberId: q.memberId, decision: 'kept_as_gap', note: null, by: 'designer', at: this.now() }); out.push(q.id); }
+        this.results.set(id, this._recount({ ...r, plants: left, counts: tally(plants, left), ...(r.area ? { area: { ...r.area, discsM2: r4(Math.max(0, r.area.discsM2 - discs)) } } : {}), edited: { ...(r.edited || {}), moves: (r.edited && r.edited.moves) || 0, erased: ((r.edited && r.edited.erased) || 0) + qs.length, at: this.now() } })); }
+      if (this.trials().length) this._settle(); const V = this.verify(); if (!V.ok) throw new PlaceError('VERIFY_FAILED', 'the change did not pass the independent check: ' + V.checks.filter((c) => !c.ok).map((c) => c.title).join(', '), V);
+      return { erased: out, verification: V }; });
+  }
   _recount(r) { const unknown = r.plants.filter((q) => q.fit === 'unknown').length, over = r.plants.filter((q) => q.overhangM > 1e-6), overPath = r.plants.filter((q) => q.overPathM > 1e-6), overIn = r.plants.filter((q) => q.overInternalM > 1e-6);
     return { ...r, fit: { ...r.fit, supported: r.plants.length - unknown, unknown }, edge: { ...r.edge, overhanging: over.length, maxOverhangM: r4(Math.max(0, ...over.map((q) => q.overhangM))), overPath: overPath.length, maxOverPathM: r4(Math.max(0, ...overPath.map((q) => q.overPathM))), overInternal: overIn.length, maxOverInternalM: r4(Math.max(0, ...overIn.map((q) => q.overInternalM))) }, hash: hashText(JSON.stringify(r.plants.map((q) => [q.memberId, q.x, q.y]))) }; }
 
@@ -325,6 +339,8 @@ export class CompositionProject {
   // the decisions that still stand on something the current result reports
   keptGaps(id = null) { const out = []; for (const [k, d] of this.decisions) { if (id && d.assignmentId !== id) continue; const a = this.plan.get(d.assignmentId), r = this.results.get(d.assignmentId); if (!a || !r || !r.ok) continue;
       if (d.kind === 'fill') { if (a.pattern === 'area_fill' && fillReportOf(r) && !fillReportOf(r).normal) out.push({ key: k, ...d }); continue; }
+      // an erased plant stands as an opening while the result it was taken from stands
+      if (d.kind === 'erased') { if (r.edited && r.edited.erased && !r.plants.some((q) => q.id === d.plantId)) out.push({ key: k, ...d }); continue; }
       const list = r.points ? r.points.unfilled : r.row ? r.row.gaps : []; if (list.some((u) => this.gapKey(d.assignmentId, u) === k)) out.push({ key: k, ...d }); }
     return out; }
 

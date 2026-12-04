@@ -67,7 +67,7 @@ const paint = {
     const ui = this.ui, r = ui.canvas.getBoundingClientRect(), g = ui.scene.groundAt(e.clientX - r.left, e.clientY - r.top), d = this.draft, m = this.tab === 'assign' ? this.mix() : null, pat = m ? this.kind : null, trimming = this.tool === 'trim' && this.trim && this.trim.pts.length > 0;
     const drawing = this.moving || trimming || (this.refine && this.refine.drawing) || (m && (d.line.length === 1 || d.region.length > 0));
     if (drawing) { this.cursor = g ? [g.x, g.y] : null; if (pat === 'row' && d.line.length === 1) this.candidate(); this.syncLines(); this.noteNow(); }
-    if (this.tool === 'erase' && !this.modal) { const a = g ? this.asgAt(g.x, g.y) : null; this.setHover(a ? this.asgHover(a) : null); return; }
+    if (this.tool === 'erase' && !this.modal) { const a = g && this.level === 'site' ? this.asgAt(g.x, g.y) : null; this.setHover(a ? this.asgHover(a) : null); return; }
     if (!m || !pat || this.modal) { this.setHover(null); return; }
     if (pat === 'row' || this.scope === 'region') { const b = g && !drawing ? ui.ws.bedAt(g.x, g.y) : null, T = b ? this.targetOf({ kind: 'bed', bedId: b.bedId }) : null; this.setHover(T ? { ...T, soft: true } : null); return; }
     this.setHover(g ? this.targetAt(g.x, g.y) : null);

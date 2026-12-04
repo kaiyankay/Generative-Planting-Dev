@@ -92,7 +92,7 @@ ${this.estimateHtml(est, { now: r.plants.length })}
     const r = this.act(() => this.P.commitRefine(pv), `Values changed: ${W.newName} · Undo available`); if (r) { this._styles.clear(); this.swapSweep(); if (this.syncLayerState) this.syncLayerState(); this.ui.project.note('composition', `values changed in ${this.P.targetLabel(this.P.plan.get(pv.id))}: ${W.newName}`); this.ui.refresh(); }
   },
   // back from the trial to the fields, with what was typed
-  editAgain() { const W = this.refine && this.refine.swap; if (!W || !W.edit) return; this.refine = null; this.swapDrop(W.variantId); this.trialView = 'trial'; this.edit = W.values; this.ui.refresh(); },
+  editAgain() { const W = this.refine && this.refine.swap; if (!W || !W.edit) return; this.refine = null; this.swapDrop(W.variantId); this.trialView = 'trial'; if (W.values) { this.edit = W.values; this.ui.refresh(); } else this.editStart(W.asgId); },
   editRun(act, d) {
     switch (act) {
       case 'editAsg': this.editStart(d.id || this.asgId); return true;
