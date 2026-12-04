@@ -485,3 +485,24 @@
 .discoverpage .card .fitline { font-size: 12px; }
 .discoverpage .card .acts { align-self: end; margin-top: 0; }
 .discoverpage .card.sysempty .body { display: flex; }
+
+/* R3.3 · plant-to-plant knowledge: the word of a line on request */
+.mx .know .graph [data-edge-label] { display: none; pointer-events: none; }
+.mx .know .graph [data-edge-label="on"], .mx .know .graph [data-edge-label].show { display: inline; }
+.mx .know .graph [data-edge]:hover line:first-child { stroke-width: 1.8; }
+.mx .know .relsum { display: grid; gap: 4px; }
+.mx .know .rellist { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 12px; }
+.mx .know .rellist small { color: var(--mut); }
+
+.mx .relcanvas .rows { display: grid; gap: 2px; max-height: 52vh; overflow: auto; }
+.mx .relcanvas .relrow { display: grid; gap: 3px; text-align: left; border: 0; border-bottom: 1px solid #eeefeb; border-radius: 0; background: none; padding: 7px 6px; width: 100%; max-width: none; }
+.mx .relcanvas .relrow:hover { background: #fafbf8; }
+.mx .relcanvas .relrow.on { background: #f1f5ed; box-shadow: inset 2px 0 0 #D4573B; }
+.mx .relcanvas .relrow .st { font-size: 12.5px; color: var(--ink); }
+.mx .relcanvas .relrow small { color: var(--mut); }
+.mx .chipbtn { border-radius: 999px; padding: 3px 10px; font-size: 11.5px; }
+.mx .chipbtn.on { background: #3B3F38; border-color: #3B3F38; color: #fff; }
+
+.mx select.syssel { border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 12px; background: #fff; color: var(--ink); }
+.mx .palettecard .acts.wrap { flex-wrap: wrap; row-gap: 8px; }
+.mx .pallocals ul { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 12.5px; }
