@@ -197,7 +197,7 @@ const paint = {
     if (this.moving) return 'Click a free position inside the bed for this plant. Esc cancels.';
     if (this.refine && this.refine.drawing) return 'Click the corners of the local area to place again, then Finish. Esc cancels.';
     if (this.tool === 'trim') return 'Click the corners of the region to cut out of the selected placement, then Finish. Esc cancels.';
-    if (this.tool === 'erase') return 'Click a placement to clear it. Undo brings it back.';
+    if (this.tool === 'erase') return this.level === 'site' ? 'Click a placement to clear it whole. Zoom into a bed to take out single plants. Undo brings it back.' : 'Click a plant to take it out: the others stay, the bed keeps its outline. Undo brings it back.';
     if (this.tool === 'place') {
       if (!this.mixes().length) return 'Save a mix in Intention & Mix to plant these beds.'; if (!m) return 'Pick a mix in My Palette, then click a bed. Or drag a mix onto a bed.'; if (!k) return `In hand: ${nm}. Choose how it is placed: Area, Pattern or Row.`;
       if (k === 'row') return `In hand: ${nm} as a Row. Click the start and the end of its line inside one bed. Dragging moves the plan.`;

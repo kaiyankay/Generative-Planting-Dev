@@ -337,7 +337,12 @@ export class CompositionProject {
     return this._do(u === 'fill' ? 'accept the fill as it ended' : 'keep a gap', () => { const d = { assignmentId: id, kind: u === 'fill' ? 'fill' : 'position', ...(u === 'fill' ? {} : { x: r4(u.x), y: r4(u.y) }), reason: reason || (u !== 'fill' && u.reason) || null, memberId: memberId || (u !== 'fill' && (u.planned || u.memberId)) || null, decision: 'kept_as_gap', note: note || null, by: 'designer', at: this.now() }; this.decisions.set(k, d); return d; }); }
   reopenGap(id, u) { const k = this.gapKey(id, u); if (!this.decisions.has(k)) return null; return this._do('reopen a kept gap', () => { this.decisions.delete(k); return { reopened: k }; }); }
   // the decisions that still stand on something the current result reports
-  keptGaps(id = null) { const out = []; for (const [k, d] of this.decisions) { if (id && d.assignmentId !== id) continue; const a = this.plan.get(d.assignmentId), r = this.results.get(d.assignmentId); if (!a || !r || !r.ok) continue;
+  // R3.3 · TRIM IS A PLANTING EXCLUSION. A region cut out of a placement is ground of the bed kept free of that mix: the
+  // placement's own region shrinks, the bed outline of Spatial Design is never touched, and the cut is kept here as the
+  // designer's decision (it stands while the placement stands, travels with the project and is undone with the trim).
+  noteExclusion(id, { areaM2, x, y, plants = 0 }) { if (!this.plan.get(id)) return null; const d = { assignmentId: id, kind: 'trim', x: r4(x), y: r4(y), areaM2: r4(areaM2), plants, reason: 'trimmed', decision: 'kept_free', note: null, by: 'designer', at: this.now() }; this.decisions.set(`${id}|${Number(d.x).toFixed(2)},${Number(d.y).toFixed(2)}`, d); return d; }
+  exclusions(id = null) { return [...this.decisions.values()].filter((d) => d.kind === 'trim' && (!id || d.assignmentId === id) && this.plan.get(d.assignmentId)); }
+  keptGaps(id = null) { const out = []; for (const [k, d] of this.decisions) { if (id && d.assignmentId !== id) continue; if (d.kind === 'trim') continue; const a = this.plan.get(d.assignmentId), r = this.results.get(d.assignmentId); if (!a || !r || !r.ok) continue;
       if (d.kind === 'fill') { if (a.pattern === 'area_fill' && fillReportOf(r) && !fillReportOf(r).normal) out.push({ key: k, ...d }); continue; }
       // an erased plant stands as an opening while the result it was taken from stands
       if (d.kind === 'erased') { if (r.edited && r.edited.erased && !r.plants.some((q) => q.id === d.plantId)) out.push({ key: k, ...d }); continue; }
