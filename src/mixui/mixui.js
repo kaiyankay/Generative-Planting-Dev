@@ -28,6 +28,7 @@ import { icon } from '../design/panels.js';
 import { topBar } from '../project/flow.js';
 import { SYSTEM_IDS, SYSTEM_TITLE, SYSTEM_FORMS, BASIS_WORD, REL_WORD, REL_NOTE, systemsOf, systemOf, rolesWithPlants, systemTree } from './r31.js';
 import { traceData, renderTrace, seasonStrip } from './trace.js';
+import { buildCandidates, directionAsks } from '../mix/candidates.js';
 
 export const MIX_TABS = [['composition', 'Composition'], ['season', 'Season'], ['relationships', 'Relationships'], ['conditions', 'Site fit'], ['sources', 'Knowledge']];
 const VIEW_WORD = { site: 'Intention', board: 'Discover', focus: 'Customize', palette: 'My Palette' };
@@ -47,7 +48,7 @@ const arrOf = (m) => (m.placementRules && m.placementRules.pattern) || null, arr
 // only: a blocker that is about an arrangement is not counted here. A pattern an older mix carries is shown as a note at most.
 const ARR_BLOCK = /arrangement|memberOrder|pointPattern|order along the line|order over the points|centreline|has no reader/i;
 const sizesOf = (m) => { const v = m.validation, all = v.ruleBlockers || v.parameterBlockers || v.blockers || [], blockers = all.filter((b) => !ARR_BLOCK.test(b)), st = rs(m); return { blockers, state: st === 'invalid' && (v.structuralBlockers || []).some((b) => !ARR_BLOCK.test(b)) ? 'invalid' : blockers.length ? 'concept' : (v.assumed || []).length ? 'provisional' : 'validated_input' }; };
-const METHOD_WORD = { manual: 'Made by hand', deterministic_prototype: 'Offline prototype · not AI', test_fixture: 'Example · hand-authored, not AI', live_model: 'Proposed by a model, checked by the engine' };
+const METHOD_WORD = { knowledge_candidate: 'Candidate · built by rule, not AI', manual: 'Made by hand', deterministic_prototype: 'Offline prototype · not AI', test_fixture: 'Example · hand-authored, not AI', live_model: 'Proposed by a model, checked by the engine' };
 const FIELD_FORMS = { exposure: 'light', water_drainage: 'water', mature_spread: 'range', mature_height: 'range', hardiness_zone: 'zone', regional_selection: 'text', seasonal_interest: 'months' };
 const m2 = (v) => (Math.round(v * 10) / 10).toFixed(1);
 // the level of a regional record in plain words (the engine's words are identifiers)
@@ -100,6 +101,7 @@ class MixUI {
       // ?layers=public: the tracked public seed alone, without the local knowledge layers (what a public checkout has)
       this.engine = await createMixEngine({ workspace: this.ui.ws, base: './', storage, provider: this.ui.provider, layers: this.ui.Q.get('layers') === 'public' ? false : undefined });
       try { this.ST = await (await fetch('./src/mixui/starters.json')).json(); } catch { this.ST = null; }
+      try { const r = await fetch('./data/knowledge/system_directions.json'); this.DIR = r.ok ? await r.json() : null; } catch { this.DIR = null; }
       if (this.demo) { this.FIX = await (await fetch('./tests/fixtures/mix-intent-fixtures.json')).json(); this.PFIX = await (await fetch('./tests/fixtures/mix-proposal-fixtures.json')).json(); }
       try { this.s.load(); } catch (e) { this.note = { kind: 'warn', text: 'The mixes saved in this browser could not be read and were left alone: ' + e.message }; }
       this.ready = true; if (this.ui.S.step === 'mix') this.enter(null); this.ui.refresh();
@@ -311,7 +313,7 @@ class MixUI {
     const typed = A.drafts.mix.text.trim(); if (this.view === 'site') this.words = typed; const words = this.words || '';
     if (ui.provider.describe().live && this.view === 'site' && typed) return this.send();
     const sysAll = systemsOf(this.store), disp = this.system ? [sysAll.find((x) => x.id === this.system), ...sysAll.filter((x) => x.id !== this.system)].filter(Boolean) : sysAll;
-    const seq0 = s.mixSeq, info = new Map(), ex = [], hidden = [], rule = new Map(), why = new Map(); let n = seq0;
+    const seq0 = s.mixSeq, info = new Map(), ex = [], hidden = [], rule = new Map(), why = new Map(), cand = new Map(); let n = seq0;
     try {
       for (const f of this.ST ? this.ST.fixtures : []) {
         await s.ask(f.text, { adapter: fixtureAdapter(this.ST.fixtures, 'starter-mixes') }); let P = null; s.mixSeq = n; try { P = s.previewProposals(JSON.parse(JSON.stringify(f.submission)), { method: 'test_fixture' }); } finally { s.mixSeq = seq0; }
@@ -321,19 +323,28 @@ class MixUI {
       }
       for (const x of disp.slice().reverse()) {
         await s.ask({ text: words || `${x.name} planting`, interpretation: { requests: [{ text: `Planting system: ${x.name}`, kind: 'prefer', facet: 'planting system', compose: { structure: x.id } }, ...(words ? [{ text: words.slice(0, 300), kind: 'open', facet: 'your words' }] : [])], note: 'The planting system was set by the page. The words were read by no model: they are kept as an open request.' } });
+        // R3.2 · candidates of the system: its directions, filled by rule from the records held and checked like any proposal
+        const C = this.DIR ? buildCandidates(this.store, ctx, s.region, this.DIR, x.id) : null; cand.set(x.id, C);
+        if (C && C.built.length) { let P = null; s.mixSeq = n; try { P = s.previewProposals({ proposals: C.built.map((b) => b.proposal) }, { method: 'knowledge_candidate' }); } finally { s.mixSeq = seq0; }
+          if (P && P.ok && P.mixes && P.mixes.length) { n += P.mixes.length; rule.set(x.id, P.mixes); P.mixes.forEach((m, i) => { const B = C.built[i];
+            // the reasons the builder recorded travel with the member: the criteria it met (with the records), the case, the caution
+            m.members.forEach((mm, k) => { const pk = B.picks[k]; if (!pk || pk.plantId !== mm.plantId) return; mm.why = { ...mm.why, role: pk.because.length ? pk.because : mm.why.role, case: pk.case ? { recipeId: pk.case.recipeId, recipeName: pk.case.recipeName, roleWord: pk.case.roleWord } : null, fromRecords: true }; });
+            m.proposal.candidate = { tried: C.tried, dryFirst: !!C.dryFirst, asks: directionAsks(this.store, this.DIR, x.id, B.direction.id), cases: ((this.DIR.cases || {})[x.id] || []).map((id) => { const r = this.store.recipes.find((q) => q.id === id); return r ? { id, name: r.name } : null; }).filter(Boolean), fillBasis: this.DIR.roleFillBasis, casesBasis: this.DIR.casesBasis };
+            info.set(m.id, { kind: 'candidate', direction: B.direction, picks: B.picks, open: B.open }); }); continue; }
+          if (P && !P.ok) C.refused = (P.errors || []).map((e) => e.message).slice(0, 3); }
         let r = null; s.mixSeq = n; try { r = s.propose(); } finally { s.mixSeq = seq0; }
         n += r.proposals.length; rule.set(x.id, r.proposals); for (const m of r.proposals) info.set(m.id, { kind: 'rule' });
         if (!r.proposals.length) why.set(x.id, (r.notProposed || []).find((q) => q.structureId === x.id) || null);
       }
     } catch (e) { s.mixSeq = Math.max(seq0, n); if (!(e instanceof MixError)) throw e; this.note = { kind: 'warn', text: e.message, code: e.code }; ui.refresh(); return null; }
     const keyOf = (m) => systemOf(m, this.store).key, rank = (k) => { const i = disp.findIndex((x) => x.id === k); return i < 0 ? disp.length : i; };
-    const all = [...ex, ...disp.flatMap((x) => rule.get(x.id) || [])].map((m, i) => ({ m, i, r: rank(keyOf(m)) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.m);
+    const all = [...disp.flatMap((x) => rule.get(x.id) || []), ...ex].map((m, i) => ({ m, i, r: rank(keyOf(m)) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.m);
     const shown = new Set(all.map(keyOf)), empty = disp.filter((x) => !shown.has(x.id)).map((x) => ({ id: x.id, why: why.get(x.id) || null }));
     s.proposals = all; s.proposalInfo = { notProposed: [...why.values()].filter(Boolean), leftOut: [], method: 'deterministic_prototype', label: 'Offline · rule drafts and hand-written examples · not AI', role: 'starting points side by side', order: 'not_ranked', note: 'Not ranked, not scored.', structuresTried: disp.map((x) => x.id), assumptions: [], intentId: s.intent ? s.intent.id : null, contextKey: ctx.key };
     s.mixSeq = Math.max(seq0, n);
     // the asks above are bookkeeping: only the requests a mix still refers to are kept
     const used = new Set([...s.mixes, ...all].flatMap((m) => (m.intentRefs || []).map((r) => (typeof r === 'string' ? r : r && r.id)))); if (s.intent) used.add(s.intent.id); s.intents = s.intents.filter((i) => used.has(i.id));
-    this.cardInfo = info; this.disc = { words, system: this.system, empty, hidden, contextKey: ctx.key }; this.systemRun = this.system ? { id: this.system, name: SYSTEM_TITLE[this.system] || this.system, proposals: (rule.get(this.system) || []).length } : null; this.demoRun = null;
+    this.cardInfo = info; this.disc = { words, system: this.system, empty, hidden, contextKey: ctx.key, notBuilt: Object.fromEntries([...cand].filter(([, C]) => C).map(([id, C]) => [id, { tried: C.tried, refused: C.refused || null, list: C.notBuilt.map((q) => ({ name: q.direction.name, reason: q.reason, lacks: q.lacks })) }])) }; this.systemRun = this.system ? { id: this.system, name: SYSTEM_TITLE[this.system] || this.system, proposals: (rule.get(this.system) || []).length } : null; this.demoRun = null;
     if (this.view === 'focus') { s.openMixId = null; s.memberId = null; } if (this.lastOpen && !s.mix(this.lastOpen)) this.lastOpen = null;
     this.view = 'board'; this.modal = null; this.pending = null; this.note = null; A.note = null; A.drafts.mix.text = ''; s.setDraft(''); if (words) this.say('Intention: ' + words.slice(0, 300)); this.save(); ui.refresh();
     return { proposals: all.length, empty: empty.length, hidden: hidden.length };
@@ -448,9 +459,9 @@ class MixUI {
   // ---------------------------------------------------------------- 02 DISCOVER
   card(m) {
     const h = this.h, { V, M } = this.model(m), sys = systemOf(m, this.store), roles = rolesWithPlants(V, M), tw = this.twin(m), I = this.cardInfo.get(m.id), openD = () => { this.modal = { kind: 'detail', id: m.id }; this.ui.refresh(); };
-    const src = m.method === 'live_model' ? 'Model proposal' : m.method === 'deterministic_prototype' ? 'Rule draft' : I && I.kind === 'example' ? 'Offline example' : m.method === 'test_fixture' ? (this.ui.provider.describe().backend === 'fixture' ? 'Test fixture' : 'Offline example') : 'By hand';
+    const src = m.method === 'live_model' ? 'Model proposal' : m.method === 'knowledge_candidate' ? 'Candidate' : m.method === 'deterministic_prototype' ? 'Rule draft' : I && I.kind === 'example' ? 'Offline example' : m.method === 'test_fixture' ? (this.ui.provider.describe().backend === 'fixture' ? 'Test fixture' : 'Offline example') : 'By hand';
     return h('article', { class: 'card', 'data-mix-card': m.id, 'data-system': sys.key, 'data-card-source': m.method }, this.art(M, 'art', openD),
-      h('div', { class: 'body' }, h('div', { class: 'caprow' }, h('span', { class: 'cap', title: sys.note }, sys.name), h('small', {}, src)), h('h2', {}, h('button', { class: 'title', 'data-mix-open': m.id, onclick: openD }, shortName(m.name))), h('p', {}, this.whyOf(m, M)), html(shareBarHtml(M)),
+      h('div', { class: 'body' }, h('div', { class: 'caprow' }, h('span', { class: 'cap', title: sys.note }, sys.name), h('small', {}, src)), h('h2', {}, h('button', { class: 'title', 'data-mix-open': m.id, onclick: openD }, shortName(m.name))), h('p', {}, I && I.direction ? I.direction.idea : this.whyOf(m, M)), I && I.direction ? h('p', { class: 'differs', 'data-card-differs': I.direction.id, title: 'What sets this candidate apart from the others of the same system' }, I.direction.differs) : null, html(shareBarHtml(M)),
         h('div', { class: 'roles' }, roles.map((r) => h('span', { class: r.open && r.required ? 'open' : '', title: r.members.map((p) => p.name).join(', ') || 'no plant yet' }, r.members[0] ? h('i', { class: 'dot', style: `background:${r.members[0].c}` }) : null, `${r.name} ${r.open ? '–' : r.shareKnown ? r.pct + '%' : ''}`))),
         this.fitLine(m), h('div', { class: 'acts' }, h('button', { 'data-mix-explore': m.id, onclick: openD }, 'Explore →'), tw ? h('button', { 'data-mix-saved': tw.id, title: 'Opens your saved copy', onclick: () => this.open(tw.id, 'board') }, '✓ In palette') : h('button', { class: 'green', 'data-mix-keep': m.id, onclick: () => this.keep(m.id) }, '＋ Palette'))));
   }
@@ -468,13 +479,15 @@ class MixUI {
   boardView() {
     const h = this.h, s = this.s, ps = s.proposals, I = s.proposalInfo || {}, off = I.method === 'deterministic_prototype', D = this.disc && off ? this.disc : { empty: [], hidden: [], words: '', system: null }, ctx = s.context(), words = D.words || (!off && s.intent ? s.intent.text : '');
     const cls = (s.out && s.out.versions && s.out.versions.classification) || null, chosen = D.system || null, keyOf = (m) => systemOf(m, this.store).key;
-    const origin = I.method === 'live_model' ? 'Model proposals · checked by the engine' : I.method === 'test_fixture' ? I.label || 'Test input' : 'Offline · rule drafts and examples';
+    const origin = I.method === 'live_model' ? 'Model proposals · checked by the engine' : I.method === 'test_fixture' ? I.label || 'Test input' : 'Offline · candidates built by rule, and examples';
     const mine = chosen ? ps.filter((m) => keyOf(m) === chosen) : ps, rest = chosen ? ps.filter((m) => keyOf(m) !== chosen) : [], eMine = chosen ? D.empty.filter((e) => e.id === chosen) : [], eRest = chosen ? D.empty.filter((e) => e.id !== chosen) : D.empty;
     return h('div', { class: 'fullpage discoverpage', 'data-mix-discover-page': '', 'data-discover-system': chosen || '' }, h('div', { class: 'heading' }, h('div', {}, h('h1', { 'data-discover-title': '' }, words ? `“${cutTo(words, 90)}”` : 'Planting strategies'),
-      h('p', { class: 'ctxline', 'data-discover-context': '' }, h('span', {}, `${ctx.label}${ctx.areaM2 ? ` · ${m2(ctx.areaM2)} m²` : ''}`), cls ? h('span', { 'data-discover-priority': '' }, `Priority ${ctx.priorities && ctx.priorities.length ? ctx.priorities.map((c) => c.schemeLabel + (ctx.priorities.length > 1 ? ` (${c.bedNames.join(', ')})` : '')).join(' · ') : cls.schemeLabel || cls.scheme}`) : null, h('span', { class: 'tag', 'data-discover-origin': I.method || '', title: off ? 'Composed by rules from the knowledge base, and hand-written examples checked by the same engine. Not AI, not ranked.' : null }, origin))), h('button', { 'data-mix-edit-intention': '', onclick: () => this.go('site') }, 'Edit intention')),
+      h('p', { class: 'ctxline', 'data-discover-context': '' }, h('span', {}, `${ctx.label}${ctx.areaM2 ? ` · ${m2(ctx.areaM2)} m²` : ''}`), cls ? h('span', { 'data-discover-priority': '' }, `Priority ${ctx.priorities && ctx.priorities.length ? ctx.priorities.map((c) => c.schemeLabel + (ctx.priorities.length > 1 ? ` (${c.bedNames.join(', ')})` : '')).join(' · ') : cls.schemeLabel || cls.scheme}`) : null, h('span', { class: 'tag', 'data-discover-origin': I.method || '', title: off ? 'Candidates: the directions of each planting system, filled by rule from the records held. Examples: hand-written. Both are checked by the same engine. Not AI, not ranked.' : null }, origin))), h('button', { 'data-mix-edit-intention': '', onclick: () => this.go('site') }, 'Edit intention')),
       this.noteEl(),
       chosen ? h('h2', { class: 'grouphead', 'data-discover-group': 'chosen' }, SYSTEM_TITLE[chosen] || chosen, h('small', {}, mine.length ? `${mine.length} for this scope` : 'no complete community from the records')) : null,
       eMine.map((e) => this.sysCard(e, true)), mine.length ? h('div', { class: 'cards' }, mine.map((m) => this.card(m)), chosen ? null : eRest.map((e) => this.sysCard(e))) : !chosen && eRest.length ? h('div', { class: 'cards' }, eRest.map((e) => this.sysCard(e))) : null,
+      (() => { const NB = D.notBuilt || {}, ids = chosen ? [chosen] : Object.keys(NB), rows = ids.flatMap((id) => ((NB[id] || {}).list || []).map((q) => ({ id, ...q }))); if (!rows.length) return null;
+        return h('details', { class: 'more', 'data-candidates-not-built': String(rows.length) }, h('summary', {}, `${rows.length} direction${rows.length === 1 ? '' : 's'} not built from the records held`), h('ul', {}, rows.map((q) => h('li', {}, h('b', {}, `${chosen ? '' : (SYSTEM_TITLE[q.id] || q.id) + ' · '}${q.name}`), ` · ${q.reason}${q.lacks && q.lacks.length ? ` Not on record: ${q.lacks.slice(0, 3).join('; ')}.` : ''}`)))); })(),
       chosen && (rest.length || eRest.length) ? [h('h2', { class: 'grouphead', 'data-discover-group': 'other' }, 'Other strategies for this scope'), h('div', { class: 'cards' }, rest.map((m) => this.card(m)), eRest.map((e) => this.sysCard(e)))] : null,
       D.hidden.length ? h('details', { class: 'more', 'data-discover-hidden': String(D.hidden.length) }, h('summary', {}, `${D.hidden.length} example${D.hidden.length === 1 ? '' : 's'} not shown: the place ${D.hidden.length === 1 ? 'it is' : 'they are'} written for does not occur in this scope`), h('ul', {}, D.hidden.map((x) => h('li', {}, `${x.name} · for ${x.why.toLowerCase()}`)))) : null);
   }

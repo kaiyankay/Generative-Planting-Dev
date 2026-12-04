@@ -40,8 +40,8 @@ const minBtn = (ui) => ui.h('button', { class: 'x', 'aria-label': ui.insp.min ? 
 // ================================================================ CONDITIONS
 function conditionsHead(ui) {
   const h = ui.h, ws = ui.ws, ids = ui.scopeIds(), st = ws.scopeStats(ui.S.sel.length && ui.legendScope !== 'site' ? ui.S.sel : null), hasSel = ui.S.sel.length > 0 && ui.S.sel.length < ui.allIds().length;
-  return h('header', {}, h('div', { class: 'ttl' }, h('h2', { 'data-inspector-title': '' }, ui.scopeLabel()), h('span', { class: 'num', 'data-inspector-area': '' }, `${ui.fmt(st.areaM2, 0)} m²`)),
-    h('div', { class: 'sub' }, h('span', {}, `${ws._cells(ids).length} cells of 1 m`), ws.scenario.assumption ? h('span', { class: 'st user_defined', title: ws.scenario.description }, 'demo scenario') : null,
+  return h('header', {}, h('div', { class: 'ttl' }, h('h2', { 'data-inspector-title': '' }, 'Conditions'), h('span', { class: 'num', 'data-inspector-area': '', title: `${ws._cells(ids).length} cells of 1 m` }, `${ui.scopeLabel()} · ${ui.fmt(st.areaM2, 0)} m²`)),
+    h('div', { class: 'sub' }, ws.scenario.assumption ? h('span', { class: 'st user_defined', title: ws.scenario.description }, 'demo scenario') : null,
       hasSel ? h('button', { class: 'link', 'data-scope-toggle': '', title: 'Read the figures for the selection or for the whole site. The drawing shows every lawn either way.', onclick: () => { ui.legendScope = ui.legendScope === 'site' ? 'focus' : 'site'; ui.applyAll(); } }, ui.legendScope === 'site' ? 'show selection' : 'show whole site') : null),
     minBtn(ui));
 }
@@ -101,7 +101,7 @@ function classes(ui, el, ids) {
   put(el, h('div', { class: 'scheme', 'data-scheme-card': ws.scheme },
     h('div', { class: 'schead' }, h('h3', { class: 'ch first' }, SCHEMES[ws.scheme].label), h('button', { class: 'link', 'data-edit-rule': '', title: 'Fields and limits of this classification', onclick: () => ui.openTool('classify') }, 'Edit rules')),
     h('p', { class: 'scmean', 'data-scheme-meaning': '' }, SCHEME_MEANING[ws.scheme] || SCHEME_MEANING.custom),
-    h('dl', { class: 'scaxes', 'data-class-basis': '' }, lg.axes.map((a) => [h('dt', {}, a.label), h('dd', {}, groups(a).join(' · '), a.field === 'sunExposure' ? h('small', {}, `direct sun on ${day}`) : null)])),
+    h('dl', { class: 'scaxes', 'data-class-basis': '' }, lg.axes.flatMap((a) => [h('dt', {}, a.label), h('dd', {}, groups(a).join(' · '), a.field === 'sunExposure' ? h('small', {}, `direct sun on ${day}`) : null)])),
     unk.length === 5 ? h('p', { class: 'scnot', 'data-soil-unknown': '' }, h('span', { class: 'st unknown' }, 'Soil unknown'), 'No soil value is recorded here, so soil takes no part.') : unk.length + part.length ? h('p', { class: 'scnot' }, h('span', { class: 'st unknown' }, 'Soil partly known'), `Outside the classes or only partly known: ${[...unk, ...part].map((x) => x.label.toLowerCase()).join(', ')}.`) : null,
     h('p', { class: 'scnot quiet' }, 'A class groups ground with like conditions. It is not a suitability rating.')));
   const list = h('ul', { class: 'crows', 'data-classes': '', 'data-scheme': ws.scheme, 'data-partial': String(lg.partial) });

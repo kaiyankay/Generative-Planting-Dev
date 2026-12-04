@@ -34,7 +34,7 @@ import { completeness, spatialInputOf } from './shape.js';
 import { SPACING_KINDS } from './validate.js';
 import { clone, isNum, slug, uniq } from './util.js';
 
-export const PROPOSAL_METHODS = { test_fixture: 'TEST FIXTURE · proposal written offline for testing · not a live model response, not a recommendation', manual: 'Proposal typed by a person', live_model: 'Proposed by a language model · validated by the engine' };
+export const PROPOSAL_METHODS = { knowledge_candidate: 'Candidate · built by rule from the knowledge held · checked by the engine · not AI', test_fixture: 'TEST FIXTURE · proposal written offline for testing · not a live model response, not a recommendation', manual: 'Proposal typed by a person', live_model: 'Proposed by a language model · validated by the engine' };
 export const PREMISE_FIELDS = ['underCrown', 'sunHours', 'soilMoisture', 'drainage', 'soilPH', 'slopePct'];
 const str = (max, description) => ({ type: 'string', minLength: 1, maxLength: max, ...(description ? { description } : {}) }), refs = { type: 'array', maxItems: 40, items: { type: 'string', minLength: 1 }, description: 'ids of records in the knowledge base (claims, relations, recipes, structures, roles such as "struct:matrix-based#matrix"). Every id must exist.' };
 // The shape a model or a person hands in. Also the input schema of the tool `submitMixProposal`.
@@ -45,6 +45,7 @@ export const MIX_PROPOSAL_SCHEMA = {
     proposals: { type: 'array', minItems: 1, maxItems: 6, description: 'one or several INDEPENDENT mixes; alternatives side by side, never ranked', items: {
       type: 'object', additionalProperties: false, required: ['name', 'rationale', 'roles', 'members'],
       properties: {
+        system: str(80, 'optional: the id of the planting system (role structure) this mix is an instance of, e.g. struct:matrix-based. Checked against the knowledge base.'), direction: { type: 'object', description: 'optional: which direction of the system this candidate takes (id, name, idea, differs); kept, not checked' },
         name: str(80), rationale: str(1200, 'why this composition, in your own words. Design reasoning: it is shown as yours and is not checked. Do not state site areas, fit or readiness here; the engine computes them.'),
         intendedFor: { type: 'array', maxItems: 6, description: 'where the mix is meant for, as conditions of the scope; compared with the real fragments', items: { type: 'object', additionalProperties: false, required: ['field'], properties: { field: { enum: PREMISE_FIELDS }, value: {}, in: { type: 'array' }, min: { type: 'number' }, max: { type: 'number' }, label: str(80) } } },
         knowledgeRefs: refs,
@@ -102,7 +103,8 @@ export function checkMixProposals(doc, { store, out = null, scope = null, intent
       return { id, kind }; }).filter(Boolean);
     const roleIds = new Set(); for (const [k, r] of p.roles.entries()) { if (roleIds.has(r.id)) E(i, `.roles[${k}].id`, 'DUPLICATE_ROLE', `role id ${r.id} twice`); roleIds.add(r.id); }
     const roles = p.roles.map((r, k) => ({ id: r.id, name: r.name.trim(), required: r.required, ...(r.description ? { description: r.description } : {}), knowledgeRefs: cite(r.knowledgeRefs, `.roles[${k}].knowledgeRefs`).map((x) => x.id) }));
-    const R = { name: p.name.trim(), rationale: p.rationale.trim(), roles, members: [], relationships: [], knowledgeRefs: cite(p.knowledgeRefs, '.knowledgeRefs'), premise: null, placement: null, knowledgeNeeds: clone(p.knowledgeNeeds || []), scope: scope ? clone(scope) : null };
+    if (p.system && !store.structure(p.system)) E(i, '.system', 'UNKNOWN_REF', `"${p.system}" is not a planting system of the knowledge base`);
+    const R = { system: p.system || null, direction: p.direction ? clone(p.direction) : null, name: p.name.trim(), rationale: p.rationale.trim(), roles, members: [], relationships: [], knowledgeRefs: cite(p.knowledgeRefs, '.knowledgeRefs'), premise: null, placement: null, knowledgeNeeds: clone(p.knowledgeNeeds || []), scope: scope ? clone(scope) : null };
     if (scope && out) for (const e of checkScope(scope, out)) E(i, '.scope', e.code, e.message);
     for (const [k, c] of (p.intendedFor || []).entries()) if (c.value === undefined && !Array.isArray(c.in) && c.min === undefined && c.max === undefined) E(i, `.intendedFor[${k}]`, 'BAD_VALUE', 'a condition needs value, in, or min / max');
     if (p.intendedFor && p.intendedFor.length) R.premise = p.intendedFor.map((c) => ({ ...c, ...(c.field === 'underCrown' && c.label === undefined ? { label: c.value === 'open' || c.value === false ? 'open sky, not under a tree crown' : 'under a recorded tree crown' } : {}) }));
@@ -164,8 +166,9 @@ export function buildProposedMix(R, { store, region, id, method, intentId = null
     proposedRelationships: R.relationships.map((r) => ({ kind: r.kind, memberRefs: r.between.map((x) => byRef.get(x).id), basis: 'design_proposal', by, note: r.note, refs: r.knowledgeRefs.slice() })),
     placementRules: { ...(P.pattern ? { pattern: P.pattern, spatialInput: spatialInputOf(P.pattern) } : { pattern: null }), packingRatio: P.packingRatio ?? null, seed: null, bufferM: P.bufferM ?? null, layerSequence: P.layerSequence || uniq(members.slice().sort((a, b) => (b.heightM ?? -1) - (a.heightM ?? -1)).map((m) => m.role)), geometryRef: null, ...(order ? { memberOrder: order } : {}), ...(P.pointPattern ? { pointPattern: { layout: P.pointPattern.layout, spacingM: P.pointPattern.spacingM } } : {}), ...(Object.keys(basis).length ? { basis } : {}), ...(P.note ? { note: P.note } : {}) },
     validation: null, structureRef: null };
+  const ST = R.system ? store.structure(R.system) : null; if (ST) { mix.structureRef = { id: ST.id, name: ST.name, source: ST.source, proposed: false }; if (ST.requiredAnyOf) mix.requiredAnyOf = ST.requiredAnyOf; }
   const done = completeness(mix);
-  mix.proposal = { status: done.status, structureId: null, requestId: null, openRoles: done.requiredOpen, optionalOpen: done.optionalOpen, alternates: {}, order: 'not_ranked', assumptions: cover ? ['P-1'] : [], label: label || PROPOSAL_METHODS[method] || method, source,
+  mix.proposal = { status: done.status, structureId: ST ? ST.id : null, direction: R.direction || null, requestId: null, openRoles: done.requiredOpen, optionalOpen: done.optionalOpen, alternates: {}, order: 'not_ranked', assumptions: cover ? ['P-1'] : [], label: label || PROPOSAL_METHODS[method] || method, source,
     submission: { by, warnings: [...warnings.map((w) => w.message), ...notes], knowledgeNeeds: R.knowledgeNeeds, newPlants: R.members.filter((x) => x.newPlant).map((x) => x.newPlant) },
     why: 'A complete mix proposal: composition, roles, proportions, relationships and placement parameters are design choices of the proposer. Identity, references, site comparison and regional checks were computed by the engine.' };
   return mix;

@@ -231,3 +231,5 @@
 .pitop .pmitem:hover, .pitop .pmitem:focus-within { background: #F4F6F0; } .pitop .pmitem b { font-weight: 500; font-size: 12.5px; } .pitop .pmitem small { font-size: 11px; line-height: 1.35; color: var(--text-2, #62665F); }
 .pitop .pmitem.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .pitop .pmnote { margin: 4px 9px 5px; font-size: 11px; color: var(--text-2, #62665F); border-top: 1px solid #EEEFEB; padding-top: 7px; }
+.pitop .pmpop .pmitem { white-space: normal; width: 100%; min-width: 0; text-align: left; }
+.pitop .pmpop .pmitem small { white-space: normal; line-height: 1.35; }
