@@ -22,10 +22,10 @@
 // ORIGINAL | TRIAL. A trial stands beside the design: the preview of a redistribution (the engine computes it, the project
 // does not hold it) or a trial placement (held apart by the engine, in no total and no schedule row of the design).
 // Nothing here computes a position: every plant, lock and count is the engine's (src/place).
-import { PlaceError, areaMP, r4 } from '../place/index.js';
+import { PlaceError, ARRANGEMENT_NAME, areaMP, r4 } from '../place/index.js';
 import { toMP, intersection, strokeMP } from '../design/geomops.js';
 import { renderLayerTree, layerHidden, layerLocked } from '../project/layers.js';
-import { esc, f1, plural, short, KINDS, KIND_WORD, KIND_TIP, legacyKind, OPEN_STATES } from './shared.js';
+import { esc, f1, plural, short, KINDS, KIND_WORD, KIND_TIP, legacyKind, OPEN_STATES, WHY } from './shared.js';
 
 const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 const READY = { validated_input: 'ready', provisional: 'values to confirm', concept: 'values to confirm', stale: 'checked again when placed', unsupported: 'cannot be placed', nokind: '' };
@@ -36,7 +36,7 @@ const workbench = {
   // ================================================================ the tool and the kind in hand
   setTool(t) {
     if (!['select', 'place', 'move', 'trim', 'erase'].includes(t)) return; this.closeMenu(); if (t === 'move') return this.run('move');
-    this.schedOpen = false; this.moving = false; this.refine = null; this.cand = null; this._clip = null; this._hoverKey = ''; this.hover = null; this.cursor = null; this.resetDraft(); this.trialView = 'trial';
+    if (t !== 'select') this.issue = null; this.schedOpen = false; this.moving = false; this.refine = null; this.cand = null; this._clip = null; this._hoverKey = ''; this.hover = null; this.cursor = null; this.resetDraft(); this.trialView = 'trial';
     this.tool = t; this.trim = t === 'trim' ? { pts: [] } : null; if (t !== 'select') this.plantId = null;
     if (t === 'trim' && this.ui.S.view !== 'plan') return this.setView('plan'); this.ui.refresh();
   },
@@ -200,6 +200,42 @@ const workbench = {
     for (const e of v.values()) { e.n = e.open + e.stale + e.empty + e.held; e.parts = [e.open ? `${plural(e.open, 'placement')} not placed` : '', e.stale ? `${e.stale} out of date` : '', e.empty ? plural(e.empty, 'empty position') : '', e.held ? `${plural(e.held, 'fill')} short of its mix` : '', e.trial ? plural(e.trial, 'trial') : '', e.unknown ? `${e.unknown} fit unknown` : ''].filter(Boolean); }
     this._bi = { rev: P.rev, v }; return v;
   },
+
+  // ================================================================ a reported position, looked at
+  // Only what the engine reported is ever listed: the empty points of a pattern and the gaps of a row, each with the reason
+  // it gave. An area fill reports areas and no positions, so it has none here (its end report is in its own inspector).
+  issueList(a) { const r = a ? this.P.result(a.id) : null; if (!r || !r.ok || this.state(a.id).state === 'stale') return []; return r.points ? r.points.unfilled : r.row ? r.row.gaps : []; },
+  issueNow() { const I = this.issue; if (!I || !this.P) return null; const a = this.P.plan.get(I.asgId), list = this.issueList(a), u = list[I.i]; if (!u) { this.issue = null; return null; }
+    const due = u.planned || u.memberId || null, R = due ? this.params(a.mixId, a.pattern, a) : null, pr = R ? R.plants.find((p) => p.memberId === due) : null; return { a, i: I.i, u, list, due, radiusM: pr && typeof pr.radius.v === 'number' ? pr.radius.v : 0 }; },
+  issueAt(x, y) { if (!this._marks || this.tool !== 'select') return null; const P = this.P, b = this.bed(), sc = this._marks.scope, set = sc === 'all' ? P.plan.list : sc === 'bed' && b ? P.inBed(b.bedId) : this.issue ? [P.plan.get(this.issue.asgId)].filter(Boolean) : []; let best = null, bd = 0.32;
+    for (const a of set) this.issueList(a).forEach((u, i) => { const d = Math.hypot(u.x - x, u.y - y); if (d < bd) { bd = d; best = { id: a.id, i }; } }); return best; },
+  issueShow(id, i) { const P = this.P, ui = this.ui, a = P.plan.get(id), u = this.issueList(a)[i]; if (!u) return; this.closeModal(); if (this.tool !== 'select') this.setTool('select'); this.issue = { asgId: id, i }; this.asgId = id; this.bedId = (ui.ws.bedAt(u.x, u.y) || {}).bedId || a.bedIds[0]; this.plantId = null; ui.layerSel = null; this.moving = false; this.refine = null;
+    if (ui.S.view === 'section') this.setView('plan'); const k = 2.6, z = ui.scene.zAt(u.x, u.y), dir = ui.S.view === 'axo' ? { az: 292, el: 38 } : { az: ui.planAz(), el: 90 }; ui.scene._cancelTween(); ui.scene._userMoved = false; this.focusOn = true;
+    ui.cam.fit({ kind: 'points', points: [[u.x - k, u.y - k, z], [u.x + k, u.y - k, z], [u.x + k, u.y + k, z], [u.x - k, u.y + k, z]] }, { animate: true, ...dir }); ui.refresh(); },
+  issueWhy(u, a) { const T = u.tried || [], d = (T.find((t) => t.memberId === (u.planned || u.memberId)) || T[0] || u).detail || {}, m = (v) => (typeof v === 'number' ? v.toFixed(2) + ' m' : null);
+    if (u.reason === 'edge' && m(d.distanceM)) return `${m(d.distanceM)} from the outline; this plant needs ${m(d.neededM)}.`;
+    if ((u.reason === 'neighbour' || u.reason === 'own' || u.reason === 'obstacle') && m(d.distanceM)) return `${m(d.distanceM)} from ${u.reason === 'obstacle' ? 'the trunk' : 'the plant that is there'}; ${m(d.neededM)} is needed between the two.`;
+    if (u.reason === 'fixed_element') return m(d.distanceM) ? `${m(d.distanceM)} from a kept element; ${m(d.neededM)} is needed.` : 'The position is on a kept element of the site.';
+    if (u.reason === 'environment') { const W = { light: 'light', moisture: 'soil moisture', drainage: 'drainage', ph: 'soil pH' }, bad = Object.entries(d.checks || {}).filter(([, v]) => v === 'not_supported').map(([k]) => W[k] || k); return bad.length ? `Recorded conditions here do not suit it: ${bad.join(', ')}.` : 'The recorded conditions here are known not to suit it.'; }
+    if (u.reason === 'unknown_environment') return 'Nothing is recorded that says it fits here, and this placement skips such positions.';
+    return ''; },
+  // the valid next steps for one reason, each an action this stage already has; none of them promises to fill the position
+  issueRepairs(I) { const a = I.a, u = I.u, row = a.pattern === 'row', again = `<button class="wide" data-act="issueAgain" data-cmp-issueagain title="Takes the mix in hand as ${row ? 'a row' : 'a pattern'}: ${row ? 'draw the line again' : 'state another spacing, lattice or direction'}; the result is shown before it replaces anything">${row ? 'Draw the line again…' : 'Place again with another grid…'}</button>`, variant = `<button class="wide" data-act="variantAsk" data-mix="${a.mixId}" data-cmp-fixvariant title="A local variant of the mix for this ground only; the mix and its other placements stay as they are">Another plant for this role, here…</button>`, trim = `<button class="wide" data-act="trimAsg" data-id="${a.id}" title="Draw a region and cut it out of this placement">Trim the placement here…</button>`;
+    switch (u.reason) {
+      case 'environment': case 'unknown_environment': return { say: 'The plant, not the position, is what does not fit. A plant that suits this ground can take its role in a local variant of the mix.', btn: variant };
+      case 'edge': return { say: row ? 'The line runs too close to the outline for this plant. A line drawn further in keeps it.' : 'The lattice puts this point too close to the outline for the plant due here. Another spacing, direction or start moves the points; trimming takes the edge strip out of the placement.', btn: again + (row ? '' : trim) };
+      case 'neighbour': return { say: 'Another placement already has a plant here. Trim one of the two where they meet, or leave the gap.', btn: trim };
+      case 'own': return { say: 'The plants of this placement are wider than the spacing allows here.', btn: again };
+      case 'obstacle': case 'fixed_element': return { say: 'This is the site, not the placement: the trunk or the kept element stays, and so does the gap.', btn: '' };
+      default: return { say: '', btn: again };
+    } },
+  inspIssue(I) { const a = I.a, u = I.u, n = I.list.length, row = a.pattern === 'row', nm = I.due ? this.memberName(a.mixId, I.due) : null, tried = (u.tried || []).filter((t) => t.memberId !== I.due), R = this.issueRepairs(I), why = this.issueWhy(u, a);
+    return `<div class="section issue" data-cmp-issue="${a.id}:${I.i}" data-reason="${esc(u.reason)}"><button class="link" data-act="issueBack">← Back to the placement</button><div class="eyebrow" style="margin-top:12px">LOOKING AT · EMPTY ${row ? 'POSITION' : 'POINT'}</div><h2>${esc(WHY[u.reason] || u.reason)}</h2><p class="minor">${esc(short(a.mixName))} · ${esc(ARRANGEMENT_NAME[a.pattern])} · ${I.i + 1} of ${n}${n > 1 ? ` <span class="pager"><button class="btn-sm" data-act="issueStep" data-step="-1" aria-label="Previous empty position">‹</button><button class="btn-sm" data-act="issueStep" data-step="1" aria-label="Next empty position">›</button></span>` : ''}</p>
+<div class="callout warn"><strong>${nm ? `${esc(nm)} was due here` : 'No plant stands here'}</strong><p>${esc(why || (u.note ? u.note.charAt(0).toUpperCase() + u.note.slice(1) + '.' : ''))}${row && typeof u.arcM === 'number' ? ` ${u.arcM.toFixed(1)} m along the line.` : ''}</p>${tried.length ? `<p class="small">Also tried: ${tried.map((t) => `${esc(this.memberName(a.mixId, t.memberId) || '')} (${esc((WHY[t.reason] || t.reason).toLowerCase())})`).join(', ')}.</p>` : ''}</div>
+<div class="eyebrow">WHAT CAN BE DONE</div>${R.say ? `<p class="minor">${esc(R.say)}</p>` : ''}${R.btn}<button class="wide" data-act="issueBack" data-cmp-issuekeep title="Nothing changes: the position stays empty and stays counted as empty in the schedule">Leave it as a gap</button><p class="small foot">Reported by the placement engine at this position. No plant is substituted and nothing is moved to fill it.</p></div>`; },
+  // the empty positions of one placement, by reason: each row opens the first of its kind on the plan
+  issueRows(a) { const list = this.issueList(a), by = new Map(); list.forEach((u, i) => { const e = by.get(u.reason) || { n: 0, first: i }; e.n++; by.set(u.reason, e); }); if (!list.length) return '';
+    return `<div class="issuerows" data-cmp-issuerows>${[...by.entries()].sort((x, y) => y[1].n - x[1].n).map(([k, e]) => `<button class="wide left" data-act="issue" data-id="${a.id}" data-i="${e.first}" data-cmp-issuerow="${esc(k)}"><span>${esc(WHY[k] || k)}</span><span class="minor">${e.n} · show ›</span></button>`).join('')}</div>`; },
 
   // ================================================================ history: every step, and back to any of them
   historyDialog() {

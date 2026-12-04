@@ -60,6 +60,15 @@ export function guidance(ws, target, caps) {
     return out;
   }
 
+  // Zones: the assistant helps with priority and scope here; it does not edit a boundary
+  if (caps.zones) {
+    const pick = zone || cls;
+    out.question = pick ? `${pick.label}: design this scope, or read another class.` : 'Which conditions should lead the planting here? Choose a priority on the left and a scope on the right.';
+    ask('Which priority fits my intention?', `For ${where}: which classification should lead the planting (light, habitat, layout or my own conditions), and why?`, 'getContext');
+    out.manual.push({ id: 'useScope', label: pick ? 'Design this scope' : bed ? 'Design this bed' : 'Design all beds' });
+    return out;
+  }
+
   // beds
   if (zone) {
     const b = ws.beds.find((k) => k.bedId === zone.bedId), name = b ? b.name : 'this bed';

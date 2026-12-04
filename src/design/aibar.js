@@ -14,10 +14,11 @@ import { chips, sameTarget, targetLabel } from './context.js';
 import { guidance } from './suggest.js';
 import { barState } from './aistate.js';
 import { icon } from './panels.js';
+import { SCHEMES } from './cells.js';
 
 const put = (el, ...kids) => { for (const k of kids.flat()) if (k != null && k !== false) el.append(k); return el; };
 const STEP_NAME = { site: 'Site Setup', conditions: 'Conditions', beds: 'Beds', mix: 'Intention & Mix' };
-const PLACEHOLDER = { site: 'Note something about this site…', conditions: 'Describe what you know…', beds: 'Describe your design intent…' };
+const PLACEHOLDER = { site: 'Note something about this site…', conditions: 'Describe what you know…', beds: 'Describe your design intent…', zones: 'Describe what matters for this planting…' };
 
 export function initAiBar(ui) {
   const h = ui.h, A = ui.ai, el = h('section', { id: 'aibar', 'aria-label': 'Command bar', 'data-state': 'offline' });
@@ -58,7 +59,7 @@ const grow = (t) => { t.style.height = 'auto'; t.style.height = Math.min(96, Mat
 
 export function renderAiBar(ui) {
   const A = ui.ai, el = A.el, h = ui.h, S = ui.S, step = S.step, ws = ui.ws; if (!el) return;
-  if (S.view === 'section' || ui.legacyNav || ui.app.dataset.ui === '0' || step === 'site' || (step === 'beds' && S.zones) || step === 'compose' || step === 'overview' || (ui.intro && ui.intro.open)) { el.hidden = true; return; }      // 01 has no resident command bar: what the designer states about the site is written in the Inspector      // Composition is an offline workspace: it has no command bar
+  if ((S.view === 'section' && step !== 'mix') || ui.legacyNav || ui.app.dataset.ui === '0' || step === 'site' || step === 'compose' || step === 'overview' || (ui.intro && ui.intro.open)) { el.hidden = true; return; }      // 01 has no resident command bar: what the designer states about the site is written in the Inspector      // Composition is an offline workspace: it has no command bar
   el.hidden = false;
   if (step === 'mix') { ui.mix.renderBar(A, el); return; }      // Phase 03.2: the same bar, about the scope, the mix or the member
   A.histBtn.hidden = false; A.input.disabled = false;
@@ -73,6 +74,7 @@ export function renderAiBar(ui) {
   // context chips: step, scope, what was clicked; then the working-area limit, always with its way out
   const out = [h('span', { class: 'chip step', 'data-chip': 'step' }, step === 'beds' && S.zones ? 'Zones' : STEP_NAME[step])];
   const pc = ui.project ? ui.project.contextLine() : ''; if (pc) out.push(h('button', { class: 'chipbtn', 'data-chip': 'project', title: 'The project context from the Intro travels with the conversation. Click to read or change it.', onclick: () => ui.setStage('intro') }, h('span', { class: 'ct' }, pc)));      // R3.1: one conversation chain
+  if (step === 'beds' && S.zones) out.push(h('span', { class: 'chip class', 'data-chip': 'priority', title: 'Design priority: the classification the zones are read by' }, h('span', { class: 'ct' }, 'Priority: ' + SCHEMES[ws.scheme].label)));
   for (const c of chips(shown)) out.push(h('span', { class: 'chip ' + c.kind, 'data-chip': c.kind, 'data-chip-id': c.id || '', title: c.label }, h('span', { class: 'ct' }, c.label),
     c.removable && !P && !moved ? h('button', { class: 'cx', 'aria-label': `Remove ${c.label}`, title: c.kind === 'scope' ? 'Clear the selection: the whole site again' : 'Remove', onclick: () => ui.aiRemoveChip(c) }, icon('x')) : null));
   const lock = ws.workAreaIds(), sel = S.sel, whole = !sel.length || sel.length === ui.allIds().length;
@@ -87,7 +89,7 @@ export function renderAiBar(ui) {
   A.prop.hidden = !P;
   if (P) proposalCard(ui, A.prop, P);
   // guidance: one question, a few suggestions that the tools of this step can carry out, and the manual route
-  const g = guidance(ws, shown, { tools: new Set(ui.assistant.list(step).map((t) => t.name)), proposal: !!P, beds: ws.beds.length }), hasRef = shown.refs.length > 0, open = !!P || A.focused || !!d.text.trim() || !!A.wide;      // a selection alone does not unfold the bar over the plan
+  const g = guidance(ws, shown, { tools: new Set(ui.assistant.list(step).map((t) => t.name)), proposal: !!P, beds: ws.beds.length, zones: step === 'beds' && !!S.zones }), hasRef = shown.refs.length > 0, open = !!P || A.focused || !!d.text.trim() || !!A.wide;      // a selection alone does not unfold the bar over the plan
   el.dataset.open = String(open); A.q.hidden = !open || moved; A.sugs.hidden = !open || moved || !!P;
   A.q.textContent = g.question; if (g.note && open) A.q.append(' ', h('small', {}, g.note));
   // while AI is not enabled the working route is by hand: it comes first, and questions that nothing could answer are left out
@@ -96,7 +98,7 @@ export function renderAiBar(ui) {
   A.sugs.replaceChildren(...(pv.live ? [...sugs, ...sep, ...hand] : [...hand, ...sep, ...sugs])); A.sugs.dataset.order = pv.live ? 'suggest-first' : 'hand-first';
   // the draft: local, kept per step
   if (A.input.value !== d.text) A.input.value = d.text;
-  A.input.placeholder = P ? (pv.live ? 'Say what to change, or apply the proposal…' : 'Apply or discard the proposal') : PLACEHOLDER[step]; grow(A.input);
+  A.input.placeholder = P ? (pv.live ? 'Say what to change, or apply the proposal…' : 'Apply or discard the proposal') : PLACEHOLDER[step === 'beds' && S.zones ? 'zones' : step]; grow(A.input);
   const has = !!d.text.trim(), busy = chat.busy;
   A.sendBtn.disabled = !pv.live || !has || busy; A.sendBtn.title = !pv.live ? 'AI is not enabled. Nothing is sent; the text stays here as a draft.' : busy ? 'Working…' : 'Send (Enter)'; A.sendBtn.textContent = P && pv.live ? 'Refine' : 'Send';
   A.keepBtn.hidden = !has || pv.live; A.input.disabled = busy;

@@ -40,13 +40,19 @@ export class Project {
   get started() { return !!this.d.entry; }
   start(entry) { this.d.entry = entry; if (entry !== 'demo') this.d.attachments = this.d.attachments.filter((a) => a.kind !== 'demo-photo'); this.note('intro', entry === 'demo' ? 'Started with the Main Mall demo' : 'Started with imported inputs (staged)'); }
   reset() { for (const u of this.urls.values()) URL.revokeObjectURL(u); this.urls.clear(); if (this.storage) tx('readwrite', (st) => st.clear()).catch(() => {}); this.d = fresh(); this.touch('reset'); }
+  // A NEW PROJECT: the project and everything designed in it (beds and condition records, mixes and palette, placements) leave
+  // this browser. The designer's own plant knowledge is not part of one project and stays. The caller reloads the page.
+  startNew() { for (const u of this.urls.values()) URL.revokeObjectURL(u); this.urls.clear(); const st = this.storage; if (!st) { this.d = fresh(); return 0; } let n = 0;
+    try { const keys = []; for (let i = 0; i < st.length; i++) keys.push(st.key(i)); for (const k of keys) if (/^(gp\.project\.|gp\.design\.|gp\.composition\.|planting-intelligence\.mix\.)/.test(k || '')) { st.removeItem(k); n++; } } catch { /* storage not available */ }
+    tx('readwrite', (s2) => s2.clear()).catch(() => {}); this.d = fresh(); return n; }
   // a file attached by the designer: kept for the session, named in the project. Never read into the saved state.
   attach(file, kind) { const id = 'att.' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), image = /^image\//.test(file.type || ''); if (image) this.urls.set(id, URL.createObjectURL(file)); const a = { id, name: file.name, kind, mime: file.type || '', bytes: file.size || 0, staged: !image, note: image ? null : 'staged: not read by this build', kept: null }; this.d.attachments.push(a); this.touch('attach'); this.keepFile(a, file); return a; }
   detach(id) { const u = this.urls.get(id); if (u) { URL.revokeObjectURL(u); this.urls.delete(id); } this.dropFile(id); this.d.attachments = this.d.attachments.filter((a) => a.id !== id); this.touch('attach'); }
   urlOf(id) { return this.urls.get(id) || (this.d.attachments.find((a) => a.id === id) || {}).url || null; }
-  attachmentsOf(...kinds) { return this.d.attachments.filter((a) => kinds.includes(a.kind) || (a.kind === 'demo-photo' && kinds.includes('reference'))); }
+  // the photograph of the demo site (attached by earlier versions of the Intro) is a picture of the place, not an aesthetic reference
+  attachmentsOf(...kinds) { return this.d.attachments.filter((a) => kinds.includes(a.kind)); }
   note(stage, text) { this.d.log.push({ at: new Date().toISOString(), stage, text }); if (this.d.log.length > 60) this.d.log.shift(); this.touch('log'); }
   // one line that says where the conversation stands: carried into the command bar of the later stages
-  contextLine() { const t = (this.d.intro.kept || '').trim(), n = this.d.attachments.length; return [t ? `“${t.length > 90 ? t.slice(0, 88) + '…' : t}”` : null, n ? `${n} attachment${n === 1 ? '' : 's'}` : null].filter(Boolean).join(' · '); }
+  contextLine() { const t = (this.d.intro.kept || '').trim(), n = this.d.attachments.filter((a) => a.kind !== 'demo-photo').length; return [t ? `“${t.length > 90 ? t.slice(0, 88) + '…' : t}”` : null, n ? `${n} attachment${n === 1 ? '' : 's'}` : null].filter(Boolean).join(' · '); }
 }
 export function openProject(Q) { let storage = null; try { storage = Q && Q.get('store') === '0' ? null : window.localStorage; } catch { storage = null; } return new Project(storage); }

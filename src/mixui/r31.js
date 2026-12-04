@@ -13,6 +13,9 @@
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const SYSTEM_IDS = ['struct:matrix-based', 'struct:true-meadow', 'struct:maximal-color', 'struct:under-trees'];
 export const SYSTEM_TITLE = { 'struct:matrix-based': 'Matrix Based', 'struct:true-meadow': 'True Meadow', 'struct:maximal-color': 'Maximal Color', 'struct:under-trees': 'Under Trees' };
+// the drawing of a system on its entry card: the plant forms its role definitions ask for (seed.json, `fill.anyForm` and the
+// place it is meant for), in the six forms the page already draws. A picture of the kind of community, not a plant list.
+export const SYSTEM_FORMS = { 'struct:matrix-based': ['Grass', 'Perennial', 'Grass', 'Groundcover'], 'struct:true-meadow': ['Grass', 'Perennial', 'Grass', 'Perennial'], 'struct:maximal-color': ['Perennial', 'Shrub', 'Perennial', 'Grass'], 'struct:under-trees': ['Tree', 'Fern', 'Groundcover', 'Fern'] };
 export const BASIS_WORD = { recorded: 'recorded in the mix', inferred: 'read from its roles · an inference', own: 'roles of its author · no system recorded' };
 // the wording of the three kinds of relation between plants: only a record of the knowledge base is called a source record
 export const REL_WORD = { recorded: 'Source record', derived: 'Inference', design_proposal: 'Design intent' };

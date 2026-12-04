@@ -345,3 +345,12 @@
 .cx .modeline { margin: 8px 0 6px; font-size: 12.5px; color: var(--ink); } .cx .modeline .small { display: block; color: var(--mut); margin-top: 2px; }
 #cmpchrome .pitop .topacts .tagbtn { cursor: pointer; }
 @media (max-height: 820px) { #cmpwork, #cmpsched { top: 72px; } }
+
+/* R3.1 refinement · a reported position that is looked at */
+.cx .issuerows { display: grid; gap: 4px; margin: 8px 0 6px; }
+.cx .issuerows button { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.cx .issuerows button span:first-child { text-align: left; min-width: 0; }
+.cx .issuerows button span:last-child { white-space: nowrap; flex: none; }
+.cx .issue .pager { display: inline-flex; gap: 4px; margin-left: 8px; vertical-align: middle; }
+.cx .issue .pager .btn-sm { min-width: 26px; padding: 2px 6px; }
+.cx .issue .eyebrow + p.minor { margin-top: 6px; }
