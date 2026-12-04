@@ -24,7 +24,7 @@ export class SiteScene {
     const [u0, v0, u1, v1] = opts.crop || model.ctxUV; this.uvBox = [u0, v0, u1, v1];
     const c = model.xy((u0 + u1) / 2, (v0 + v1) / 2); this.cx = c[0]; this.cy = c[1];
     this.z0 = model.doc.terrain.statsInContext.meanM;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: !!opts.preserve, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, stencil: true, preserveDrawingBuffer: !!opts.preserve, powerPreference: 'high-performance' });
     this.renderer.setClearColor(PAPER, 1);
     this.scene = new THREE.Scene();
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -3000, 3000);
@@ -476,6 +476,7 @@ export class SiteScene {
     const z = this.camera.zoom;
     this.hullMat.uniforms.uW.value = TREE_OUTLINE.px / z;
     if (this.veins) this.veins.visible = z > 3.2;                   // level of detail: arcs only when a crown is large on screen
+    if (this.onBefore) this.onBefore();      // what must follow the camera before a frame is drawn (the plant geometry of Overview: what is in view, at which detail)
     this.renderer.render(this.scene, this.camera); this.frames++;
     if (this.onRender) this.onRender();
   }

@@ -553,8 +553,8 @@ class DesignUI {
   }
 
   // a click that the camera did not use (called by the app before its own selection logic). true = handled here
-  click(hit) {
-    const step = this.S.step; if (step === 'mix') return this.mix.pick(hit); if (step === 'compose') return this.compose.pick(hit); if (step === 'overview') return this.overview.pick(hit);
+  click(hit, px = null, py = null) {
+    const step = this.S.step; if (step === 'mix') return this.mix.pick(hit); if (step === 'compose') return this.compose.pick(hit); if (step === 'overview') return this.overview.pick(hit, px, py);
     if (step === 'site' || !hit || hit.kind !== 'ground') return false;
     if (this.proposal) return true;
     const b = this.ws.bedAt(hit.x, hit.y);

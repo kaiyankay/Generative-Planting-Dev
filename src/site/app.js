@@ -456,7 +456,7 @@ function click(px, py, shift) {
   // and buildings answer only after their layer is selected in Layers (they stand in front of almost everything).
   const want = S.step === 'site' && !legacyNav ? ({ existingTrees: 'tree', buildings: 'building' })[design.siteObj] || null : null;
   const hit = scene.pick(px, py, { objects: S.step === 'site' && (legacyNav || !!want), only: want });
-  if (design.click(hit)) return;
+  if (design.click(hit, px, py)) return;
   if (!hit) { S.inspect = null; applyAll(); return; }
   if (hit.kind === 'ground') {
     const cand = model.aCand.at(hit.x, hit.y), selBefore = S.sel.join(',');
