@@ -31,7 +31,7 @@ const assist = {
     const P = this.P, a = P.plan.get(asgId); if (!a) return; if (this.state(asgId).state === 'stale') { this.toast('This placement is out of date. Re-check it first; then its plants can be changed.', 'warn'); return; }
     if (!memberId) { const r = P.result(asgId), S = r && r.stopped && r.stopped.memberId; memberId = S || null; } if (!memberId) return;
     if (this.asgLocked && this.asgLocked(a)) { this.toast(`${short(a.mixName)} has a locked layer: its plants are not replaced. Unlock it in Layers first.`, 'warn'); return; }
-    this.swapDrop(); this.refine = null; this.moving = false; this.closeModal(); if (this.tool !== 'select') this.setTool('select');
+    this.swapDrop(); this.swapSweep(); this.refine = null; this.moving = false; this.closeModal(); if (this.tool !== 'select') this.setTool('select');
     this.swap = { asgId, memberId, from, at, more: false, fromPlant: this.plantId || null, fromIssue: this.issue ? { ...this.issue } : null }; this.asgId = asgId; this.bedId = a.bedIds[0]; this.ui.refresh();
   },
   swapData() { const S = this.swap, P = this.P; if (!S) return null; const a = P.plan.get(S.asgId), mix = a ? this.s.mix(a.mixId) : null; if (!a || !mix) return null; const key = [a.id, a.mixId, mix.revision, S.memberId, this.s.store.revision].join('|');
