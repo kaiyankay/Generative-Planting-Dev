@@ -39,7 +39,9 @@ function rowOf(store, region, ctx, plantId, { fill = null, ref = null, coverShar
   const cov = ctx && ctx.ok !== false && ctx.fragments ? coverage(m.nicheRules, ctx, { byBed: false, byClass: false }) : null, ev = regionalEvidence(F), role = fill ? roleFit(fill, F) : null, p = F.plant;
   const r = mid(m.radiusM), h = mid(m.heightM), per = r && coverShare ? coverShare / (Math.PI * r * r) : null;
   return { plantId, name: p.name, common: (p.commonNames || [])[0] || null, growthForm: p.growthForm || null, group: FORM_GROUP[p.growthForm] || null, radiusM: r, heightM: h,
-    sizeApart: !!(m.sizeOptions && m.sizeOptions.radiusM), spreadOnRecord: r !== null, fit: cov ? share(cov) : null, regional: !!(ev && ev.supports), regionalLevel: ev ? ev.level : 'none',
+    sizeApart: !!(m.sizeOptions && m.sizeOptions.radiusM), spreadOnRecord: r !== null,
+    // where the sources are apart on its spread, the recorded values themselves (full widths), for a reference of the form
+    spreadsRecorded: r !== null ? [r4(r * 2)] : m.sizeOptions && m.sizeOptions.radiusM ? m.sizeOptions.radiusM.map((o) => r4(o.radiusM * 2)).filter((v) => v > 0) : [], fit: cov ? share(cov) : null, regional: !!(ev && ev.supports), regionalLevel: ev ? ev.level : 'none',
     role: role ? { fit: role.fit, because: role.because.map((b) => b.detail), lacks: role.lacks } : null,
     // what the same ground share would mean in plants per 100 m², from the footprint (pi r²); null without a radius or a ground share
     per100M2: per === null ? null : r4(per * 100), heightRatio: ref && ref.heightM && h ? r4(h / ref.heightM) : null,

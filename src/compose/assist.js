@@ -119,6 +119,28 @@ const assist = {
     const rows = R.rows.map((r) => `<tr data-cmp-swaprow="${esc(r.plantId)}"><td><b>${esc(r.common || short(r.name))}</b><small class="latin">${esc(short(r.name))}</small></td><td>${f2(r.radiusM * 2)} m${r.heightM ? ` · ${f2(r.heightM)} m high` : ''}</td><td>${esc(fit(r.fit))}${r.regional ? '' : '<small>no regional record</small>'}</td><td><button class="btn-sm primary" data-act="settleSwapUse" data-member="${esc(memberId)}" data-plant="${esc(r.plantId)}">Use</button></td></tr>`).join('');
     this.settleKeep = { ...S }; this.ask(`Another plant for ${nm}`, `<div data-cmp-settleswap="${esc(memberId)}"><p class="minor">${esc(nm)} has no spread on record. These plants of the same form have one${ctx && ctx.label ? `, compared here with ${esc(ctx.label)}` : ''}. Choosing one makes a variant of ${esc(short(mix.name))}; the mix itself stays as it is.</p>${R.rows.length ? `<table class="ptable"><thead><tr><th>Plant</th><th>Spread</th><th>On this ground</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : `<div class="callout warn"><strong>None on record</strong><p>${esc(R.none || 'No plant of the same form has a spread on record.')}</p></div>`}<p class="small">${esc(R.rule)}</p></div>`, [{ label: 'Back to the values', act: 'settleBack' }], { cancel: null, wide: true });
   },
+  // A REFERENCE for a spread no source records: the spreads recorded for the other plants of the same form group (of a similar
+  // height where enough of them have one). It is read from the records and said to be what it is: a range of the form, not a
+  // value of this plant. With fewer than three records there is no range.
+  spreadRef(mixId, memberId) {
+    const mix = this.s.mix(mixId), x = mix ? mix.members.find((k) => k.id === memberId) : null; if (!x) return null; let R = null; try { R = replacementsFor(this.s.store, this.s.region, mix, memberId, null, { limit: 200 }); } catch (e) { if (!(e instanceof MixError)) throw e; return null; }
+    const all = R.order.filter((r) => !r.widened && r.spreadsRecorded && r.spreadsRecorded.length), near = all.filter((r) => r.heightRatio && r.heightRatio >= 0.5 && r.heightRatio <= 2), use = near.length >= 3 ? near : all; if (use.length < 3) return null;
+    // one value per plant: its spread, or the middle of the spreads its sources record
+    const v = use.map((r) => { const o = r.spreadsRecorded.slice().sort((p, q) => p - q); return o[Math.floor((o.length - 1) / 2)]; }).sort((p, q) => p - q), g = R.old && R.old.group ? GROUP_WORD[R.old.group] : null; if (!g) return null;
+    return { n: v.length, min: v[0], max: v[v.length - 1], median: v[Math.floor((v.length - 1) / 2)], word: `${g === 'grass or sedge' ? 'grasses and sedges' : g + 's'}${use === near ? ' of a similar height' : ''}`, plantIds: use.map((r) => r.plantId) };
+  },
+  // LOOKING IT UP is the assistant's work. The request is made here as the provider will receive it (what is asked, of which
+  // plant, for which ground). With the model off it is kept with the project and said to be kept: nothing is searched.
+  settleLookup(memberId) {
+    const S = this.settle, mix = S ? this.s.mix(S.mixId) : null, x = mix ? mix.members.find((k) => k.id === memberId) : null; if (!x) return; const ctx = this.settleGround(), live = !!(this.ui.provider && this.ui.provider.live);
+    const request = { kind: 'knowledge_lookup', field: 'mature_spread', unit: 'm', plantId: x.plantId, plantName: x.plantName, neededFor: 'the spread of a placement', mixId: S.mixId, ground: ctx && ctx.label ? ctx.label : null, answerAs: 'a proposal with its source, reviewed by the designer before anything is recorded' };
+    // what was typed is read first: a note to the project draws the page again
+    const typed = [...this.modalEl.querySelectorAll('[data-settle-spread]')].map((i) => [i.dataset.settleSpread, i.value, i.dataset.fromRef || '']);
+    (this._lookupLog || (this._lookupLog = [])).push(request); (this._lookups || (this._lookups = new Set())).add(S.mixId + '|' + memberId);
+    this.ui.project.note('composition', `Question kept for the assistant: the mature spread of ${short(x.plantName)}${request.ground ? ' (' + request.ground + ')' : ''}. ${live ? 'Ask it in the command bar.' : 'The model is off; nothing was searched.'}`);
+    this.settleDialog(S.mixId, S.asgId, { req: S.req, overlap: S.overlap, kind: S.kind });
+    for (const [id, v, f] of typed) { const i = this.modalEl.querySelector(`[data-settle-spread="${CSS.escape(id)}"]`); if (i) { i.value = v; if (f) i.dataset.fromRef = f; } } this.settleEst();
+  },
   settleBack() { const S = this.settleKeep; this.settleKeep = null; if (!S) return this.closeModal(); return this.settleDialog(S.mixId, S.asgId, { req: S.req, overlap: S.overlap, kind: S.kind }); },
   settleSwapUse(memberId, plantId) {
     const S = this.settleKeep; if (!S) return; const V = this.swapVariant({ mixId: S.mixId }, memberId, plantId); if (!V) return; this.settleKeep = null; this.settle = null; this.closeModal();
@@ -152,6 +174,10 @@ const assist = {
       case 'swapTryOwn': { const inp = el && el.closest('.swaprow') ? el.closest('.swaprow').querySelector('[data-swap-spread]') : null, v = inp ? Number(inp.value) : NaN; if (!(v > 0) || v > 20) { this.toast('State its spread first: the full width in metres. No source records one.', 'warn'); if (inp) inp.focus(); return true; } this.swapTry(d.plant, v); return true; }
       case 'swapLocal': this.swapLocal(d.plant); return true;
       case 'settleSwap': this.settleSwap(d.member); return true;
+      case 'settleEst': this.settleEst(); return true;
+      case 'settleRefUse': this.settleRefUse(d.member, d.value); return true;
+      case 'settleRefAll': this.settleRefAll(); return true;
+      case 'settleLookup': this.settleLookup(d.member); return true;
       case 'settleSwapUse': this.settleSwapUse(d.member, d.plant); return true;
       case 'settleRecord': this.settleRecord(d.member); return true;
       case 'settleRecordYes': this.settleRecordYes(d.member); return true;
