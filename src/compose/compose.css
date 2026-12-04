@@ -412,3 +412,57 @@
 .cx .toolgroup button:disabled { opacity: .42; cursor: default; }
 .cx .ptable.delta .spc { display: block; font-size: 11px; color: var(--mut); margin-top: 2px; } .cx .ptable.delta .spc b { color: var(--ink); }
 .cx .trialmode { margin: 6px 0 10px; } .cx .trialmode b { font-weight: 600; }
+
+/* FINAL CORRECTIONS · the contextual popover: one small panel on the plan, anchored to the X or the plant that is selected.
+   It stands above every floating panel of this page and takes its own clicks (the plan under it gets none). */
+#cmppop { position: absolute; z-index: 8; left: 0; top: 0; pointer-events: auto; width: 232px; max-width: calc(100% - 24px); background: #fff; border: 1px solid #E4E7DF; border-radius: 12px; box-shadow: 0 8px 28px rgba(31, 44, 28, .13), 0 1px 3px rgba(31, 44, 28, .07); font-size: 12.5px; color: var(--ink, #23281F); }
+#cmppop[hidden] { display: none; }
+#cmppop:has(.popbody.wide) { width: 292px; }
+#cmppop .popbody { display: grid; gap: 0; padding: 12px 12px 8px; max-height: min(388px, 62vh); overflow: auto; }
+#cmppop .pophead { display: grid; gap: 3px; padding: 0 2px 10px; }
+#cmppop .pophead small { font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; color: #9a7b34; }
+#cmppop .pophead b { font-size: 13.5px; font-weight: 600; line-height: 1.25; }
+#cmppop .pophead p { margin: 0; font-size: 12px; line-height: 1.35; color: #6b7366; }
+#cmppop .popitems { display: grid; border-top: 1px solid #ECEEE8; padding-top: 4px; }
+#cmppop button { font: inherit; cursor: pointer; }
+#cmppop .popitem { display: grid; grid-template-columns: 18px minmax(0, 1fr) 10px; align-items: center; gap: 9px; border: 0; background: none; text-align: left; padding: 8px 6px; border-radius: 7px; color: inherit; font-size: 13px; }
+#cmppop .popitem:hover:not(:disabled) { background: #F3F5EF; }
+#cmppop .popitem:disabled { cursor: default; color: #a3a99f; }
+#cmppop .popitem svg { width: 16px; height: 16px; fill: none; stroke: #7C9672; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+#cmppop .popitem svg .fill { fill: #7C9672; stroke: none; }
+#cmppop .popitem:disabled svg { stroke: #c3c8bf; }
+#cmppop .popitem.danger svg { stroke: #b0705c; }
+#cmppop .popitem span { display: grid; gap: 1px; min-width: 0; }
+#cmppop .popitem small { font-size: 11px; color: #8a9085; line-height: 1.3; }
+#cmppop .popitem i { font-style: normal; color: #9aa195; font-size: 15px; line-height: 1; }
+#cmppop .popback { justify-self: start; border: 0; background: none; padding: 0 2px 8px; color: #5d6a59; font-size: 11.5px; }
+#cmppop .popback:hover { color: var(--ink, #23281F); }
+#cmppop .popsec { display: grid; gap: 5px; border-top: 1px solid #ECEEE8; padding: 9px 2px 8px; }
+#cmppop .poplabel { font-size: 9.5px; letter-spacing: .07em; text-transform: uppercase; color: #798b73; font-weight: 600; }
+#cmppop .popscope { margin: 0; font-size: 11.5px; line-height: 1.35; color: #7a6a3c; }
+#cmppop .popnote { margin: 0; padding: 2px 2px 4px; font-size: 11.5px; line-height: 1.4; color: #6b7366; }
+#cmppop .popnote.warn { color: #96553f; }
+#cmppop .popitems > .popnote { padding: 6px 6px 2px; }
+#cmppop .poprow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 3px 0; }
+#cmppop .poprow span { display: grid; gap: 1px; min-width: 0; }
+#cmppop .poprow b { font-weight: 550; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#cmppop .poprow small { font-size: 11px; line-height: 1.3; color: #7b8277; }
+#cmppop .poprow button, #cmppop .popfield button, #cmppop .popbtns button { border: 1px solid #D5DAD0; background: #fff; border-radius: 999px; padding: 4px 11px; font-size: 11.5px; color: #3D423A; white-space: nowrap; }
+#cmppop .poprow button:hover, #cmppop .popfield button:hover, #cmppop .popbtns button:hover:not(:disabled) { border-color: #8fa285; }
+#cmppop .popbtns { display: flex; justify-content: flex-end; gap: 6px; border-top: 1px solid #ECEEE8; padding: 9px 0 3px; }
+#cmppop .popbtns button:first-child { margin-right: auto; }
+#cmppop .popbtns button.primary { background: #3B3F38; border-color: #3B3F38; color: #fff; }
+#cmppop .popbtns button:disabled { opacity: .45; cursor: default; }
+#cmppop .poplink { justify-self: start; border: 0; background: none; padding: 2px 0; color: var(--green, #4f6e46); font-size: 11.5px; text-align: left; }
+#cmppop .popfield { display: flex; align-items: center; gap: 8px; padding: 4px 2px 6px; font-size: 12px; }
+#cmppop .popfield.col { padding-top: 8px; }
+#cmppop .popfield label { display: inline-flex; align-items: center; gap: 6px; color: #5d6a59; }
+#cmppop .popfield input { font: inherit; font-size: 12.5px; border: 1px solid #D5DAD0; border-radius: 7px; padding: 5px 8px; min-width: 0; }
+#cmppop .popfield label input { width: 58px; text-align: right; }
+#cmppop .popfield.col input { flex: 1 1 auto; }
+#cmppop table.popkv { border-collapse: collapse; width: 100%; margin: 4px 0 2px; }
+#cmppop table.popkv td { padding: 2.5px 2px; font-size: 11.5px; line-height: 1.35; vertical-align: top; border: 0; }
+#cmppop table.popkv td:first-child { width: 84px; color: #8a9085; white-space: nowrap; }
+/* while a plant is being moved the hint lets clicks through to the plan under it (only Cancel takes one) */
+#cmppop:has([data-cmp-pop="plant-move"]) { pointer-events: none; width: 216px; opacity: .94; }
+#cmppop [data-cmp-pop="plant-move"] button { pointer-events: auto; }
