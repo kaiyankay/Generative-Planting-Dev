@@ -125,3 +125,7 @@
 
 @media (max-width: 1180px) { .ov .top { padding: 0 16px; } .ov .topnote { display: none; } .ov .ovbar { grid-template-columns: 1fr; gap: 7px; } .ov .viewmenu { justify-content: flex-start; flex-wrap: wrap; } .ov .ovviews { justify-self: start; } #ovwleft, #ovwright { top: 196px; max-height: calc(100% - 196px - 150px); } #ovwnote { max-width: 300px; bottom: 150px; } .ov .skey .why { display: none; } }
 @media (max-width: 760px) { .ov .top { grid-template-columns: 1fr; height: auto; padding: 8px 12px; } .ov .brand { display: none; } .ov .workflow { overflow-x: auto; } #ovwright, #ovwleft { left: 12px; right: 12px; width: auto; max-height: 40%; } .ov .months { margin: 2px 0 0; } .ov .srow b { width: auto; } }
+
+/* R3.1 refinement · the surroundings of a focused bed (view only) */
+.ov .focusnav button.ctx { border-style: dashed; color: var(--mut); margin-left: 6px; }
+.ov .focusnav button.ctx.on { border-style: solid; background: #e7eee1; border-color: #aabca3; color: var(--ink); }

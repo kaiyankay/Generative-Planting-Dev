@@ -153,3 +153,41 @@
 #dinspect .btn.wide { width: 100%; justify-content: center; margin-top: 8px; } #dinspect .fd .btn.pri.wide { margin-top: 9px; }
 #dinspect .btn.pri { background: var(--ink); color: #fff; border-color: var(--ink); }
 #dinspect .chips.zscope { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 10px; max-height: 84px; overflow: auto; } #dinspect .chips.zscope .chipbtn2 { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- R3.1 refinement · 02: ONE bounded left column. The Layers tree keeps its own height, the tools take what is left and
+   scroll inside themselves only when a detail is open; nothing is cut by the edge of a floating box. */
+#app[data-stage="spatial"] #leftcol #ltree { flex: 0 0 auto; min-height: 0; overflow: visible; }
+#app[data-stage="spatial"] #leftcol #work { flex: 0 1 auto; min-height: 96px; }
+#app[data-stage="spatial"] #leftcol { max-height: calc(100% - var(--col-top, 96px) - 72px); }
+#work .fold[data-fold="classify"] .btn.pri.wide { position: sticky; top: 0; z-index: 1; }
+#app[data-stage="spatial"] .lt-branch { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2px; }
+#app[data-stage="spatial"] .lt-branch-label { grid-column: 1 / -1; }
+#app[data-stage="spatial"] .lt-leaf { min-width: 0; padding: 3px 5px; } #app[data-stage="spatial"] .lt-leaf { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#work[data-step="conditions"] .toollist { grid-template-columns: 1fr 1fr; gap: 2px; margin-top: 6px; }
+#work[data-step="conditions"] .toollist button { grid-template-columns: 14px minmax(0, 1fr) auto; gap: 6px; min-height: 28px; padding: 3px 7px; font-size: 12px; }
+#work[data-step="conditions"] .toollist button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the rule editor: fixed columns [tick · condition | "split at" | limits | unit], whatever the length of a name */
+#work .rule { display: grid; gap: 1px; }
+#work .rule .axis { display: grid; grid-template-columns: minmax(0, 1fr) 30px 50px 12px; align-items: center; column-gap: 4px; min-height: 24px; }
+#work .rule .axis label.chk { display: flex; align-items: center; gap: 7px; min-width: 0; flex: none; }
+#work .rule .axis label.chk .an { min-width: 0; line-height: 1.2; overflow-wrap: anywhere; }
+#work .rule .lim { display: contents; } #work .rule .lim .ll { font-size: 11px; color: var(--muted); text-align: right; white-space: nowrap; }
+#work .rule .lim.none .ll { grid-column: 2 / 4; text-align: left; padding-left: 2px; }
+#work .rule .lim input { width: 100%; min-width: 0; text-align: right; box-sizing: border-box; } #work .rule .lim .lu { font-size: 11px; color: var(--muted); }
+#work .rule .axis.sub { display: flex; margin: 0 0 4px 21px; }
+/* Zones: design priority */
+#work[data-mode="zones"] .prio { display: grid; gap: 3px; margin-top: 8px; }
+.priobtn { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 1px solid var(--hair); background: #fff; border-radius: 7px; padding: 6px 10px; font: inherit; font-size: 12.5px; color: var(--ink); cursor: pointer; }
+.priobtn:hover { border-color: #999; } .priobtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.priobtn[aria-checked="true"] { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; }
+.priobtn .leaf-mark { height: 6px; width: 6px; border: 1px solid #aeb5a9; border-radius: 50%; flex: none; } .priobtn[aria-checked="true"] .leaf-mark { background: #fff; border-color: #fff; }
+.priorule { margin: 8px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--text-2, #62665F); display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: baseline; }
+#work .chk.ctx { display: flex; align-items: center; gap: 7px; margin-top: 10px; font-size: 12px; cursor: pointer; }
+#work .btn.pri.wide { width: 100%; justify-content: center; margin: 8px 0 2px; background: var(--ink); color: #fff; border-color: var(--ink); }
+#dinspect h3.ch.first { margin-top: 2px; } #dinspect .ctitle [data-class-basis] { font-size: 11.5px; color: var(--text-2, #62665F); } #dinspect .ctitle [data-class-basis] b { color: var(--ink); font-weight: 600; }
+
+/* R3.1 refinement · 01: the readings of a clicked point are one fold away from what the surface is */
+#inspector details.pointmore { margin-top: 8px; border-top: 1px solid var(--hair); padding-top: 8px; font-size: 12px; }
+#inspector details.pointmore summary { cursor: pointer; color: var(--text-2, #62665F); }
+#inspector details.pointmore[open] summary { margin-bottom: 6px; }
+#inspector details.pointmore > small { display: block; margin-top: 6px; color: var(--muted); }

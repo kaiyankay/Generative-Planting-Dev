@@ -2,7 +2,7 @@
 //   Beds        the drawing tools as one floating row above the drawing, in groups (make · change · history)
 //   Zones       read only: the current classification inside the beds. Rules are edited in Conditions.
 // The tools themselves are the ones of Phase 02 (ui.go, ui.propose, ws.tools): nothing is re-implemented here.
-import { icon } from '../design/panels.js';
+import { icon, schemeBasis } from '../design/panels.js';
 import { SCHEMES } from '../design/cells.js';
 
 const arrow = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 16 16'); s.setAttribute('class', 'ic'); s.setAttribute('aria-hidden', 'true'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', 'M4 2.5l8 5.2-3.6.9-1.5 3.6z'); s.append(p); return s; };
@@ -55,12 +55,17 @@ function importCard(ui) {
 // Clearing beds removes drawn design areas only. The analysis domain, the condition layers and the rule are not touched.
 export function clearBeds(ui) { const n = ui.ws.beds.length; if (!n) return; ui.ws.tools.clear(); ui.project.note('spatial', `${n} bed${n === 1 ? '' : 's'} cleared; conditions kept`); ui.hint(`${n} bed${n === 1 ? '' : 's'} removed. Conditions and classification are unchanged; Zones are empty until a bed exists.`, 'info', { label: 'Undo', run: () => ui.undo() }); }
 
-// the left panel in Zones: what the view is, which classification it reads, the way back to its rules
+// the left panel in Zones: DESIGN PRIORITY. One of the classifications of Conditions (presets, or the designer's own rule),
+// what it really sorts by now, and the condition field outside the beds as context. Choosing a priority re-reads the same
+// bed outlines by another classification: no geometry and no source value is changed, and the fit of a plant still reads
+// every condition of the ground, whichever priority is shown.
 export function zonesPanel(ui, el) {
-  const h = ui.h, ws = ui.ws, n = ws.beds.length;
-  el.append(...[h('h3', {}, 'Classification'),
-    h('div', { class: 'chips', role: 'group', 'aria-label': 'Classification read by the zones', 'data-zones-scheme': '' }, ['habitat', 'light', 'spatial', 'custom'].map((id) => h('button', { class: 'chipbtn2', 'aria-pressed': String(ws.scheme === id), 'data-scheme': id, title: SCHEMES[id].hint, onclick: () => { if (id === 'custom' && ws.scheme !== 'custom') { ui.pickDerived('custom'); return; } if (ws.scheme !== id) ui.setScheme(id); } }, SCHEMES[id].label))),
-    h('div', { class: 'acts wrap' }, h('button', { class: 'btn', 'data-zones-rules': '', onclick: () => ui.openTool('classify') }, 'Rules in Conditions'), n ? null : h('button', { class: 'btn', 'data-zones-beds': '', onclick: () => ui.setSpatialMode('beds') }, 'Draw a bed')),
+  const h = ui.h, ws = ui.ws, n = ws.beds.length, lg = ws.getClassLegend('all'), V = ui.vis();
+  el.append(...[
+    h('div', { class: 'prio', role: 'radiogroup', 'aria-label': 'Design priority', 'data-zones-scheme': '' }, ['habitat', 'light', 'spatial', 'custom'].map((id) => h('button', { class: 'priobtn', role: 'radio', 'aria-checked': String(ws.scheme === id), 'aria-pressed': String(ws.scheme === id), 'data-scheme': id, title: SCHEMES[id].hint, onclick: () => ui.setPriority(id) }, h('i', { class: 'leaf-mark', 'aria-hidden': 'true' }), h('span', {}, SCHEMES[id].label)))),
+    h('p', { class: 'priorule', 'data-priority-rule': '' }, h('span', {}, schemeBasis(lg)), lg.classes.some((c) => c.present && c.hasUnknown) ? h('span', { class: 'st unknown', title: 'A condition of this priority is unknown on part of the ground; that ground keeps its own class' }, 'unknown kept') : null),
+    h('div', { class: 'acts wrap' }, h('button', { class: 'btn', 'data-zones-rules': '', title: 'Fields and limits of this priority, in the rule editor of Conditions. You come back to Zones from there.', onclick: () => ui.editPriorityRules() }, 'Edit rules'), n ? null : h('button', { class: 'btn', 'data-zones-beds': '', onclick: () => ui.setSpatialMode('beds') }, 'Draw a bed')),
+    h('label', { class: 'chk ctx', title: 'The same classification on the ground outside the beds, shown faint. Display only.' }, h('input', { type: 'checkbox', 'data-zones-context': '', checked: !!V.classes, onchange: (e) => { ui.S.dl = { ...(ui.S.dl || {}), classes: e.target.checked }; ui.applyAll(); } }), 'Conditions outside the beds'),
     n ? null : h('p', { class: 'note warn', 'data-zones-empty': '' }, 'No bed yet, so there is no zone. Conditions can be read without beds.')].filter(Boolean));
 }
 // the beds that hold a class, for the Inspector: [{ bed, areaM2, share }]

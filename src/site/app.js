@@ -75,6 +75,7 @@ function applyAll(first) {
   app.dataset.analysis = analysis ? '1' : '0'; app.dataset.planNorth = S.planNorth ? '1' : '0';
   for (const k of Object.keys(scene.vis)) if (k in S.base) scene.vis[k] = S.solo ? false : S.base[k];      // show alone = the data and nothing else
   if (S.env.elevation && !S.solo) scene.vis.contours = false;                                               // the elevation drawing brings its own 0.5 m contours
+  if (S.step === 'overview') design.overview.contextVis(scene.vis);                                         // 05, one bed looked at: the surroundings step out of this view only (S.base is not touched)
   scene.restyle(analysis ? THEMES.analysis : dth === 'design' ? THEMES.design : S.focus === 'site' ? THEMES.site : THEMES.planting);
   scene.vis.baseFills = !S.solo; scene.applyVisibility();
   scene.setTreeMode(analysis && S.trees !== 'solid' ? 'outline' : S.trees);
@@ -198,7 +199,7 @@ let labels = [];
 function afterRender() {
   const c = scene.getCamera(), showNames = S.base.labels && app.dataset.ui !== '0' && innerWidth >= 760;
   for (const l of labels) {
-    const vis = l.layer === null ? true : S.solo ? false : l.layer === 'sections*' ? showNames : showNames && S.base[l.layer];
+    const vis = l.layer === null ? true : S.solo ? false : l.layer === 'sections*' ? showNames : showNames && S.base[l.layer] && scene.vis[l.layer] !== false;      // a name follows what is drawn: none for a thing a view leaves out
     if (!vis) { l.e.style.display = 'none'; continue; }
     const p = scene.project(...l.pos); const ok = p[0] > -40 && p[1] > -20 && p[0] < scene.w + 40 && p[1] < scene.h + 20;
     l.e.style.display = ok ? '' : 'none'; if (ok) { l.e.style.left = p[0] + 'px'; l.e.style.top = p[1] + 'px'; }
@@ -353,20 +354,33 @@ function renderInspector() {
   } else if (I && I.point) {
     const q = I.q || (I.q = model.querySiteAt(I.point[0], I.point[1], { day: S.day, variant: S.variant })), ll = model.toLonLatApprox(q.x, q.y);
     const surf = q.surface === 'softscape' ? `${q.softscapeType === 'Lawn' ? 'Lawn' : 'Planting bed'} (${q.softscapeId})` : q.surface === 'hardscape' ? `${q.hardscapeType} paving (${q.hardscapeId})` : q.surface === 'building' ? model.byId.get(q.buildingId).name : q.surface || 'outside the model';
-    el.append(h('header', {}, h('div', {}, h('h3', {}, surf), h('div', { class: 'sub' }, `x ${fmt(q.x)} · y ${fmt(q.y)} m · ${ll[1].toFixed(5)}°, ${ll[0].toFixed(5)}°`)), close));
     const sec = q.sectionId ? 'Section ' + q.sectionId.slice(-1) + (q.inOfficialPerimeter ? '' : ' (lawn edge just outside the official event outline)') : 'outside Sections 3–5';
-    t.append(row('Candidate', q.candidatePlantable ? `yes · ${q.candidateId}` : 'no', { status: 'calculated' }, `${sec}. Candidate = existing lawn minus known obstacles; not a planting bed.`));
-    t.append(row('Elevation', q.elevation.value == null ? '—' : fmt(q.elevation.value, 2) + ' m', q.elevation.evidence, model.doc.terrain.verticalDatum + ' · ' + model.doc.terrain.survey.label));
-    t.append(row('Slope', q.slope.value == null ? '—' : `${fmt(q.slope.value)} % (${fmt(q.slope.degrees)}°)`, q.slope.evidence, q.aspect.value == null ? 'aspect: flat or not available' : `falls towards ${wind(q.aspect.value)} (${fmt(q.aspect.value, 0)}°)`));
-    const se = q.sunExposure;
-    t.append(row('Sun exposure', se.value == null ? '—' : `${fmt(se.value)} h of ${fmt(se.windowHours)} h`, se.evidence, se.value == null ? se.evidence.uncertainty : `${SUN_DAYS.find((d) => d[0] === se.day)[1]}, ${se.variant}. Range ${fmt(se.bounds.allCanopy)}–${fmt(se.bounds.buildingsOnly)} h (all crowns opaque – buildings only). Clear sky.`));
-    t.append(row('Soil moisture', q.soilMoisture.value ?? '—', q.soilMoisture.evidence, q.soilMoisture.value == null ? 'no observation; not inferred from terrain' : q.soilMoisture.evidence.method));
-    t.append(row('Soil pH', q.soilPH.value ?? '—', q.soilPH.evidence, q.soilPH.value == null ? 'no soil test' : q.soilPH.evidence.method));
-    const sc = SOIL_FIELDS.map((f) => `${f.replace(/([A-Z])/g, ' $1').replace(' M', ' (m)').replace(' Pct', ' (%)').toLowerCase()} ${q.soilCharacteristics[f].value ?? '—'}`).join(' · ');
-    t.append(row('Soil', SOIL_FIELDS.some((f) => q.soilCharacteristics[f].value != null) ? 'partly known' : '—', { status: SOIL_FIELDS.some((f) => q.soilCharacteristics[f].value != null) ? 'user_defined' : 'unknown' }, sc));
+    // 01 SITE SETUP reads the place as geometry and structure: what the surface is and what it means for planting come first.
+    // Coordinates and the environmental readings of the point are one fold away; evaluating them is the work of 02.
+    const site01 = S.step === 'site' && !legacyNav, main = t, more = site01 ? h('table', { class: 'kv' }) : t;
+    el.append(h('header', {}, h('div', {}, h('h3', {}, site01 ? surf.replace(/ \([^)]*\)$/, '') : surf), h('div', { class: 'sub' }, site01 ? sec : `x ${fmt(q.x)} · y ${fmt(q.y)} m · ${ll[1].toFixed(5)}°, ${ll[0].toFixed(5)}°`)), close));
+    if (site01) {
+      if (q.candidatePlantable) { const ext = model.getDesignExtent([q.candidateId]); main.append(row('Plantable', `yes · ${fmt(ext.areaM2, 0)} m²`, { status: 'calculated' }, `${q.candidateId}: existing lawn minus known obstacles. Beds are drawn inside it in 02.`)); }
+      else if (q.surface === 'hardscape') main.append(row('Role', 'path · boundary', { status: 'source' }, 'Not plantable. Planting areas end at its edge.'));
+      else if (q.surface === 'building') main.append(row('Role', 'building · obstacle', { status: 'source' }, 'Not plantable. Opaque in the sun analysis.'));
+      else main.append(row('Plantable', 'no', { status: 'calculated' }, q.surface === 'softscape' ? (q.softscapeType === 'Lawn' ? 'A lawn outside the plantable areas of Sections 3–5.' : 'An existing planting bed, kept as it is.') : 'Outside the modelled surfaces.'));
+    } else main.append(row('Candidate', q.candidatePlantable ? `yes · ${q.candidateId}` : 'no', { status: 'calculated' }, `${sec}. Candidate = existing lawn minus known obstacles; not a planting bed.`));
+    main.append(row('Elevation', q.elevation.value == null ? '—' : fmt(q.elevation.value, 2) + ' m', q.elevation.evidence, site01 ? null : model.doc.terrain.verticalDatum + ' · ' + model.doc.terrain.survey.label));
+    main.append(row('Slope', q.slope.value == null ? '—' : `${fmt(q.slope.value)} % (${fmt(q.slope.degrees)}°)`, q.slope.evidence, q.aspect.value == null ? 'aspect: flat or not available' : `falls towards ${wind(q.aspect.value)} (${fmt(q.aspect.value, 0)}°)`));
     const P = q.proximity, d = (k) => (P[k].value == null ? '—' : fmt(P[k].value) + ' m');
-    inspectRows(design, q, t, row);
-    t.append(row('Distances', `path ${d('path')} · building ${d('building')}`, P.path.evidence, `tree trunk ${d('treeTrunk')} · crown edge ${d('treeCrown')}${q.underCrownOf.length ? ' (under ' + q.underCrownOf.length + ' crown' + (q.underCrownOf.length > 1 ? 's' : '') + ')' : ''} · fixed element ${d('fixed')}${P.fixed.positionUncertaintyM ? ' (±' + P.fixed.positionUncertaintyM + ')' : ''}`));
+    if (site01 && q.candidatePlantable) main.append(row('Trees', q.underCrownOf.length ? `under ${q.underCrownOf.length} crown${q.underCrownOf.length > 1 ? 's' : ''}` : 'open to the sky', P.treeCrown.evidence, `trunk ${d('treeTrunk')} · crown edge ${d('treeCrown')}`), row('Edges', `path ${d('path')} · building ${d('building')}`, P.path.evidence));
+    if (site01) more.append(row('Position', `x ${fmt(q.x)} · y ${fmt(q.y)} m`, null, `${ll[1].toFixed(5)}°, ${ll[0].toFixed(5)}° · ${model.doc.terrain.verticalDatum} · ${model.doc.terrain.survey.label}`));
+    const se = q.sunExposure;
+    more.append(row('Sun exposure', se.value == null ? '—' : `${fmt(se.value)} h of ${fmt(se.windowHours)} h`, se.evidence, se.value == null ? se.evidence.uncertainty : `${SUN_DAYS.find((d) => d[0] === se.day)[1]}, ${se.variant}. Range ${fmt(se.bounds.allCanopy)}–${fmt(se.bounds.buildingsOnly)} h (all crowns opaque – buildings only). Clear sky.`));
+    if (!site01 || q.surface === 'softscape') {
+      more.append(row('Soil moisture', q.soilMoisture.value ?? '—', q.soilMoisture.evidence, q.soilMoisture.value == null ? 'no observation; not inferred from terrain' : q.soilMoisture.evidence.method));
+      more.append(row('Soil pH', q.soilPH.value ?? '—', q.soilPH.evidence, q.soilPH.value == null ? 'no soil test' : q.soilPH.evidence.method));
+      const sc = SOIL_FIELDS.map((f) => `${f.replace(/([A-Z])/g, ' $1').replace(' M', ' (m)').replace(' Pct', ' (%)').toLowerCase()} ${q.soilCharacteristics[f].value ?? '—'}`).join(' · ');
+      more.append(row('Soil', SOIL_FIELDS.some((f) => q.soilCharacteristics[f].value != null) ? 'partly known' : '—', { status: SOIL_FIELDS.some((f) => q.soilCharacteristics[f].value != null) ? 'user_defined' : 'unknown' }, sc));
+      inspectRows(design, q, more, row);
+    }
+    if (!site01 || !q.candidatePlantable) more.append(row('Distances', `path ${d('path')} · building ${d('building')}`, P.path.evidence, `tree trunk ${d('treeTrunk')} · crown edge ${d('treeCrown')}${q.underCrownOf.length ? ' (under ' + q.underCrownOf.length + ' crown' + (q.underCrownOf.length > 1 ? 's' : '') + ')' : ''} · fixed element ${d('fixed')}${P.fixed.positionUncertaintyM ? ' (±' + P.fixed.positionUncertaintyM + ')' : ''}`));
+    if (site01) { const det = h('details', { class: 'pointmore', 'data-point-more': '' }, h('summary', {}, q.surface === 'softscape' ? 'Position and conditions at this point' : 'Position and readings at this point'), more, q.surface === 'softscape' ? h('small', {}, 'Conditions are evaluated over whole areas in 02 Spatial Design.') : null); det.open = !!renderInspector.more; det.addEventListener('toggle', () => { renderInspector.more = det.open; }); el.append(main, det); return; }
   } else {
     const ext = model.getDesignExtent(S.sel), sm = model.summarize(S.sel, { day: S.day, variant: S.variant, stepM: ext.areaM2 > 900 ? 1 : 0.5 });
     el.append(h('header', {}, h('div', {}, h('h3', {}, `Design extent · ${fmt(ext.areaM2, 0)} m²`), h('div', { class: 'sub' }, `${ext.ids.join(', ')}`)), close));
@@ -458,6 +472,7 @@ function bindKeys() {
 function camFromUrl() { if (!Q.has('zoom')) return null; return { az: +Q.get('az'), el: +Q.get('el'), zoom: +Q.get('zoom'), x: +Q.get('cx'), y: +Q.get('cy'), z: Q.has('cz') ? +Q.get('cz') : undefined }; }
 function readUrl() {
   if (Q.get('view')) S.view = Q.get('view');
+  if (S.view === 'section' && !legacyNav && Q.get('step') !== 'compose') S.view = 'plan';      // R3.1 offers Plan and Axo; an old address that names the section view opens the plan (it had no way out and hid the command bar)
   if (Q.has('base')) { const on = new Set(Q.get('base').split(',').filter(Boolean)); for (const k of Object.keys(S.base)) S.base[k] = on.has(k); }
   if (Q.get('env')) for (const p of Q.get('env').split(',')) { const [id, o, m] = p.split(':'); if (ENV_LAYERS.some((l) => l.id === id)) S.env[id] = { opacity: o ? +o : 0.85, ...(m === 'c' ? { mode: 'continuous' } : {}) }; }
   for (const k of ['day', 'variant', 'target', 'trees', 'solo']) if (Q.get(k)) S[k] = Q.get(k);

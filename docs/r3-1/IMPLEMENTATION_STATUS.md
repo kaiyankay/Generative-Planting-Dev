@@ -91,3 +91,24 @@ plants only; an Under Trees mix on sunny ground stops early and says so; Pattern
 Not run in this round: `tools/r3_1/smoke.py` (its selectors predate this round; not updated), the earlier e2e drivers,
 `tools/phase04/run_tests.py` (headless Chrome did not start here; no engine file changed), 1280 × 800 beyond the 02 toolbar,
 drag-and-drop planting, lock, Row on a drawn line.
+
+## Design & interaction refinement · 2026-12-03 (third pass)
+
+Contract: `docs/r3-1/REFINEMENT.md`. Project skill: `.claude/skills/planting-intelligence/SKILL.md` (`CLAUDE.md` points to
+both). Model calls in this pass: 0; the usage ledger was not touched. Engines, provider, schemas, review, budget and gates are
+unchanged. Checked by hand in the browser at 1536×770 and 1280×800; the automated smoke was not re-run and is out of date.
+
+| Stage | State | What changed |
+|---|---|---|
+| Intro | done | Three equal entries; a saved project is offered as Continue; Main Mall on a saved project asks before it clears beds, mixes and placements (personal plant knowledge is kept); the demo photograph is no longer shown or attached |
+| 01 | done | The existing site only: no designed bed, label or overlay is drawn; the point inspector leads with what the surface is |
+| 02 | done | Zones = the chosen classification cut by the beds; Design Priority (Habitat, Light, Spatial, Custom) redraws the same beds with their real intersections; a class across beds is a scope that reaches 03 and 04 |
+| 03 Discover | done | The four strategies open their own results; a strategy the records cannot fill is shown as its roles with what is missing; Strategy Detail carries the plan, the form and a trace from site, priority and intention through system and roles to plants, each node opening its real records |
+| 03 Customize | done | One screen: plan, form, composition, calendar, relation graph and the knowledge of the selected plant; missing records with Find information (offline: said so), Recommend replacement and Enter my value; a change is shown as Original / Trial with what moves before it is saved |
+| 04 | done | An empty point of a pattern or a gap of a row can be clicked on the plan or opened from the inspector: the plan zooms to it, the engine's reason is given and the valid next steps are offered; an area fill that ended short of its mix says so up front; trials stay Original / Trial with Apply, Discard and Undo |
+| 05 | done | Looking at one bed leaves existing trees, buildings and contours out of that view and lets the other beds step back; Site context or Whole site brings them back; counts and exports are the committed design |
+
+Limits: an area fill reports areas, not positions, so it has no clickable marks; "Leave it as a gap" records nothing (the
+position stays counted as empty); Find information needs a connected model and says so when there is none; drag and drop of a
+mix was not re-checked in this pass; the Composition camera fits a wide set of beds into the strip under the left panel.
+
