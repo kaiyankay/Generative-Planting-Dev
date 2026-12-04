@@ -26,7 +26,7 @@ import { sceneModel, section, plan, specimen, specimenOfForm, glyph, shareBarHtm
 import { runMixTurn, mixLimits } from './live.js';
 import { icon } from '../design/panels.js';
 import { topBar } from '../project/flow.js';
-import { SYSTEM_IDS, SYSTEM_TITLE, SYSTEM_FORMS, BASIS_WORD, REL_WORD, REL_NOTE, systemsOf, systemOf, rolesWithPlants, systemTree } from './r31.js';
+import { SYSTEM_IDS, SYSTEM_TITLE, SYSTEM_FORMS, SYSTEM_USE, systemSketch, BASIS_WORD, REL_WORD, REL_NOTE, systemsOf, systemOf, rolesWithPlants, systemTree } from './r31.js';
 import { traceData, renderTrace, seasonStrip } from './trace.js';
 import { buildCandidates, directionAsks } from '../mix/candidates.js';
 
@@ -407,7 +407,7 @@ class MixUI {
     A.sendBtn.title = pv.live ? (pv.backend === 'fixture' ? 'Runs the scripted test fixture. Not AI.' : pv.exhausted ? 'The budget of the local server is used up. Nothing is sent.' : 'Sends your words and the context of this stage to the local server, which asks the model.') : 'AI is offline: the words are kept with the project as a note. Nothing is sent and nothing is changed.';
     this.stopBtn.hidden = !(this.busy && pv.live);
     A.msg.hidden = !A.note; A.msg.textContent = A.note || ''; A.msg.dataset.kind = A.noteKind || 'info';
-    requestAnimationFrame(() => { const hgt = Math.round(el.getBoundingClientRect().height); if (hgt) ui.app.style.setProperty('--mixbar-h', hgt + 'px'); });
+    requestAnimationFrame(() => { const hgt = Math.round(el.getBoundingClientRect().height); if (hgt && !el.matches(':focus-within')) ui.app.style.setProperty('--mixbar-h', hgt + 'px'); });      // the page keeps the room of the compact bar; an opened bar lies over the page
     // what the local server has spent and may still spend, and the switch that stops it (only where there is a local server)
     if (A.info && pv.backend === 'local') { const B = pv.budget, hl = ui.provider.health || {};
       put(A.infoEl, B ? h('p', { class: 'sm', 'data-ai-budget': B.exhausted ? 'exhausted' : 'open' }, `Used on this computer since ${String(B.since || '').slice(0, 10)}: ${B.usedRequests} of ${B.maxRequests} requests, about US$ ${Number(B.usedUsd).toFixed(2)} of ${Number(B.maxUsd).toFixed(2)}.${B.exhausted ? ' The limit is reached: nothing more is sent until its owner raises it.' : ''}`) : null,
@@ -446,13 +446,13 @@ class MixUI {
     const ui = this.ui, h = this.h, d = ui.ai.drafts.mix, pv = ui.provider.describe(), S = systemsOf(this.store), refs = ui.project && ui.project.attachmentsOf ? ui.project.attachmentsOf('reference') : [];
     const ta = h('textarea', { 'data-intent-text': '', 'aria-label': 'Design intention', placeholder: 'A low evergreen carpet under the maples, with something flowering in summer…', oninput: (e) => { d.text = e.target.value; if (this.s) this.s.setDraft(d.text); }, onkeydown: (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); this.discover(); } } }); ta.value = d.text || '';
     // a planting strategy is a way in, not a setting: one click goes to Discover with the scope, the words and the priority as they are
-    const ill = (x) => h('span', { class: 'ill', 'aria-hidden': 'true' }, (SYSTEM_FORMS[x.id] || []).map((f) => html(specimenOfForm(f))));
+    const ill = (x) => h('span', { class: 'ill sketch', 'aria-hidden': 'true' }, html(systemSketch(x.id)));
     return h('div', { class: 'intention', 'data-mix-intention': '' }, h('h1', {}, 'What would you like to achieve here?'),
       h('div', { class: 'prompt' }, ta, h('div', { class: 'row between wrap' }, h('div', { class: 'row wrap' },
         ui.project && ui.project.attach ? h('label', { class: 'file', title: 'Attach a reference image to this intention. It stays in this browser.' }, '＋ Reference image', h('input', { type: 'file', accept: 'image/*', 'data-intent-reference': '', onchange: (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) ui.project.attach(f, 'reference'); } })) : null,
         refs.map((a) => h('span', { class: 'refchip', 'data-reference': a.id, title: a.name }, ui.project.urlOf && ui.project.urlOf(a.id) ? h('img', { src: ui.project.urlOf(a.id), alt: '' }) : null, h('span', {}, a.name), h('button', { class: 'iconbtn', 'aria-label': 'Remove ' + a.name, onclick: () => ui.project.detach(a.id) }, '×')))),
         h('button', { class: 'green', 'data-mix-discover': '', disabled: !!this.busy, onclick: () => { this.system = null; this.discover(); } }, this.busy ? 'Working…' : 'Discover →'))),
-      S.length ? [h('h3', {}, 'Planting strategies'), h('div', { class: 'preset', role: 'group', 'aria-label': 'Planting strategies', 'data-systems': '' }, S.map((x) => h('button', { 'data-system': x.id, disabled: !!this.busy, title: `${x.name}: ${x.roles.map((r) => r.name).join(', ')}`, onclick: () => this.runSystem(x.id) }, ill(x), h('b', {}, x.name), h('span', { class: 'go', 'aria-hidden': 'true' }, '→'))))] : null,
+      S.length ? [h('h3', {}, 'Planting strategies'), h('div', { class: 'preset', role: 'group', 'aria-label': 'Planting strategies', 'data-systems': '' }, S.map((x) => h('button', { 'data-system': x.id, disabled: !!this.busy, title: `${x.name}: ${x.roles.map((r) => r.name).join(', ')}`, onclick: () => this.runSystem(x.id) }, ill(x), h('b', {}, x.name), h('small', { class: 'use', 'data-system-use': '' }, SYSTEM_USE[x.id] || ''), h('span', { class: 'go', 'aria-hidden': 'true' }, '→'))))] : null,
       this.noteEl());
   }
 

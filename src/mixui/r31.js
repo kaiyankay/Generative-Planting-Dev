@@ -62,3 +62,26 @@ export function systemTree(system, roles, { sel = null, cls = 'systree', maxSpec
 export function systemDefinition(sys) {
   return systemTree({ name: sys.name, basis: 'recorded' }, sys.roles.map((r) => ({ id: r.id, name: r.name, required: r.required, open: true, pct: 0, shareKnown: false, members: [] })), { cls: 'systree def', definition: true }).replace(/ viewBox="0 0 320 138"/, ' viewBox="0 0 320 92"');
 }
+
+// R3.2 · what each planting system is for, in one line (this project's words; the roles themselves are cited in the knowledge)
+export const SYSTEM_USE = {
+  'struct:matrix-based': 'A grass layer holds the ground and flowering plants rise through it. For large areas that should read as one calm field.',
+  'struct:true-meadow': 'Cool- and warm-season growers share the ground and take turns through the year. For open, sunny ground.',
+  'struct:maximal-color': 'Flowering plants in blocks, with taller accents and bulbs between. For ground that is seen from close by.',
+  'struct:under-trees': 'Clumps and spreading plants that keep shade and stay through winter. For ground under a tree crown.' };
+// A section through the community of each system, drawn as linework: the way the layers stand, not any plant. Repeatable
+// (a fixed sequence, no random call), so the four cards always look the same.
+export function systemSketch(id) {
+  let k = 7; const rnd = () => { k = (k * 16807) % 2147483647; return k / 2147483647; }, f = (v) => v.toFixed(1), W = 220, G = 58, ink = '#4F5E4A', soft = '#9AA892';
+  const tuft = (x, hgt, n = 5, lean = 0.5) => { let d = ''; for (let i = 0; i < n; i++) { const a = (i / (n - 1) - 0.5) * lean * hgt; d += `M${f(x)} ${G}Q${f(x + a * 0.3)} ${f(G - hgt * 0.6)} ${f(x + a)} ${f(G - hgt * (0.82 + 0.18 * rnd()))}`; } return d; };
+  const stem = (x, hgt, bend = 0) => `M${f(x)} ${G}Q${f(x + bend)} ${f(G - hgt * 0.5)} ${f(x + bend * 0.4)} ${f(G - hgt)}`;
+  const mound = (x, w, hgt) => `M${f(x - w / 2)} ${G}C${f(x - w / 2)} ${f(G - hgt * 1.25)} ${f(x + w / 2)} ${f(G - hgt * 1.25)} ${f(x + w / 2)} ${G}`;
+  const frond = (x, hgt, dir) => { let d = `M${f(x)} ${G}Q${f(x + dir * hgt * 0.35)} ${f(G - hgt)} ${f(x + dir * hgt * 0.9)} ${f(G - hgt * 0.55)}`; for (let i = 1; i <= 4; i++) { const t = i / 5, px = x + dir * hgt * 0.9 * t * t + dir * hgt * 0.35 * 2 * t * (1 - t) * 0.5, py = G - (hgt * 2 * t * (1 - t) + hgt * 0.55 * t * t); d += `M${f(px)} ${f(py)}l${f(dir * 3)} ${f(2.6)}M${f(px)} ${f(py)}l${f(dir * 1.2)} ${f(-3)}`; } return d; };
+  let low = '', tall = '', dots = '', extra = '', accent = '#8E7FA6';
+  if (id === 'struct:matrix-based') { accent = '#9A86AE'; for (let x = 6; x < W - 4; x += 7.5) low += tuft(x + rnd() * 2, 12 + rnd() * 4, 5, 0.9); for (const x of [34, 71, 96, 141, 163, 198]) { const hh = 30 + rnd() * 10, b = (rnd() - 0.5) * 6; tall += stem(x, hh, b); dots += `<circle cx="${f(x + b * 0.4)}" cy="${f(G - hh)}" r="2.6"/>`; } }
+  else if (id === 'struct:true-meadow') { accent = '#C9A74E'; for (let x = 5; x < W - 3; x += 5.2) { const hh = 14 + rnd() * 30; if (rnd() < 0.62) low += tuft(x, hh, 3, 0.45); else { const b = (rnd() - 0.5) * 7; tall += stem(x, hh, b); dots += `<circle cx="${f(x + b * 0.4)}" cy="${f(G - hh)}" r="${f(1.3 + rnd() * 1.1)}"/>`; } } }
+  else if (id === 'struct:maximal-color') { accent = '#C06C84'; const blocks = [[10, 62, 20, 4], [70, 118, 30, 3], [126, 170, 16, 4], [176, 214, 26, 3]]; for (const [a, b, hh, n] of blocks) { const w = (b - a) / n; for (let i = 0; i < n; i++) { const cx = a + w * (i + 0.5); low += mound(cx, w * 0.96, hh * 0.62); for (let j = 0; j < 4; j++) dots += `<circle cx="${f(cx + (rnd() - 0.5) * w * 0.7)}" cy="${f(G - hh * (0.5 + rnd() * 0.35))}" r="1.9"/>`; } } for (const x of [66, 122, 173]) { tall += stem(x, 44, 2); extra += `<path d="M${f(x + 0.8)} ${G - 44}l-3 6h6z" fill="${soft}" stroke="none"/>`; } }
+  else { accent = '#7C9A76'; extra = `<path d="M150 ${G}C150 40 146 26 152 8M152 22C140 16 128 14 112 15M152 16C166 10 184 9 204 13" fill="none" stroke="${ink}" stroke-width="1.5" stroke-linecap="round"/><path d="M84 20C104 2 190 -4 216 18" fill="none" stroke="${soft}" stroke-width="1.1" stroke-dasharray="3 3"/>`;
+    for (const x of [22, 58, 96, 128, 178]) { low += frond(x, 17 + rnd() * 5, -1) + frond(x, 17 + rnd() * 5, 1) + stem(x, 16, 0); } for (let x = 8; x < W - 6; x += 9) tall += `M${f(x)} ${G}q3 -6 6 0`; }
+  return `<svg class="syssketch" viewBox="0 0 ${W} 64" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${low}" stroke="${ink}" stroke-width="1"/><path d="${tall}" stroke="${id === 'struct:under-trees' ? soft : ink}" stroke-width="1.1"/></g>${extra}<g fill="${accent}" stroke="none">${dots}</g><path d="M2 ${G}H${W - 2}" stroke="${ink}" stroke-width="1.2" stroke-linecap="round"/></svg>`;
+}

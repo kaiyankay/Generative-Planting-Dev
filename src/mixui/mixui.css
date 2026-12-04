@@ -412,3 +412,8 @@
 .trace .tr-chip.still { cursor: default; background: #F6F7F3; }
 .trace .tr-chip.on { border-color: #2F6B4F; color: #2F6B4F; }
 .mx .trace .tr-know { grid-column: 1 / -1; margin-bottom: 0; }
+/* R3.2 · strategy cards: a section of the community and what it is for */
+.mx .preset .ill.sketch { display: block; height: 62px; border-bottom: 0; }
+.mx .preset .ill.sketch svg { width: 100%; height: 100%; flex: none; }
+.mx .preset .ill.sketch svg:nth-child(2), .mx .preset .ill.sketch svg:nth-child(4) { height: 100%; }
+.mx .preset button .use { margin-top: 0; font-size: 11.5px; line-height: 1.4; color: var(--mut); white-space: normal; padding-right: 14px; }
