@@ -80,7 +80,7 @@ class DesignUI {
 
   // ---------------------------------------------------------------- what is shown, what is in focus
   vis() { const p = this.S.step === 'beds' && this.S.zones ? PRESET.zones : PRESET[this.S.step] || PRESET.site, o = this.S.dl || {}, v = {}; for (const k of Object.keys(p)) v[k] = k in o ? !!o[k] : p[k]; if (this.S.view === 'section' || this.S.step === 'site') return { classes: false, grid: false, beds: false, overlay: false }; return v; }      // Site Setup is the existing site: nothing the designer drew is shown there (it stays saved and returns in 02)
-  theme() { const v = this.vis(); return v.classes || v.overlay ? 'analysis' : this.S.step === 'beds' || this.S.step === 'compose' || this.S.step === 'overview' ? 'design' : null; }
+  theme() { const v = this.vis(); return v.classes || v.overlay ? 'analysis' : this.S.step === 'beds' && this.drawing() ? 'drawing' : this.S.step === 'beds' || this.S.step === 'compose' || this.S.step === 'overview' ? 'design' : null; }
   allIds() { return this.model.candidates.map((c) => c.id); }
   // The selection is the focus: what the user is looking at. It scopes the figures of the legend and the panel; it never limits drawing.
   focusIds() { return this.S.sel.slice(); }

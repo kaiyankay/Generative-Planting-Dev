@@ -81,7 +81,7 @@ function applyAll(first) {
   for (const k of Object.keys(scene.vis)) if (k in S.base) scene.vis[k] = S.solo ? false : S.base[k];      // show alone = the data and nothing else
   if (S.env.elevation && !S.solo) scene.vis.contours = false;                                               // the elevation drawing brings its own 0.5 m contours
   if (S.step === 'overview') design.overview.contextVis(scene.vis);                                         // 05, one bed looked at: the surroundings step out of this view only (S.base is not touched)
-  scene.restyle(analysis ? THEMES.analysis : dth === 'design' ? THEMES.design : S.focus === 'site' ? THEMES.site : THEMES.planting);
+  scene.restyle(analysis ? THEMES.analysis : dth === 'drawing' ? THEMES.drawing : dth === 'design' ? THEMES.design : S.focus === 'site' ? THEMES.site : THEMES.planting);
   scene.vis.baseFills = !S.solo; scene.applyVisibility();
   scene.setTreeMode(analysis && S.trees !== 'solid' ? 'outline' : S.trees);
   scene.resize();

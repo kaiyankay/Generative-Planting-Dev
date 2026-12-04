@@ -14,7 +14,8 @@
 //      where the mix follows a planting system and its role states criteria (`fill`), a plant known to fail them is left out
 //   2. not already a member of the mix
 //      (where fewer than three of its own form can be placed, the other ground-layer plants of a similar height are read too)
-//   3. ordered by: a spread on record (it can be placed now) · less of the ground where it is known NOT to fit ·
+//   3. a plant known NOT to fit more than half of the ground comes last, whatever else is on record for it
+//   4. ordered by: a spread on record (it can be placed now) · less of the ground where it is known NOT to fit ·
 //      more of the ground where it is known to fit · a regional record · the nearer height · the name
 // The ground is a scope context (src/mix/context.js): a bed, several beds or a zone, with the conditions of its fragments.
 import { plantFacts, regionalEvidence } from './facts.js';
@@ -26,7 +27,7 @@ import { r4 } from './util.js';
 export const ASSIST_VERSION = '1.0.0';
 export const FORM_GROUP = { tree: 'tree', shrub: 'shrub', grass: 'graminoid', sedge: 'graminoid', rush: 'graminoid', fern: 'fern', forb: 'herbaceous', bulb: 'herbaceous', vine: 'vine' };
 export const GROUP_WORD = { tree: 'tree', shrub: 'shrub', graminoid: 'grass or sedge', fern: 'fern', herbaceous: 'herbaceous perennial', vine: 'climber' };
-export const ASSIST_RULE = 'Same growth-form group as the plant replaced; not already in the mix; ordered by: spread on record, least ground where it is known not to fit, most ground where it is known to fit, a regional record, the nearer height, the name. Read from the records held. No model and no search.';
+export const ASSIST_RULE = 'Same growth-form group as the plant replaced; not already in the mix; a plant known not to fit more than half of the ground comes last; then ordered by: spread on record, least ground where it is known not to fit, most ground where it is known to fit, a regional record, the nearer height, the name. Read from the records held. No model and no search.';
 
 const share = (cov) => { const t = cov.areaM2 || 1; return { supported: r4(cov.combined.supported / t), unknown: r4(cov.combined.unknown / t), notSupported: r4(cov.combined.notSupported / t), failing: cov.failing.slice() }; };
 const mid = (v) => (typeof v === 'number' ? v : null);
@@ -48,7 +49,7 @@ function rowOf(store, region, ctx, plantId, { fill = null, ref = null, coverShar
 // Which plants could take the place of `memberId` in `mix` on the ground `ctx`?
 // -> { old, rows[], withoutSpread[], total, rule, ground: { label, areaM2 }, none: reason | null }
 export function replacementsFor(store, region, mix, memberId, ctx, { fill = null, limit = 8 } = {}) {
-  const x = mix.members.find((k) => k.id === memberId); if (!x) return { old: null, rows: [], withoutSpread: [], total: 0, rule: ASSIST_RULE, ground: null, none: 'no such member in this mix' };
+  const x = mix.members.find((k) => k.id === memberId); if (!x) return { old: null, rows: [], withoutSpread: [], order: [], total: 0, rule: ASSIST_RULE, ground: null, none: 'no such member in this mix' };
   const cs = x.proportion && x.proportion.intent === 'cover' ? x.proportion.value : null, old = rowOf(store, region, ctx, x.plantId, { coverShare: cs }) || { plantId: x.plantId, name: x.plantName, group: null, radiusM: x.radiusM ?? null, heightM: x.heightM ?? null, fit: null };
   // the member's own numbers come first: a radius the designer stated for it is what stands on the plan
   old.radiusM = typeof x.radiusM === 'number' ? x.radiusM : old.radiusM; old.heightM = typeof x.heightM === 'number' ? x.heightM : old.heightM; old.role = x.role || null; old.coverShare = cs; old.per100M2 = cs && old.radiusM ? r4((cs / (Math.PI * old.radiusM * old.radiusM)) * 100) : null;
@@ -62,9 +63,10 @@ export function replacementsFor(store, region, mix, memberId, ctx, { fill = null
     for (const p of store.plantList) { if (have.has(p.id) || seen.has(p.id) || !LOW.includes(FORM_GROUP[p.growthForm])) continue; const row = rowOf(store, region, ctx, p.id, { fill, ref: old, coverShare: cs }); if (!row || row.radiusM === null || !row.heightRatio || row.heightRatio < 0.4 || row.heightRatio > 2.5) continue; if (row.role && row.role.fit === 'no') continue; row.widened = true; rows.push(row); n++; }
     if (n) widened = `Few plants of its own form (${GROUP_WORD[old.group]}) have a spread on record. Also read: ${n} other ground-layer plants between 0.4 and 2.5 times its height.`; }
   const hd = (r) => (r.heightRatio ? Math.abs(Math.log(r.heightRatio)) : 9), bad = (r) => (r.fit ? r.fit.notSupported : 1), good = (r) => (r.fit ? r.fit.supported : 0);
-  rows.sort((a, b) => Number(b.spreadOnRecord) - Number(a.spreadOnRecord) || Number(!!a.widened) - Number(!!b.widened) || bad(a) - bad(b) || good(b) - good(a) || Number(b.regional) - Number(a.regional) || hd(a) - hd(b) || a.name.localeCompare(b.name));
+  const most = (r) => Number(bad(r) > 0.5 && !!r.fit);
+  rows.sort((a, b) => most(a) - most(b) || Number(b.spreadOnRecord) - Number(a.spreadOnRecord) || Number(!!a.widened) - Number(!!b.widened) || bad(a) - bad(b) || good(b) - good(a) || Number(b.regional) - Number(a.regional) || hd(a) - hd(b) || a.name.localeCompare(b.name));
   const withSpread = rows.filter((r) => r.spreadOnRecord), without = rows.filter((r) => !r.spreadOnRecord);
-  return { old, rows: withSpread.slice(0, limit), withoutSpread: without.slice(0, limit), total: withSpread.length, widened, shown: Math.min(limit, withSpread.length), rule: ASSIST_RULE + (fill ? ' The role of this planting system states criteria; a plant known to fail them is left out.' : ''),
+  return { old, rows: withSpread.slice(0, limit), withoutSpread: without.slice(0, limit), order: rows, total: withSpread.length, widened, shown: Math.min(limit, withSpread.length), rule: ASSIST_RULE + (fill ? ' The role of this planting system states criteria; a plant known to fail them is left out.' : ''),
     ground: ctx && ctx.fragments ? { label: ctx.label || null, areaM2: ctx.areaM2 } : null,
     none: rows.length ? null : old.group ? `No other ${GROUP_WORD[old.group]} is on record in the knowledge base.` : 'The growth form of this plant is not on record, so nothing can be compared with it.' };
 }
