@@ -529,7 +529,7 @@ class MixUI {
     const goCustom = (memberId = null) => { this.open(tw ? tw.id : m.id, 'board'); const o = s.mix(s.openMixId); if (memberId && o && o.members.some((x) => x.id === memberId)) this.select(memberId); };
     const D = traceData(this, m, { V, M, sys, roles }), behind = h('div', { class: 'behind', 'data-detail-knowledge': '' }); if (this.modal.node === undefined) this.modal.node = null;
     const draw = () => behind.replaceChildren(h('div', { class: 'cap' }, 'Community knowledge · how this mix came about'), renderDerivation(h, html, D, this.modal.node, (k) => { this.modal.node = this.modal.node === k ? null : k; draw(); }, (pid) => goCustom(pid))); draw();
-    const why = this.whyOf(m, M), mode = MODE_WORD[M.mode] + '.', same = why.trim().replace(/\.$/, '') === mode.replace(/\.$/, '');
+    const why = this.whyOf(m, M).split(' Built by rule:')[0], mode = MODE_WORD[M.mode] + '.', same = why.trim().replace(/\.$/, '') === mode.replace(/\.$/, '');
     return this.dialog('detaildlg', 'Strategy detail', h('div', {}, h('div', { class: 'cap' }, `${sys.name} · strategy detail`), h('h1', { 'data-detail-name': m.id }, nameIn(m, sys))),
       h('div', { class: 'detail2', 'data-mix-detail': m.id }, h('div', { class: 'outcome' }, h('div', { class: 'cap' }, 'Design outcome'),
         h('div', { class: 'pair' }, h('div', {}, svg(plan(M)), h('small', {}, 'Concept plan')), h('div', {}, svg(section(M)), h('small', {}, 'Form'))),

@@ -105,7 +105,7 @@ export const THEMES = {
   // R3.3 · Overview as a landscape drawing: the planting is the subject, everything else is pale context (no lawn is offered)
   landscape: {
     lines: { bldMain: [0.6, '#CDD0CA'], bldVert: [0.4, '#DFE1DC'], bldBase: [0.4, '#DFE1DC'], context: [0.6, '#CED1CB'], contextThin: [0.35, '#E2E4DF'], trunk: [0.8, '#B4BCAD'], vein: [0.25, '#EAEDE6'], soft: [0.45, '#CFD3CA'], hard: [0.3, '#E0E2DC'], candidate: [0.45, '#CBD2C5'], fixed: [0.6, '#C4CACA'], contour: [0.3, '#E6E8E2'], contourIndex: [0.4, '#DCDFD7'] },
-    fills: { candidate: '#F1F4EC', lawn: '#F7F8F4', bed: '#F2F4EE' }, treeOutline: '#D3D8CD', crownOpacity: 0.08,
+    fills: { candidate: '#F1F4EC', lawn: '#F7F8F4', bed: '#F2F4EE' }, treeOutline: '#D3D8CD', crownOpacity: 0.08, points: '#C9CECB',
   },
   focus: {
     lines: { bldMain: [0.7, '#C6C9C2'], bldVert: [0.45, '#DADCD6'], bldBase: [0.45, '#DADCD6'], context: [0.7, '#C6C9C2'], contextThin: [0.4, '#DEE0DA'], trunk: [0.9, '#A9B3A1'], vein: [0.25, '#E8EBE3'], soft: [0.5, '#C6CAC1'], hard: [0.35, '#DCDED8'], candidate: [1.3, '#6B8160'], fixed: [0.7, '#BAC1C1'], contour: [0.3, '#E4E6DF'], contourIndex: [0.4, '#D9DCD3'] },
