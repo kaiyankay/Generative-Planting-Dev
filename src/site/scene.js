@@ -477,14 +477,24 @@ export class SiteScene {
     this.hullMat.uniforms.uW.value = TREE_OUTLINE.px / z;
     if (this.veins) this.veins.visible = z > 3.2;                   // level of detail: arcs only when a crown is large on screen
     if (this.onBefore) this.onBefore();      // what must follow the camera before a frame is drawn (the plant geometry of Overview: what is in view, at which detail)
-    this.renderer.render(this.scene, this.camera); this.frames++;
+    this.renderer.render(this.scene, this.drawCamera); this.frames++;
     if (this.onRender) this.onRender();
   }
   renderNow() { if (this._raf) { cancelAnimationFrame(this._raf); this._raf = 0; } this._render(); }
-  project(x, y, z) { const v = this.W(x, y, z).project(this.camera); return [(v.x * 0.5 + 0.5) * this.w, (-v.y * 0.5 + 0.5) * this.h, v.z]; }
+  project(x, y, z) { const v = this.W(x, y, z).project(this.drawCamera); return [(v.x * 0.5 + 0.5) * this.w, (-v.y * 0.5 + 0.5) * this.h, v.z]; }
+  // AN OPTIONAL LENS (05 Overview, Axo). The orthographic camera and its controls stay the one camera of the site: place,
+  // direction and scale are read and set there as before. With the lens on, the frame is drawn through a perspective
+  // camera that stands on the same line of sight, at the distance where the ground under the target has the same scale
+  // (a little further, as the Plant Representation Lab does: what is near is drawn larger and needs room).
+  setLens(on) { if (!!this.lens === !!on) return; this.lens = on ? new THREE.PerspectiveCamera(30, 1, 0.05, 6000) : null; this.requestRender(); }
+  get drawCamera() {
+    const L = this.lens; if (!L) return this.camera; const t = this.controls.target, d = this.camera.position.clone().sub(t).normalize(), dist = Math.max(0.6, ((this.h || 1) / 2 / this.camera.zoom / Math.tan((L.fov * DEG) / 2)) * 1.16);
+    L.aspect = (this.w || 1) / (this.h || 1); L.near = Math.max(0.05, dist * 0.02); L.far = dist + 3000; L.position.copy(t).addScaledVector(d, dist); L.up.set(0, 1, 0); L.lookAt(t); L.updateProjectionMatrix(); L.updateMatrixWorld(); L.userData.distance = dist; return L;
+  }
 
   // ---------------------------------------------------------------- picking: against world geometry, never against what is on screen
   _ray(px, py) {
+    if (this.lens) { const L = this.drawCamera, o = L.position.clone(), d = new THREE.Vector3((px / this.w) * 2 - 1, -(py / this.h) * 2 + 1, 0.5).unproject(L).sub(o).normalize(); return { o, d }; }      // through the lens every ray leaves the eye
     const o = new THREE.Vector3((px / this.w) * 2 - 1, -(py / this.h) * 2 + 1, -1).unproject(this.camera), d = new THREE.Vector3(); this.camera.getWorldDirection(d); return { o, d };
   }
   groundAt(px, py) {
