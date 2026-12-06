@@ -1,6 +1,6 @@
 {
  "preview": "development preview, not a release",
- "sourceBranch": "feature/knowledge-base-expansion",
- "sourceCommit": "6f69ef752386dff8d909a7227a9772ef4bb788a4",
- "deployed": "2026-12-06T19:38:01Z"
+ "sourceBranch": "feature/phase-03-corrective",
+ "sourceCommit": "c1366fa4f963e80582f127085ff5255bb12608ac",
+ "deployed": "2026-12-06T20:34:38Z"
 }
