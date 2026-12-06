@@ -1,4 +1,210 @@
-# Knowledge Base Expansion — coverage before and after
+# Knowledge Base — coverage
+
+## Round 2 (2026-12-06): horticultural research layer
+
+Measured with the product's own reader (`KnowledgeStore.load` → `composeKnowledge` → `plantFacts()`, Main Mall region, headless
+Chrome; `tools/kb/audit_coverage.js`, `tools/kb/coverage_report.py`), public files only, as a visitor of the GitHub Pages
+preview gets them. **Round 1** = the commit `8e491b7` state (seed + USDA layer + core layer), re-audited with the same reader.
+**Round 2** = this branch: the same files plus `horticultural_research.layer.json` and the rebuilt core layer. No plant was
+added: 413 plants in both.
+
+*Core set* = recipe members, plants with a regional profile (profiled / candidate / regional supplement) and the Lab species.
+It reads 274 plants, not 260 as in round 1: 14 plants of the baseline now carry a regional-supplement profile through the
+public layers, so the same definition takes them in.
+
+**Core-complete** is unchanged from round 1 (identity at species or cultivar rank; growth form; mature height; mature spread;
+light; moisture; flowering season or evergreen/deciduous; regional evidence or a recorded origin; height, spread, light and
+moisture each traceable to a source claim). Nothing was relaxed.
+
+| Attribute | Round 1 all | Round 2 all | Round 1 core | Round 2 core |
+|---|---|---|---|---|
+| Total plants | 413 | 413 | 274 | 274 |
+| Scientific identity | 403 | 403 | 264 | 264 |
+| Common name | 277 | 277 | 162 | 162 |
+| Family | 377 | 377 | 243 | 243 |
+| Growth form | 400 | 400 | 263 | 263 |
+| Mature height | 237 | 391 | 140 | 257 |
+| Mature height (sources agree) | 220 | 350 | 133 | 229 |
+| Mature spread | 59 | 375 | 27 | 243 |
+| Mature spread (sources agree) | 56 | 340 | 25 | 209 |
+| Light | 205 | 394 | 118 | 258 |
+| Moisture | 221 | 385 | 140 | 249 |
+| Soil / Drainage | 204 | 205 | 121 | 121 |
+| pH | 160 | 160 | 98 | 98 |
+| Flowering period (months or seasons) | 222 | 351 | 130 | 230 |
+| Flowering period (months) | 66 | 224 | 45 | 183 |
+| Flower colour | 178 | 313 | 102 | 206 |
+| Evergreen / Deciduous | 180 | 231 | 105 | 133 |
+| Growth habit | 190 | 371 | 105 | 243 |
+| Hardiness zone (USDA) | 48 | 48 | 34 | 34 |
+| Regional evidence (any) | 240 | 248 | 118 | 124 |
+| Regional evidence (supports) | 58 | 79 | 25 | 33 |
+| Landscape use | 55 | 55 | 21 | 21 |
+| Source-linked claims (plants with ≥1) | 333 | 408 | 200 | 271 |
+| Pollinator records (Robertson) | 38 | 38 | 38 | 38 |
+| Plant relations on record | 10 | 10 | 10 | 10 |
+| Plant community records (recipe member) | 217 | 217 | 217 | 217 |
+| **Core-complete plants** | 39 | 217 | 19 | 103 |
+
+| How the fact is held (plants) | Round 1 all | Round 2 all | Round 1 core | Round 2 core |
+|---|---|---|---|---|
+| Mature height — recorded source | 159 | 382 | 99 | 254 |
+| Mature height — unverified only (Wikipedia) | 78 | 9 | 41 | 3 |
+| Mature height — inferred only (rule reading / inherited) | 0 | 0 | 0 | 0 |
+| Mature spread — recorded source | 33 | 370 | 17 | 243 |
+| Mature spread — unverified only (Wikipedia) | 26 | 5 | 10 | 0 |
+| Mature spread — inferred only (rule reading / inherited) | 0 | 0 | 0 | 0 |
+| Light — recorded source | 10 | 317 | 10 | 214 |
+| Light — unverified only (Wikipedia) | 86 | 17 | 37 | 5 |
+| Light — inferred only (rule reading / inherited) | 109 | 60 | 71 | 39 |
+| Moisture — recorded source | 10 | 287 | 10 | 190 |
+| Moisture — unverified only (Wikipedia) | 145 | 50 | 91 | 29 |
+| Moisture — inferred only (rule reading / inherited) | 66 | 48 | 39 | 30 |
+| Flowering period — recorded source | 141 | 342 | 83 | 226 |
+| Flowering period — unverified only (Wikipedia) | 85 | 19 | 49 | 8 |
+| Flowering period — inferred only (rule reading / inherited) | 0 | 0 | 0 | 0 |
+| Flower colour — recorded source | 104 | 283 | 54 | 184 |
+| Flower colour — unverified only (Wikipedia) | 74 | 30 | 48 | 22 |
+| Flower colour — inferred only (rule reading / inherited) | 0 | 0 | 0 | 0 |
+| Growth habit — recorded source | 67 | 318 | 67 | 226 |
+| Growth habit — unverified only (Wikipedia) | 74 | 28 | 24 | 11 |
+| Growth habit — inferred only (rule reading / inherited) | 46 | 19 | 12 | 4 |
+| Operational planting height | 220 | 350 | 133 | 229 |
+| Operational planting radius (spread) | 56 | 340 | 25 | 209 |
+| Operational height and radius | 48 | 306 | 21 | 188 |
+| Sizes apart (sources disagree; designer chooses) | 18 | 70 | 8 | 56 |
+| **Core-complete on recorded sources only** | 10 | 161 | 10 | 85 |
+
+
+How to read the second table:
+
+- **recorded source**: at least one claim states the value: an extension service, garden, trial, breeder, nursery,
+  government page or flora.
+- **unverified only**: the only claims are Wikipedia readings.
+- **inferred only**: the only claims are rule readings (USDA shade tolerance → light, KB-L1; drought/anaerobic tolerance →
+  moisture, KB-W1; USDA habit) or attributes inherited from the species (KB-I1).
+- **Operational**: the size the engine actually draws and places with, from `operational()` in `member.js`. When the sources
+  of a size are more than 25 % apart (A-S1 "disagree"), the engine gives no operational size and the designer chooses. That
+  is the "sizes apart" row.
+
+## Results
+
+- **Core-complete: 39 → 217 plants** (103 of the 274 core-set plants). **161 of them rest on recorded sources only** (85 in
+  the core set), with no Wikipedia-only or inferred-only size, light, moisture or season. The target of 100 fairly complete
+  plants is met by both counts.
+- **Operational planting sizes: height and radius together 48 → 306 plants**; radius alone 56 → 340.
+- **By growth form** (complete, round 1 → round 2, of all): tree 20 → 45 of 52 · shrub 10 → 66 of 78 · forb 6 → 72 of 165 ·
+  grass 2 → 21 of 55 · fern 1 → 9 of 10 · bulb 0 → 3 of 32 · sedge 0 → 1 of 8 · unknown form 0 of 13.
+- **Recipe members** complete 6 → 68 of 217; **regional-profile plants** complete 101 of 254.
+- **Cultivars (103):** 875 cultivar-specific claims on 97 cultivars, from breeders and introducers, trial reports (Chicago
+  Botanic Garden), US plant patents, RHS and specialist nurseries. A species value is never written onto a cultivar.
+  - 74 cultivars now have an operational height and radius (round 1: 0).
+  - Only 8 are core-complete: Acer palmatum 'Bloodgood' and 'Osakazuki', Achillea 'Moonshine', Baptisia 'Carolina
+    Moonlight', Echinops ritro 'Veitch's Blue', Hamamelis × intermedia 'Jelena', Perovskia atriplicifolia 'Little Spire',
+    Persicaria amplexicaulis 'Firetail'.
+  - What holds the others back: regional evidence (95), season (26), traceability (20), spread (12), moisture (12),
+    height (9), light (4).
+- **Lab species**: all nine have height, spread, light and moisture. Sporobolus heterolepis and Mertensia virginica lack
+  regional evidence. Echinacea purpurea height, and Arctostaphylos uva-ursi and Gaultheria shallon spread, are apart
+  (below).
+
+## Where the gap is now: regional evidence
+
+**117 plants miss only regional evidence** (60 of them cultivars; 110 in the core set). Regional evidence must speak for
+Vancouver, BC or the maritime Pacific Northwest:
+
+- Great Plant Picks covers 23 plants;
+- regional conservation, university and native-nursery pages (EMSWCD, UW Botanic Gardens, GOERT, PNW native nurseries) cover some natives;
+- City of Vancouver inventories cover street trees.
+
+Cultivars of perennials and bulbs rarely appear in any of these. The open route is a regional record by a designer or
+nursery (the survey path, or "Propose missing values"). Nothing was filled to close this gap.
+
+Other single gaps: season only 7 plants, growth form only 3.
+
+## Conflicts kept, not resolved
+
+Cross-validation found more disagreement than round 1 had: **70 plants have a size whose sources are more than 25 % apart**
+(41 heights, 35 spreads; round 1: 18). Every figure stays as a claim with its source. The engine gives no operational size for
+that dimension, so the drawing assumes one and says so. This costs operational sizes that one source alone had given before
+(29 sizes against the pre-cross-check state), but it is the honest state.
+
+Ages and dated sizes were separated first, so that a size at a stated age does not create a false conflict. Rule R-5 keeps
+Great Plant Picks 10-year sizes, trial measurements and patent plants only where no undated mature size exists.
+
+Heights apart: Ajuga reptans, Amorpha canescens, Berberis aquifolium, Carex stricta, Cephalanthus occidentalis,
+Cercidiphyllum japonicum, Clethra alnifolia, Cornus nuttallii, Cornus sericea, Echinacea purpurea, Eleocharis obtusa,
+Eryngium × zabelii 'Big Blue', Glyceria striata, Holodiscus discolor, Juncus effusus, Juncus torreyi, Liriope muscari, Lobelia
+spicata, Malus fusca, Myrica gale, Nyssa sylvatica, Oemleria cerasiformis, Packera aurea, Papaver orientale 'Mrs. Perry', Pinus
+contorta, Prunella vulgaris, Pseudotsuga menziesii, Quercus palustris, Rhododendron viscosum, Rosa nutkana, Rosa palustris,
+Rubus parviflorus, Symphoricarpos albus, Symphyotrichum 'Little Carlow', Symphyotrichum oolentangiense, Thuja plicata, Tilia
+cordata, Tsuga heterophylla, Tulipa humilis 'Persian Pearl', Vaccinium ovatum, Viburnum lentago.
+
+Spreads apart: Alcalthaea suffrutescens 'Park Allee', Allium amethystinum 'Red Mohican', Allium christophii, Allium lusitanicum
+'Summer Beauty', Arctostaphylos uva-ursi, Asclepias tuberosa, Calamintha nepeta subsp. nepeta, Carex radiata, Carex stricta,
+Cephalanthus occidentalis, Cercidiphyllum japonicum, Crocus tommasinianus 'Roseus', Echinacea purpurea 'Fatal Attraction',
+Echinops bannaticus 'Starfrost', Eragrostis spectabilis, Eryngium yuccifolium, Eupatorium hyssopifolium, Eupatorium
+perfoliatum, Gaultheria shallon, Iris sibirica 'Caesar's Brother' and 'Perry's Blue', Liatris spicata, Lilium martagon 'Claude
+Shride', Lobelia cardinalis, Monarda fistulosa, Persicaria amplexicaulis 'Alba', Prunus serrulata, Pseudotsuga menziesii,
+Rhododendron groenlandicum, Rosa nutkana, Scirpus atrovirens, Symphyotrichum 'Little Carlow', Symphyotrichum lateriflorum
+'Horizontalis', Tulipa clusiana 'Lady Jane', Tulipa viridiflora 'Spring Green'.
+
+Facts lost against round 1: only evergreen for Cornus canadensis and Schoenoplectus tabernaemontani, where NC State and USDA
+now disagree (the engine sets a disagreeing evergreen to unknown).
+
+**Cross-checks**: 68 claims carry a cross-check from a reference-only source (51 agree, 11 differ, 6 not comparable). Only 4
+attributes rest on a reference-only reading with no independent source, and those are not written.
+
+## What the product reads differently (engine functions, not UI)
+
+From `tools/kb/verify_product.js` (`data/verify_after.json` = round 1, `data/verify_round2.json` = round 2). Established
+plants stay 397. Plants with an operational spread go 56 → 340; plants whose spread sources are apart go 3 → 35.
+
+| Recipe | Members | With planting radius (round 1 → now) | Sizes apart now | Need a proposed size (round 1 → now) | Height · light · moisture known (now) |
+|---|---|---|---|---|---|
+| A-block | 53 | 0 → 38 | 8 | 53 → 15 | 47 · 49 · 48 |
+| B-matrix | 42 | 0 → 34 | 6 | 42 → 8 | 41 · 40 · 36 |
+| BIRD | 9 | 2 → 9 | 0 | 7 → 0 | 7 · 9 · 9 |
+| C-grouping | 34 | 1 → 28 | 6 | 33 → 6 | 32 · 34 · 31 |
+| ME | 75 | 8 → 60 | 7 | 67 → 15 | 64 · 75 · 75 |
+| MW | 56 | 3 → 43 | 5 | 53 → 13 | 48 · 56 · 56 |
+| RG | 29 | 3 → 25 | 2 | 26 → 4 | 24 · 29 · 29 |
+| T-triangles | 0 | 0 → 0 | 0 | 0 → 0 | 0 · 0 · 0 |
+
+| Method · role | Pass (round 1 → now) | Unknown (round 1 → now) | Pass with regional support (round 1 → now) |
+|---|---|---|---|
+| matrix-based · matrix | 23 → 38 | 23 → 5 | 0 → 1 |
+| matrix-based · emergent | 76 → 157 | 88 → 7 | 2 → 17 |
+| matrix-based · groundcover | 22 → 52 | 193 → 93 | 1 → 7 |
+| matrix-based · filler | 9 → 9 | 150 → 150 | 0 → 0 |
+| true-meadow · cool-season | 22 → 22 | 150 → 150 | 2 → 2 |
+| true-meadow · warm-season | 17 → 17 | 150 → 150 | 0 → 0 |
+| true-meadow · n-fixer | 6 → 6 | 242 → 242 | 1 → 1 |
+| true-meadow · filler | 9 → 9 | 150 → 150 | 0 → 0 |
+| maximal-color · base-block | 65 → 152 | 122 → 35 | 4 → 19 |
+| maximal-color · emergent | 218 → 218 | 0 → 0 | 2 → 18 |
+| maximal-color · ephemeral | 32 → 32 | 0 → 0 | 0 → 1 |
+| maximal-color · filler | 9 → 9 | 150 → 150 | 0 → 0 |
+| under-trees · clumping | 22 → 105 | 136 → 10 | 1 → 8 |
+| under-trees · clonal | 24 → 56 | 213 → 32 | 4 → 9 |
+| under-trees · winter | 6 → 20 | 203 → 120 | 4 → 9 |
+| under-trees · color | 31 → 142 | 191 → 44 | 5 → 14 |
+| under-trees · ephemeral | 0 → 16 | 30 → 2 | 0 → 0 |
+
+The True Meadow roles and every "filler" role are unchanged. Their criteria rest on attributes this round did not research:
+cool/warm season growth, nitrogen fixation, short life. The Methods, Recipes and Placement logic are unchanged. Only the
+records they read grew.
+
+## Files
+
+- `data/audit_round2.json`: one row per plant: what `plantFacts` reads, with the evidence class of each used claim (`ev`)
+  and the operational sizes (`op`).
+- `data/coverage_round2.json`: the summaries above.
+- `data/verify_round2.json`: the engine read above.
+
+---
+
+## Round 1 (2026-12-06): open-source traits layer
 
 Measured 2026-12-06 with the product's own reader: `KnowledgeStore.load` → `composeKnowledge` → `plantFacts()` for the Main Mall
 region, in headless Chrome (`tools/kb/audit_coverage.js`, `tools/kb/coverage_report.py`). **Before** = baseline `95a4253`

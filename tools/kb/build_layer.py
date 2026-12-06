@@ -17,9 +17,14 @@ Rules (each one is written into the claims it produces):
          retention, growth season, nitrogen fixation, lifespan and drought tolerance, and only where it has no record of its own
          for that attribute. Height, spread, flower colour, flowering time, habit and form are NEVER inherited. Each inherited
          claim names the species claim it copies (inheritedFrom) and is marked knowledgeKind 'inherited_attribute'.
+         Round 2: a species record of the research layer (horticultural_research.layer.json) may be inherited the same way,
+         and a cultivar's own researched record of an attribute stops inheritance of that attribute.
   KB-S2  a new size (Wikipedia, NRCS, Urban Tree Database) is written only for a plant whose seed and earlier public layers hold
          no size of that kind: the engine reads "up to 30 cm" as 0.3 m, and a tertiary figure must not break the agreement (A-S1)
          of the sources the seed already holds. The same holds for a Wikipedia habit where the seed has a habit or form.
+  KB-S3  (round 2) Wikipedia is auxiliary: where horticultural_research.layer.json holds a recorded size, light, moisture or
+         habit/form of a plant, no Wikipedia value of that attribute is written, and no USDA rule reading (KB-L1 / KB-W1) of light
+         or moisture either: a recorded value comes before a reading. Flowering and colour readings stay (they add months).
   KB-S1  a size outside the plausible band of its growth form (forb height > 3.5 m, tree spread > 40 m ...) is not taken;
          it is listed in tools/kb/out/qc.json for review. A band is a QC limit, never a value.
 
@@ -54,7 +59,8 @@ SOURCES = [
     {'id': 'cov_trees', 'title': 'City of Vancouver public trees (street and park trees)', 'url': 'https://opendata.vancouver.ca/explore/dataset/public-trees/', 'licence': 'Open Government Licence – Vancouver (attribution: "Contains information licensed under the Open Government Licence – Vancouver").', 'type': 'municipal'},
 ]
 
-# KB-I1 copies values only from openly licensed sources; a seed claim from MOBOT, RHS, OSU, GPP or E-Flora stays on its species
+# KB-I1 copies values only from openly licensed sources and (round 2) from research-layer claims, which are cited fact by fact;
+# a seed claim from MOBOT, RHS, OSU, GPP or E-Flora stays on its species
 OPEN_SOURCES = {'usda_plants', 'usda_nrcs', 'usda_fs_utd', 'wikipedia', 'vascan', 'gbif', 'wcvp', 'cov_trees'}
 TAG = {'usda_plants': 'usda', 'usda_fs_utd': 'utd', 'usda_nrcs': 'nrcs', 'wikipedia': 'wiki', 'vascan': 'vascan', 'gbif': 'gbif', 'wcvp': 'wcvp', 'cov_trees': 'cov'}
 
@@ -91,6 +97,13 @@ def main():
     for c in OLD['claims']: oldf[c['subject']].add(c['field'])
     seedf = defaultdict(set)
     for c in S['claims']: seedf[c['subject']].add(c['field'])
+    # KB-S3 (round 2): Wikipedia is an auxiliary source. Where the per-plant research layer holds a recorded value of a size,
+    # light, moisture or habit/form, no Wikipedia value of that attribute is written (it would only widen or break agreement)
+    RESP = ROOT / 'data/knowledge/horticultural_research.layer.json'
+    RES = json.loads(RESP.read_text()) if RESP.exists() else {'claims': [], 'sources': []}
+    resf = defaultdict(set)
+    for c in RES['claims']: resf[c['subject']].add(c['field'])
+    AUX = {'mature_height', 'mature_spread', 'exposure', 'water_drainage', 'habit', 'form'}
     claims, plants, qc = [], {}, {'dropped_sizes': [], 'notes': []}
 
     # ---------------------------------------------------------------- identities: additions and patches
@@ -199,7 +212,7 @@ def main():
         have = oldf[pid] | ({f for f in seedf[pid]} if False else set())
         C = lambda field, value, st, basis='recorded', kind='attribute', conf=0.7: claims.append(claim(pid, field, '02', 'usda_plants', value, st, 'place:north_america', ctx, url, kind=kind, conf=conf, basis=basis))
         st_ = ch.get('Shade Tolerance')
-        if st_ in ('Low', 'Medium', 'High'):
+        if st_ in ('Low', 'Medium', 'High') and 'exposure' not in resf[pid]:   # KB-S3: a rule reading is not written beside a recorded light
             L = {'Low': ['exposure:full_sun'], 'Medium': ['exposure:full_sun', 'exposure:part_sun_part_shade'], 'High': ['exposure:part_sun_part_shade', 'exposure:shade']}[st_]
             C('exposure', {'kind': 'categorical', 'data': L, 'value_label': [LIGHT_LABEL[x] for x in L], 'raw': st_}, f'USDA PLANTS gives the shade tolerance of {nm} as "{st_}"; read by rule KB-L1 as {", ".join(LIGHT_LABEL[x].lower() for x in L)}' + (' (tolerance of full sun is not stated by this field).' if st_ == 'High' else '.'), basis='reading', conf=0.55)
         dt, an = ch.get('Drought Tolerance'), ch.get('Anaerobic Tolerance')
@@ -210,7 +223,7 @@ def main():
             elif dt in ('Low', 'None'): W |= {'moist'}
             if an == 'High': W |= {'moist', 'wet'}
             elif an == 'Medium': W |= {'moist'}
-            if W:
+            if W and 'water_drainage' not in resf[pid]:   # KB-S3: a rule reading is not written beside a recorded moisture
                 Wl = [w for w in ('dry', 'average', 'moist', 'wet') if w in W]
                 C('water_drainage', {'kind': 'categorical', 'data': ['water:' + w for w in Wl], 'value_label': [w.capitalize() for w in Wl], 'raw': {'drought_tolerance': dt, 'anaerobic_tolerance': an}}, f'USDA PLANTS gives {nm} drought tolerance "{dt}" and anaerobic tolerance "{an}"; read by rule KB-W1 as soil moisture {", ".join(Wl)}. A reading of two tolerances, not a measured moisture need.', basis='reading', conf=0.5)
         soil = [k for k, lab in (('Adapted to Coarse Textured Soils', 'sandy'), ('Adapted to Medium Textured Soils', 'loamy'), ('Adapted to Fine Textured Soils', 'clay')) if ch.get(k) == 'Yes' for k in [lab]]
@@ -286,6 +299,7 @@ def main():
             n = f'{pi + 1:02d}'; url = f"{pg['url']}?oldid={pg['revid']}"
             ctx = f"Wikipedia article \"{pg['title']}\", revision {pg['revid']} ({pg['timestamp'][:10]})" + (f"; read for the cultivar '{cv}' only" + (' from the sentences of the species article that name it' if pg['mode'] == 'cultivar_in_species' else '') if cv else '') + '; a general description, not a record for any region'
             def W(field, value, st, locs, scope='description', basis='recorded', conf=0.55, place='place:global'):
+                if field in AUX and field in resf[pid]: return   # KB-S3
                 claims.append(claim(pid, field, n, 'wikipedia', value, st, place, ctx, url, conf=conf, cultivar=cv, scope=scope, basis=basis, revid=pg['revid'], title=pg['title'], locator=[s[:220] for s in locs[:2]]))
             who = f"'{cv}'" if cv else pg['title']
             for field, d, meas, ok in size_readings(R, form, pid):
@@ -394,7 +408,10 @@ def main():
             claims.append(claim(pid, 'native_range', '01', 'wcvp', {'kind': 'categorical', 'data': {'native': nat, 'introduced': intro}}, f"WCVP native range of {t['query']}: {', '.join(nat[:12])}{' …' if len(nat) > 12 else ''}" + (f"; introduced in {', '.join(intro[:8])}{' …' if len(intro) > 8 else ''}" if intro else '') + '.', 'place:global', 'World Checklist of Vascular Plants distribution (TDWG level-3 areas) through GBIF; an origin, not a suitability', f"https://www.gbif.org/species/{(t['gbif'].get('accepted') or {}).get('key') or t['gbif'].get('usageKey')}", conf=0.8))
 
     # ---------------------------------------------------------------- KB-I1: attribute-level inheritance for cultivars
-    allc = S['claims'] + OLD['claims'] + claims
+    # the per-plant research layer (build_research_layer.py, run first): a cultivar's own researched record blocks inheritance
+    # of that attribute, and a species' researched light / moisture / leaf retention may be inherited like an open record
+    res_src = {s_['id'] for s_ in RES['sources']}
+    allc = S['claims'] + OLD['claims'] + claims + RES['claims']
     by = defaultdict(list)
     for c in allc: by[c['subject']].append(c)
     allp = {**seedP}
@@ -409,7 +426,7 @@ def main():
         for c in by[sid]:
             f = c['field']
             if c.get('context', {}).get('cultivar') or c.get('active') is False or c.get('origin') == 'user': continue
-            if (c.get('source') or {}).get('id') not in OPEN_SOURCES: continue   # values of sources without a reuse licence are not copied to another entity
+            if (c.get('source') or {}).get('id') not in OPEN_SOURCES | res_src: continue   # values of sources without a reuse licence are not copied to another entity
             if (c.get('context') or {}).get('scope') == 'habitat': continue   # where the species grows wild is no guidance for a garden cultivar
             if f in INHERIT_FIELDS and f not in own:
                 val = c['value']
@@ -440,7 +457,7 @@ def main():
              'licence': 'Built only from openly licensed sources: USDA PLANTS (US public domain), GBIF Backbone / GBIF occurrence counts (CC BY 4.0), VASCAN (CC0), WCVP via GBIF (CC BY 4.0), City of Vancouver open data (OGL – Vancouver) and Wikipedia (CC BY-SA 4.0; values with revision and a short attributed locator). This layer as a whole is offered under CC BY-SA 4.0 because of the Wikipedia locators. KPU, Missouri Botanical Garden, NC State, Great Plant Picks, E-Flora BC and PFAF were NOT read in bulk: their terms forbid it or give no licence (see docs/knowledge-base/SOURCES.md).',
              'note': 'Knowledge Base Expansion (2026-12-06). Identity patches, 125 regional additions, and source-linked claims on height, spread, light, moisture, soil, pH, flowering, flower colour, leaf retention, habit, uses, ecology, invasive status, origin, native range and Metro Vancouver presence. Rules P-1..P-3, KB-L1, KB-W1, KB-I1, KB-S1 are stated in tools/kb/build_layer.py and docs/knowledge-base/KNOWLEDGE_HANDOFF.md. Every claim is unverified until a person checks it; readings and inherited values say so. Built by tools/kb/build_layer.py; drop this file and the engine runs without it.',
              'predicates': {'regional_occurrence': {'label': 'Occurrence records in the region (GBIF)', 'group': 'place', 'note': 'presence, not suitability'}, 'native_range': {'label': 'Native range (WCVP)', 'group': 'place', 'note': 'an origin, not a suitability'}, 'origin_status': {'label': 'Origin status in the region', 'group': 'place', 'note': 'native or not, as a source lists it; an origin is not a suitability'}},
-             'sources': SOURCES, 'plants': plist, 'claims': claims}
+             'sources': SOURCES + [x for x in RES['sources'] if x['id'] in {c['source']['id'] for c in claims}], 'plants': plist, 'claims': claims}
     OUT.write_text(json.dumps(layer, indent=0, ensure_ascii=False) + '\n')
     QC.mkdir(parents=True, exist_ok=True)
     (QC / 'qc.json').write_text(json.dumps(qc, indent=1, ensure_ascii=False))

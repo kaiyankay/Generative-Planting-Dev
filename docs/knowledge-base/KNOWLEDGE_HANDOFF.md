@@ -1,4 +1,138 @@
-# Knowledge Base Expansion — handoff
+# Knowledge Base — handoff
+
+## Round 2 (2026-12-06): plant-by-plant horticultural research
+
+Branch `feature/knowledge-base-expansion`, on top of round 1 (`8e491b7`). No plant was added (413). No UI, Method, Recipe
+or Placement logic was changed. Product paid AI API requests: **0**. No value comes from a model's memory or estimate:
+every claim names its page, and the page was checked for the stated words before the build accepted it.
+
+### What is where
+
+| Path | What | Tracked / public |
+|---|---|---|
+| `data/knowledge/horticultural_research.layer.json` | **the new layer**: 3 004 claims on 389 plants, 89 sources, 888 cited pages | tracked, public |
+| `data/knowledge/layers.json` | lists it third (after the core layer), `optional: true`, `visibility: public` | tracked |
+| `data/knowledge/core_plant_traits.layer.json` | rebuilt: KB-S3 drops the Wikipedia / rule readings the research layer supersedes; KB-I1 also inherits from research-layer species claims | tracked |
+| `tools/kb/research_sources.json` | the source registry: class (OPEN / CITE-FACTS), hosts, terms found, regional flag; `restricted_hosts` = reference only | tracked |
+| `tools/kb/RESEARCH_PROTOCOL.md` | what a record states, source rules, build rules, waves | tracked |
+| `tools/kb/read_ncstate.py`, `read_gpp.py` | scripted readers: NC State Plant Toolbox labelled fields; Great Plant Picks quick facts (headless Chrome) | tracked |
+| `tools/kb/verify_research.py` | fetches each cited page once (cache), checks the locator and the numbers, classes the source | tracked |
+| `tools/kb/build_research_layer.py` | verified records → the layer, rules R-1..R-6 | tracked |
+| `tools/kb/out/research_qc.json` | every record refused, with the reason | tracked |
+| `docs/knowledge-base/SOURCES.md`, `COVERAGE.md`, `data/*_round2.json` | sources and terms; coverage, product read | tracked |
+| `tools/.cache/kb/research/` | agent task files and batches, `verified.json`, the page cache (text of every cited page) | **git-ignored, never pushed** |
+
+### How a fact gets in
+
+1. **Scripts**: NC State for every plant; Great Plant Picks for the 23 plants it lists.
+2. **Research agents**, in three waves, one task file each, plant by plant, as a designer would:
+   - natives: extension services and native-plant nurseries;
+   - cultivars: breeders and introducers, trial reports, patents, RHS, specialist nurseries;
+   - bulbs: bulb growers.
+
+   Each record holds the page's own words for the value (`raw`), the unit, the conditions, the place and the knowledge
+   kind. Wave 3 also sought a second, independent source for every size held by one source.
+3. **`verify_research.py`** fetches the page (never a reference-only host) and accepts a record only if the words are on
+   the page and the numbers match: 3 227 of 3 578.
+4. **`build_research_layer.py`** applies the rules below and writes the layer. `build_layer.py` then rebuilds the core layer
+   against it.
+
+### Knowledge kinds (`knowledgeKind` on each claim)
+
+| Kind | Where | Claims |
+|---|---|---|
+| Horticultural specification | research layer: extension, garden, nursery statement for cultivation | 1 977 |
+| Cultivar-specific | research layer: a page about that cultivar (breeder, trial, patent, nursery, RHS) | 817 (875 claims carry a cultivar context, on 97 cultivars) |
+| Regional observation | research layer, `place:pnw`: Great Plant Picks, PNW conservation districts, UW, PNW native nurseries | 145 |
+| Recorded botanical | research layer: FEIS and floras, wild plants | 55 |
+| Trial measurement | research layer: measured in a trial | 10 |
+| Inherited | core layer, KB-I1: light, moisture, soil, hardiness … from the species, never size, colour, time or habit | 252 |
+| Recorded attribute (open data) | core layer: USDA, NRCS, VASCAN, Wikipedia (auxiliary) | 2 464 |
+| Design assumption | not stored as knowledge: the engine assumes a size only for drawing, and says so in the plan ("N spreads assumed") | — |
+| Unknown | not filled: `F.gaps` lists it; a disagreeing evergreen or size becomes unknown / apart | — |
+
+### Rules (also written into the claims and the build's docstring)
+
+- **R-1**: only records with check `ok` (locator on the page, numbers and value words in it).
+- **R-2**: one claim per plant, attribute and source (several pages of one publisher are one source).
+- **R-3**: a one-sided "up to X" is refused where another surviving source gives a range. The engine reads "up to X" as
+  X–X.
+- **R-4**: growth-form bands (`build_layer.BAND_H / BAND_W`) as QC limits.
+- **R-5**: a size at a stated age is written only where no other public source holds an undated mature size. This covers
+  Great Plant Picks 10-year sizes, trial plants, patent plants and "N-year-old" plants. It keeps a young-plant size from
+  creating a false conflict.
+- **R-6**: a record from a reference-only host becomes `crossChecks: [{publisher, url, agrees, note}]` on a claim that has
+  its own independent source. No text is kept, and it is never a basis.
+- **Gymnosperms**: no flowering month, season or colour.
+- **Species / cultivar**:
+  - a species value is never written onto a cultivar, and the reverse is also refused;
+  - seed entities kept at species rank with a quoted cultivar in the name (Hylotelephium 'Herbstfreude') count as
+    cultivars (`cultivar_of`).
+- **KB-S3** (`build_layer.py`): where the research layer holds a size, light, moisture or habit, the Wikipedia reading and
+  the USDA rule readings (KB-L1 / KB-W1) of that attribute are not written.
+- **KB-I1 extended**: a cultivar may inherit a research-layer species claim (site needs only). Its own researched record
+  stops inheritance of that attribute.
+- **Dates**: a claim's `accessed` is the date in the page cache, not the agent's field.
+
+### How to rebuild (offline, from the cache)
+
+```
+/Users/kay/miniconda3/bin/python3 -I tools/kb/verify_research.py --offline   # online without --offline: fetches uncached pages
+/Users/kay/miniconda3/bin/python3 -I tools/kb/build_research_layer.py
+/Users/kay/miniconda3/bin/python3 -I tools/kb/build_layer.py
+/Users/kay/miniconda3/bin/python3 -I tools/kb/build_research_layer.py        # again: the core layer it reads for R-5 changed
+../Generative-Planting-Dev/.venv/bin/python tools/phase03_1/jsrun.py tools/kb/audit_coverage.js <audit.json>
+/Users/kay/miniconda3/bin/python3 -I tools/kb/coverage_report.py <round1_audit.json> <audit.json> --md <md> --json <json>
+../Generative-Planting-Dev/.venv/bin/python tools/phase03_1/jsrun.py tools/kb/verify_product.js <out.json>
+```
+
+To add research, write a batch file in the record format of `RESEARCH_PROTOCOL.md` to `tools/.cache/kb/research/`, register
+any new host in `research_sources.json` (as reference only if its terms forbid software collection), then run the four
+build steps.
+
+### Numbers (detail in COVERAGE.md)
+
+| | Round 1 | Round 2 |
+|---|---|---|
+| Core-complete (all 413) | 39 | **217** |
+| … on recorded sources only | 10 | **161** |
+| Core-complete in the core set (274) | 19 | 103 |
+| Operational height and radius | 48 | 306 |
+| Mature spread (any) | 59 | 375 |
+| Light / moisture recorded by a source | 10 / 10 | 317 / 287 |
+| Sizes apart (designer chooses) | 18 | 70 |
+| Cultivars with operational height + radius | 0 | 74 |
+
+**The target of 100 fairly complete plants is met (217; 161 on recorded sources alone).**
+
+### Gaps, limits and judgement calls for Kay
+
+1. **Regional evidence is the bottleneck**: 117 plants miss only that, 60 of them cultivars. No public source speaks for
+   Vancouver on most perennial cultivars. Routes: designer or nursery records through the survey path; Metro Vancouver Grow
+   Green (its site failed TLS on 2026-12-06); KPU by permission.
+2. **70 conflicting sizes are kept** (COVERAGE.md lists them). 29 operational sizes that one source gave before are now
+   apart. The engine's A-S1 tolerance (25 %) and `operational()` were not touched. Whether nursery cultivar sizes should
+   rank above species-wide figures is a design decision, not a data one.
+3. **Names the agents flagged**, recorded as found, not resolved:
+   - *Salix rosmarinifolia*: sources treat the trade plant as *S. elaeagnos* 'Angustifolia'.
+   - Geranium 'Raven' is *G. phaeum*.
+   - Baptisia Midnight Prairie Blues = 'Midnite' / patent 'Midnight'.
+   - Narcissus 'Lemon Drops' is ambiguous.
+   - Ilex 'M + F', Eragrostis 'spec.', Stachys 'pink (Mrs. Magenta)' and Iris germanica 'mixed' are not real cultivar names.
+   - One Native Plant Trust Physostegia page looked wrong and was not used.
+4. **Lost against round 1**: only evergreen of Cornus canadensis and Schoenoplectus tabernaemontani (NC State vs USDA).
+5. **Process note**: in wave 2, before every host was classified, agents read some pages of hosts later classed reference
+   only or Shopify. Those records are cross-checks only (R-6). They are not re-fetched and none is a basis.
+6. **Not reached**, without working around them: Calscape, Hoffman Nursery, UF/IFAS EDIS (TLS), New Moon, wildflower.org,
+   Grow Green Guide (TLS).
+7. **Tests** (identical to baseline): placement 49/50, Phase 02.2 19/20, Phase 02.1 23/23.
+8. **Discover candidates** change with the records. More plants pass Matrix, Maximal Color and Under Trees roles (COVERAGE.md
+   tables). True Meadow and filler roles are unchanged, because their criteria (season of growth, N-fixation, short life)
+   were not researched.
+
+---
+
+## Round 1 (2026-12-06): open-source traits layer
 
 Branch `feature/knowledge-base-expansion`, cut from `feature/phase-345-final-integration` @ `95a4253`. The commit that adds
 this file is the base for the next agent (Phase 03 corrective work). No UI, Method, Recipe or Placement logic was changed.
