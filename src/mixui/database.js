@@ -9,6 +9,8 @@
 //   a value's evidence                the claims that value was read from and their sources
 //   site compatibility                the plant's comparable records against the ground of the design scope (src/mix/niche.js)
 //   related highlights                recorded relations, recorded recipes, and the designer's own saved mixes. Nothing else.
+//   All plants | Related              the same query as a view of the table: the plants of the whole library that are on record
+//                                     together with the plants in hand, each with its connection (what, with whom, which source)
 //   Must include / Exclude            the project (project.d.plantUse);   Favorite and saved views: this browser (PREFS_KEY)
 //   observations                      the designer's own records in the knowledge store (read here, written in Customize)
 // A value that is not on record is shown as "—": unknown, never zero and never "unsuitable".
@@ -39,6 +41,7 @@ const WATER_ORDER = ['dry', 'average', 'moist', 'wet', 'wide_range'];
 const LEVEL_WORD = { selection: 'Recommended here', inventory: 'Planted here', description: 'Described here', user_record: 'Your record', origin_only: 'Origin only', sightings: 'Sightings only', mention_only: 'Mentioned only' };
 const LEVEL_RANK = ['selection', 'inventory', 'description', 'user_record', 'origin_only', 'sightings', 'mention_only', 'none'];
 const STATUS_WORD = { established: 'Established', candidate: 'Candidate', placeholder: 'Placeholder', provisional: 'Your record' };
+const CONN_WORD = { relation: 'Recorded plant relationship', recipe: 'Recorded planting recipe', own: 'Your saved mix or own record' }, CONN_SHORT = { relation: 'Relationship', recipe: 'Recipe', own: 'Yours' };
 const REL_WORD = { companion: 'companion', co_listed: 'listed together', layered_under: 'layered under', competes: 'competes' };
 const EVIDENCE_WORD = { verified: 'verified', documented: 'documented', unverified: 'not verified', unreviewed: 'not reviewed', user_reported: 'your own statement', user_cited_unverified: 'your citation, not verified', user_accepted_unverified: 'accepted by you, not verified', 'name-match lead': 'a name-match lead' };
 const SEASON_AT = { winter: 1, spring: 4, summer: 7, fall: 10 };
@@ -85,6 +88,7 @@ class PlantDb {
     if (S.view && !Object.hasOwn(DEFAULTS, S.view) && !Object.hasOwn(this.prefs.views, S.view)) { S.view = this.inherited(); S.cols = this.defaultCols(S.view); S.viewBy = null; }
     this.rows(); this.sel = new Set((o.preselect || []).map(pid).filter((id) => this.byId.has(id) && this.canSelect(id))); if (this.single && this.sel.size > 1) this.sel = new Set([[...this.sel][0]]);
     this.active = null; this.evidence = null; this.tray = false; this.filterOpen = false; this.dlg = null; this.draft = null; this.dragging = null; this.done = false;
+    this.relScope = 'all'; this.relKeep = new Set(); this._allAt = null; this._top = null;
     this.build();
   }
 
@@ -174,6 +178,23 @@ class PlantDb {
   // 2 = a recorded relation between the two plants, or records shared with two or more of the plants in hand; 1 = one shared record
   strength(r) { if (!this.S.hints || this.sel.has(r.id)) return 0; const L = this.related().get(r.id); if (!L) return 0; return L.some((x) => x.kind === 'relation') || new Set(L.map((x) => x.with)).size > 1 ? 2 : 1; }
 
+  // ---- All plants | Related: the table as a view of that query. Related shows the plants of the whole library that are on record
+  // together with the plants in hand (never only the page that was open). The search that found those plants is set aside while
+  // Related is shown (it would hide every related plant) and comes back with All plants, as do the page and the place that were
+  // left; the filters stay. A plant picked inside Related joins the plants in hand and stays in the list.
+  setRelScope(k) { if (k === this.relScope) return; const R = this.$('records');
+    if (k === 'related') { this._allAt = { page: this.page, top: R.scrollTop, q: this.V.q }; this.V.q = ''; this.page = 1; this._top = 0; } else { const a = this._allAt || { page: 1, top: 0, q: this.V.q }; this.V.q = a.q; this.page = a.page; this._top = a.top; this._allAt = null; if (this.sort.key === 'conn') this.setSort({ key: 'name', dir: 1 }); }
+    this.$('search').value = this.V.q; this.relKeep = new Set(); this.relScope = k; }
+  // the three kinds a connection can be. None of them says the plants suit one another.
+  connKind(x) { return x.kind === 'palette' || x.own ? 'own' : x.kind === 'relation' ? 'relation' : 'recipe'; }
+  connOf(r) { const L = this.related().get(r.id) || []; if (!L.length) return null; const rank = { relation: 0, recipe: 1, own: 2 }, S = L.slice().sort((a, b) => rank[this.connKind(a)] - rank[this.connKind(b)]), n = { relation: 0, recipe: 0, own: 0 }; for (const x of L) n[this.connKind(x)]++;
+    return { L: S, n, withs: [...new Set(L.map((x) => x.with))], score: n.relation * 1000 + new Set(L.map((x) => x.with)).size * 50 + L.length }; }
+  connCell(r) { const c = this.connOf(r), nm = (id) => { const x = this.row(id); return x ? x.title : id; };
+    if (!c) return `<span class="conn none">${this.sel.has(r.id) ? 'Selected' : this.have.has(r.id) ? 'In this community' : '—'}</span>`;
+    const x = c.L[0], k = this.connKind(x), what = x.kind === 'relation' ? (REL_WORD[x.type] || words(x.type)) : `“${clip(x.name, 26)}”`, w = c.withs.length === 1 ? nm(c.withs[0]) : `${nm(c.withs[0])} + ${c.withs.length - 1}`;
+    const tip = c.L.slice(0, 8).map((y) => `${CONN_WORD[this.connKind(y)]}: ${y.kind === 'relation' ? (REL_WORD[y.type] || words(y.type)) : '“' + y.name + '”'} · with ${nm(y.with)}${y.sources.length ? ' · ' + y.sources[0] : ''}`).join('\n') + (c.L.length > 8 ? `\nand ${c.L.length - 8} more` : '');
+    return `<button class="conn" data-evidence="conn" data-plant="${esc(r.id)}" title="${esc(tip)}"><span class="ck ${k}">${CONN_SHORT[k]}</span><span class="cw">${esc(what)}</span><small>with ${esc(w)}${c.L.length > 1 ? ` · ${c.L.length} records` : ''}</small></button>`; }
+
   // ---------------------------------------------------------------- values
   val(r, k) {
     switch (k) {
@@ -222,10 +243,10 @@ class PlantDb {
   tags(r) { const t = []; if (this.mode === 'replace' && r.id === this.refId) t.push(['being replaced', 'warn']); else if (this.have.has(r.id)) t.push(['in this community', '']); if (this.near.has(r.id) && !this.have.has(r.id)) t.push(['next to this position', '']);
     if (!this.cols().includes('project')) { const u = this.useOf(r.id); if (u === 'required') t.push(['must include', '']); if (u === 'excluded') t.push(['excluded', 'warn']); } return t.map(([w, c]) => `<span class="tag ${c}">${w}</span>`).join(''); }
   filtered() {
-    const S = this.S, F = this.V.filters, terms = this.V.q.toLowerCase().split(/\s+/).filter(Boolean), sort = this.sort, list = this.rows().filter((r) => terms.every((t) => r.hay.includes(t)) && (!F.form.length || (r.form && F.form.includes(r.form))) && (!F.fit.length || F.fit.includes(this.fit(r).key)) && (!F.pref.length || F.pref.some((f) => (f === 'fav' ? this.fav.has(r.id) : this.useOf(r.id) === f))) && (!this.onlySel || this.sel.has(r.id)));
+    const S = this.S, F = this.V.filters, terms = this.V.q.toLowerCase().split(/\s+/).filter(Boolean), sort = this.sort, rel = this.relScope === 'related' ? this.related() : null, list = this.rows().filter((r) => terms.every((t) => r.hay.includes(t)) && (!F.form.length || (r.form && F.form.includes(r.form))) && (!F.fit.length || F.fit.includes(this.fit(r).key)) && (!F.pref.length || F.pref.some((f) => (f === 'fav' ? this.fav.has(r.id) : this.useOf(r.id) === f))) && (!this.onlySel || this.sel.has(r.id)) && (!rel || rel.has(r.id) || (this.relKeep.has(r.id) && this.sel.has(r.id))));
     const byName = (a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id);
     if (sort.key === 'rel') { this.fit(list[0] || this.rows()[0]); this._relAt = [this.S.fit ? this.S.fit.key : '', this.refId, this.roomM, this.pos && this.pos.layer].join('|'); return list.sort((a, b) => { const x = this.relKey(a), y = this.relKey(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i]; return byName(a, b); }); }
-    const V = new Map(list.map((r) => [r.id, this.sortVal(r, sort.key)]));
+    const V = new Map(list.map((r) => [r.id, sort.key === 'conn' ? (this.connOf(r) ? -this.connOf(r).score : null) : this.sortVal(r, sort.key)]));
     return list.sort((a, b) => { const x = V.get(a.id), y = V.get(b.id); if (x === null || y === null) return x === null && y === null ? byName(a, b) : x === null ? 1 : -1; const d = typeof x === 'number' ? x - y : String(x).localeCompare(String(y)); return d ? sort.dir * d : byName(a, b); });
   }
   setSort(next) { this.sort = next; if (!this.contextual) this.S.sort = next; }
@@ -238,7 +259,7 @@ class PlantDb {
     const el = this.el = document.createElement('div'); el.id = 'pdb'; el.className = 'pdb'; el.dataset.mode = this.mode; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', this.title()); el.tabIndex = -1;
     el.innerHTML = `<header class="pdbhead"><div class="titles"><h1 data-pdb="title"></h1><p class="muted tiny" data-pdb="subtitle"></p><div class="ctxline" data-pdb="context" hidden></div></div><div class="row"><button data-pdb="add" title="A plant the knowledge base does not hold yet">+ Add plant</button><button class="text closex" data-pdb="close" aria-label="Close the plant database">×</button></div></header>
 <div class="workspace" data-pdb="workspace"><section class="main"><div class="pills" data-pdb="presets" role="group" aria-label="Attribute view"></div>
-<div class="toolbar"><input type="search" data-pdb="search" placeholder="Search plants…" aria-label="Search plants"><div class="filterwrap"><button data-pdb="filterbtn" aria-expanded="false">Filter ▾</button><div class="filterpanel" data-pdb="filterpanel" hidden></div></div><div class="filterchips" data-pdb="filterchips"></div><label class="hint-toggle" title="Tints plants that are on record together with the plants in hand: a recorded relation, a recorded recipe, or one of your saved mixes. A hint, not an order and not a compatibility judgement."><input type="checkbox" data-pdb="hints"> Related highlights</label></div>
+<div class="toolbar"><input type="search" data-pdb="search" placeholder="Search plants…" aria-label="Search plants"><div class="filterwrap"><button data-pdb="filterbtn" aria-expanded="false">Filter ▾</button><div class="filterpanel" data-pdb="filterpanel" hidden></div></div><div class="scopeseg" data-pdb="relscope" role="group" aria-label="Plants shown" hidden></div><div class="filterchips" data-pdb="filterchips"></div><label class="hint-toggle" title="Tints plants that are on record together with the plants in hand: a recorded relation, a recorded recipe, or one of your saved mixes. A hint, not an order and not a compatibility judgement."><input type="checkbox" data-pdb="hints"> Related highlights</label></div>
 <div class="tablewrap" data-pdb="records"></div>
 <div class="pager"><span data-pdb="count"></span><div class="row"><span>Rows per page</span><select data-pdb="pagesize" aria-label="Rows per page"><option>25</option><option>50</option><option>100</option></select><button data-pdb="prev" aria-label="Previous page">‹</button><span data-pdb="page"></span><button data-pdb="next" aria-label="Next page">›</button></div></div></section>
 <div class="side" data-pdb="knowledge" role="complementary" aria-label="Plant knowledge" hidden><div class="sidetabs"><strong>Plant knowledge</strong><button class="text" data-pdb="closedetail" aria-label="Close plant knowledge">×</button></div><div class="sidebody" data-pdb="inspector"></div></div></div>
@@ -260,7 +281,7 @@ class PlantDb {
   // Esc closes the innermost open thing: dialog, filter, tray, plant knowledge, then the database itself (= cancel)
   escape() { if (this.dlg) return this.closeModal(); if (this.filterOpen) { this.filterOpen = false; return this.renderFilters(); } if (this.tray) { this.tray = false; return this.renderTray(); } if (this.active) { this.active = null; this.evidence = null; return this.render(); } this.finish('cancel'); }
   finish(why, payload = null) {
-    if (this.done) return; this.done = true; if (!this.contextual) this.S.page = this.page;
+    if (this.done) return; this.done = true; if (!this.contextual) this.S.page = this.relScope === 'related' && this._allAt ? this._allAt.page : this.page;
     document.removeEventListener('keydown', this._key, true); document.removeEventListener('focusin', this._focus, true); this.el.remove(); if (OPEN === this) OPEN = null;
     try { if (this.back && this.back.isConnected && this.back.focus) this.back.focus({ preventScroll: true }); } catch { /* nothing to return the focus to */ }
     if (why === 'done') { if (this.o.onDone) this.o.onDone(payload.ids, payload.detail); } else if (why !== 'closed' && this.o.onCancel) this.o.onCancel(why);
@@ -269,18 +290,18 @@ class PlantDb {
     return { conflicts: ids.filter((id) => k(id) === 'conflict'), unknown: ids.filter((id) => k(id) === 'unknown'), required: this.usedAs('required'), excluded: ex, excludedSelected: ids.filter((id) => ex.includes(id)), mode: this.mode, scope: JSON.parse(JSON.stringify(this.scope || null)) }; }
   state() { const list = this.filtered(), n = { match: 0, conflict: 0, unknown: 0 }; for (const r of this.rows()) n[this.fit(r).key]++; const rel = this.related(), hl = {}; for (const r of this.rows()) { const s = this.strength(r); if (s) hl[r.id] = s; }
     return { open: !this.done, mode: this.mode, single: this.single, title: this.title(), view: this.S.view, inherited: this.inherited(), cols: this.cols(), sort: { ...this.sort }, q: this.V.q, filters: { ...JSON.parse(JSON.stringify(this.V.filters)), selected: this.onlySel }, page: this.page, pageSize: this.S.size, visible: list.length, total: this.rows().length, order: list.slice(0, 12).map((r) => r.id),
-      selected: [...this.sel], panel: this.active, evidence: this.evidence, tray: this.tray, filterOpen: this.filterOpen, dialog: this.dlg, fit: n, scope: this.scope, hints: this.S.hints, highlighted: hl, relatedTo: Object.fromEntries([...rel].slice(0, 400).map(([id, L]) => [id, L.length])), favorites: [...this.fav], required: this.usedAs('required'), excluded: this.usedAs('excluded'), savedViews: Object.keys(this.prefs.views), detail: this.detail() }; }
+      selected: [...this.sel], panel: this.active, evidence: this.evidence, tray: this.tray, filterOpen: this.filterOpen, dialog: this.dlg, fit: n, scope: this.scope, relScope: this.relScope, relatedCount: rel.size, hints: this.S.hints, highlighted: hl, relatedTo: Object.fromEntries([...rel].slice(0, 400).map(([id, L]) => [id, L.length])), favorites: [...this.fav], required: this.usedAs('required'), excluded: this.usedAs('excluded'), savedViews: Object.keys(this.prefs.views), detail: this.detail() }; }
 
   render() {
-    const S = this.S, el = this.el; this.rows(); this.renderHead(); this.renderPresets(); this.renderFilters();
+    const S = this.S, el = this.el; this.rows(); this.renderHead(); this.renderPresets(); this.renderFilters(); this.renderScope(); const rel = this.relScope === 'related';
     const list = this.filtered(), size = S.size, pages = Math.max(1, Math.ceil(list.length / size)); this.page = Math.min(Math.max(1, this.page), pages); const page = this.page, rows = list.slice((page - 1) * size, page * size), total = this.rows().length;
-    this.$('count').textContent = `${list.length ? (page - 1) * size + 1 + '–' + Math.min(page * size, list.length) : '0'} of ${list.length} visible · ${total} total`; this.$('page').textContent = `${page} / ${pages}`; this.$('prev').disabled = page === 1; this.$('next').disabled = page === pages;
-    const cols = this.cols(), extra = this.roomM ? ['opening'] : [], sort = this.sort, arrow = (k) => (sort.key === k ? (sort.dir > 0 ? ' ↑' : ' ↓') : ''), label = (k) => (k === 'opening' ? 'Opening' : FIELDS[k]);
+    this.$('count').textContent = `${list.length ? (page - 1) * size + 1 + '–' + Math.min(page * size, list.length) : '0'} of ${list.length} ${rel ? 'related' : 'visible'} · ${total} total`; this.$('page').textContent = `${page} / ${pages}`; this.$('prev').disabled = page === 1; this.$('next').disabled = page === pages;
+    const cols = this.cols(), extra = [...(rel ? ['conn'] : []), ...(this.roomM ? ['opening'] : [])], sort = this.sort, arrow = (k) => (sort.key === k ? (sort.dir > 0 ? ' ↑' : ' ↓') : ''), label = (k) => (k === 'opening' ? 'Opening' : k === 'conn' ? 'Connection' : FIELDS[k]);
     const R = this.$('records'), top = R.scrollTop, left = R.scrollLeft, ae = document.activeElement, box = R.contains(ae) ? R : this.$('inspector').contains(ae) ? this.$('inspector') : null, fk = box ? this.focusKey(ae) : null, free = rows.filter((r) => this.canSelect(r.id));
     const pick = (r) => (this.canSelect(r.id) ? `<input type="${this.single ? 'radio' : 'checkbox'}" ${this.single ? 'name="pdb-pick"' : ''} data-select="${esc(r.id)}" aria-label="Select ${esc(r.title)}" ${this.sel.has(r.id) ? 'checked' : ''}>` : `<input type="checkbox" disabled aria-label="${esc(r.title)} is already in this community" title="Already in this community">`);
-    R.innerHTML = `<table><thead><tr><th class="selcol">${this.single ? '' : `<input type="checkbox" data-pdb="selectall" aria-label="Select all rows of this page" ${free.length && free.every((r) => this.sel.has(r.id)) ? 'checked' : ''} ${free.length ? '' : 'disabled'}>`}</th><th class="namecol"><button class="sort" data-sort="name">Plant${arrow('name')}</button></th>${[...extra, ...cols].map((k) => `<th><button class="sort" data-sort="${k}">${label(k)}${arrow(k)}</button></th>`).join('')}</tr></thead><tbody>${rows.map((r) => { const hs = this.strength(r); return `<tr data-row="${esc(r.id)}" class="${this.active === r.id ? 'focus' : ''} ${this.sel.has(r.id) ? 'chosen' : ''} ${hs ? 'related related-' + hs : ''}"><td class="selcol">${pick(r)}</td><td class="namecol"><div class="plantname" tabindex="0" role="button" data-inspect="${esc(r.id)}" title="Open plant knowledge"><div class="thumb" data-thumb="${esc(r.id)}"></div><div><strong class="${r.sci ? 'sci' : ''}">${esc(r.title)}${this.tags(r)}</strong><span class="latin ${r.subPlain ? 'upright' : ''}">${esc(r.sub)}</span></div></div></td>${[...extra, ...cols].map((k) => `<td>${this.cell(r, k)}</td>`).join('')}</tr>`; }).join('')}</tbody></table>${rows.length ? '' : `<div class="empty">No matching plants. ${total ? 'Change the search or the filters to see the whole library.' : 'The knowledge base holds no plant.'}</div>`}`;
+    R.innerHTML = `<table><thead><tr><th class="selcol">${this.single ? '' : `<input type="checkbox" data-pdb="selectall" aria-label="Select all rows of this page" ${free.length && free.every((r) => this.sel.has(r.id)) ? 'checked' : ''} ${free.length ? '' : 'disabled'}>`}</th><th class="namecol"><button class="sort" data-sort="name">Plant${arrow('name')}</button></th>${[...extra, ...cols].map((k) => `<th><button class="sort" data-sort="${k}">${label(k)}${arrow(k)}</button></th>`).join('')}</tr></thead><tbody>${rows.map((r) => { const hs = rel ? 0 : this.strength(r); return `<tr data-row="${esc(r.id)}" class="${this.active === r.id ? 'focus' : ''} ${this.sel.has(r.id) ? 'chosen' : ''} ${hs ? 'related related-' + hs : ''}"><td class="selcol">${pick(r)}</td><td class="namecol"><div class="plantname" tabindex="0" role="button" data-inspect="${esc(r.id)}" title="Open plant knowledge"><div class="thumb" data-thumb="${esc(r.id)}"></div><div><strong class="${r.sci ? 'sci' : ''}">${esc(r.title)}${this.tags(r)}</strong><span class="latin ${r.subPlain ? 'upright' : ''}">${esc(r.sub)}</span></div></div></td>${[...extra, ...cols].map((k) => `<td>${this.cell(r, k)}</td>`).join('')}</tr>`; }).join('')}</tbody></table>${rows.length ? '' : `<div class="empty" data-pdb="empty">${rel ? (this.related().size ? `None of the ${this.related().size} related plants matches the search or the filters. <button class="text" data-pdb="relclear">Show them all</button>` : `No plant in the library is on record together with ${esc(this.anchorWords())}: no recorded relationship, no recorded recipe, none of your saved mixes. That is a gap in the records, not a judgement about the plants. <button class="text" data-relscope="all">Back to all plants</button>`) : `No matching plants. ${total ? 'Change the search or the filters to see the whole library.' : 'The knowledge base holds no plant.'}`}</div>`}`;
     for (const t of R.querySelectorAll('[data-thumb]')) t.append(this.thumbNode(this.byId.get(t.dataset.thumb)));
-    R.scrollTop = top; R.scrollLeft = left;
+    R.scrollTop = this._top ?? top; this._top = null; R.scrollLeft = left;
     this.renderSide(); this.renderTray(); this.renderFoot();
     if (fk && !box.contains(document.activeElement)) { const t = box.querySelector(fk); if (t) t.focus({ preventScroll: true }); }
   }
@@ -298,6 +319,12 @@ class PlantDb {
     const C = this.$('context'); C.hidden = !parts.length; C.innerHTML = parts.map((p) => `<span>${p}</span>`).join('');
   }
   renderPresets() { const v = this.S.view, saved = !Object.hasOwn(DEFAULTS, v); this.$('presets').innerHTML = VIEWS.map((n) => `<button data-view="${n}" class="${v === n || (n === 'Custom' && saved) ? 'on' : ''}" aria-pressed="${v === n || (n === 'Custom' && saved)}">${n === 'Custom' ? 'Custom ▾' : n}</button>`).join('') + (saved ? `<span class="savedname">${esc(v)}</span>` : ''); }
+  anchorWords() { const A = [...this.anchors()].map((id) => (this.row(id) || {}).title || id); return A.length > 2 ? `${A.slice(0, 2).join(', ')} and ${A.length - 2} more` : A.join(' and '); }
+  renderScope() { const A = this.mode === 'position' ? new Set() : this.anchors(), box = this.$('relscope'); if (!A.size && this.relScope === 'related') this.setRelScope('all');   // Composition's own use of the database (a plant for one position) is left as it was
+    box.hidden = !A.size; if (!A.size) { box.innerHTML = ''; return; }
+    const n = this.related().size, on = this.relScope, hadFocus = box.contains(document.activeElement), whom = this.sel.size ? 'the selected plants' : this.have.size ? 'the plants of this community' : 'the plants next to this position';
+    box.innerHTML = `<button data-relscope="all" class="${on === 'all' ? 'on' : ''}" aria-pressed="${on === 'all'}">All plants <span>· ${this.rows().length}</span></button><button data-relscope="related" class="${on === 'related' ? 'on' : ''} ${n ? '' : 'zero'}" aria-pressed="${on === 'related'}" title="${esc(`The plants of the whole library that are on record together with ${whom} (${this.anchorWords()}): a recorded plant relationship, a recorded planting recipe, or one of your saved mixes. Recorded or used together is not a judgement that the plants suit one another.`)}">Related <span>· ${n}</span></button>`;
+    if (hadFocus) { const b = box.querySelector('.on'); if (b) b.focus({ preventScroll: true }); } }
   renderFilters() {
     const F = this.V.filters, count = F.form.length + F.fit.length + F.pref.length + Number(this.onlySel), btn = this.$('filterbtn'), P = this.$('filterpanel');
     btn.textContent = 'Filter' + (count ? ` (${count})` : '') + ' ▾'; btn.classList.toggle('on', count > 0); btn.setAttribute('aria-expanded', String(this.filterOpen)); P.hidden = !this.filterOpen;
@@ -310,6 +337,7 @@ class PlantDb {
   cell(r, k) {
     if (k === 'favorite') return this.heart(r); if (k === 'project') return this.useSelect(r);
     if (k === 'fit') { const f = this.fit(r); return `<button class="value ${f.key}" data-evidence="fit" data-plant="${esc(r.id)}" title="${esc(f.why)}"><i class="fitdot"></i>${esc(f.label)}</button>`; }
+    if (k === 'conn') return this.connCell(r);
     if (k === 'opening') { const o = this.opening(r); return `<button class="value ${o.k === 'wide' ? 'conflict' : o.k === 'fits' ? '' : 'unknown'}" data-evidence="opening" data-plant="${esc(r.id)}">${esc(o.label)}</button>`; }
     const v = this.val(r, k); return `<button class="value ${v === '—' ? 'unknown' : ''}" data-evidence="${k}" data-plant="${esc(r.id)}" title="${v === '—' ? 'Not on record' : 'Where this comes from'}">${esc(v)}</button>`;
   }
@@ -339,9 +367,9 @@ class PlantDb {
     else if (k === 'notes') how = r.obs ? 'Your own observations of this plant, listed below.' : 'You have recorded no observation of this plant.';
     return `<div class="evidence" data-pdb-evidence="${k}"><div class="row between"><strong>${k === 'opening' ? 'Opening' : FIELDS[k] || 'Record'}</strong><button class="text" data-pdb="hideev" aria-label="Close">×</button></div><p class="ev ${v === '—' ? 'unknown' : ''}">${esc(v)}</p><p class="muted">${how}</p>${claims}</div>`;
   }
-  whyHtml(r) { if (!this.S.hints || this.sel.has(r.id)) return ''; const L = this.related().get(r.id); if (!L || !L.length) return ''; const nm = (id) => { const x = this.row(id); return x ? esc(x.title) : esc(id); };
-    const line = (x) => { const src = x.sources.length ? ` · source: ${esc(x.sources.slice(0, 2).join('; '))}${x.sources.length > 2 ? ` and ${x.sources.length - 2} more` : ''}` : ''; return x.kind === 'relation' ? `<li><b>${x.own ? 'Your record' : 'Recorded relation'}</b> · ${esc(REL_WORD[x.type] || words(x.type))} with ${nm(x.with)}${src}${x.statement ? `<br><span class="muted">${esc(clip(x.statement, 200))}</span>` : ''}</li>` : x.kind === 'recipe' ? `<li><b>${x.own ? 'Your recipe' : 'Recorded recipe'}</b> · both in “${esc(x.name)}”, with ${nm(x.with)}${src}</li>` : `<li><b>Your own history</b> · both in your saved mix “${esc(x.name)}”, with ${nm(x.with)}</li>`; };
-    return `<div class="association" data-pdb="why"><h3>Why highlighted?</h3><ul>${L.slice(0, 6).map(line).join('')}</ul>${L.length > 6 ? `<p>and ${L.length - 6} more of the same kinds.</p>` : ''}<p>Being recorded or used together is not a judgement that the plants are ecologically compatible.</p></div>`; }
+  whyHtml(r) { const rel = this.relScope === 'related'; if ((!this.S.hints && !rel) || this.sel.has(r.id)) return ''; const L = this.related().get(r.id); if (!L || !L.length) return ''; const nm = (id) => { const x = this.row(id); return x ? esc(x.title) : esc(id); };
+    const line = (x) => { const src = x.sources.length ? ` · source: ${esc(x.sources.slice(0, 2).join('; '))}${x.sources.length > 2 ? ` and ${x.sources.length - 2} more` : ''}` : ''; return x.kind === 'relation' ? `<li data-conn="${x.own ? 'own' : 'relation'}"><b>${x.own ? 'Your own record' : 'Recorded plant relationship'}</b> · ${esc(REL_WORD[x.type] || words(x.type))} with ${nm(x.with)}${src}${x.statement ? `<br><span class="muted">${esc(clip(x.statement, 200))}</span>` : ''}</li>` : x.kind === 'recipe' ? `<li data-conn="${x.own ? 'own' : 'recipe'}"><b>${x.own ? 'Your recipe' : 'Recorded planting recipe'}</b> · both in “${esc(x.name)}”, with ${nm(x.with)}${src}</li>` : `<li data-conn="own"><b>Your saved mix</b> · both in “${esc(x.name)}”, with ${nm(x.with)}</li>`; };
+    return `<div class="association" data-pdb="why"><h3>${rel ? 'Connection to the plants in hand' : 'Why highlighted?'}</h3><ul>${L.slice(0, rel ? 12 : 6).map(line).join('')}</ul>${L.length > (rel ? 12 : 6) ? `<p>and ${L.length - (rel ? 12 : 6)} more of the same kinds.</p>` : ''}<p>Being recorded or used together is not a judgement that the plants are ecologically compatible.</p></div>`; }
   renderSide() {
     const r = this.active ? this.row(this.active) : null, K = this.$('knowledge'); if (!r) this.active = null; K.hidden = !r; this.$('workspace').classList.toggle('has-detail', !!r); if (!r) return;
     const f = this.fit(r), sel = this.sel.has(r.id), can = this.canSelect(r.id), facts = ['form', 'height', 'spread', 'evergreen', 'light', 'moisture', 'origin', 'regional'], o = this.opening(r), obs = this.st.observations(r.id), body = this.$('inspector'), top = body.dataset.for === r.id ? body.scrollTop : 0;
@@ -369,17 +397,19 @@ ${this.whyHtml(r)}<div class="facts">${facts.map((k) => `<div class="fact"><labe
 
   // ---------------------------------------------------------------- what the designer does
   inspect(id, k = null) { this.active = id; this.evidence = k; this._evNew = !!k; this.tray = false; this.render(); }
-  toggleSel(id, on = !this.sel.has(id)) { if (!this.canSelect(id)) return; if (on) { if (this.single) this.sel.clear(); this.sel.add(id); } else this.sel.delete(id); }
+  toggleSel(id, on = !this.sel.has(id)) { if (!this.canSelect(id)) return; if (on) { if (this.single) this.sel.clear(); this.sel.add(id); if (this.relScope === 'related') this.relKeep.add(id); } else this.sel.delete(id); }
   toggleFav(id) { if (this.fav.has(id)) this.fav.delete(id); else this.fav.add(id); this.savePrefs(); }
   onClick(e) {
     if (e.target === this.$('modal')) return this.closeModal(); if (this.filterOpen && !e.target.closest('.filterwrap')) { this.filterOpen = false; this.renderFilters(); }
     if (this.dlg && e.target.closest('[data-pdb="mbody"]')) return this.onDialog(e);
     const t = e.target.closest('button,[data-inspect]'); if (!t || t.disabled) return; const d = t.dataset, S = this.S;
     if (d.fav) { this.toggleFav(d.fav); return this.render(); } if (d.addsel) { this.toggleSel(d.addsel); return this.render(); } if (d.remove) { this.sel.delete(d.remove); return this.render(); }
+    if (d.evidence === 'conn') return this.inspect(d.plant);
     if (d.evidence) return this.inspect(d.plant, d.evidence); if (d.review) return this.review(this.row(d.review));
     if (d.sort) { this.setSort({ key: d.sort, dir: this.sort.key === d.sort ? -this.sort.dir : 1 }); return this.render(); }
     if (d.inspect) { if (e.target.closest('input,select')) return; return this.inspect(d.inspect); }
-    if (d.view) { if (d.view === 'Custom') return this.openCustom(); S.view = d.view; S.viewBy = 'user'; S.cols = this.defaultCols(d.view); if (this.sort.key !== 'name' && this.sort.key !== 'rel' && this.sort.key !== 'opening' && !S.cols.includes(this.sort.key)) this.setSort({ key: 'name', dir: 1 }); return this.render(); }
+    if (d.view) { if (d.view === 'Custom') return this.openCustom(); S.view = d.view; S.viewBy = 'user'; S.cols = this.defaultCols(d.view); if (this.sort.key !== 'name' && this.sort.key !== 'rel' && this.sort.key !== 'opening' && this.sort.key !== 'conn' && !S.cols.includes(this.sort.key)) this.setSort({ key: 'name', dir: 1 }); return this.render(); }
+    if (d.relscope) { this.setRelScope(d.relscope); return this.render(); }
     if (d.chip) { if (d.chip === 'selected') this.onlySel = false; else this.V.filters[d.chip] = this.V.filters[d.chip].filter((k) => k !== d.key); this.page = 1; return this.render(); }
     switch (d.pdb) {
       case 'close': case 'cancel': return this.finish('cancel');
@@ -388,6 +418,7 @@ ${this.whyHtml(r)}<div class="facts">${facts.map((k) => `<div class="fact"><labe
       case 'add': return this.openAdd();
       case 'filterbtn': this.filterOpen = !this.filterOpen; this.tray = false; this.renderTray(); return this.renderFilters();
       case 'closefilter': case 'donefilter': this.filterOpen = false; return this.renderFilters();
+      case 'relclear': this.V.q = ''; this.$('search').value = ''; this.V.filters = { form: [], fit: [], pref: [] }; this.onlySel = false; this.page = 1; return this.render();
       case 'clearfilters': this.V.filters = { form: [], fit: [], pref: [] }; this.onlySel = false; this.page = 1; return this.render();
       case 'prev': this.page--; this.$('records').scrollTop = 0; return this.render();
       case 'next': this.page++; this.$('records').scrollTop = 0; return this.render();

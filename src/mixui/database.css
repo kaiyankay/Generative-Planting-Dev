@@ -50,6 +50,25 @@
 .pdb .toolbar select, .pdb .toolbar button { font-size: 12px; padding: 7px 10px; }
 .pdb .hint-toggle { display: flex; gap: 7px; align-items: center; color: #788371; font-size: 11px; white-space: nowrap; margin-left: auto; cursor: pointer; }
 .pdb .hint-toggle input { width: 12px; height: 12px; }
+/* All plants | Related: which plants the table shows. Part of the toolbar, there only while plants are in hand */
+.pdb .scopeseg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #fff; flex: none; }
+.pdb .scopeseg[hidden] { display: none; }
+.pdb .toolbar .scopeseg button { border: 0; border-radius: 0; padding: 7px 12px; font-size: 12px; background: none; color: var(--ink); white-space: nowrap; }
+.pdb .toolbar .scopeseg button + button { border-left: 1px solid var(--line); }
+.pdb .toolbar .scopeseg button span { color: #4f6a49; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pdb .toolbar .scopeseg button.on { background: var(--soft); color: #2f4a2c; font-weight: 600; }
+.pdb .toolbar .scopeseg button.on span { color: #2f4a2c; }
+.pdb .toolbar .scopeseg button:not(.on):hover { background: #f6f9f3; }
+.pdb .toolbar .scopeseg button.zero:not(.on) span { color: #9aa394; font-weight: 500; }
+.pdb .conn { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 7px; align-items: baseline; text-align: left; border: 0; background: none; padding: 2px 0; min-width: 200px; max-width: 280px; font-size: 12px; line-height: 1.25; color: var(--ink); border-radius: 3px; }
+.pdb button.conn:hover .cw { text-decoration: underline; text-underline-offset: 3px; }
+.pdb .conn .cw { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pdb .conn small { grid-column: 1 / -1; color: #7b8675; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pdb .conn .ck { font-size: 10px; letter-spacing: .02em; padding: 0 6px; border-radius: 9px; border: 1px solid #c9d4c2; color: #4f6348; background: #f4f7f1; white-space: nowrap; }
+.pdb .conn .ck.relation { border-color: #9fb394; background: #e8f0e2; color: #35502f; }
+.pdb .conn .ck.own { border-color: #d9cdb9; background: #faf6ee; color: #7a6233; }
+.pdb .conn.none { color: #9aa394; display: inline; }
+.pdb .empty button.text { text-decoration: underline; padding: 0 2px; font-size: inherit; }
 
 /* the table: scrolls inside its frame; the selection and the plant name stay in place */
 .pdb .tablewrap { border: 1px solid var(--line); border-radius: 5px; overflow: auto; flex: 1; min-height: 150px; position: relative; background: #fff; }

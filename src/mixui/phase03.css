@@ -9,10 +9,16 @@
 .mx .cfig svg.pdraw.dim .cg, .mx .cfig svg.pdraw.dim .pi, .mx .cfig svg.pdraw.dim .cl { opacity: .15; }
 .mx .cfig svg.pdraw.dim .on { opacity: 1; }
 .mx .cfig svg.pdraw.individual.dim .pi.on .ring { display: inline; }
-.mx .cfig svg.pdraw .cg:hover .drift { stroke-width: 1.5; }
-.mx .cfig svg.pdraw.community .cg.lone { opacity: .78; }
-.mx .cfig svg.pdraw.community.dim .cg.lone { opacity: .15; } .mx .cfig svg.pdraw.community.dim .cg.lone.on { opacity: 1; }
-.mx .cfig svg.pdraw.dim .cover { opacity: .45; }
+.mx .cfig svg.pdraw .cg:hover .drift { filter: brightness(.965); }
+.mx .cfig svg.pdraw.dim .mixg { opacity: .5; }
+.mx .cfig svg.pdraw.community.dim .cg.grp.on .tex { opacity: .9; }
+/* the Discover card: the Community Plan of the candidate's sample (the one Explore shows large) over its Form */
+.mx .card .cardart { display: grid; gap: 10px; }
+.mx .card .cardart .cfig.cardplan { height: clamp(150px, 14vw, 204px); display: grid; place-items: center; min-height: 0; overflow: hidden; }
+.mx .card .cardart .cfig.cardplan svg.pdraw { width: 100%; height: 100%; max-height: none; display: block; }
+.mx .card .cardart .cfig.cardplan svg.plan { height: 100%; max-height: 120px; }
+.mx .card .cardart .cfig.cardplan .cfig-msg { margin: 0; align-self: stretch; justify-self: stretch; display: grid; place-items: center; }
+.mx .card .cardart .cfig.cardplan .tag.over { position: absolute; }
 .mx .cfig.sketch { position: relative; }
 .mx .cfig.sketch svg.plan { width: 100%; height: auto; }
 .mx .cfig.sketch svg.dim [data-member] { opacity: .35; } .mx .cfig.sketch svg.dim [data-member].on { opacity: 1; }
@@ -85,11 +91,12 @@
 @media (max-width: 760px) { .mx .methods { grid-template-columns: 1fr; } .mx .fullpage.subpage { padding: 16px 18px 50px; } .mx .scopecard { flex-direction: column; align-items: flex-start; } }
 
 /* ---- 02 Discover · Strategy Detail: the outcome beside the six-column derivation ---------------------------------------- */
-.mx .detail2 { grid-template-columns: minmax(340px, 430px) minmax(0, 1fr); }
+.mx .dialog.detaildlg { width: min(1420px, 96vw); height: min(840px, calc(100vh - 40px)); }
+.mx .detail2 { grid-template-columns: minmax(340px, clamp(430px, 33vw, 472px)) minmax(0, 1fr); }
 .mx .detail2 .planhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
 .mx .detail2 .planhead small { margin: 0; }
 .mx .detail2 .pair.planpair { gap: 14px; }
-.mx .detail2 .pair.planpair .cfig svg.pdraw { height: auto; max-height: 260px; }
+.mx .detail2 .pair.planpair .cfig svg.pdraw { height: auto; max-height: 330px; }
 .mx .detail2 .pair.planpair .formfig svg { height: 124px; width: 100%; display: block; }
 .mx .detail2 .pair.planpair .formfig small { margin: 0 0 4px; }
 /* the six columns: the plants get the room their names need, names break between words */
