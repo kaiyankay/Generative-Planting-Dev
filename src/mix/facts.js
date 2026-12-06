@@ -107,6 +107,8 @@ export function normalize(c) {
       if (isNum(d.licensed_verifiable_observations)) return { localPresence: { kind: 'sightings', n: d.licensed_verifiable_observations } };
       return null;
     }
+    // Knowledge Base Expansion · GBIF occurrence records inside a box around the region: presence (mostly wild or naturalised), never suitability
+    case 'regional_occurrence': return d && isNum(d.n) && d.n > 0 ? { localPresence: { kind: 'sightings', n: d.n } } : null;
     case 'regional_selection': return d && d.programme ? { regionalSelection: { programme: d.programme, list: d.list || null } } : null;
     case 'origin_status': return d && d.status ? { originStatus: String(d.status), originPlace: c.place } : null;
     default: return null;
@@ -181,7 +183,7 @@ export function plantFacts(store, plantId, region) {
     if (['practitioner_note', 'long_term_performance', 'practitioner_experience'].includes(c.field) || (src.startsWith('survey') && ['behaviour_with_others', 'local_mature_size', 'time_to_intended_size'].includes(c.field))) F.practice.push({ claimId: c.id, field: c.field, statement: c.statement, sourceId: src, place: c.place });
     if (['survey_mention', 'selection_reason', 'practitioner_note', 'practitioner_experience'].includes(c.field)) { F.regional.push({ kind: 'practitioner_mention', claimId: c.id, place: c.place, field: c.field, sourceId: src }); continue; }
     if (t !== 'direct' && t !== 'regional') continue;
-    if (['vancouver_context', 'in_vancouver_street_tree_list', 'regional_selection', 'origin_status', 'invasive_status'].includes(c.field)) continue;
+    if (['vancouver_context', 'in_vancouver_street_tree_list', 'regional_selection', 'origin_status', 'invasive_status', 'regional_occurrence', 'native_range'].includes(c.field)) continue;
     const n = normalize(c), nativeOnly = c.field === 'ecological_value' && n && n.ecology.every((x) => x === 'native');
     if (nativeOnly) F.regional.push({ kind: 'origin_status', claimId: c.id, place: c.place, status: 'native', sourceId: src });
     else if (src.startsWith('survey')) F.regional.push({ kind: 'practitioner_mention', claimId: c.id, place: c.place, field: c.field, sourceId: src });   // a designer named or described it for a hypothetical list: not a suitability
