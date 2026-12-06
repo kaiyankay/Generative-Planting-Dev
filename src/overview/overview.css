@@ -172,3 +172,39 @@
 #ovwreal button.wide { margin: 0 0 10px; }
 #ovwreal [data-ovw-generate]:disabled { opacity: 1; background: #e9ece5; border-color: #d9e0d5; color: #7c8878; }
 @media (max-width: 1080px) { #ovwreal { padding: 196px 20px 40px; } #ovwreal .rcols { grid-template-columns: 1fr; } #ovwreal .rcol, #ovwreal .rcol + .rcol { padding: 18px 0; border-left: 0; border-top: 1px solid var(--line); } #ovwreal .rcol:first-child { border-top: 0; } }
+
+/* Phase 05 · three outputs in the middle of the bar (Design Tour · Realistic View · Export); Plan / Axo is a tool of the scene */
+.ov .ovmodes button { padding: 5px 16px; font-size: 12.5px; }
+.ov .ovviews.vseg { padding: 1px; }
+.ov .viewmenu .ovviews.vseg button { border: 0; padding: 4px 11px; font-size: 11.5px; }
+.ov .viewmenu .ovviews.vseg button.on { background: #e4ebde; color: var(--ink); font-weight: 600; }
+
+/* Phase 05 · the Design Tour, one row above the year: play, the steps, the year with it, the recording */
+.ov .trow { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid #eef1ea; font-size: 11.5px; }
+.ov .trow button { border-radius: 999px; padding: 4px 11px; font-size: 11.5px; white-space: nowrap; }
+.ov .trow .tgo { background: var(--dark); color: #fff; border-color: var(--dark); min-width: 92px; }
+.ov .trow .tgo:hover { background: #476549; }
+.ov .tsteps { display: flex; align-items: center; gap: 0; list-style: none; margin: 0 auto 0 2px; padding: 0; color: #9aa596; white-space: nowrap; }
+.ov .tsteps li + li::before { content: '→'; margin: 0 6px; color: #c3cbbd; font-weight: 400; }
+.ov .tsteps li.was { color: var(--mut); }
+.ov .tsteps li.on { color: var(--ink); font-weight: 650; }
+.ov .trow[data-mode="off"] .tsteps { color: var(--mut); }
+.ov .trow .tat { color: var(--mut); max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov .trow .tchk { display: inline-flex; align-items: center; gap: 5px; color: var(--ink); cursor: pointer; white-space: nowrap; }
+.ov .trow .tchk input { margin: 0; accent-color: #51774b; }
+.ov .trow .tno { flex-basis: 100%; text-align: right; color: var(--mut); font-size: 11px; }
+.ov .trow .trec { display: inline-flex; align-items: center; gap: 5px; color: #8c4a39; white-space: nowrap; }
+.ov .trow .trec i { width: 7px; height: 7px; border-radius: 50%; background: #a8553f; }
+
+/* Phase 05 · Realistic View: the site photo the picture would start from */
+#ovwreal .rcols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, .9fr); }
+#ovwreal .rphoto { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 4px; }
+#ovwreal .rphoto img { width: 112px; height: 76px; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); flex: none; }
+#ovwreal .rphoto .noimg { width: 112px; height: 76px; flex: none; display: grid; place-items: center; text-align: center; border: 1px dashed #cfd6ca; border-radius: 4px; color: var(--mut); font-size: 11px; padding: 6px; }
+#ovwreal .rphoto b { display: block; font-weight: 500; overflow-wrap: anywhere; }
+#ovwreal .rphoto small { display: block; color: var(--mut); font-size: 11px; }
+#ovwreal .rpick { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+#ovwreal .rpick button { padding: 3px 9px; font-size: 11.5px; border-radius: 999px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ovwreal .rcol .eyebrow { margin: 14px 0 6px; }
+#ovwreal .rcol h3 + .eyebrow { margin-top: 4px; }
+@media (max-width: 1080px) { #ovwreal .rcols { grid-template-columns: 1fr; } }

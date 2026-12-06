@@ -90,7 +90,7 @@ const paint = {
   pickAssign(x, y, b) {
     const P = this.P, ui = this.ui, m = this.mix(), d = this.draft;
     if (!m) { if (b) { this.bedId = b.bedId; this.asgId = P.at(x, y)[0] || (P.inBed(b.bedId)[0] || {}).id || null; ui.refresh(); } return true; }      // no mix in hand: a click only selects
-    const pattern = this.kind; if (!pattern) { this.toast(`Choose how ${short(m.name)} is placed: Area, Pattern or Row. None is assumed.`, 'warn'); if (b) this.bedId = b.bedId; ui.refresh(); return true; }
+    const pattern = this.kind; if (!pattern) { this.toast(`${short(m.name)} has no arrangement yet: choose Area, Row or Pattern for it in Customize.`, 'warn'); if (b) this.bedId = b.bedId; ui.refresh(); return true; }
     if (pattern === 'row') { if (ui.S.view !== 'plan') { this.toast('Draw a centreline in Plan view.', 'warn'); return true; }
       if (d.line.length !== 1) { if (!b) return true; this.bedId = b.bedId; this.asgId = null; d.line = [[r4(x), r4(y)]]; this.cand = null; this._hoverKey = ''; this.hover = null; ui.refresh(); return true; }
       const line = [d.line[0], [r4(x), r4(y)]], bed = this.bed(), chk = bed ? checkLine(toMP(bed.geometry), line) : { ok: false }; if (!chk.ok) { this.toast('The centreline must stay inside one connected part of the bed. Click its end inside that part, or press Esc.', 'warn'); return true; }
@@ -104,13 +104,13 @@ const paint = {
   // mix is not changed. Without a kind nothing is placed: none is assumed.
   paint(req, overlap = 'reject') {
     const P = this.P, m = this.mix(req.mixId || this.mixId); if (!m) return null; const pattern = req.kind || this.kind, nm = short(m.name);
-    if (!KINDS.includes(pattern)) { this.toast(`Choose how ${nm} is placed: Area, Pattern or Row. None is assumed.`, 'warn'); this.ui.refresh(); return null; }
+    if (!KINDS.includes(pattern)) { this.toast(`${nm} has no arrangement yet: choose Area, Row or Pattern for it in Customize.`, 'warn'); this.ui.refresh(); return null; }
     // VALUES STILL OPEN for this kind: nothing is saved without plants. The mix is checked again if the design moved on since
     // (that changes nothing in it); what is left is settled in one step with the values on the screen (readiness.js · settle).
     if (!req.settled) { let rd = this.readiness(m, pattern); if (rd && rd.state === 'stale') { try { this.s.revalidate(m.id); this.ui.mix.save(); this.sync(); } catch (e) { if (!(e instanceof MixError)) throw e; } rd = this.readiness(this.mix(m.id), pattern); }
       if (rd && rd.state === 'unsupported') { this.toast(`${nm} cannot be placed as ${KIND_WORD[pattern]}: ${(rd.blockers || [])[0] || 'the engine has no way to set it out'}`, 'warn'); this.ui.refresh(); return null; }
       if (rd && rd.state !== 'validated_input') { this._hoverKey = ''; this.hover = null; return this.settleDialog(m.id, null, { req: { ...req, mixId: m.id }, overlap, kind: pattern }); } }
-    const A = this.application(pattern, m.id), spec = { mixId: m.id, kind: pattern, seed: this.nextSeed(), createdBy: 'designer', ...(Object.keys(A.options).length ? { options: A.options } : {}) };
+    const A = this.application(pattern, m.id), spec = { mixId: m.id, kind: pattern, seed: req.seed ?? this.nextSeed(), createdBy: 'designer', ...(Object.keys(A.options).length ? { options: A.options } : {}) };
     if (pattern === 'row') { if (!req.line) { this.toast(`${nm} as a Row: click the start and the end of its line inside a bed.`); return null; } spec.line = { bedId: req.line.bedId, coordinates: req.line.coordinates.map((q) => [r4(q[0]), r4(q[1])]) }; }
     else { if (!req.target) return null; spec.target = req.target; if (pattern === 'points') spec.grid = { angleDeg: r4(this.baseAngle() + this.draft.angle), ...(req.origin ? { origin: req.origin.map(r4) } : {}), ...A.grid };
       // the same mix already holds all of this ground: nothing is placed twice, and a mix is not replaced by itself
@@ -127,7 +127,7 @@ const paint = {
     this.save(); this.pending = null; const id = res.assignment.id, st = P.stateOf(id), r = res.result; this.asgId = id; this.bedId = res.assignment.bedIds[0]; this.plantId = null; this.cand = null; this._clip = null; this.cursor = null; this._hoverKey = ''; this.hover = null;
     this.resetDraft(); this.painted = (this.painted || 0) + 1;      // the mix stays in hand and so does the paint target
     // R3.2 · seen from the whole site, the bed just planted is brought close: its plants and its open positions can be read and picked
-    if (this.level === 'site' && this.ui.S.view !== 'section' && !this.dragging) { this.focusOn = true; this.fit(); }
+    if (this.level === 'site' && this.ui.S.view !== 'section' && !this.dragging && !req.keepCamera) { this.focusOn = true; this.fit(); }
     for (const n of res.notes || []) if (n.kind === 'resettled') this.toast(n.note, 'warn');
     if (req.trial && st.state === 'provisional') { this.trialYes(id); return res; }      // asked for as a trial (readiness.js · settleTrial)
     if ((st.state === 'placed' || st.state === 'trial' || st.state === 'empty') && r && r.ok && r.stopped && r.stopped.policy === 'stop') { const who = this.memberName(m.id, r.stopped.memberId) || 'one plant', w = r.stopped.why || {}, env = (w.environment || 0) >= Math.max(w.edge || 0, w.neighbour || 0);
@@ -197,9 +197,10 @@ const paint = {
     if (this.refine && this.refine.drawing) return 'Click the corners of the local area to place again, then Finish. Esc cancels.';
     if (this.tool === 'trim') return 'Exclude an area: click its corners inside the selected placement, then Finish. The bed is not changed. Esc cancels.';
     if (this.tool === 'place') {
-      if (!this.mixes().length) return 'Save a mix in Intention & Mix to plant these beds.'; if (!m) return 'Pick a mix in My Palette, then click a bed. Or drag a mix onto a bed.'; if (!k) return `In hand: ${nm}. Choose how it is placed: Area, Pattern or Row.`;
+      if (!this.mixes().length) return 'Save a mix in Intention & Mix to plant these beds.'; if (!m) return 'Pick a recipe in My Palette: it is the brush. Its arrangement comes with it.'; if (!k) return `${nm} has no arrangement yet: set Area, Row or Pattern for it in Customize.`;
       if (k === 'row') return `In hand: ${nm} as a Row. Click the start and the end of its line inside one bed. Dragging moves the plan.`;
       if (this.scope === 'region') return `In hand: ${nm} as ${KIND_WORD[k]}. Click the corners of a local area: what lies inside a bed is planted. The first corner or Enter closes it.`;
+      if (k === 'area_fill' && (this.paintMode || 'paint') === 'paint') return this.stroke ? `Painting ${nm}: drag again to show more of the bed, then Complete bed. Esc cancels.` : `Brush: ${nm} · Area. Drag over ${this.scope === 'zone' ? 'a zone' : this.scope === 'class' ? 'a zone of a class' : 'a bed'} to paint it: the engine sets the whole of it out first and the plants appear under the brush. Dragging outside a bed moves the plan.`;
       return `In hand: ${nm} as ${KIND_WORD[k]}. Click ${this.scope === 'zone' ? 'a zone of a bed' : this.scope === 'class' ? 'a zone: every zone of its class is planted' : 'a bed'} to plant it, then the next. Dragging moves the plan.`; }
     return this.level === 'site' ? 'Click a bed to look at it. Pick a mix in My Palette to plant.' : 'Click a plant or a bed to inspect it. With Select, a click places nothing.';
   },
@@ -268,7 +269,7 @@ const paint = {
     if (!this.mixes().length) s += `<div class="section" data-cmp-brush=""><div class="eyebrow">MIX IN HAND</div><h2>No saved mix</h2><p class="minor">Save a mix in Intention &amp; Mix to place it here.</p><button class="primary wide" data-act="stage" data-stage="mix">Go to Intention &amp; Mix</button></div>`;
     else if (!m) s += `<div class="section" data-cmp-brush=""><div class="eyebrow">MIX IN HAND</div><h2>None</h2><p class="minor">Click a mix in My Palette to pick it up${this.kind ? ` (it will be placed as ${KIND_WORD[this.kind]})` : ''}, then click beds to plant them one after another. Or drag a mix straight onto a bed.</p></div>`;
     else { const k = this.kind, rd = this.readiness(m, k), many = m.members.filter(hasShare).length > 1, sug = legacyKind(m); let set = '';
-      const kinds = `<p class="modeline" data-cmp-kindnow="${k || ''}" data-cmp-arr="${k || ''}">${k ? `Placed as <b>${KIND_WORD[k]}</b>${k === 'row' ? ' along a line you draw' : ` on <b>${SCOPE_WORD[this.scope]}</b>`}.` : ''} <span class="small">Kind and scope are set in the toolbar.</span></p>`;
+      const kinds = `<p class="modeline" data-cmp-kindnow="${k || ''}" data-cmp-arr="${k || ''}">${k ? `Placed as <b>${KIND_WORD[k]}</b>${k === 'row' ? ' along a line you draw' : ` on <b>${SCOPE_WORD[this.scope]}</b>`}.` : ''} <span class="small">The arrangement comes with the recipe; where it goes is set in the toolbar.</span></p>`;
       if (!k) set = `<div class="callout warn" data-cmp-askkind><strong>Choose how it is placed</strong><p>Area, Pattern or Row. The kind belongs to this placement, not to the mix, and none is assumed.</p></div>`;
       else if (k === 'row') set = `<div class="callout" data-cmp-linehint>${d.line.length === 1 ? 'Now click the end of the line, inside the same connected part of the bed. The plants it would carry are shown as you move.' : 'Click the start and the end of the line inside one bed part. It may not cross a path or a hole. The spacing follows from the plants along the line.'}</div>${d.line.length ? '<button class="btn-sm" data-act="clearLine">Clear line</button>' : ''}`;
       else { set = '';
@@ -306,13 +307,14 @@ const paint = {
     const orig = this.trialView === 'original', pvAll = this.refine && this.refine.preview && this.refine.preview.ok ? this.refine.preview : null, pv = orig ? null : pvAll, diag = this.show.diag, stale = new Set(P.stale().map((s) => s.id)), gone = pv ? new Set(pv.removed.map((q) => q.id)) : null, fresh = pv ? new Set(pv.added.map((q) => q.id)) : null, trials = orig ? new Set(P.trials()) : null;
     let plants = P.plants(); if (trials && trials.size) plants = plants.filter((q) => !trials.has(q.assignmentId)); if (pv) plants = plants.filter((q) => !gone.has(q.id)).concat(pv.added);
     // a hidden layer is not drawn, in Plan and in Axo alike. Nothing else of it changes: its plants stay placed, counted and exported
+    if (this.stroke && !pv) plants = plants.concat(this.strokePlants());      // PAINT: the plants of the engine's result that the brush has passed over
     const all = plants.length; plants = plants.filter((q) => !this.hiddenPlant(q)); this._hiddenCount = all - plants.length;
     // DESIGN: every placed plant alike. DIAGNOSTICS: a plant whose fit is unknown is flagged. A stale result is always faint;
     // in a refine preview the plants that stay are faint so that what is new and what goes can be read
     // R3.3 · the bed looked at leads: with one bed in focus, what is planted in the others steps back (drawing only)
     const fb = this.focusOn && this.bedId && this.tool !== 'place' && !ui.S.context ? this.bedId : null, inFocus = (q) => { const a = P.plan.get(q.assignmentId); return !a || a.bedIds.includes(fb); };
-    this.layer.set(plants, (q) => { const st = this.styleOf(q); return { color: st.color, form: st.form, opacity: stale.has(q.assignmentId) ? 0.3 : pv && q.assignmentId === pv.id && !fresh.has(q.id) ? 0.34 : fb && !inFocus(q) ? 0.28 : 1, flag: diag && q.fit === 'unknown' }; }, { key: [P.rev, diag, pv ? pv.result.hash : '', orig, this.layerKey(), [...stale].join(','), fb || ''].join('|'), volumes: ui.S.view === 'axo', selectedId: this.plantId || null, footprints: diag });
-    this.layer.show(true); this._plantsShown = plants; this.syncLines();
+    this.layer.set(plants, (q) => { const st = this.styleOf(q); return { color: st.color, form: st.form, opacity: stale.has(q.assignmentId) ? 0.3 : pv && q.assignmentId === pv.id && !fresh.has(q.id) ? 0.34 : fb && !inFocus(q) ? 0.28 : 1, flag: diag && q.fit === 'unknown' }; }, { key: [P.rev, diag, pv ? pv.result.hash : '', orig, this.layerKey(), [...stale].join(','), fb || '', this.stroke ? this.stroke.shown.size : '', this.live3dWanted()].join('|'), volumes: ui.S.view === 'axo' && !this.live3dWanted(), selectedId: this.plantId || null, footprints: diag });
+    this.layer.show(true); this._plantsShown = plants; this.syncRep(plants); this.syncLines();
   },
   // everything drawn as lines on the ground (each before the crowns of the existing trees, order < 20)
   syncLines() {
