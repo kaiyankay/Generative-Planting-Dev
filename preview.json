@@ -1,6 +1,6 @@
 {
  "preview": "development preview, not a release",
- "sourceBranch": "feature/phase-345-final-integration",
- "sourceCommit": "95a425392a994f207f087f79e6898926d2fc0fa8",
- "deployed": "2026-12-06T01:17:58Z"
+ "sourceBranch": "feature/knowledge-base-expansion",
+ "sourceCommit": "8e491b76f3e285de30176a58d8839de690ceefa4",
+ "deployed": "2026-12-06T09:34:24Z"
 }

@@ -11,6 +11,13 @@
    "why": "USDA PLANTS characteristics (public domain): growth season, nitrogen fixation, lifespan, seed spread, bloom period, leaf retention, height where the seed holds none"
   },
   {
+   "id": "core-plant-traits-2026-12-06",
+   "path": "core_plant_traits.layer.json",
+   "optional": true,
+   "visibility": "public",
+   "why": "Knowledge Base Expansion 2026-12-06: identity, size, light, moisture, soil, season, regional presence and inherited cultivar attributes from openly licensed sources (USDA PLANTS, USDA NRCS Plant Guides, USDA Forest Service Urban Tree Database, GBIF, VASCAN, WCVP, City of Vancouver open data, Wikipedia); rebuilt by tools/kb/build_layer.py"
+  },
+  {
    "id": "regional-supplement-2026-11-29",
    "path": "private/regional_supplement.layer.json",
    "optional": true,
