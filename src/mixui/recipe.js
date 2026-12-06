@@ -1,0 +1,196 @@
+// Phase 03 · THE BRUSH RECIPE (Phase 03–05 integration, 2026-12-05).
+//
+// Phase 03 designs the brush, Phase 04 paints with it. A recipe is a saved mix together with HOW it is set out: Area, Row or
+// Pattern, and the numbers that arrangement really uses (spread and spacing, shares, the order along a row, the grid of a
+// pattern, the density of an area fill). The arrangement is written on the mix itself (placementRules.pattern, an edit like
+// any other: trial, apply, undo, history); Composition reads it and no longer asks for it.
+//
+// This file adds to the Mix UI (src/mixui/mixui.js), without replacing anything there:
+//   recipeOf(m)            what the recipe says and whether the engine can run it as it stands
+//   sampleOf(m)            the Planting Sample: the recipe solved by the placement engine on a sample plot (src/community/sample.js)
+//   sampleFigure(...)      that sample drawn as a Community Plan or an Individual Plan (the shared drawing of 04 and 05)
+//   arrangementBar(m)      Area / Row / Pattern beside the Concept Plan, with the parameters that arrangement uses
+//   plantsEntry()          the Plants entry: Database -> Customize, with no Discover, no method and no role forced on it
+//   dbAdd / dbReplace      Add and Replace of Customize through the same Database
+import { solveSample, previewRecipe } from '../community/sample.js';
+import { communitySvg } from '../community/plan.js';
+import { canPlaceAs } from '../mix/placement.js';
+import { glyph } from './forms.js';
+import { habitOf } from '../plantgeo/species.js';
+import { systemsOf, systemSketch, SYSTEM_USE, SYSTEM_TITLE } from './r31.js';
+
+export const ARR = [['area_fill', 'Area'], ['row', 'Row'], ['points', 'Pattern']];
+export const ARR_NAME = { area_fill: 'Area', row: 'Row', points: 'Pattern' };
+const ARR_TIP = { area_fill: 'Fills a bed, a zone or a drawn part of one. The plants are set by their shares, spread and spacing.', row: 'Plants set along a centreline drawn in Composition, at their spacing, in their order.', points: 'Plants set on the points of a grid. Origin and direction are chosen in Composition.' };
+const KIND = { area_fill: 'area', row: 'row', points: 'pattern' };
+export const DENSITY = [[1, 'As spaced'], [0.75, '¾'], [0.5, '½'], [0.25, '¼']];
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const r2 = (v) => Math.round(v * 100) / 100, f1 = (v) => (Math.round(v * 10) / 10).toString();
+const short = (n) => String(n || '').split(' · ')[0];
+const html = (str) => { const d = document.createElement('div'); d.innerHTML = str; return d.firstChild; };
+// the three ways in. None is "more AI" than another: they differ in what the designer brings first.
+const ENTRIES = [['plants', 'Plants', 'Start from plants you choose yourself.', 'Database → Customize'], ['methods', 'Methods', 'Start from a way of organising a community.', 'Method → Discover → Customize'], ['open', 'Open exploration', 'Start from words, a photo or a reference.', 'Intention → Discover → Customize']];
+const ENTRY_ART = { plants: '<svg viewBox="0 0 120 44" aria-hidden="true"><g fill="none" stroke="#6f7f68" stroke-width=".9" stroke-linecap="round"><path d="M20 40V22M20 30q-7-3-8-10M20 27q6-3 8-9M20 22q-1-8 0-12"/><circle cx="20" cy="8" r="2.6"/><path d="M60 40V14M60 14q-12 2-14 12q8 4 14-2M60 14q12 2 14 12q-8 4-14-2M60 14q-5-8 0-12q5 4 0 12"/><path d="M100 40q-3-16-10-24M100 40q0-18-2-28M100 40q3-16 9-22M100 40q6-10 12-12M100 40q-7-9-13-10"/><path d="M8 40.5H112" stroke="#c9d0c2"/></g></svg>', methods: '<svg viewBox="0 0 120 44" aria-hidden="true"><g fill="none" stroke="#6f7f68" stroke-width=".9" stroke-linecap="round"><rect x="10" y="8" width="100" height="30" rx="2" stroke="#c9d0c2"/><path d="M10 26q16-9 30-2t30-3t40 1" /><path d="M10 32q20-5 36-1t32-2t32 2" stroke-dasharray="2 3"/><circle cx="30" cy="16" r="3"/><circle cx="62" cy="14" r="3"/><circle cx="92" cy="17" r="3"/></g></svg>', open: '<svg viewBox="0 0 120 44" aria-hidden="true"><g fill="none" stroke="#6f7f68" stroke-width=".9" stroke-linecap="round"><path d="M14 12H78M14 20H64M14 28H50"/><rect x="84" y="8" width="26" height="22" rx="2"/><path d="M86 27l7-8l5 5l4-4l6 7"/><circle cx="103" cy="14" r="2"/><path d="M14 38.5H110" stroke="#c9d0c2"/></g></svg>' };
+const arrOf = (m) => { const p = m && m.placementRules ? m.placementRules.pattern : null; return ARR_NAME[p] ? p : null; };
+const centre = (x) => (x.radiusM > 0 && x.spacing ? r2(x.spacing.kind === 'edge_gap_m' ? 2 * x.radiusM + x.spacing.valueM : x.spacing.valueM) : null);
+
+export function installRecipe(MixUI) {
+  Object.assign(MixUI.prototype, {
+    arrOf,
+    // ---- what the recipe says, and whether it can be run ----------------------------------------------------------------
+    // -> { arrangement, name, state: 'none' | 'concept' | 'provisional' | 'validated_input', ready, executable, blockers, needs, provisional, lines }
+    recipeOf(m) {
+      const k = arrOf(m); if (!k) return { arrangement: null, name: 'not set', state: 'none', ready: false, executable: false, blockers: ['No arrangement is set.'], needs: [], provisional: [], lines: [] };
+      const key = m.id + '@' + m.revision; this._rc = this._rc || new Map(); if (this._rc.has(key)) return this._rc.get(key); if (this._rc.size > 60) this._rc.clear();
+      let c; try { c = canPlaceAs({ schema: 'planting-intelligence/mix-palette', schemaVersion: '0.4.0', mixes: [m], palette: [m.id] }, m.id, KIND[k], { application: null }); } catch (e) { c = { ready: false, state: 'concept', blockers: [String(e.message || e)], needs: [], provisional: [] }; }
+      // a centreline, an area or points are what Composition supplies: they are not something the recipe lacks
+      const geo = /without a centre line|without points|geometry supplied/i, blockers = (c.blockers || []).filter((b) => !geo.test(b)), needs = (c.needs || []).filter((n) => !['NO_LINE', 'NO_POINTS'].includes(n.code));
+      const P = m.placementRules, act = m.members.filter((x) => (typeof x.weight === 'number' && x.weight > 0) || (x.proportion && x.proportion.value > 0)), lines = [];
+      if (k === 'points') lines.push(P.pointPattern ? `${P.pointPattern.layout} grid · ${P.pointPattern.spacingM} m` : 'grid not set');
+      if (k === 'row') lines.push(act.length === 1 ? (centre(act[0]) ? `${centre(act[0])} m apart` : 'spacing not set') : 'each plant at its spacing');
+      if (k !== 'area_fill' && act.length > 1) lines.push(P.memberOrder ? (P.memberOrder.kind === 'explicit' ? 'order as written' : 'order by share, spread evenly') : 'order not set');
+      if (k === 'area_fill') lines.push(P.packingRatio && P.packingRatio !== 1 ? `density × ${P.packingRatio}` : 'density as spaced');
+      const state = blockers.length ? 'concept' : (c.provisional || []).length ? 'provisional' : 'validated_input';
+      const out = { arrangement: k, name: ARR_NAME[k], state, ready: !blockers.length, executable: state === 'validated_input', blockers, needs, provisional: c.provisional || [], lines }; this._rc.set(key, out); return out;
+    },
+    // the estimate of a spread that is nowhere on record: the trial spread of the plant's habit in the plant renderer. Sample only.
+    _estSpread(x) { try { const p = this.store.plant(x.plantId) || {}, hb = habitOf({ plantId: p.name || x.plantId, form: null }); const h2 = hb.level === 'form' ? habitOf({ plantId: x.plantId, form: this._formOf(x) }) : hb; return h2 && h2.trial ? h2.trial.spread : null; } catch { return null; } },
+    _formOf(x) { const r = (this.facts() || []).find((q) => q.id === x.plantId); return r ? r.f : 'Perennial'; },
+
+    // ---- the Planting Sample -------------------------------------------------------------------------------------------
+    // -> the solved sample, or null while it is being set out (lazy: one sample per tick, then the page is drawn again)
+    sampleOf(m, { kind = null, plot = null, now = false, packingRatio = null } = {}) {
+      const k = kind || arrOf(m) || 'area_fill', key = [m.id, m.revision, k, JSON.stringify(plot), packingRatio, JSON.stringify(m.members.map((x) => [x.plantId, x.weight, x.radiusM, x.spacing, x.clusterRadiusM, x.proportion && x.proportion.value])), JSON.stringify(m.placementRules)].join('|');
+      this._samples = this._samples || new Map(); if (this._samples.has(key)) return this._samples.get(key);
+      const run = () => { const pv = previewRecipe(m, { estimateSpread: (x) => this._estSpread(x) }), pr = packingRatio ?? (m.placementRules && m.placementRules.packingRatio) ?? null, S = solveSample(pv.mix, { kind: k, plot, packingRatio: pr }); S.assumed = pv.assumed; S.own = arrOf(m) === k; if (this._samples.size > 120) this._samples.clear(); this._samples.set(key, S); return S; };
+      if (now) return run();
+      this._sq = this._sq || new Map(); if (!this._sq.has(key)) { this._sq.set(key, run); if (!this._sqT) this._sqT = setTimeout(() => this._sampleTick(), 30); } return null;
+    },
+    _sampleTick() { this._sqT = null; const it = this._sq.entries().next(); if (it.done) return; const [key, run] = it.value; this._sq.delete(key); try { run(); } catch { this._samples.set(key, { ok: false, blockers: ['The sample could not be set out.'], plants: [] }); }
+      if (this._sq.size) this._sqT = setTimeout(() => this._sampleTick(), 16); else if (this.ui.S.step === 'mix') this.ui.refresh(); },
+    // colour and name of a plant of this mix, as its drawings use them
+    _look(m, M) { const col = new Map(), nm = new Map(), mem = new Map(); m.members.forEach((x) => { const p = M.ps.find((q) => q.id === x.id); const rec = this.store.plant(x.plantId) || {}; col.set(x.plantId, p ? p.c : '#9fb38f'); nm.set(x.plantId, { latin: rec.name || x.plantName, common: (rec.commonNames || [])[0] || null }); mem.set(x.plantId, x.id); }); return { colorOf: (id) => col.get(id), nameOf: (id) => nm.get(id), memberOf: (id) => mem.get(id) }; },
+    sampleCaption(S) { if (!S) return 'Setting out the sample…'; if (!S.ok) return null; const est = (S.assumed || []).filter((a) => a.field === 'spread'), prov = (S.assumed || []).filter((a) => a.field === 'spacing');
+      return [`Sample ${f1(S.plot.w)} × ${f1(S.plot.h)} m`, `${S.plants.length} plant${S.plants.length === 1 ? '' : 's'}`, S.kind === 'area_fill' ? `${S.perM2} per m²` : null, S.own === false ? `shown as ${ARR_NAME[S.kind]} · the arrangement is chosen in Customize` : null, est.length ? `${est.length} spread${est.length === 1 ? '' : 's'} assumed for the drawing` : null, !est.length && prov.length ? 'spacing proposed, not confirmed' : null].filter(Boolean).join(' · '); },
+    // the sample as a drawing. mode: 'community' | 'individual'. -> an element (never throws: what cannot be drawn says why)
+    sampleFigure(m, M, { mode = 'community', sel = null, focus = null, kind = null, plot = null, now = false, onPick = null, cls = '', legend = false, caption = true, packingRatio = null } = {}) {
+      const h = this.h, k = kind || arrOf(m), box = h('div', { class: 'cfig ' + cls + (k ? '' : ' none'), 'data-sample': m.id, 'data-sample-kind': k || 'none', 'data-sample-mode': mode });
+      if (!k) { box.append(h('p', { class: 'cfig-msg' }, 'Choose Area, Row or Pattern: the sample is set out as soon as the arrangement is chosen.')); return box; }
+      const S = this.sampleOf(m, { kind: k, plot, now, packingRatio }); if (!S) { box.append(h('p', { class: 'cfig-msg wait' }, 'Setting out the sample…')); return box; }
+      if (!S.ok) { box.dataset.sampleOk = '0'; box.append(h('p', { class: 'cfig-msg' }, h('b', {}, 'No sample to scale yet. '), (S.blockers || []).slice(0, 2).map((b) => String(b).replace(/^m\d+ \(([^)]+)\): /, '$1: ')).join(' · '))); return box; }
+      const L = this._look(m, M), selPlant = focus || (sel ? (m.members.find((x) => x.id === sel) || {}).plantId || null : null), isOn = (pid) => !!selPlant && (selPlant instanceof Set ? selPlant.has(pid) : selPlant === pid); let str; box._sample = S;
+      if (mode === 'individual') { const W = 520, ppm = W / S.plot.w, H = Math.round(S.plot.h * ppm), by = new Map(M.ps.map((p) => [p.id, p])); let g = `<rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="2" fill="#fbfbf8" stroke="#cfd6c9" stroke-width=".8"/>`;
+        if (S.line) g += `<path d="M${S.line[0][0] * ppm} ${H - S.line[0][1] * ppm}L${S.line[1][0] * ppm} ${H - S.line[1][1] * ppm}" stroke="#b9c2b1" stroke-width=".8" stroke-dasharray="5 4"/>`;
+        S.plants.slice().sort((a, b) => a.radiusM - b.radiusM).forEach((q, i) => { const p = by.get(q.memberId); if (!p) return; const x = q.x * ppm, y = H - q.y * ppm, d = Math.max(7, q.radiusM * 2 * ppm), off = sel && q.memberId !== sel; g += `<g data-member="${esc(q.memberId)}" data-plant-instance="${esc(q.id)}"${off ? ' opacity=".22"' : ''}><circle cx="${r2(x)}" cy="${r2(y)}" r="${r2(q.radiusM * ppm)}" fill="none" stroke="#c3cbbc" stroke-width=".5"/>${glyph(p, r2(x), r2(y), d, 0, i, true)}</g>`; });
+        str = `<svg xmlns="http://www.w3.org/2000/svg" class="iplan" viewBox="0 0 ${W} ${H}" role="img" aria-label="Individual plan of the sample: every plant at its position and spread">${g}</svg>`; box.dataset.samplePlants = String(S.plants.length); }
+      else { const C = communitySvg(S.plants, { rings: [S.ring], colorOf: L.colorOf, nameOf: L.nameOf, uid: 'cs' + String(m.id).replace(/\W/g, '') + (cls || '').replace(/\W/g, '') + k, focus: selPlant, extra: S.line ? `<path d="M${S.line[0][0]} ${-S.line[0][1]}L${S.line[1][0]} ${-S.line[1][1]}" stroke="#aab3a2" stroke-width="${r2(S.plot.h / 160)}" stroke-dasharray="${r2(S.plot.h / 30)} ${r2(S.plot.h / 40)}" fill="none"/>` : '', attrs: 'role="img" aria-label="Community plan of the sample: neighbouring plants of one species drawn as one group with its count"' });
+        str = C.svg; box.dataset.samplePlants = String(S.plants.length); box.dataset.sampleGroups = String(C.shown.groups); box._legend = C.legend; }
+      const t = document.createElement('template'); t.innerHTML = str; const el = t.content.firstElementChild; box.append(el);
+      if (onPick) el.addEventListener('click', (e) => { const g = e.target.closest('[data-member],[data-plant]'); if (!g) { onPick(null); return; } onPick(g.dataset.member || L.memberOf(g.dataset.plant) || null); });
+      if (caption) box.append(h('p', { class: 'cfig-cap', 'data-sample-caption': '' }, this.sampleCaption(S), (S.assumed || []).some((a) => a.field === 'spread') ? h('span', { class: 'cfig-why', title: S.assumed.filter((a) => a.field === 'spread').map((a) => `${short(a.name)}: ${a.value} m (${a.basis})`).join('\n') }, ' ⓘ') : null));
+      if (legend && box._legend) box.append(h('div', { class: 'cfig-legend', 'data-sample-legend': '' }, box._legend.map((r) => h('span', { class: 'cleg' + (isOn(r.plantId) ? ' on' : ''), 'data-plant': r.plantId, onclick: onPick ? () => onPick(L.memberOf(r.plantId)) : null }, h('i', { style: `background:${r.tint.fill};border-color:${r.tint.line}` }), h('b', {}, r.abbr.a), ` ${short((L.nameOf(r.plantId) || {}).common || r.name)} `, h('small', {}, `${r.plants}${r.drifts ? ` · ${r.drifts} group${r.drifts === 1 ? '' : 's'}` : ''}`)))));
+      return box;
+    },
+
+    // the Concept Plan of Customize: the title with the arrangement beside it, the sample below. Community | Individual is a way
+    // of drawing the same sample; it changes nothing in the recipe.
+    conceptPlan(m, M, sel) {
+      const h = this.h, mode = this.planMode === 'individual' ? 'individual' : 'community', pick = (id) => this.select(id && id !== sel ? id : null);
+      const tog = h('div', { class: 'seg planseg', role: 'group', 'aria-label': 'Plan drawing', 'data-plan-mode': mode }, [['community', 'Community'], ['individual', 'Individual']].map(([id, w]) => h('button', { class: id === mode ? 'on' : '', 'data-plan': id, 'aria-pressed': String(id === mode), title: id === 'community' ? 'Neighbouring plants of one species as one group, with its count' : 'Every plant at its position and spread', onclick: () => { this.planMode = id; this.ui.refresh(); } }, w)));
+      return h('div', { class: 'conceptplan', 'data-concept-plan': '' }, h('div', { class: 'row between cphead' }, h('div', { class: 'cap' }, 'Concept plan'), tog), this.arrangementBar(m), this.sampleFigure(m, M, { mode, sel, now: true, onPick: pick, legend: mode === 'community', cls: 'main' }));
+    },
+    // ---- Arrangement, beside the Concept Plan -----------------------------------------------------------------------------
+    // the edit that names (or changes) the arrangement, with what that arrangement needs and the mix can state from its own numbers
+    arrangementTurn(m, k) {
+      const P = m.placementRules || {}, act = m.members.filter((x) => (typeof x.weight === 'number' && x.weight > 0) || (x.proportion && x.proportion.value > 0)), ops = [{ type: 'set_placement', patch: { pattern: k } }], said = [];
+      if (k !== 'area_fill' && act.length > 1 && !P.memberOrder) { ops.push({ type: 'set_placement', patch: { memberOrder: { kind: 'proportional_sequence' } } }); said.push('order: each plant as often as its share, spread evenly'); }
+      if (k === 'points' && !P.pointPattern) { const d = act.map((x) => (x.radiusM > 0 ? centre(x) || 2 * x.radiusM : null)); if (d.length && d.every((v) => v !== null)) { const sp = Math.round(Math.max(...d) * 100) / 100; ops.push({ type: 'set_placement', patch: { pointPattern: { layout: 'square', spacingM: sp } } }); said.push(`grid: square, ${sp} m (the widest centre distance of its plants)`); } }
+      if (k !== 'points') for (const x of act) if (!x.spacing && x.radiusM > 0) { ops.push({ type: 'set_parameter', memberId: x.id, field: 'spacing', value: { kind: 'edge_gap_m', valueM: 0 }, note: `plants touch at their spread (${r2(2 * x.radiusM)} m centre to centre); set with the arrangement` }); }
+      if (ops.some((o) => o.type === 'set_parameter')) said.push('spacing: plants touch at their spread, where none was set');
+      return { label: `set out as ${ARR_NAME[k]}${said.length ? ' · ' + said.join(' · ') : ''}`, mixId: m.id, expectRevision: m.revision, edit: ops.length === 1 ? ops[0] : { type: 'batch', ops } };
+    },
+    // what the recipe still lacks and the records can state: a spread that was never chosen (a recorded value, the regional one
+    // first) and a spacing (plants of one species touch: rule P-S1). Proposed, marked provisional, confirmed by the designer.
+    proposeValuesTurn(m) {
+      const ops = []; let nR = 0, nS = 0, nE = 0;
+      for (const x of m.members) { let r = x.radiusM; if (!(r > 0)) { const opts = x.sizeOptions && x.sizeOptions.radiusM, o = opts && opts.length ? opts.find((k) => k.tier === 'regional') || opts[0] : null; if (o && o.radiusM > 0) { r = o.radiusM; nR++; ops.push({ type: 'set_parameter', memberId: x.id, field: 'radiusM', value: o.radiusM, basis: 'provisional', note: `spread ${r2(2 * o.radiusM)} m: a recorded value${o.tier ? ' (' + o.tier + ')' : ''}, proposed for the recipe; not confirmed` }); }
+          else { const est = this._estSpread(x); if (est > 0) { r = r2(est / 2); nE++; ops.push({ type: 'set_parameter', memberId: x.id, field: 'radiusM', value: r, basis: 'provisional', note: `spread ${r2(est)} m: NO spread is on record for this plant; this is the estimate of its growth form, a design assumption to confirm or correct, not a plant fact` }); } } }
+        if (!x.spacing && r > 0) { nS++; ops.push({ type: 'set_parameter', memberId: x.id, field: 'spacing', value: { kind: 'edge_gap_m', valueM: 0 }, basis: 'provisional', note: `P-S1: plants of this member touch at their spread (${r2(2 * r)} m centre to centre); proposed, not confirmed` }); } }
+      if (!ops.length) return null;
+      return { label: `propose ${[nR ? `${nR} spread${nR === 1 ? '' : 's'} from the records` : null, nE ? `${nE} spread${nE === 1 ? '' : 's'} estimated from the growth form (none on record)` : null, nS ? `${nS} spacing${nS === 1 ? '' : 's'} (plants touch)` : null].filter(Boolean).join(' and ')}`, mixId: m.id, expectRevision: m.revision, edit: ops.length === 1 ? ops[0] : { type: 'batch', ops }, count: ops.length };
+    },
+    arrangementBar(m) {
+      const h = this.h, k = arrOf(m), R = this.recipeOf(m), T = (label, edit) => ({ label, mixId: m.id, expectRevision: m.revision, edit }), P = m.placementRules || {};
+      const act = m.members.filter((x) => (typeof x.weight === 'number' && x.weight > 0) || (x.proportion && x.proportion.value > 0));
+      const seg = h('div', { class: 'seg arrseg', role: 'group', 'aria-label': 'Arrangement', 'data-arrangement': k || 'none' }, ARR.map(([id, word]) => h('button', { class: id === k ? 'on' : '', 'data-arr': id, 'aria-pressed': String(id === k), title: ARR_TIP[id], onclick: () => { if (id !== k) this.propose(() => this.arrangementTurn(m, id)); } }, word)));
+      const num = (v, attrs, on) => { const i = h('input', { type: 'number', step: '0.05', min: '0.05', ...attrs, onchange: (e) => { const n = Number(e.target.value); if (Number.isFinite(n) && n > 0 && n !== v) on(n); else e.target.value = v ?? ''; } }); i.value = v ?? ''; return i; };
+      let params = null;
+      if (k === 'area_fill') { const cur = P.packingRatio || 1; params = h('label', { class: 'arrp', title: 'How closely the area is filled. “As spaced” keeps every plant at its spacing; a lower density opens the planting. The spread of a plant is never reduced.' }, 'Density', h('select', { 'data-arr-density': '', onchange: (e) => { const v = Number(e.target.value); this.propose(() => T(`density of the area fill: ${DENSITY.find((d) => d[0] === v)[1]}`, { type: 'set_placement', patch: { packingRatio: v === 1 ? null : v } })); } }, DENSITY.map(([v, w]) => h('option', { value: String(v), selected: v === cur }, w)))); }
+      else if (k === 'row') { const one = act.length === 1 ? act[0] : null, sel = act.find((x) => x.id === this.s.memberId) || one, c = sel ? centre(sel) : null;
+        params = sel ? h('label', { class: 'arrp', title: 'Distance from one plant to the next along the line, centre to centre. Never less than nothing: a value under the spread lets the crowns overlap, and the page says so.' }, one ? 'Spacing' : `Spacing · ${short(sel.plantName || sel.plantId).split(' ').slice(0, 2).join(' ')}`, sel.radiusM > 0 ? num(c, { 'data-arr-spacing': sel.id, 'aria-label': 'Spacing along the row in metres' }, (n) => this.propose(() => T(`spacing along the row: ${n} m`, { type: 'set_parameter', memberId: sel.id, field: 'spacing', value: { kind: 'center_to_center_m', valueM: n } }))) : h('span', { class: 'unkv' }, 'set its spread first'), h('span', {}, 'm')) : h('span', { class: 'arrp quiet' }, 'Select a plant to set its spacing'); }
+      else if (k === 'points') { const g = P.pointPattern;
+        params = h('span', { class: 'arrp' }, h('label', { title: 'Distance between the points of the grid. On a pattern the grid sets the distances; the spacing of a single plant has no effect.' }, 'Grid', num(g ? g.spacingM : null, { 'data-arr-grid': '', 'aria-label': 'Grid spacing in metres' }, (n) => this.propose(() => T(`grid of the pattern: ${n} m`, { type: 'set_placement', patch: { pointPattern: { layout: (g && g.layout) || 'square', spacingM: n } } }))), h('span', {}, 'm')),
+          h('select', { 'data-arr-layout': '', 'aria-label': 'Grid layout', disabled: !g, onchange: (e) => this.propose(() => T(`grid layout: ${e.target.value}`, { type: 'set_placement', patch: { pointPattern: { layout: e.target.value, spacingM: g.spacingM } } })) }, ['square', 'triangular'].map((v) => h('option', { value: v, selected: !!g && g.layout === v }, v === 'square' ? 'Square' : 'Triangular')))); }
+      const word = { none: 'Arrangement not set', concept: 'Not executable yet', provisional: 'Proposed values · not confirmed', validated_input: 'Executable recipe' }[R.state];
+      const fix = R.state === 'provisional' ? h('button', { class: 'link', 'data-recipe-confirm': '', title: R.provisional.join('\n'), onclick: () => this.act(() => this.s.apply(this.s.planConfirm(m.id)), 'Values confirmed: the recipe can be used as it is') }, 'Confirm') : R.state === 'concept' ? (() => { const n = R.needs.find((x) => x.memberId), T = this.proposeValuesTurn(m); return h('span', { class: 'row' }, T ? h('button', { class: 'link', 'data-recipe-propose': String(T.count), title: 'Takes the missing spreads from the plant records (the regional value first); where a plant has none on record, the estimate of its growth form is proposed and named as such. Plants of one species touch. Shown as a trial; every value stays marked as proposed until you confirm it.', onclick: () => this.propose(() => T) }, 'Propose missing values') : null, n ? h('button', { class: 'link', 'data-recipe-need': n.memberId, onclick: () => this.select(n.memberId) }, 'Show what is missing') : null); })() : null;
+      const chip = h('span', { class: 'recipe-state ' + R.state, 'data-recipe-state': R.state, title: R.state === 'concept' ? R.blockers.map((b) => String(b).replace(/^m\d+ \(([^)]+)\): /, '$1: ')).join('\n') : R.state === 'provisional' ? R.provisional.join('\n') : R.lines.join(' · ') }, word);
+      return h('div', { class: 'arrbar', 'data-arrangement-bar': '' }, seg, params, h('span', { class: 'grow' }), chip, fix);
+    },
+
+    // ---- Intention: three ways in, one Customize --------------------------------------------------------------------------
+    // Plants (Database -> Customize), Methods (Method Library -> Discover -> Customize), Open exploration (words, a photo or a
+    // reference -> Discover -> Customize). The scope, the conditions and the Designer Priority of Phase 02 travel with each.
+    intentionView() {
+      const ui = this.ui, h = this.h, d = ui.ai.drafts.mix, pv = ui.provider.describe(), S = systemsOf(this.store), refs = ui.project && ui.project.attachmentsOf ? ui.project.attachmentsOf('reference') : [];
+      const E = ['plants', 'methods', 'open'].includes(this.entry) ? this.entry : (this.entry = (d.text || '').trim() ? 'open' : 'methods'), n = this.store.plants().length;
+      const pick = (id) => { if (id === 'plants') { this.plantsEntry(); return; } this.entry = id; ui.refresh(); };
+      const cards = h('div', { class: 'entries', role: 'group', 'aria-label': 'Where to start', 'data-entries': '' }, ENTRIES.map(([id, title, line, path]) => h('button', { class: 'entry' + (E === id ? ' on' : ''), 'data-entry': id, 'aria-pressed': String(E === id), disabled: !!this.busy, onclick: () => pick(id) }, h('span', { class: 'eart' }, html(ENTRY_ART[id])), h('b', {}, title), h('span', { class: 'eline' }, line), h('small', { class: 'epath' }, id === 'plants' ? `${path} · ${n} plants on record` : path))));
+      let body;
+      if (E === 'methods') { const ill = (x) => h('span', { class: 'ill sketch', 'aria-hidden': 'true' }, html(systemSketch(x.id))), mine = this.myMethods();
+        body = h('div', { class: 'entrybody', 'data-entry-body': 'methods' }, h('h3', {}, 'Method library'), h('div', { class: 'preset', role: 'group', 'aria-label': 'Planting methods', 'data-systems': '' }, S.map((x) => h('button', { 'data-system': x.id, disabled: !!this.busy, title: `${x.name}: ${x.roles.map((r) => r.name).join(', ')}`, onclick: () => this.runSystem(x.id) }, ill(x), h('b', {}, x.name), h('small', { class: 'use', 'data-system-use': '' }, SYSTEM_USE[x.id] || ''), h('span', { class: 'go', 'aria-hidden': 'true' }, '→')))),
+          h('p', { class: 'quiet' }, 'A method is a reusable way of organising plants by roles, not a plant list. These four have rules that build candidates from the records (executable).'),
+          h('div', { class: 'mymethods', 'data-my-methods': String(mine.length) }, h('h3', {}, 'My methods'), mine.length ? h('div', { class: 'row wrap' }, mine.map((x) => h('span', { class: 'mmeth', 'data-my-method': x.id, title: `${x.roles.map((r) => r.name).join(', ')}${x.note ? '\n' + x.note : ''}\nRecorded by you. No rule builds candidates for it: its plants are chosen by hand.` }, h('button', { class: 'link', onclick: () => this.startMyMethod(x.id) }, x.name), h('small', {}, ' · recorded · by hand '), h('button', { class: 'iconbtn', 'aria-label': 'Remove ' + x.name, onclick: () => this.removeMyMethod(x.id) }, '×')))) : h('p', { class: 'quiet', style: 'margin-top:0' }, 'None yet. A method you record is kept as a record of roles; it is used by hand until rules are written for it.'),
+            this.methodForm ? this.myMethodForm() : h('div', { class: 'row wrap' }, h('button', { class: 'link', 'data-my-method-new': '', onclick: () => { this.methodForm = { name: '', roles: '', note: '', from: '' }; ui.refresh(); } }, '＋ Record a method'), this.s.palette.length ? h('button', { class: 'link', 'data-my-method-from': '', onclick: () => { this.methodForm = { name: '', roles: '', note: '', from: this.s.palette[0] }; this.myMethodFrom(this.s.palette[0]); ui.refresh(); } }, '＋ From a saved community') : null))); }
+      else { const ta = h('textarea', { 'data-intent-text': '', 'aria-label': 'Design intention', placeholder: 'A low evergreen carpet under the maples, with something flowering in summer…', oninput: (e) => { d.text = e.target.value; if (this.s) this.s.setDraft(d.text); }, onkeydown: (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); this.system = null; this.discover(); } } }); ta.value = d.text || '';
+        body = h('div', { class: 'entrybody', 'data-entry-body': 'open' }, h('h3', {}, 'What would you like to achieve here?'), h('div', { class: 'prompt' }, ta, h('div', { class: 'row between wrap' }, h('div', { class: 'row wrap' },
+            ui.project && ui.project.attach ? h('label', { class: 'file', title: 'Attach a reference image to this intention. It stays in this browser.' }, '＋ Reference image', h('input', { type: 'file', accept: 'image/*', 'data-intent-reference': '', onchange: (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) ui.project.attach(f, 'reference'); } })) : null,
+            refs.map((a) => h('span', { class: 'refchip', 'data-reference': a.id, title: a.name }, ui.project.urlOf && ui.project.urlOf(a.id) ? h('img', { src: ui.project.urlOf(a.id), alt: '' }) : null, h('span', {}, a.name), h('button', { class: 'iconbtn', 'aria-label': 'Remove ' + a.name, onclick: () => ui.project.detach(a.id) }, '×')))),
+            h('button', { class: 'green', 'data-mix-discover': '', disabled: !!this.busy, onclick: () => { this.system = null; this.discover(); } }, this.busy ? 'Working…' : 'Discover →'))),
+          h('p', { class: 'quiet', 'data-entry-provider': pv.live ? 'live' : 'offline' }, pv.live ? 'A model reads your words with the plant records, the methods and your own knowledge; what it proposes is checked by the engine and confirmed by you.' : `Offline: no model is connected, so the words${refs.length ? ' and the reference image' : ''} are not interpreted. Discover shows candidates built by rule from the records and hand-written examples, each labelled as such.`)); }
+      return h('div', { class: 'intention three', 'data-mix-intention': '' }, h('h1', {}, 'How would you like to start?'), cards, body, this.noteEl());
+    },
+    // MY METHODS · a method the designer records: a name and its roles, kept with the project. Recorded, not executable: no rule
+    // builds candidates for it, so a community of it is started by hand from the Database with those roles declared.
+    myMethods() { const d = this.ui.project.d; return Array.isArray(d.methods) ? d.methods : []; },
+    myMethodFrom(mixId) { const m = this.s.mix(mixId), f = this.methodForm; if (!m || !f) return; const roles = (m.roles && m.roles.length ? m.roles.map((r) => r.name) : [...new Set(m.members.map((x) => x.role))]).filter((r) => r && r !== 'Unassigned'); f.from = mixId; f.name = f.name || `${m.name} · method`; f.roles = roles.join(', '); f.note = `Roles taken from the saved community “${m.name}” (revision ${m.revision}).`; },
+    myMethodForm() { const h = this.h, f = this.methodForm, ui = this.ui, s = this.s; const inp = (k, ph, w) => { const i = h('input', { type: 'text', placeholder: ph, style: `flex:${w}`, ['data-method-' + k]: '', oninput: (e) => { f[k] = e.target.value; } }); i.value = f[k] || ''; return i; };
+      return h('div', { class: 'methodform', 'data-method-form': '' }, f.from ? h('select', { 'aria-label': 'Saved community', onchange: (e) => { f.name = ''; this.myMethodFrom(e.target.value); ui.refresh(); } }, s.palette.map((id) => h('option', { value: id, selected: id === f.from }, (s.mix(id) || {}).name || id))) : null, h('div', { class: 'row' }, inp('name', 'Name of the method', 2), inp('roles', 'Roles, separated by commas', 3)), h('div', { class: 'row' }, inp('note', 'Source or note (optional)', 1), h('button', { onclick: () => { this.methodForm = null; ui.refresh(); } }, 'Cancel'), h('button', { class: 'green', 'data-method-save': '', onclick: () => this.saveMyMethod() }, 'Record')));
+    },
+    saveMyMethod() { const f = this.methodForm, pr = this.ui.project, name = String(f.name || '').trim().slice(0, 60), roles = [...new Set(String(f.roles || '').split(',').map((r) => r.trim()).filter(Boolean))].slice(0, 8); if (!name || !roles.length) { this.note = { kind: 'warn', text: 'A method needs a name and at least one role.' }; this.ui.refresh(); return; }
+      pr.d.methods = this.myMethods().concat([{ id: 'my.' + Date.now().toString(36), name, roles: roles.map((r) => ({ id: r.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name: r, required: false })), note: String(f.note || '').trim().slice(0, 240) || null, from: f.from || null, state: 'recorded', recordedAt: new Date().toISOString() }]); pr.touch('methods'); this.methodForm = null; this.note = { kind: 'info', text: `“${name}” recorded as your method. It is a record of roles: plants are chosen by hand.` }; this.ui.refresh(); },
+    removeMyMethod(id) { const pr = this.ui.project; pr.d.methods = this.myMethods().filter((x) => x.id !== id); pr.touch('methods'); this.ui.refresh(); },
+    startMyMethod(id) { const M = this.myMethods().find((x) => x.id === id); if (!M) return; return this.openDb({ mode: 'select', title: `Plants for “${M.name}”`, subtitle: `Your recorded method · roles: ${M.roles.map((r) => r.name).join(', ')}`, doneLabel: 'Customize selected', onDone: (ids, d) => { const made = this.createFromPlants(ids, d); if (!made) return; try { const live = this.s.mix(made.id); this.s.apply({ label: `roles of ${M.name}`, mixId: live.id, expectRevision: live.revision, edit: { type: 'set_roles', roles: M.roles.concat([{ id: 'unassigned', name: 'Unassigned', required: false }]) } }); live.rationale = live.rationale || null; this.s.save(); } catch { /* the community stays as it was started */ } this.ui.refresh(); } }); },
+
+    // ---- the Plants entry: Database -> Customize ------------------------------------------------------------------------
+    plantsEntry() { return this.openDb({ mode: 'select', title: 'Plant Database', doneLabel: 'Customize selected', onDone: (ids, d) => this.createFromPlants(ids, d) }); },
+    // a community of the designer's own plants: no method, no role forced on a plant (every member starts "Unassigned"), no arrangement assumed
+    createFromPlants(ids, detail = null) {
+      const s = this.s, st = this.store, list = (ids || []).filter((id) => st.plant(id)); if (!list.length) return null;
+      const name = list.length === 1 ? short(((st.plant(list[0]).commonNames || [])[0]) || st.plant(list[0]).name) : `Own selection · ${list.length} plants`;
+      const made = this.act(() => s.create({ name, members: list.map((id) => ({ plant: { id }, role: 'Unassigned', weight: 1 })) }), null);
+      if (made) { const c = detail && detail.conflicts ? detail.conflicts.length : 0; this.say(`Started “${made.name}” from the Database`); this.open(made.id, 'site'); this.note = { kind: c ? 'warn' : 'info', text: `Your own selection, saved to My Palette as a draft. Choose Area, Row or Pattern beside the Concept Plan.${c ? ` ${c} plant${c === 1 ? ' is' : 's are'} known not to fit part of this scope: kept as you chose, shown under Site fit.` : ''}` }; this.ui.refresh(); }
+      return made;
+    },
+    // Add and Replace of Customize, through the same Database. The choice comes back as a trial of the open community.
+    dbAdd(m, role = null) {
+      const have = m.members.map((x) => x.plantId), cover = m.members.some((x) => x.proportion && x.proportion.intent === 'cover');
+      return this.openDb({ mode: 'add', context: { mixId: m.id, role, have, scope: m.scope, system: (m.structureRef || {}).id || null }, onDone: (ids) => { const add = ids.filter((id) => !have.includes(id)); if (!add.length) return;
+        const R = role || ((m.roles || []).length ? null : 'Unassigned'), rn = (i) => R || ((m.roles || [])[0] || {}).name || 'Unassigned', share = cover ? Math.round(100 / (m.members.length + add.length)) / 100 : null;
+        const ops = add.map((id, i) => ({ type: 'add_member', plant: { id }, role: rn(i), ...(cover ? { coverShare: share } : { weight: 1 }) }));
+        this.propose(() => ({ label: add.length === 1 ? `add ${short((this.store.plant(add[0]) || {}).name)}` : `add ${add.length} plants`, mixId: m.id, expectRevision: m.revision, edit: ops.length === 1 ? ops[0] : { type: 'batch', ops } })); } });
+    },
+    dbReplace(m, x) {
+      return this.openDb({ mode: 'replace', single: true, context: { mixId: m.id, memberId: x.id, role: x.role, have: m.members.map((q) => q.plantId), scope: m.scope, system: (m.structureRef || {}).id || null }, onDone: (ids) => { const id = ids[0]; if (!id || id === x.plantId) return; this.propose(() => this.s.planReplace(m.id, x.id, (this.store.plant(id) || {}).name || id)); } });
+    },
+  });
+}
