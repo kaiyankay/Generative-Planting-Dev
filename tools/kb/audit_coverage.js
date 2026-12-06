@@ -7,6 +7,7 @@ const region = await M.loadRegion('ubc-main-mall-s3-5', { base: '/' });
 const recipes = st.recipeList || [];
 const inRecipe = new Map(); for (const r of recipes) for (const m of r.members || []) inRecipe.set(m.plantId, (inRecipe.get(m.plantId) || 0) + 1);
 const rels = st.relationList || []; const relOf = new Map(); for (const r of rels) for (const id of [r.a, r.b]) relOf.set(id, (relOf.get(id) || 0) + 1);
+const byId = new Map(st.claimList.map((c) => [c.id, c]));
 const rows = [];
 for (const p of st.plants()) {
   const F = M.plantFacts(st, p.id, region); if (!F) continue; const ev = M.regionalEvidence(F), u = F.used;
@@ -21,6 +22,9 @@ for (const p of st.plants()) {
     habit: F.habit || null, formFact: F.form || null, uses: F.uses || null, ecology: F.ecology || null, usda: F.usda || null, growthRate: F.growthRate || null,
     regional: ev.level, regionalSupports: ev.supports, origin: F.origin ? F.origin.status : null,
     claims: claims.length, sourced: claims.filter((c) => c.source && c.source.id).length, observations: claims.filter((c) => c.field === 'has_observation').length,
-    relations: relOf.get(p.id) || 0, recipes: inRecipe.get(p.id) || 0, gaps: F.gaps });
+    relations: relOf.get(p.id) || 0, recipes: inRecipe.get(p.id) || 0, gaps: F.gaps,
+    // how each core fact is held: per used claim [source id, basis, knowledgeKind, evidenceStatus]
+    ev: Object.fromEntries(['heightM', 'spreadM', 'light', 'water', 'floweringMonths', 'floweringSeasons', 'evergreen', 'flowerColours', 'habit'].filter((k) => u[k]).map((k) => [k, u[k].claimIds.map((id) => { const c = byId.get(id) || {}; return [(c.source && c.source.id) || null, c.basis || (c.origin === 'seed' ? 'seed' : null), c.knowledgeKind || null, c.evidenceStatus || null]; })])),
+    op: (() => { const o = M.operational(F); return { heightM: o.heightM, radiusM: o.radiusM, apart: o.apart }; })() });
 }
 return { revision: st.revision, layers: (st.seed.meta.layers || []).map((l) => ({ id: l.id, plants: l.plants, claims: l.claims })), missing: st.layersMissing, sources: st.sourceList.length, claims: st.claimList.length, relations: rels.length, recipes: recipes.length, rows };

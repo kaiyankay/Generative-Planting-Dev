@@ -57,6 +57,38 @@ def core(r):
             'traceable': all(r[k] for k in ('heightSrc', 'spreadSrc', 'lightSrc', 'waterSrc')) if r['height'] and r['spread'] and r['light'] and r['water'] else False}
 
 
+TERTIARY = {'wikipedia'}
+
+
+def ev_class(e):
+    """one used claim -> recorded | unverified | inferred. Inferred: a reading by stated rule (KB-L1/KB-W1), an inherited
+    cultivar attribute, or a model statement. Unverified: a tertiary source (Wikipedia). Recorded: any other sourced claim."""
+    src, basis, kind, status = (list(e) + [None] * 4)[:4]
+    if basis in ('reading', 'inherited') or kind == 'inherited_attribute' or src == 'model': return 'inferred'
+    if src in TERTIARY: return 'unverified'
+    return 'recorded' if src else 'inferred'
+
+
+ORDER = ['recorded', 'unverified', 'inferred']
+EV_ATTRS = [('Mature height', 'heightM'), ('Mature spread', 'spreadM'), ('Light', 'light'), ('Moisture', 'water'), ('Flowering period', 'season'), ('Flower colour', 'flowerColours'), ('Growth habit', 'habit')]
+
+
+def best(r, k):
+    ev = r.get('ev') or {}
+    if k == 'season':
+        keys = ['evergreen'] if r['form'] == 'fern' else ['floweringMonths', 'floweringSeasons']
+        es = [e for kk in keys for e in ev.get(kk, [])]
+    else: es = ev.get(k, [])
+    cs = {ev_class(e) for e in es}
+    return next((c for c in ORDER if c in cs), None)
+
+
+def strict_core(r):
+    """core-complete where every size, light, moisture and season fact rests on at least one recorded (non-tertiary, non-inferred) claim"""
+    c = core(r)
+    return all(c.values()) and all(best(r, k) == 'recorded' for k in ('heightM', 'spreadM', 'light', 'water', 'season'))
+
+
 def summary(doc, core_ids=None):
     rows = doc['rows'] if core_ids is None else [r for r in doc['rows'] if r['id'] in core_ids]
     out = {'attrs': {name: sum(1 for r in rows if f(r)) for name, f in ATTRS}}
@@ -69,6 +101,13 @@ def summary(doc, core_ids=None):
     out['byRank'] = dict(Counter(r['rank'] for r in rows))
     out['completeByRank'] = dict(Counter(r['rank'] for r, c in zip(rows, C) if all(c.values())))
     out['claims'] = sum(r['claims'] for r in rows)
+    if rows and 'ev' in rows[0]:
+        out['evidence'] = {name: {c: sum(1 for r in rows if best(r, k) == c) for c in ORDER} for name, k in EV_ATTRS}
+        out['coreCompleteRecorded'] = sum(1 for r in rows if strict_core(r))
+        out['operationalHeight'] = sum(1 for r in rows if isinstance((r.get('op') or {}).get('heightM'), (int, float)))
+        out['operationalRadius'] = sum(1 for r in rows if isinstance((r.get('op') or {}).get('radiusM'), (int, float)))
+        out['operationalBoth'] = sum(1 for r in rows if isinstance((r.get('op') or {}).get('heightM'), (int, float)) and isinstance((r.get('op') or {}).get('radiusM'), (int, float)))
+        out['sizesApart'] = sum(1 for r in rows if (r.get('op') or {}).get('apart'))
     return out
 
 
@@ -88,6 +127,14 @@ def main():
     for name, _ in ATTRS:
         lines.append(f'| {name} | ' + ' | '.join(str(s['attrs'][name]) for s in res['all']) + ' | ' + ' | '.join(str(s['attrs'][name]) for s in res['core']) + ' |')
     lines.append('| **Core-complete plants** | ' + ' | '.join(str(s['coreComplete']) for s in res['all']) + ' | ' + ' | '.join(str(s['coreComplete']) for s in res['core']) + ' |')
+    if all('evidence' in x for x in res['all']):
+        lines += ['', '| How the fact is held (plants) | ' + ' | '.join(f'{lab} all' for lab in (['Before', 'After'][:len(docs)])) + ' | ' + ' | '.join(f'{lab} core' for lab in (['Before', 'After'][:len(docs)])) + ' |', '|---|' + '---|' * (2 * len(docs))]
+        for name, _ in EV_ATTRS:
+            for c in ORDER:
+                lab = {'recorded': 'recorded source', 'unverified': 'unverified only (Wikipedia)', 'inferred': 'inferred only (rule reading / inherited)'}[c]
+                lines.append(f'| {name} — {lab} | ' + ' | '.join(str(x['evidence'][name][c]) for x in res['all']) + ' | ' + ' | '.join(str(x['evidence'][name][c]) for x in res['core']) + ' |')
+        for key, lab in (('operationalHeight', 'Operational planting height'), ('operationalRadius', 'Operational planting radius (spread)'), ('operationalBoth', 'Operational height and radius'), ('sizesApart', 'Sizes apart (sources disagree; designer chooses)'), ('coreCompleteRecorded', '**Core-complete on recorded sources only**')):
+            lines.append(f'| {lab} | ' + ' | '.join(str(x[key]) for x in res['all']) + ' | ' + ' | '.join(str(x[key]) for x in res['core']) + ' |')
     md = '\n'.join(lines)
     print(md); print()
     for k in ('all', 'core'):

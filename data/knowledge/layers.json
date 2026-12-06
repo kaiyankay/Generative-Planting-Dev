@@ -18,6 +18,13 @@
    "why": "Knowledge Base Expansion 2026-12-06: identity, size, light, moisture, soil, season, regional presence and inherited cultivar attributes from openly licensed sources (USDA PLANTS, USDA NRCS Plant Guides, USDA Forest Service Urban Tree Database, GBIF, VASCAN, WCVP, City of Vancouver open data, Wikipedia); rebuilt by tools/kb/build_layer.py"
   },
   {
+   "id": "horticultural-research-2026-12-06",
+   "path": "horticultural_research.layer.json",
+   "optional": true,
+   "visibility": "public",
+   "why": "Knowledge Base round 2, 2026-12-06: mature size, light, moisture, flowering, colour and habit researched plant by plant (extension services, botanic gardens, trial reports, breeders and nurseries, government publications), each claim with its source page and a locator checked against that page; rebuilt by tools/kb/build_research_layer.py"
+  },
+  {
    "id": "regional-supplement-2026-11-29",
    "path": "private/regional_supplement.layer.json",
    "optional": true,
