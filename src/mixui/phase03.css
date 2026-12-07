@@ -165,3 +165,6 @@
 .mx .brushcard button.use { width: 100%; border-radius: 8px; padding: 9px 12px; margin-top: auto; }
 .mx .brushcard .minor { gap: 16px; align-items: center; }
 .mx .brushcard .minor .grow { flex: 1; }
+
+/* the key of the Community Plan: what a colour on the drawing is, and is not */
+.mx .cfig .cfig-key { margin: 6px 0 0; font-size: 10.5px; line-height: 1.35; color: #8a9184; }

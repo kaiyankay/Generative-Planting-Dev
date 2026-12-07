@@ -56,7 +56,11 @@ export function sceneModel(members, { arrangement = 'area_fill', order = null } 
     if (!c) { for (let i = 0; i < set.length; i++) { const k = set[(key + i) % set.length]; if (!used.has(k)) { c = k; break; } } c = c || set[key % set.length]; }
     used.add(c);
     const share = typeof m.share === 'number' && tot > 0 ? m.share / tot : members.length ? 1 / members.length : 0;
-    return { id: m.id, name: m.name, f, c, h: typeof m.heightM === 'number' ? m.heightM : TYPICAL_H[f], typical: typeof m.heightM !== 'number', share, shareKnown: typeof m.share === 'number' && tot > 0 }; });
+    // own: the tone the plant has by itself, whatever else is in the mix (the first flower colour on record, else a tone by its
+    // id). The bar and the section tell the members of ONE mix apart with c; a planting plan starts from own, so that a plant
+    // has the same colour on every plan (community/drawing.js: planColours)
+    const own = f === 'Perennial' ? (m.flowerColours || []).map((w) => FLOWER[String(w).toLowerCase()]).find(Boolean) || set[key % set.length] : set[key % set.length];
+    return { id: m.id, name: m.name, f, c, own, h: typeof m.heightM === 'number' ? m.heightM : TYPICAL_H[f], typical: typeof m.heightM !== 'number', share, shareKnown: typeof m.share === 'number' && tot > 0 }; });
   // whole percentages that add up to 100
   const raw = ps.map((p) => p.share * 100), fl = raw.map(Math.floor); let left = 100 - fl.reduce((a, b) => a + b, 0);
   raw.map((v, i) => [v - fl[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0) { fl[i]++; left--; } });

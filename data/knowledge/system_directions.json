@@ -4,10 +4,10 @@
  "note": "How the four planting systems are turned into CANDIDATE communities without a model. Everything here is this project's design reading, not a source: (1) roleFills replaces a role's 'needs' with a criterion on a recorded field, now that the knowledge holds that field; (2) a direction is one way of weighting and limiting the roles of a system. A direction names no plant. Plants are found by the candidate builder (src/mix/candidates.js) among the records held, and the result goes through the same proposal check as any mix. Shares are design propositions of the direction: starting points to change, never facts about a species.",
  "roleFills": {
   "struct:matrix-based": { "filler": { "dynamic": true, "anyForm": ["forb", "grass", "sedge"] } },
-  "struct:true-meadow": { "cool-season": { "growthSeason": "cool", "anyForm": ["grass", "sedge", "forb"] }, "warm-season": { "growthSeason": "warm", "anyForm": ["grass", "sedge", "forb"] }, "n-fixer": { "nFixer": true }, "filler": { "dynamic": true, "anyForm": ["forb", "grass", "sedge"] } },
+  "struct:true-meadow": { "cool-season": { "growthSeason": "cool", "anyForm": ["grass", "sedge", "forb"] }, "warm-season": { "growthSeason": "warm", "anyForm": ["grass", "sedge", "forb"] }, "n-fixer": { "nFixer": true, "anyForm": ["forb", "grass", "sedge"] }, "filler": { "dynamic": true, "anyForm": ["forb", "grass", "sedge"] } },
   "struct:maximal-color": { "filler": { "dynamic": true, "anyForm": ["forb", "grass", "sedge"] } }
  },
- "roleFillBasis": "cool / warm season: read from the recorded active growth period (spring, fall or winter without summer = cool; summer without spring = warm; both = neither). Nitrogen fixer: a recorded fixation level other than none. Dynamic filler: a herbaceous plant with a short lifespan, an annual or biennial duration, or a rapid seed spread.",
+ "roleFillBasis": "cool / warm season: read from the recorded active growth period (spring, fall or winter without summer = cool; summer without spring = warm; both = neither). Nitrogen fixer: a herbaceous plant (forb, grass or sedge) with a recorded fixation level other than none; a meadow is a herbaceous community, so a nitrogen-fixing tree or shrub is not chosen for it by rule (the plant keeps its record and can be added by hand). Dynamic filler: a herbaceous plant with a short lifespan, an annual or biennial duration, or a rapid seed spread.",
  "cases": {
   "struct:matrix-based": ["system:mix.B-matrix", "system:mix.MW", "system:mix.ME"],
   "struct:true-meadow": ["system:mix.ME", "system:mix.MW"],
