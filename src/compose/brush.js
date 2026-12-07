@@ -75,7 +75,7 @@ export function installBrush(ComposeUI) {
       const key = [this.P.rev, this.layerKey(), this.stroke ? this.stroke.shown.size : '', pv, this.trialView, plants.length].join('|');
       if (this.live3dWanted()) { try { this._live3d = ov.liveSet(plants, { key }); this.layer.show(!!this.show.diag); } catch (e) { this._live3d = null; console.warn('3D drawing', e); } }
       else { if (ov && ov.liveOff) ov.liveOff(); this._live3d = null; }
-      if (view === 'plan' && this.rep === 'community') { this.layer.show(false); this.cplanSet(plants, key); } else this.cplanOff();
+      if (view === 'plan' && this.rep === 'community') { this.layer.show(!!this.show.diag); this.cplanSet(plants, key); } else this.cplanOff();
       this.hookFrame();
     },
     repOff() { const ov = this.ui.overview; if (ov && ov.liveOff && ov._live) ov.liveOff(); this._live3d = null; this.cplanOff(); this.monthPlay(false); this.brushRing(null); },

@@ -1,6 +1,6 @@
 {
  "preview": "development preview, not a release",
- "sourceBranch": "feature/phase-03-corrective",
- "sourceCommit": "088efd88989d083c0240e065cec738bcedad4bbd",
- "deployed": "2026-12-07T03:09:09Z"
+ "sourceBranch": "feature/phase-04-05-design-in-context",
+ "sourceCommit": "cd75301d5fc79a6a6cb14eaad4b3323f609c53f3",
+ "deployed": "2026-12-07T05:27:57Z"
 }

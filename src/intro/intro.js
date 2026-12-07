@@ -6,6 +6,7 @@
 //   Create a site    not in this build; said so, not simulated.
 // "Interpret" does not call a model. With the assistant offline it saves the words and files as the project context
 // and says that nothing was interpreted. The manual way on is always there.
+import { ExampleBuilder } from '../project/example.js';
 import { AssemblyDesk } from '../project/assembly.js';
 import { topBar } from '../project/flow.js';
 
@@ -99,7 +100,8 @@ class Intro {
     const stack = h('div', { class: 'ways', 'data-intro-entries': '' },
       entry('demo', h('span', { class: 'icon', 'aria-hidden': 'true' }, '◎'), 'Main Mall', started ? 'Start a new project on UBC Sections 3–5' : 'Explore an existing site · UBC Sections 3–5'),
       entry('import', h('span', { class: 'icon', 'aria-hidden': 'true' }, '↥'), 'Import a site', started ? 'Add drawings, contours or a model to the saved project' : 'Drawings, contours or model'),
-      entry('create', h('span', { class: 'icon', 'aria-hidden': 'true' }, '＋'), 'Create a site', 'Start with dimensions and boundaries'));
+      entry('create', h('span', { class: 'icon', 'aria-hidden': 'true' }, '＋'), 'Create a site', 'Start with dimensions and boundaries'),
+      h('a', { class: 'way example', href: ExampleBuilder.href(), 'data-start-card': 'example', 'data-example-open': '', title: 'A finished planting on the real Main Mall lawns, made by the placement engine from executable recipes. It opens beside your own project and never changes it.' }, h('span', { class: 'icon', 'aria-hidden': 'true' }, '❋'), h('div', { class: 'et' }, h('h2', {}, 'Main Mall · Composition Example'), h('p', {}, 'Open a planted design to explore, paint and edit · kept apart from your project')), h('span', { class: 'sp' }), h('span', { class: 'go', 'aria-hidden': 'true' }, '→')));
     // a saved project: going on with it is the first thing offered; a new one is its own choice and is confirmed
     const again = started ? h('div', { class: 'resume', 'data-intro-resume': '' }, h('div', { class: 'et' }, h('h2', {}, 'Saved project'), h('p', {}, [d.name || 'UBC Main Mall · Sections 3–5', P.contextLine()].filter(Boolean).join(' · '))), h('span', { class: 'sp' }),
       h('button', { class: 'link', 'data-intro-clear': '', title: 'Removes the words and the files attached on this page; the design stays', onclick: () => { for (const a of d.attachments.filter((x) => x.kind !== 'demo-photo')) P.detach(a.id); d.intro.text = ''; d.intro.kept = null; this.msg = null; P.touch('intro'); this.render(true); } }, 'Clear words and attachments'),

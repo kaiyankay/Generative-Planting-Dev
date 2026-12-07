@@ -143,7 +143,7 @@ export class CompositionProject {
   // Walk the assignments in the solving order. `dirty` names those to solve: 'fresh' (only locked plants are kept) or 'keep'
   // (every plant that still stands clear is kept and the gaps are filled). Any other assignment is left exactly as it is
   // unless a plant of it now stands in the way of what is solved before it. -> notes for the designer
-  _settle(dirty = new Map()) {
+  _settle(dirty = new Map(), given = null) {
     const notes = [], ordered = this.plan.ordered(), trial = new Map(ordered.map((a) => [a.id, this._isTrial(a)])), lockedOf = (a) => { const r = this.results.get(a.id); return r && r.ok ? r.plants.filter((q) => this.locks.has(q.id)) : []; }, standing = (a) => { const r = this.results.get(a.id); return r && r.ok ? r.plants : []; };
     // one assignment among `peers` (those it shares the ground with, in the solving order): the old rule, unchanged
     const step = (a, peers) => { const i = peers.indexOf(a), prev = this.results.get(a.id), how = dirty.get(a.id) || null;
@@ -154,6 +154,9 @@ export class CompositionProject {
         const gone = a.pattern === 'row' ? [] : prev.plants.filter((q) => partAt(a.region, q.x, q.y) < 0);
         if ((clash.size || gone.length) && !how) { need = true; notes.push({ kind: 'resettled', assignmentId: a.id, mix: a.mixName, removed: clash.size + gone.length, ...(trial.get(a.id) ? { trial: true } : {}), note: `${a.mixName}${trial.get(a.id) ? ' (trial)' : ''}: ${clash.size + gone.length} plant(s) stood in the way of what is set out before it and were taken out; the others stay where they were` }); }
         if (a.pattern === 'area_fill') keep = how === 'fresh' ? prev.plants.filter((q) => this.locks.has(q.id)) : prev.plants.filter((q) => !clash.has(q.id) && partAt(a.region, q.x, q.y) >= 0); }
+      // a result the same engine already computed for exactly this fresh assignment on exactly this plan (applySolved) is taken as it is
+      const g = given && how === 'fresh' && !prev ? given.get(a.id) : null;
+      if (g) { for (const q of g.plants) q.locked = this.locks.has(q.id); if (g.idSeq) a.idSeq = g.idSeq; this.results.set(a.id, g); return; }
       if (need) notes.push(...this._solve(a, { fixed, keep })); };
     // 1. the committed design, among itself: a trial is not there for it
     const formal = ordered.filter((a) => !trial.get(a.id)); for (const a of formal) step(a, formal);
@@ -192,6 +195,17 @@ export class CompositionProject {
     return this._do(`apply ${name}`, () => { const r = this.plan.add(spec, { overlap }), dirty = new Map([[r.assignment.id, 'fresh']]);
       for (const x of r.replaced) { if (x.removed) this._forget(x.id); else dirty.set(x.id, 'keep'); }
       const notes = this._settle(dirty); return { ...r, result: this.results.get(r.assignment.id), notes }; });
+  }
+  // APPLY WHAT WAS PREVIEWED. `pv` is the answer of preview(spec) (from this project, or from a copy of it that held the same
+  // plan: the solve worker of Composition). Where the application is still exactly the one that was previewed (the plan has
+  // not moved, nothing is replaced, the assignment and its ground are the same), the previewed result is kept as it is and
+  // nothing is solved twice. In every other case the engine solves again, as apply does. -> as apply, with { reused }
+  applySolved(spec, pv, { overlap = 'reject', baseRev = null } = {}) {
+    const name = this.plan.mix(spec.mixId).name, rev0 = this.rev;
+    return this._do(`apply ${name}`, () => { const r = this.plan.add(spec, { overlap }), a = r.assignment, dirty = new Map([[a.id, 'fresh']]);
+      for (const x of r.replaced) { if (x.removed) this._forget(x.id); else dirty.set(x.id, 'keep'); }
+      const same = !!(pv && pv.ok && pv.result && pv.result.ok && pv.assignment && baseRev === rev0 && !r.replaced.length && pv.assignment.id === a.id && JSON.stringify(pv.assignment.fingerprint) === JSON.stringify(a.fingerprint) && pv.result.assignmentId === a.id && JSON.stringify(pv.assignment.region || pv.assignment.line || null) === JSON.stringify(a.region || a.line || null));
+      const notes = this._settle(dirty, same ? new Map([[a.id, clone(pv.result)]]) : null); return { ...r, result: this.results.get(a.id), notes, reused: same }; });
   }
   // PREVIEW of one application: what the engine would place for this spec on what stands now. Nothing of the project changes
   // (assignments, results, locks, undo and revision are put back). Only the new assignment is solved, against the plants that
@@ -235,7 +249,7 @@ export class CompositionProject {
     if (f.a.pattern === 'points') return { ok: false, reason: 'pattern', note: 'Its position is a point of the pattern. Moving it would break the pattern the mix asks for.' }; if (f.a.pattern === 'row') return { ok: false, reason: 'row', note: 'Its position follows the order and spacing of the row. Moving it would break the row.' }; return { ok: true, ...f }; }
   setLock(plantId, on) { const e = this.editable(plantId); if (!e.ok) throw new PlaceError('NOT_EDITABLE', e.note || e.reason); const { a, r } = e; if (this.locks.has(plantId) === !!on) return { locked: !!on };
     return this._do(on ? 'keep a plant' : 'release a plant', () => { if (on) this.locks.add(plantId); else this.locks.delete(plantId); this.results.set(a.id, { ...r, plants: r.plants.map((q) => (q.id === plantId ? { ...q, locked: !!on } : q)) }); return { locked: !!on }; }); }
-  _ctx(a) { const rd = this.E.read(a); if (!rd.ready) throw new PlaceError('NOT_READY', 'the mix of this assignment cannot be placed as it is now'); const plants = plantsOf(rd.input), rules = rulesFor(a, rd.input).values;
+  _ctx(a, all = false) { const rd = this.E.read(a); if (!rd.ready) throw new PlaceError('NOT_READY', 'the mix of this assignment cannot be placed as it is now'); const plants = plantsOf(rd.input, { all }), rules = rulesFor(a, rd.input).values;
     return { plants, rules, widen: 1 / Math.sqrt(rules.packingRatio), C: makeContext({ region: a.region, physical: this.E.physicalOf(a), env: { fragAt: this.E.fragAt, fit: fitChecker() }, obstacles: this.E.obstacles(), rules, plants }) }; }
   // would this plant pass at (x, y)? The solver's own tests on one point. Nothing is changed.
   checkMove(plantId, x, y) {
@@ -353,6 +367,44 @@ export class CompositionProject {
       replace: { mixId: a.mixId, mixName: a.mixName, fromMixId: a.mixId, fromMixName: a.mixName, memberIds: [memberId], picked: old.map((q) => q.id), assignment: clone(a), locksReleased: [], label: old.length === 1 ? 'replace a plant where it stands' : `replace ${old.length} plants where they stand`,
         delta: { plants: { before: prev.plants.length, after: res.plants.length }, cover: { before: cover(prev), after: cover(res) }, fitUnknown: { before: unknownOf(prev), after: unknownOf(res) }, empty: { before: null, after: null }, byMember },
         scope: 'the picked plants only: every other plant of this placement stays where it is; no other placement and no bed is read or changed' } };
+  }
+
+  // ---- ONE EMPTY POSITION takes a plant of its own (the red × of a pattern or a row) -----------------------------------------------
+  // PREVIEW: nothing of the project changes. `mixId` is the mix of the placement, or a VARIANT of it that holds one more member
+  // (the plant chosen for this position); `memberId` is that member. Every plant of the placement stays exactly where it
+  // stands, under its own member id. The new plant is tested AT THE REPORTED POSITION with the solver's own tests on one point
+  // (edge, neighbours, trunks, kept elements, recorded conditions) against everything that stands; if it passes it stands
+  // there and the position leaves the list of empty positions. Nothing else is set out again, no other position is read.
+  // A later re-placement of the whole assignment sets its plants out anew, as after any edit by hand.
+  // -> the shape of previewReplace (commitRefine applies it)
+  previewPlaceAt(id, mixId, memberId, u, { dry = false } = {}) {
+    const a0 = this.plan.get(id), prev = this.results.get(id); if (!a0) throw new PlaceError('NO_ASSIGNMENT', `no assignment ${id}`); if (staleness(a0, this.E).stale) throw new PlaceError('STALE', 'this assignment is stale: re-check it first'); if (!prev || !prev.ok) throw new PlaceError('NO_RESULT', 'there is no placement to change yet');
+    if (!u || !Number.isFinite(u.x) || !Number.isFinite(u.y)) throw new PlaceError('BAD_OPTION', 'a position is needed');
+    const mix = this.plan.mix(mixId), fromMixId = a0.mixId, before = this._snap(), nu = this.undoStack.length, redo = this.redoStack.slice(), rev = this.rev, pu = this.plan.undoStack.slice(), pr = this.plan.redoStack.slice();
+    try { const a = this.plan.get(id); if (mix.id !== fromMixId) { Object.assign(a, { mixId: mix.id, mixRevision: mix.revision, mixName: mix.name, fingerprint: fingerprintFor(this.out, this.palette, mix, a.bedIds) }); a.revision++; a.key = keyOf(a); }
+      const { C, plants, widen } = this._ctx(a, true), plant = plants.find((p) => p.memberId === memberId); if (!plant) throw new PlaceError('BAD_OPTION', 'that plant is not a member of the mix of this placement, or has no spread recorded');
+      const x = r4(u.x), y = r4(u.y), idx = new DiscIndex(1); for (const o of this._worldPlants(a)) idx.add(o);
+      const chk = checkPosition(plant, x, y, C, { index: idx, req: (p, d) => requiredDistance(p, d) * (d.assignmentId === a.id ? widen : 1) });
+      if (!chk.ok) return { ok: false, id, reason: 'POSITION_REFUSED', refused: [{ reason: chk.reason, detail: chk.detail }], reasons: [REASONS[chk.reason] || chk.reason], note: `${plant.name} cannot stand at this position: ${REASONS[chk.reason] || chk.reason}` };
+      if (dry) return { ok: true, id, dry: true, fit: chk.J.fit.state, radiusM: plant.radiusM };
+      const top = prev.plants.reduce((m, p) => Math.max(m, Number(String(p.id).split(':p')[1]) || 0), 0), seq = Math.max(a.idSeq || 0, prev.idSeq || 0, top, (prev.points && prev.points.given) || 0) + 1, q = { ...plantOut(a, plant, x, y, chk.P, chk.J, seq), locked: false, placedAt: { by: 'designer', reason: u.reason || null, insteadOf: u.planned || null } };
+      const near = (p) => Math.hypot(p.x - u.x, p.y - u.y) < 0.02, list = [...prev.plants.map((p) => (mix.id === fromMixId ? p : { ...p, mixId: mix.id, memberKey: `${mix.id}:${p.memberId}` })), q];
+      const res = this._recount({ ...prev, assignmentRevision: a.revision, assignmentKey: a.key, mix: { id: a.mixId, revision: a.mixRevision, name: a.mixName }, fingerprint: a.fingerprint, plants: list, counts: tally(plants, list), idSeq: seq,
+        ...(prev.points ? { points: { ...prev.points, filled: (prev.points.filled || 0) + 1, unfilled: prev.points.unfilled.filter((p) => !near(p)), ...(prev.points.unfilledByReason && u.reason && prev.points.unfilledByReason[u.reason] ? { unfilledByReason: { ...prev.points.unfilledByReason, [u.reason]: prev.points.unfilledByReason[u.reason] - 1 } } : {}) } } : {}),
+        ...(prev.row && Array.isArray(prev.row.gaps) ? { row: { ...prev.row, gaps: prev.row.gaps.filter((g) => !near(g)) } } : {}),
+        edited: { ...(prev.edited || {}), moves: (prev.edited && prev.edited.moves) || 0, placed: ((prev.edited && prev.edited.placed) || 0) + 1, at: this.now() } });
+      if (mix.id !== fromMixId) res.replacedFrom = { mixId: fromMixId, memberIds: [memberId], kept: prev.plants.length, at: this.now() };
+      /* the independent check re-reads this placement and every placement that has a plant within 12 m of the position: one plant cannot bear on anything further off */
+      const cur = this._currentResults({ trials: this._isTrial(a) }), nearBy = {}; for (const [k, r] of Object.entries(cur)) if (k !== id && r && r.ok && r.plants.some((p) => Math.abs(p.x - x) < 12 && Math.abs(p.y - y) < 12)) nearBy[k] = r;
+      const V = verifyPlacement({ results: { ...nearBy, [id]: res } }, { out: this.out, palette: this.palette, plan: this.plan, obstacles: this.E.obstacles() });
+      const cnt = (r) => new Map(r.counts.byMember.map((b) => [b.memberId, b])), B = cnt(prev), N = cnt(res), emptyOf = (r) => (r.points ? r.points.unfilled.length : r.row && r.row.gaps ? r.row.gaps.length : null), unknownOf = (r) => r.plants.filter((p) => p.fit === 'unknown').length;
+      const byMember = [...new Set([...B.keys(), ...N.keys()])].map((k) => { const b = B.get(k) || null, n = N.get(k) || null; return { memberId: k, changed: k === memberId, before: b ? { plantId: b.plantId, name: b.name, count: b.count, radiusM: b.radiusM ?? null } : null, after: n ? { plantId: n.plantId, name: n.name, count: n.count, radiusM: n.radiusM ?? null } : null }; });
+      return { ok: V.ok, id, rev, result: res, within: null, kept: prev.plants.length, removed: [], added: [q], verification: V, ...(V.ok ? {} : { reason: 'VERIFY_FAILED', reasons: V.checks.filter((c) => !c.ok).map((c) => c.title), note: 'the plant did not pass the independent check there: ' + V.checks.filter((c) => !c.ok).map((c) => c.title).join(', ') }),
+        replace: { mixId: mix.id, mixName: mix.name, fromMixId, fromMixName: a0.mixName, memberIds: [memberId], picked: [q.id], position: { x, y }, assignment: clone(a), locksReleased: [], label: `set ${plant.name} at one empty position`,
+          delta: { plants: { before: prev.plants.length, after: res.plants.length }, cover: { before: null, after: null }, fitUnknown: { before: unknownOf(prev), after: unknownOf(res) }, empty: { before: emptyOf(prev), after: emptyOf(res) }, byMember },
+          scope: 'this position only: every plant of this placement stays where it is; no other position, no other placement and no bed is read or changed' } }; }
+    catch (e) { if (!(e instanceof PlaceError)) throw e; return { ok: false, id, reason: e.code, reasons: [e.message], note: e.message }; }
+    finally { this._restore(before); this.undoStack.length = nu; this.redoStack = redo; this.rev = rev; this.plan.undoStack = pu; this.plan.redoStack = pr; }
   }
 
   // ---- R3.2 · a gap that is kept is a design decision ---------------------------------------------------------------------------

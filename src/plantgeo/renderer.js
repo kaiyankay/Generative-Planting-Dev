@@ -23,23 +23,25 @@ import { hash } from './build.js';
 
 export const STYLES = {
   A: { name: 'Fine-line botanical drawing', paper: '#fbfaf6', ink: '#3c4a41', wash: [0.14, 0.2, 0.55, 0.3], lit: 0.25, ao: 0.45, vary: 0.25, linePx: 1.0, inkTone: 0.22, inkAlpha: 1, inner: 0.55, shadow: 0, ground: '#f6f4ee', edge: '#aeb5a8' },
-  B: { name: 'Soft illustrated landscape', paper: '#fbfaf6', ink: '#3c4a41', wash: [1, 1, 1, 1], lit: 1, ao: 1, vary: 1, linePx: 0.8, inkTone: 0.86, inkAlpha: 0.8, inner: 0.5, shadow: 0.13, ground: '#f1eee4', edge: '#b9bcab' },
+  B: { name: 'Toned landscape, plants as volumes', paper: '#fbfaf6', ink: '#3c4a41', wash: [1, 1, 1, 1], lit: 1, ao: 1, vary: 1, linePx: 0.8, inkTone: 0.92, inkAlpha: 0.55, inner: 0.5, shadow: 0.2, mass: 1, minPx: 1.6, sat: 1.16, wide: 1.9, ground: '#ebe5d6', edge: '#a9ad98' },
 };
 const STATE = { flower: 'full', season: 'full', none: 'full', leaf: 'leaf', quiet: 'rest', rest: 'rest' };
 const STEP = 1.14, quant = (v) => Math.pow(STEP, Math.round(Math.log(Math.max(v, 0.02)) / Math.log(STEP)));
 const NEUTRAL = new THREE.Color('#d9d8cc'), LOD_PX = [46, 190], VARIANTS = 3;
 
 const COMMON = /* glsl */`
-uniform vec3 uLight; uniform vec3 uPaper; uniform vec3 uInk; uniform vec4 uWash; uniform float uLit, uAO, uVary;
+uniform vec3 uLight; uniform vec3 uPaper; uniform vec3 uInk; uniform vec4 uWash; uniform float uLit, uAO, uVary, uMass, uSat;
 vec3 roleColor(float role, vec3 leaf, vec3 flower) {
-  if (role < 0.5) return leaf; if (role < 1.5) return mix(leaf, vec3(0.50, 0.53, 0.40), 0.45) * 0.9;
+  if (role > 5.5) return leaf * vec3(0.84, 0.88, 0.8);
+  if (role < 0.5) return mix(leaf, leaf * vec3(1.1, 1.12, 0.98) + 0.03, uMass); if (role < 1.5) return mix(leaf, vec3(0.50, 0.53, 0.40), 0.45) * 0.9;
   if (role < 2.5) return vec3(0.62, 0.58, 0.52); if (role < 3.5) return flower;
   if (role < 4.5) return mix(flower * 0.6, vec3(0.50, 0.36, 0.26), 0.62); return vec3(0.82, 0.77, 0.62);
 }
 float roleWash(float role) { return role < 1.5 ? uWash.x : role < 2.5 ? uWash.y : role < 4.5 ? uWash.z : uWash.w; }
 vec3 toned(float role, vec3 leaf, vec3 flower, float shade, float vary, float lit) {
-  vec3 base = roleColor(role, leaf, flower) * (1.0 + vary * 0.07 * uVary);
-  base *= mix(1.0, mix(0.72, 1.07, shade), uAO) * mix(1.0, lit, uLit);
+  vec3 base = roleColor(role, leaf, flower) * (1.0 + vary * (role > 5.5 ? 0.085 : 0.07) * uVary);
+  float lum = dot(base, vec3(0.3, 0.59, 0.11)); base = max(vec3(0.0), mix(vec3(lum), base, uSat)) * mix(1.0, 0.93, uMass);
+  base *= mix(1.0, mix(mix(0.72, 0.6, uMass), 1.07, shade), uAO) * mix(1.0, lit, uLit);
   return mix(uPaper * mix(1.0, mix(0.955, 1.0, shade), uAO), base, roleWash(role));
 }`;
 const INSTANCE = /* glsl */`
@@ -51,7 +53,7 @@ vec3 shadowAt(vec3 p) { float h = max(p.y - iPos.y, 0.0); return vec3(p.x - uLig
 const FILL_V = /* glsl */`
 attribute vec3 a; varying vec3 vN; varying vec3 vA; varying vec3 vLeaf; varying vec3 vFlower; varying float vDim;
 ${COMMON}${INSTANCE}
-void main() { vec3 p = placed(position);
+void main() { if (a.x > 5.5 && uMass < 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } vec3 p = placed(position);
 #ifdef SHADOW
   p = shadowAt(p);
 #endif
@@ -63,14 +65,14 @@ void main() {
 #ifdef SHADOW
   gl_FragColor = uShadow;
 #else
-  vec3 n = normalize(vN); if (n.y < 0.0) n = -n; float lit = 0.8 + 0.32 * dot(n, uLight);
+  vec3 n = normalize(vN); float lit; if (vA.x > 5.5) { lit = 0.74 + 0.4 * dot(n, uLight) + 0.06 * n.y; } else { if (n.y < 0.0) n = -n; lit = 0.8 + 0.32 * dot(n, uLight); }
   gl_FragColor = vec4(mix(toned(vA.x, vLeaf, vFlower, vA.y, vA.z, lit), uPaper, vDim), 1.0);
   #include <colorspace_fragment>
 #endif
 }`;
 const STROKE_V = /* glsl */`
 attribute vec3 tangent3; attribute vec4 s; attribute vec3 a; varying vec3 vA; varying vec3 vLeaf; varying vec3 vFlower; varying vec4 vS; varying float vDim;
-uniform float uUpp, uOrtho, uLinePx, uMinPx, uDpr;
+uniform float uUpp, uOrtho, uLinePx, uMinPx, uDpr, uWide;
 ${COMMON}${INSTANCE}
 void main() { vec3 p = placed(position), t = turned(tangent3 * vec3(iRS.y, iRS.z, iRS.y));
 #ifdef SHADOW
@@ -78,7 +80,7 @@ void main() { vec3 p = placed(position), t = turned(tangent3 * vec3(iRS.y, iRS.z
   if (s.z > 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
 #endif
   vDim = iRS.w; vec4 mv = modelViewMatrix * vec4(p, 1.0); vec2 d = (modelViewMatrix * vec4(t, 0.0)).xy; float dl = length(d); d = dl > 1e-6 ? d / dl : vec2(0.0, 1.0); vec2 perp = vec2(-d.y, d.x);
-  float upp = uOrtho > 0.5 ? uUpp : uUpp * -mv.z, rail = s.x * iRS.y, hw = 0.0;
+  float upp = uOrtho > 0.5 ? uUpp : uUpp * -mv.z, rail = s.x * iRS.y * (s.z < 0.5 && a.x < 1.5 ? uWide : 1.0), hw = 0.0;
   if (s.z < 0.5) { rail = sign(s.x) * max(abs(rail), uMinPx * 0.5 * upp); }
   else { hw = uLinePx * mix(0.62, 1.0, min(1.0, s.w)) * 0.5; mv.z += 0.008 + abs(rail) * 0.5; }
   mv.xy += perp * (rail + s.y * (hw + 1.0 / uDpr) * upp);
@@ -104,13 +106,13 @@ export class PlantRenderer {
   constructor({ style = 'A' } = {}) {
     this.group = new THREE.Group(); this.group.name = 'plants'; this.kinds = new Map(); this.geos = new Map(); this.detail = 'auto'; this.budget = 7e6; this.stats = { plants: 0, drawn: 0, kinds: 0, calls: 0, verts: 0, lod: [0, 0, 0], trial: 0 };
     this.u = { uLight: { value: new THREE.Vector3(-0.3, 0.88, 0.36).normalize() }, uPaper: { value: new THREE.Color() }, uInk: { value: new THREE.Color() }, uWash: { value: new THREE.Vector4() }, uLit: { value: 0 }, uAO: { value: 0 }, uVary: { value: 0 },
-      uUpp: { value: 0.01 }, uOrtho: { value: 1 }, uLinePx: { value: 1 }, uMinPx: { value: 1.1 }, uDpr: { value: 1 }, uInkTone: { value: 0 }, uInkAlpha: { value: 1 }, uInner: { value: 0.5 }, uShadow: { value: new THREE.Vector4(0.36, 0.38, 0.34, 0) } };
+      uUpp: { value: 0.01 }, uOrtho: { value: 1 }, uLinePx: { value: 1 }, uMinPx: { value: 1.1 }, uDpr: { value: 1 }, uInkTone: { value: 0 }, uInkAlpha: { value: 1 }, uInner: { value: 0.5 }, uMass: { value: 0 }, uSat: { value: 1 }, uWide: { value: 1 }, uShadow: { value: new THREE.Vector4(0.36, 0.38, 0.34, 0) } };
     const mat = (vs, fs, o = {}) => new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: vs, fragmentShader: fs, side: THREE.DoubleSide, ...o });
     const shadow = { defines: { SHADOW: 1 }, transparent: true, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
     this.mats = { fill: mat(FILL_V, FILL_F, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }), stroke: mat(STROKE_V, STROKE_F, { alphaToCoverage: true }), fillShadow: mat(FILL_V, FILL_F, shadow), strokeShadow: mat(STROKE_V, STROKE_F, shadow) };
     this._fr = new THREE.Frustum(); this._m = new THREE.Matrix4(); this._sp = new THREE.Sphere(); this.setStyle(style);
   }
-  setStyle(name) { const s = STYLES[name] || STYLES.A, u = this.u; this.style = name; this.styleDef = s; u.uPaper.value.set(s.paper); u.uInk.value.set(s.ink); u.uWash.value.set(...s.wash); u.uLit.value = s.lit; u.uAO.value = s.ao; u.uVary.value = s.vary; u.uLinePx.value = s.linePx; u.uInkTone.value = s.inkTone; u.uInkAlpha.value = s.inkAlpha; u.uInner.value = s.inner; u.uShadow.value.w = s.shadow; this._dirty = true; }
+  setStyle(name) { const s = STYLES[name] || STYLES.A, u = this.u; this.style = name; this.styleDef = s; u.uPaper.value.set(s.paper); u.uInk.value.set(s.ink); u.uWash.value.set(...s.wash); u.uLit.value = s.lit; u.uAO.value = s.ao; u.uVary.value = s.vary; u.uLinePx.value = s.linePx; u.uInkTone.value = s.inkTone; u.uInkAlpha.value = s.inkAlpha; u.uInner.value = s.inner; u.uMass.value = s.mass || 0; u.uSat.value = s.sat || 1; u.uWide.value = s.wide || 1; u.uMinPx.value = s.minPx || 1.1; u.uShadow.value.w = s.shadow; this._dirty = true; }
   setDetail(d) { this.detail = d; this._dirty = true; }
 
   // the planting model, as given. Nothing is added, moved or resized.

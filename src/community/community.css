@@ -73,6 +73,8 @@
 /* ---- 04 Composition: the brush, the stroke, the three drawings ------------------------------------------------------------- */
 #cmpcplan { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; z-index: 0; }
 #cmpcplan text { font-family: inherit; }
+/* the drawing is carried by the camera: its line weights are screen pixels at every zoom */
+#cmpcplan path, #cmpcplan circle, #cmpcplan rect { vector-effect: non-scaling-stroke; }
 #cmpbar .brushnone { font-size: 11.5px; color: var(--mut); padding: 0 10px 0 2px; white-space: nowrap; }
 #cmpbar .pmode { display: inline-flex; margin-left: 4px; padding: 1px; border: 1px solid var(--hair, #DADCD6); border-radius: 999px; }
 #cmpbar .pmode button { padding: 4px 9px; }
@@ -93,3 +95,22 @@
 .mx .entries { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .mx .entries .entry { min-width: 0; white-space: normal; }
 .mx .entries .entry .eline, .mx .entries .entry .epath { white-space: normal; overflow-wrap: anywhere; }
+
+#cmpcplan .cp-zooming .cl { opacity: 0; }
+
+/* B05 · the line under a drawing: figures first, one short state, the rest behind the ⓘ */
+.cfig-cap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 2px; }
+.cfig-cap .cfig-stat { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cfig-cap .tag.prov { margin-left: 8px; }
+.cfig-cap .cfig-why { margin-left: 6px; color: #8a9184; }
+/* B06 · the legend as a table: mark, code, plant, plants, groups. Names start on one line, numbers end on one */
+.cfig-legend.cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 0 22px; align-items: start; }
+.cfig-legend.cols .cleg-h, .cfig-legend.cols .cleg { display: grid; grid-template-columns: 18px 30px minmax(0, 1fr) 34px 44px; column-gap: 7px; align-items: center; width: 100%; text-align: left; white-space: normal; padding: 2px 0; border: 0; border-bottom: 1px solid rgba(60, 70, 52, .08); background: none; border-radius: 0; font: inherit; color: var(--ink); min-height: 24px; box-sizing: border-box; }
+.cfig-legend.cols .cleg-h { font-size: .86em; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); border-bottom-color: rgba(60, 70, 52, .2); }
+.cfig-legend.cols .cleg-h .n { text-align: right; }
+.mx .cfig .cfig-legend.cols { gap: 0 22px; }
+.mx .cfig .cfig-legend.cols .cleg { padding: 2px 0; column-gap: 7px; }
+.cfig-legend.cols .cleg .nm { overflow-wrap: anywhere; line-height: 1.25; }
+.cfig-legend.cols .cleg .n { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
+.cfig-legend.cols .cleg .n.g { color: var(--muted); font-size: .94em; }
+.cfig-legend.cols .cleg b { font-weight: 600; letter-spacing: .01em; }

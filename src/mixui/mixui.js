@@ -20,6 +20,7 @@
 // enabled" and never answers. Two honest routes exist without a model: composing and editing by hand, and STARTING POINTS (src/mixui/starters.json): a sentence, a hand-written reading of it and whole mixes written offline
 // from plants the public seed holds, fed through the same engine path as any proposal and labelled as examples, not AI.
 // With ?demo=fixtures the test inputs of the development harness are listed as well.
+import { storageFor } from '../project/space.js';
 import { createMixEngine, fixtureAdapter, plantFacts, regionalEvidence, coverageOf, MONTHS, MixError, buildReview, previewPart, applyPart, reviewStale, deriveViews, completeness, slug } from '../mix/index.js';
 import * as MIX from '../mix/index.js';
 import { sceneModel, section, plan, specimen, specimenOfForm, glyph, shareBarHtml, formOf, FORMS, MODE_WORD } from './forms.js';
@@ -102,7 +103,7 @@ class MixUI {
   get store() { return this.engine.store; }
   async _load() {
     try {
-      let storage = null; try { storage = this.ui.Q.get('store') === '0' ? null : window.localStorage; } catch { storage = null; }
+      const storage = storageFor(this.ui.Q);
       // ?layers=public: the tracked public seed alone, without the local knowledge layers (what a public checkout has)
       this.engine = await createMixEngine({ workspace: this.ui.ws, base: './', storage, provider: this.ui.provider, layers: this.ui.Q.get('layers') === 'public' ? false : undefined });
       try { this.ST = await (await fetch('./src/mixui/starters.json')).json(); } catch { this.ST = null; }

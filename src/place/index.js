@@ -45,8 +45,9 @@ export const PLACEMENT_ENGINE = { name: 'placement-engine', version: '1.1.0', ph
   note: 'Area fill, point pattern and row on real geometry, with the boundary policy of solvers.js (physical outline apart from internal lines). Used by the Composition workspace through src/place/project.js. No model is called and nothing is sent anywhere.' };
 
 // the reader's plants as the solvers take them; only members with a share of the count
-export function plantsOf(input) {
-  return input.plants.filter((p) => isNum(p.targetCountShare) && p.targetCountShare > 0).map((p) => ({ memberKey: `${input.mixId}:${p.memberId}`, memberId: p.memberId, plantId: p.plantId, name: p.name, share: p.targetCountShare, radiusM: p.radiusM, heightM: p.heightM ?? null, gapM: p.selfEdgeGapM ?? null, clusterRadiusM: p.clusterRadiusM ?? null, niche: p.niche || [], proportion: p.proportion || null, basis: p.basis || {}, growthForm: p.growthForm || null, layer: layerOf(p), shade: shadeOf(p.niche) }));
+export function plantsOf(input, { all = false } = {}) {
+  /* all: also a member with no share (a plant the designer set at one position by hand; no fill or pattern places it) */
+  return input.plants.filter((p) => (isNum(p.targetCountShare) && p.targetCountShare > 0) || (all && isNum(p.radiusM) && p.radiusM > 0)).map((p) => ({ memberKey: `${input.mixId}:${p.memberId}`, memberId: p.memberId, plantId: p.plantId, name: p.name, share: p.targetCountShare, radiusM: p.radiusM, heightM: p.heightM ?? null, gapM: p.selfEdgeGapM ?? null, clusterRadiusM: p.clusterRadiusM ?? null, niche: p.niche || [], proportion: p.proportion || null, basis: p.basis || {}, growthForm: p.growthForm || null, layer: layerOf(p), shade: shadeOf(p.niche) }));
 }
 // the rules of one solve: the mix's where it has them, the placement step's choice where the contract leaves them open
 export function rulesFor(a, input) {

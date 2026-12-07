@@ -117,7 +117,7 @@ const paint = {
       if (overlap === 'reject') { const T = this.targetOf(req.target), mine = P.plan.list.filter((a) => a.pattern === pattern && a.mixId === m.id); if (T && mine.length) { let rest = T.mp; for (const a of mine) rest = difference(rest, a.region);
         if (areaMP(rest) < 1e-3) { const a = mine.find((x) => x.bedIds.some((id) => T.bedIds.includes(id))) || mine[0]; this.asgId = a.id; this.bedId = a.bedIds[0]; this.toast(`${nm} already holds this ground as ${KIND_WORD[pattern]}. To set it out again, select it and use Redistribute.`); this.ui.refresh(); return null; } } } }
     this.holdLayerLocks();
-    let res = null; try { res = P.apply(spec, { overlap }); }
+    let res = null; try { res = req.solved && typeof P.applySolved === 'function' ? P.applySolved(spec, req.solved.pv, { overlap, baseRev: req.solved.rev }) : P.apply(spec, { overlap }); }
     catch (e) { if (!(e instanceof PlaceError)) throw e;
       if (e.code === 'OVERLAP') { const w = e.detail.with.map((x) => P.plan.get(x.id)).filter(Boolean); this.pending = { ...req, mixId: m.id }; this._hoverKey = ''; this.hover = null;
         return this.ask('Replace this assignment?', `<p class="minor">${esc(w.map((a) => a.mixName).join(', '))} ${w.length === 1 ? 'is' : 'are'} already assigned to this ground (${f1(e.detail.with.reduce((s, x) => s + x.sharedM2, 0))} m² shared). Replace it there, or keep it and give ${esc(m.name)} only the free ground. The bed boundary and the saved mixes stay unchanged.</p>`, [{ label: 'Keep existing', act: 'applyAs', data: { overlap: 'keep_existing' } }, { label: 'Replace assignment', act: 'applyAs', data: { overlap: 'replace' }, primary: true }]); }
@@ -127,7 +127,7 @@ const paint = {
     this.save(); this.pending = null; const id = res.assignment.id, st = P.stateOf(id), r = res.result; this.asgId = id; this.bedId = res.assignment.bedIds[0]; this.plantId = null; this.cand = null; this._clip = null; this.cursor = null; this._hoverKey = ''; this.hover = null;
     this.resetDraft(); this.painted = (this.painted || 0) + 1;      // the mix stays in hand and so does the paint target
     // R3.2 · seen from the whole site, the bed just planted is brought close: its plants and its open positions can be read and picked
-    if (this.level === 'site' && this.ui.S.view !== 'section' && !this.dragging && !req.keepCamera) { this.focusOn = true; this.fit(); }
+    /* Phase 04-05: the canvas is continuous, a placement does not move the camera */
     for (const n of res.notes || []) if (n.kind === 'resettled') this.toast(n.note, 'warn');
     if (req.trial && st.state === 'provisional') { this.trialYes(id); return res; }      // asked for as a trial (readiness.js · settleTrial)
     if ((st.state === 'placed' || st.state === 'trial' || st.state === 'empty') && r && r.ok && r.stopped && r.stopped.policy === 'stop') { const who = this.memberName(m.id, r.stopped.memberId) || 'one plant', w = r.stopped.why || {}, env = (w.environment || 0) >= Math.max(w.edge || 0, w.neighbour || 0);
@@ -289,12 +289,15 @@ const paint = {
 
 
   // ================================================================ the site scene: ground, plants, lines
-  paintKey() { const P = this.P; return P ? [P.rev, this.show.areas, this._hoverKey || '', this.trialView].join('~') : 'x'; },
+  paintKey() { const P = this.P, ov = this.ui.overview; return P ? [P.rev, this.show.areas, this._hoverKey || '', this.trialView, this.ui.S.view, ov ? ov.style : ''].join('~') : 'x'; },
   // the ground of one bed: pale; the colour of a mix where the Mix areas layer is on; hatched where an assignment has no
   // current placement (always: that is not a diagnostic detail); a tint where the mix in hand would be planted
   paintBed(g, Pp, b, path, add) {
     const P = this.P; g.globalAlpha = 1; g.fillStyle = '#f4f7f0'; g.fill(path, 'evenodd'); if (!P) return; g.save(); g.clip(path, 'evenodd');
+    // in the toned 3D drawing planted ground is ground, not paper: the plants stand on it as bodies, and what is not planted yet stays pale
+    const ov = this.ui.overview, soil = this.ui.S.view === 'axo' && ov && ov.style === 'B';
     for (const a of P.plan.list) { if (a.pattern === 'row' || !a.bedIds.includes(b.bedId)) continue; const p = new Path2D(); add(p, a.region); const st = this.state(a.id).state;
+      if (soil && !OPEN_STATES.includes(st)) { g.fillStyle = '#e6e2d0'; g.fill(p, 'evenodd'); }
       if (this.show.areas) { g.globalAlpha = 0.5; g.fillStyle = this.mixColor(a.mixId); g.fill(p, 'evenodd'); g.globalAlpha = 1; }
       if (OPEN_STATES.includes(st) || st === 'stale') { g.fillStyle = this._hatch(g); g.fill(p, 'evenodd'); } }
     const h = this.hover, mp = h && h.byBed ? h.byBed.get(b.bedId) : null; if (mp) { const p = new Path2D(); add(p, mp); g.globalAlpha = h.soft ? 0.09 : h.erase ? 0.22 : 0.3; g.fillStyle = h.erase ? '#b5553c' : '#496c40'; g.fill(p, 'evenodd'); g.globalAlpha = 1; }

@@ -148,16 +148,18 @@ const fromHsl = (h, s, l) => { const c = (1 - Math.abs(2 * l - 1)) * s, hp = (((
 //                  drawing would be too close to tell apart, the later one (by id) is moved: a leaf colour lighter or darker, then a
 //                  step along its band; a flower colour a step along the hue circle, then lighter or darker.
 // species: [{ plantId, f, c }] -> Map(plantId -> [r, g, b])
-const BAND = { Grass: [62, 90, 0.36, 0.62], Groundcover: [82, 106, 0.34, 0.6], Fern: [108, 130, 0.3, 0.5], Shrub: [140, 168, 0.26, 0.47], Tree: [92, 118, 0.2, 0.6] };
+const BAND = { Grass: [56, 84, 0.3, 0.66], Groundcover: [78, 100, 0.26, 0.66], Fern: [98, 122, 0.24, 0.56], Shrub: [112, 146, 0.2, 0.55], Tree: [86, 112, 0.16, 0.64] };
 const STEP = [[0, 0], [0, 0.1], [0, -0.1], [20, 0], [-20, 0], [20, 0.1], [-20, -0.1], [38, 0], [-38, 0], [38, 0.1], [-38, -0.1]];
 const TURN = [[0, 0], [24, 0], [-24, 0], [0, 0.1], [0, -0.1], [24, 0.1], [-24, -0.1], [46, 0], [-46, 0], [46, 0.1], [-46, -0.1]];   // a flower colour is told apart by hue first
-export function planColours(species) {
-  const out = new Map(), used = [];
+// kept: Map(plantId -> [r, g, b]) of colours already given (a project keeps them: see palette.js). They are not moved, and
+// the new ones keep clear of them.
+export function planColours(species, kept = null) {
+  const out = new Map(), used = []; if (kept) for (const [id, c] of kept) { const q = toHsl(c); used.push([q[0], q[2]]); out.set(id, c); }
   const apart = (h, l) => used.every(([uh, ul]) => Math.abs(((h - uh + 540) % 360) - 180) >= 19 || Math.abs(l - ul) >= 0.095);
-  for (const sp of species.slice().sort((a, b) => String(a.plantId).localeCompare(String(b.plantId)))) {
+  for (const sp of species.slice().sort((a, b) => String(a.plantId).localeCompare(String(b.plantId)))) { if (out.has(sp.plantId)) continue;
     const b = BAND[sp.f]; let h, s, l;
     if (b) { h = b[0] + (b[1] - b[0]) * hash(sp.plantId); s = b[2]; l = b[3] + (hash(sp.plantId + '·') - 0.5) * 0.05; }
-    else { const q = toHsl(hx(sp.c)); h = q[0]; s = q[1] < 0.28 ? q[1] * 1.08 : Math.min(0.46, q[1] * 1.4 + 0.06); l = Math.min(0.68, Math.max(0.6, q[2])); }
+    else { const q = toHsl(hx(sp.c)); h = q[0]; s = q[1] < 0.28 ? q[1] * 1.02 : Math.min(0.38, q[1] * 1.15 + 0.04); l = Math.min(0.72, Math.max(0.64, q[2])); }
     let pick = [h, l];
     for (const [dh, dl] of b ? STEP : TURN) { const hh = b ? Math.min(b[1] + 10, Math.max(b[0] - 10, h + dh)) : h + dh, ll = l + dl; if (apart(hh, ll)) { pick = [hh, ll]; break; } }
     used.push(pick); out.set(sp.plantId, fromHsl(pick[0], s, pick[1]));
@@ -168,10 +170,10 @@ export function planColours(species) {
 // small star, a ground cover a soft patch; flowering perennials take one of six marks (dot, ring, eye, four petals, diamond,
 // triangle), by id, no two alike in one drawing while there are marks left. Mark and colour together tell the plants of a mixture apart.
 const MARKS = ['dot', 'ring', 'eye', 'quad', 'dia', 'tri'];
-export function planMarks(species) {
-  const out = new Map(), used = new Set();
+export function planMarks(species, kept = null) {
+  const out = new Map(kept || []), used = new Set(kept ? [...kept.values()].filter((m) => MARKS.includes(m)) : []);
   for (const sp of species.slice().sort((a, b) => String(a.plantId).localeCompare(String(b.plantId)))) {
-    if (sp.f === 'Grass') { out.set(sp.plantId, 'tuft'); continue; } if (sp.f === 'Fern') { out.set(sp.plantId, 'star'); continue; } if (sp.f === 'Groundcover') { out.set(sp.plantId, 'patch'); continue; }
+    if (out.has(sp.plantId)) continue; if (sp.f === 'Grass') { out.set(sp.plantId, 'tuft'); continue; } if (sp.f === 'Fern') { out.set(sp.plantId, 'star'); continue; } if (sp.f === 'Groundcover') { out.set(sp.plantId, 'patch'); continue; }
     const k = Math.floor(hash(sp.plantId + '#') * MARKS.length) % MARKS.length; let m = MARKS[k];
     for (let i = 0; i < MARKS.length; i++) { const c = MARKS[(k + i) % MARKS.length]; if (!used.has(c)) { m = c; break; } }
     used.add(m); out.set(sp.plantId, m);
@@ -184,7 +186,9 @@ export function planMarks(species) {
 //      ring: an outline in metres (one ring [[x, y], ...] or several, even-odd) where the ground is not the whole rectangle,
 //      mode: 'community' | 'individual', W, pOf(q) -> { id, f, c, name } (the member as the drawings of the mix know it),
 //      nameOf(plantId) -> { latin, common }, line: [[x, y], [x, y]] | null, uid, scale (how large it is shown: 1 = full width),
-//      labels: true | false | 'few' (a thumbnail names its largest groups only), bar (the scale bar), attrs }
+//      labels: true | false | 'few' (a thumbnail names its largest groups only), bar (the scale bar), attrs,
+//      palette (a PlanPalette: the project's kept colours and marks), zoomable, paper: false (no sheet under the drawing),
+//      frame: false, overhang: true (shrubs and trees are not cut at the outline: a crown may reach over the edge of its bed) }
 // -> { svg, legend: [{ plantId, memberId, name, plants, drifts, scattered, abbr, tint, mark, p }],
 //      groups: [{ id, plantId, layer, count, instanceIds }], shown: { groups, drifts, labelled, plants, mixed, inGroups } }
 // The groups of a set of instances are worked out once and kept with it: a thumbnail, a large drawing and an export of the
@@ -199,7 +203,7 @@ export function planMarks(species) {
 //                           way a dense meadow is drawn, and no line of one plant crosses the next
 // Nothing is thinned out: every instance is on the sheet at its position, at every size.
 export function plantingDrawing(plants, o = {}) {
-  const plot = o.plot, W = o.W || 640, ppm = W / plot.w, H = Math.round(plot.h * ppm), mode = o.mode === 'individual' ? 'individual' : 'community', uid = o.uid || 'pd', scale = o.scale || 1, bar = o.bar !== false && scale >= 0.55;
+  const plot = o.plot, W = o.W || 640, ppm = W / plot.w, H = Math.round(plot.h * ppm), mode = o.mode === 'individual' ? 'individual' : 'community', uid = o.uid || 'pd', scale = o.scale || 1, bar = o.bar !== false && scale >= 0.55, zoomable = o.zoomable === true;
   const ox = (o.origin && o.origin.x) || 0, oy = (o.origin && o.origin.y) || 0;
   const X = (q) => (q.x - ox) * ppm, Y = (q) => H - (q.y - oy) * ppm, Rp = (q) => Math.max(2, (q.radiusM || 0.05) * ppm), pOf = (q) => (o.pOf ? o.pOf(q) : null) || { id: q.memberId, f: 'Perennial', c: '#9fb38f', name: q.name || q.plantId };
   const P = plants.filter((q) => q && Number.isFinite(q.x) && Number.isFinite(q.y)).map((q) => { const p = pOf(q); return { ...q, p, layer: LAYER[p.f] || 'herb' }; });
@@ -207,9 +211,9 @@ export function plantingDrawing(plants, o = {}) {
   const rings = o.ring && o.ring.length ? (typeof o.ring[0][0] === 'number' ? [o.ring] : o.ring).map((R) => R.map(([x, y]) => [r1((x - ox) * ppm), r1(H - (y - oy) * ppm)])) : null, ringD = rings ? rings.map((R) => 'M' + R.map((p) => p.join(' ')).join('L') + 'Z').join('') : '';
   const inside = rings ? (x, y) => { let c = false; for (const R of rings) for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const a = R[i], b = R[j]; if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) c = !c; } return c; } : null;
   const tint = new Map(), ab = new Map(), spec = [];
-  for (const q of P) if (!tint.has(q.plantId)) { tint.set(q.plantId, tintOf(q.p.c)); spec.push({ plantId: q.plantId, f: q.p.f, c: q.p.own || q.p.c }); const nm = o.nameOf ? o.nameOf(q.plantId) || {} : {}; ab.set(q.plantId, { ...abbrev(nm.latin, nm.common || q.p.name) }); }
+  for (const q of P) if (!tint.has(q.plantId)) { tint.set(q.plantId, tintOf(q.p.c)); spec.push({ plantId: q.plantId, f: q.p.f, c: q.p.own || q.p.c }); const nm = o.nameOf ? o.nameOf(q.plantId) || {} : {}, given = o.abbrOf ? o.abbrOf(q.plantId) : null; ab.set(q.plantId, given ? { ...given, given: true } : { ...abbrev(nm.latin, nm.common || q.p.name) }); }
   // two plants of one genus must not share a short name: the first letters of the species (or cultivar) are added
-  { const by = new Map(); for (const [id, a] of ab) (by.get(a.a) || by.set(a.a, []).get(a.a)).push(id); for (const [, ids] of by) if (ids.length > 1) ids.forEach((id, i) => { const a = ab.get(id), t = (a.b || '').replace(/[^A-Za-z]/g, '').slice(0, 3); a.a = t ? `${a.a} ${t}` : `${a.a}${i + 1}`; }); }
+  { const by = new Map(); for (const [id, a] of ab) (by.get(a.a) || by.set(a.a, []).get(a.a)).push(id); for (const [, ids] of by) if (ids.length > 1) ids.forEach((id, i) => { const a = ab.get(id); if (a.given) return; const t = (a.b || '').replace(/[^A-Za-z]/g, '').slice(0, 3); a.a = t ? `${a.a} ${t}` : `${a.a}${i + 1}`; }); }
   // the groups: the ground layers by their shared ground (territory), shrubs and trees by touching crowns. A group is three plants
   // or more; on a sheet of thousands of plants it is one plant in 150 or more, so that what is outlined can be read at that size
   const nLow = P.filter((q) => q.layer === 'herb' || q.layer === 'ground').length, minGroup = Math.max(3, Math.ceil(nLow / 150));
@@ -220,7 +224,10 @@ export function plantingDrawing(plants, o = {}) {
   const tg = K.T.groups.map((g, i) => ({ id: 't' + i, plantId: g.key, layer: mine(low[g.members[0]]).layer, count: g.members.length, members: g.members.map((k) => mine(low[k])), path: g.path, at: g.at, area: g.area })), lone = K.T.lone.map((k) => mine(low[k]));
   const ug = K.up.groups.map((g) => ({ ...g, members: g.members.map(mine) }));
   const seedOf = (q) => hash(q.id || q.plantId + q.x), full = (q, k = 1) => glyph(q.p, r1(X(q)), r1(Y(q)), Math.max(7, Rp(q) * 2 * k), 0, Math.round(seedOf(q) * 40), true);
-  const s1 = 1 / Math.min(1, Math.max(scale, 0.45)), sc = Math.min(1, scale);   // a thumbnail keeps its line weights
+  // a thumbnail keeps its line weights. zoomable: the drawing is carried by a camera (stage 04): the level of detail follows the
+  // size on the screen past full size too, and line weights are given in screen pixels (the page sets non-scaling strokes)
+  const s1 = zoomable ? 1 : 1 / Math.min(1, Math.max(scale, 0.45)), sc = zoomable ? Math.min(8, scale) : Math.min(1, scale);
+  const sg = zoomable ? 1 / sc : s1;   // a length of one pixel on the screen, in the units of the sheet
   // the Individual Plan's mark of a plant too small for its linework (as it was)
   const mark = (q, k = 1) => { const x = r1(X(q)), y = r1(Y(q)), r = Rp(q), t = tint.get(q.plantId), sd = seedOf(q);
     if (q.p.f === 'Grass' || q.p.f === 'Fern') { let d = ''; const n = q.p.f === 'Fern' ? 4 : 5, l = Math.max(2.2 * k, Math.min(r * 1.05, 9 * k)); for (let j = 0; j < n; j++) { const a = sd * 6.283 + (6.283 * j) / n + 0.3 * Math.sin(j * 7 + sd * 30); d += `M${x} ${y}l${r1(Math.cos(a) * l)} ${r1(Math.sin(a) * l)}`; } return `<path d="${d}" stroke="${t.line}" stroke-width="${r1(0.55 * k)}" stroke-linecap="round" fill="none"/>`; }
@@ -230,7 +237,7 @@ export function plantingDrawing(plants, o = {}) {
   const gl = (q, k = 1) => (!fine(q, k) && q.layer !== 'shrub' && q.layer !== 'canopy' ? mark(q) : full(q, k));
   const hit = (q) => `<circle cx="${r1(X(q))}" cy="${r1(Y(q))}" r="${r1(Rp(q))}" fill="#fff" fill-opacity="0"/>`, ring = (q) => `<circle class="ring" cx="${r1(X(q))}" cy="${r1(Y(q))}" r="${r1(Rp(q))}"/>`;
   const one = (q) => (q.layer === 'canopy' ? treeMark(X(q), Y(q), Rp(q), tint.get(q.plantId), seedOf(q)) : q.layer === 'shrub' ? `<path d="${scallop(X(q), Y(q), Rp(q), seedOf(q), 9, 1.09)}" fill="${tint.get(q.plantId).fill}" fill-opacity=".22" stroke="#6f7f68" stroke-width=".7"/>${gl(q, 0.9)}` : gl(q));
-  let body = '', labels = '', defs = '', drifts = 0, labelled = 0, pc = null, sym = null; const boxes = [], font = 10.5 / sc, tall = font * 1.2;
+  let body = '', up = '', labels = '', defs = '', drifts = 0, labelled = 0, pc = null, sym = null; const boxes = [], font = 10.5 / sc, tall = font * 1.2;
   const place = (cand, text) => { const w = text.length * font * 0.56 + 4, h = tall;
     for (const [px, py] of cand) { const x = Math.min(W - w / 2 - 2, Math.max(w / 2 + 2, px)), y = Math.min(H - h / 2 - 2, Math.max(h / 2 + 2, py)), box = [x - w / 2, y - h / 2, x + w / 2, y + h / 2]; if (boxes.some((b) => b[0] < box[2] && b[2] > box[0] && b[1] < box[3] && b[3] > box[1])) continue; boxes.push(box); return [x, y]; } return null; };
   const around = (g, at) => g.members.slice().sort((a, b) => Math.hypot(X(a) - at[0], Y(a) - at[1]) - Math.hypot(X(b) - at[0], Y(b) - at[1])).slice(0, 6).map((q) => [X(q), Y(q)]);
@@ -239,62 +246,62 @@ export function plantingDrawing(plants, o = {}) {
   } else {
     const w = (v) => r1(v * s1), want = [], few = o.labels === 'few';
     // the colours and marks of this drawing, and each member as the linework knows it, in its plan colour
-    const rgb = planColours(spec); sym = planMarks(spec); pc = new Map(); const lw = new Map();
-    for (const sp of spec) { const c = rgb.get(sp.plantId), hexc = blend(c, c, 0); pc.set(sp.plantId, { c, hex: hexc, fill: blend(c, PAPER, 0.48), pale: blend(c, PAPER, 0.74), edge: blend(c, DARK, 0.56), ink: blend(c, DARK, 0.42), dot: blend(c, DARK, 0.16), c2: blend(c, PAPER, 0.18) }); }
+    if (o.palette) o.palette.ensure(spec); const rgb = o.palette ? o.palette.colours : planColours(spec); sym = o.palette ? o.palette.marks : planMarks(spec); pc = new Map(); const lw = new Map();
+    for (const sp of spec) { const c = rgb.get(sp.plantId), hexc = blend(c, c, 0); pc.set(sp.plantId, { c, hex: hexc, fill: blend(c, PAPER, 0.48), pale: blend(c, PAPER, 0.74), edge: blend(c, DARK, 0.5), ink: blend(c, DARK, 0.4), dot: blend(c, DARK, 0.16), c2: blend(c, PAPER, 0.18) }); }
     const inPlan = (q) => { let p = lw.get(q.p); if (!p) lw.set(q.p, (p = { ...q.p, c: pc.get(q.plantId).hex })); return p; };
     const fullC = (q, k = 1) => glyph(inPlan(q), r1(X(q)), r1(Y(q)), Math.max(7, Rp(q) * 2 * k), 0, Math.round(seedOf(q) * 40), true);
     const arc = (x, y, r) => `M${r1(x - r)} ${r1(y)}a${r1(r)} ${r1(r)} 0 1 0 ${r1(2 * r)} 0a${r1(r)} ${r1(r)} 0 1 0 ${r1(-2 * r)} 0`;
-    const shadow = (d, k = 1) => `<path d="${d}" transform="translate(${w(1.5 * k)} ${w(2.1 * k)})" fill="#2c3829" fill-opacity=".12" fill-rule="evenodd" stroke="none" pointer-events="none"/>`;
+    const shadow = (d, k = 1) => `<path d="${d}" transform="translate(${w(1.5 * k)} ${w(2.1 * k)})" fill="#2c3829" fill-opacity=".09" fill-rule="evenodd" stroke="none" pointer-events="none"/>`;
     // the marks of the plants of ONE species that are too small for their linework, as one path (see LEVEL OF DETAIL)
     const marks = (L) => { if (!L.length) return ''; const q0 = L[0], t = pc.get(q0.plantId), kind = sym.get(q0.plantId), micro = Rp(q0) * 2 * sc < 4; let d = '', e = '';
       for (const q of L) { const x = X(q), y = Y(q), r = Rp(q), sd = seedOf(q), a = sd * 6.283;
-        if (micro) { if (kind === 'tuft') { const l = Math.min(r * 1.25, 2.6 * s1), dx = Math.cos(a) * l, dy = Math.sin(a) * l; d += `M${r1(x - dx)} ${r1(y - dy)}l${r1(2 * dx)} ${r1(2 * dy)}`; } else d += `M${r1(x)} ${r1(y)}h.01`; continue; }
-        const s = Math.min(Math.max(r * 0.5, 1.5 * s1), 4.4 * s1);
-        if (kind === 'tuft') { const l = Math.min(Math.max(r * 0.9, 2.4 * s1), 7 * s1, r * 1.25); for (let j = 0; j < 7; j++) { const b = a + (6.283 * j) / 7 + 0.25 * Math.sin(j * 7 + sd * 30), ll = l * (j % 2 ? 0.62 : 1); d += `M${r1(x)} ${r1(y)}l${r1(Math.cos(b) * ll)} ${r1(Math.sin(b) * ll)}`; } }
+        if (micro) { if (kind === 'tuft') { const l = Math.min(r * 1.25, 2.6 * sg), dx = Math.cos(a) * l, dy = Math.sin(a) * l; d += `M${r1(x - dx)} ${r1(y - dy)}l${r1(2 * dx)} ${r1(2 * dy)}`; } else d += `M${r1(x)} ${r1(y)}h.01`; continue; }
+        const s = Math.min(Math.max(r * 0.5, 1.5 * sg), 4.4 * sg);
+        if (kind === 'tuft') { const l = Math.min(Math.max(r * 0.9, 2.4 * sg), 7 * sg, r * 1.25); for (let j = 0; j < 7; j++) { const b = a + (6.283 * j) / 7 + 0.25 * Math.sin(j * 7 + sd * 30), ll = l * (j % 2 ? 0.62 : 1); d += `M${r1(x)} ${r1(y)}l${r1(Math.cos(b) * ll)} ${r1(Math.sin(b) * ll)}`; } }
         else if (kind === 'star') { const l = Math.min(s * 1.2, r * 1.1); for (let j = 0; j < 3; j++) { const b = a + (Math.PI * j) / 3, dx = Math.cos(b) * l, dy = Math.sin(b) * l; d += `M${r1(x - dx)} ${r1(y - dy)}l${r1(2 * dx)} ${r1(2 * dy)}`; } }
-        else if (kind === 'patch') d += arc(x, y, Math.max(1.4 * s1, Math.min(r * 0.8, 6 * s1)));
+        else if (kind === 'patch') d += arc(x, y, Math.max(1.4 * sg, Math.min(r * 0.8, 6 * sg)));
         else if (kind === 'dot') d += arc(x, y, s * 0.8);
         else if (kind === 'ring') d += arc(x, y, s * 0.9);
         else if (kind === 'eye') { d += arc(x, y, s); e += arc(x, y, s * 0.42); }
         else if (kind === 'quad') { const k = s * 0.62; for (let j = 0; j < 4; j++) { const b = a + (Math.PI * j) / 2; d += arc(x + Math.cos(b) * k, y + Math.sin(b) * k, s * 0.44); } }
         else if (kind === 'tri') d += `M${r1(x)} ${r1(y - s * 1.0)}l${r1(s * 0.92)} ${r1(s * 1.55)}h${r1(-s * 1.84)}Z`;
         else d += `M${r1(x)} ${r1(y - s * 1.1)}l${r1(s * 0.85)} ${r1(s * 1.1)}l${r1(-s * 0.85)} ${r1(s * 1.1)}l${r1(-s * 0.85)} ${r1(-s * 1.1)}Z`; }
-      if (micro) return kind === 'tuft' ? `<path class="mk" d="${d}" fill="none" stroke="${t.ink}" stroke-width="${w(0.5)}" stroke-linecap="round"/>` : `<path class="mk" d="${d}" fill="none" stroke="${t.dot}" stroke-width="${r1(Math.max(1.5 * s1, Math.min(Rp(q0) * 1.3, 2.6 * s1)))}" stroke-linecap="round"/>`;
+      if (micro) return kind === 'tuft' ? `<path class="mk" d="${d}" fill="none" stroke="${t.ink}" stroke-width="${w(0.5)}" stroke-linecap="round"/>` : `<path class="mk" d="${d}" fill="none" stroke="${t.dot}" stroke-width="${r1(Math.max(1.5 * s1, Math.min(Rp(q0) * 1.3 * (zoomable ? sc : 1), 2.6 * s1)))}" stroke-linecap="round"/>`;
       if (kind === 'tuft' || kind === 'star') return `<path class="mk" d="${d}" fill="none" stroke="${t.ink}" stroke-width="${w(kind === 'star' ? 0.75 : 0.5)}" stroke-linecap="round"/>`;
       if (kind === 'ring' || kind === 'eye') return `<path class="mk" d="${d}" fill="#fcfcf9" stroke="${t.ink}" stroke-width="${w(0.7)}"/>${e ? `<path class="mk" d="${e}" fill="${t.dot}"/>` : ''}`;
       if (kind === 'patch') return `<path class="mk" d="${d}" fill="${t.fill}" stroke="${t.ink}" stroke-width="${w(0.4)}"/>`;
       if (kind === 'tri' || kind === 'dia') return `<path class="mk" d="${d}" fill="${t.c2}" stroke="${t.ink}" stroke-width="${w(0.6)}" stroke-linejoin="round"/>`;
       return `<path class="mk" d="${d}" fill="${t.dot}" stroke="none"/>`; };
     // 1 · the mixed ground: where no species holds together. Neutral, finely hatched; the plants on it are marks
-    if (K.T.mix) { defs += `<pattern id="${uid}-h" patternUnits="userSpaceOnUse" width="${w(7)}" height="${w(7)}" patternTransform="rotate(38)"><path d="M0 ${w(3.5)}H${w(7)}" stroke="#d6dacb" stroke-width="${w(0.7)}"/></pattern>`;
-      body += `<g class="mixg" data-mixed="${lone.length}"><path d="${K.T.mix}" fill="#f4f4ec" fill-rule="evenodd" stroke="#bfc6b5" stroke-width="${w(0.7)}" stroke-linejoin="round"/><path d="${K.T.mix}" fill="url(#${uid}-h)" fill-rule="evenodd" pointer-events="none"/></g>`; }
+    if (K.T.mix) { defs += `<pattern id="${uid}-h" patternUnits="userSpaceOnUse" width="${w(7)}" height="${w(7)}" patternTransform="rotate(38)"><path d="M0 ${w(3.5)}H${w(7)}" stroke="#e1e4d8" stroke-width="${w(0.55)}"/></pattern>`;
+      body += `<g class="mixg" data-mixed="${lone.length}"><path d="${K.T.mix}" fill="#f7f7f1" fill-rule="evenodd" stroke="#c9cfc0" stroke-width="${w(0.55)}" stroke-linejoin="round"/><path d="${K.T.mix}" fill="url(#${uid}-h)" fill-rule="evenodd" pointer-events="none"/></g>`; }
     // 2 · the groups: one outlined region each. The outline is the drawing; a wash that is deepest along the edge sets the
     //     region off, and the plants in it are its texture (each crown a lighter clump, so a carpet reads as the plants it
     //     is made of). A region that is the ground of most of the sheet is kept lighter than a patch standing in it
     const many = tg.length > 24; let gi = 0;
-    for (const g of tg) { const t = pc.get(g.plantId), small = many && g.count < 6, wide = Math.min(1, (g.area || 0) / (W * H) / 0.45), tone = 0.4 + 0.2 * wide, id = `${uid}-g${gi++}`, big = g.members.filter((q) => fine(q)), rest = g.members.filter((q) => !fine(q)); drifts++;
+    for (const g of tg) { const t = pc.get(g.plantId), small = many && g.count < 6, wide = Math.min(1, (g.area || 0) / (W * H) / 0.45), tone = 0.56 + 0.16 * wide, id = `${uid}-g${gi++}`, big = g.members.filter((q) => fine(q)), rest = g.members.filter((q) => !fine(q)); drifts++;
       const crowns = ['', '', '']; for (const q of big) crowns[Math.floor(hash((q.id || '') + 'c') * 3) % 3] += arc(X(q), Y(q), Rp(q) * 0.92);   // three washes of one colour, by hand: a carpet is not a printed pattern
       body += `<g class="cg grp ${g.layer}" data-plant="${esc(g.plantId)}" data-member="${esc(g.members[0].memberId)}" data-group="${g.id}" data-n="${g.count}"><path class="drift" d="${g.path}" fill="${blend(t.c, PAPER, tone)}" fill-rule="evenodd" stroke="none"/>`
-        + (small ? '' : `<clipPath id="${id}"><path d="${g.path}" clip-rule="evenodd"/></clipPath><path d="${g.path}" clip-path="url(#${id})" fill="none" stroke="${t.edge}" stroke-opacity=".2" stroke-width="${w(9)}" stroke-linejoin="round" pointer-events="none"/>`)
-        + crowns.map((d, i) => (d ? `<path class="crowns" d="${d}" fill="${blend(t.c, PAPER, Math.min(0.92, tone + [0.3, 0.2, 0.1][i]))}" fill-opacity=".74" stroke="${t.edge}" stroke-opacity=".24" stroke-width="${w(0.5)}" pointer-events="none"/>` : '')).join('')
-        + `<g class="tex" opacity="${small ? 0.55 : 0.7}">${big.map((q) => fullC(q)).join('')}</g>${marks(rest)}<path class="edge" d="${g.path}" fill="none" fill-rule="evenodd" stroke="${t.edge}" stroke-width="${w(small ? 0.8 : g.count >= 8 ? 1.5 : 1.25)}" stroke-linejoin="round" pointer-events="none"/></g>`;
+        + (small ? '' : `<clipPath id="${id}"><path d="${g.path}" clip-rule="evenodd"/></clipPath><path d="${g.path}" clip-path="url(#${id})" fill="none" stroke="${t.edge}" stroke-opacity=".13" stroke-width="${w(7)}" stroke-linejoin="round" pointer-events="none"/>`)
+        + crowns.map((d, i) => (d ? `<path class="crowns" d="${d}" fill="${blend(t.c, PAPER, Math.min(0.92, tone + [0.3, 0.2, 0.1][i]))}" fill-opacity=".62" stroke="${t.edge}" stroke-opacity=".2" stroke-width="${w(0.45)}" pointer-events="none"/>` : '')).join('')
+        + `<g class="tex" opacity="${small ? 0.55 : 0.7}">${big.map((q) => fullC(q)).join('')}</g>${marks(rest)}<path class="edge" d="${g.path}" fill="none" fill-rule="evenodd" stroke="${t.edge}" stroke-width="${w(small ? 0.6 : g.count >= 8 ? 1.05 : 0.9)}" stroke-linejoin="round" pointer-events="none"/></g>`;
       want.push({ g, drift: true, at: g.at, rank: 1e6 + g.count }); }
     // 3 · single plants. A plant at least 0.6 m across that stands alone keeps its own crown and linework; a smaller one is
     //     a soft disc of its spread with its linework or, where that is too small to draw, its mark (see LEVEL OF DETAIL)
     const own = (q) => (q.radiusM || 0) >= 0.3 && Rp(q) >= 14, bySp = new Map(); for (const q of lone) (bySp.get(q.plantId) || bySp.set(q.plantId, []).get(q.plantId)).push(q);
     for (const [pid, L] of [...bySp].sort((a, b) => Rp(a[1][0]) - Rp(b[1][0]))) { const t = pc.get(pid), bigs = L.filter(own), rest = L.filter((q) => !own(q));
       if (rest.length) { let disc = '', rim = ''; for (const q of rest) { const r = Rp(q); if (r * sc >= 3) disc += arc(X(q), Y(q), r * 0.96); if (r >= 7 && r * sc >= 4.5) rim += arc(X(q), Y(q), r * 0.96); }
-        body += `<g class="cg lone" data-plant="${esc(pid)}" data-member="${esc(L[0].memberId)}" data-n="${rest.length}">${disc ? `<path d="${disc}" fill="${t.fill}" fill-opacity=".46" stroke="none"/>` : ''}${rim ? `<path d="${rim}" fill="none" stroke="${t.ink}" stroke-opacity=".5" stroke-width="${w(0.45)}"/>` : ''}${marks(rest.filter((q) => !fine(q)))}${rest.some((q) => fine(q)) ? `<g class="tex" opacity=".82">${rest.filter((q) => fine(q)).map((q) => fullC(q, 0.86)).join('')}</g>` : ''}</g>`; }
-      for (const q of bigs) { body += `<g class="cg one" data-plant="${esc(pid)}" data-member="${esc(q.memberId)}" data-plant-instance="${esc(q.id)}" data-n="1"><path d="${scallop(X(q), Y(q), Rp(q), seedOf(q), 10, 1.08)}" fill="${t.fill}" fill-opacity=".8" stroke="${t.edge}" stroke-width="${w(0.95)}" stroke-linejoin="round"/>${fullC(q, 0.92)}</g>`; want.push({ g: { plantId: pid, count: 1, members: [q] }, drift: false, at: [X(q), Y(q)], rank: Rp(q) }); } }
+        body += `<g class="cg lone" data-plant="${esc(pid)}" data-member="${esc(L[0].memberId)}" data-n="${rest.length}">${disc ? `<path d="${disc}" fill="${t.fill}" fill-opacity=".38" stroke="none"/>` : ''}${rim ? `<path d="${rim}" fill="none" stroke="${t.ink}" stroke-opacity=".5" stroke-width="${w(0.45)}"/>` : ''}${marks(rest.filter((q) => !fine(q)))}${rest.some((q) => fine(q)) ? `<g class="tex" opacity=".82">${rest.filter((q) => fine(q)).map((q) => fullC(q, 0.86)).join('')}</g>` : ''}</g>`; }
+      for (const q of bigs) { body += `<g class="cg one" data-plant="${esc(pid)}" data-member="${esc(q.memberId)}" data-plant-instance="${esc(q.id)}" data-n="1"><path d="${scallop(X(q), Y(q), Rp(q), seedOf(q), 10, 1.08)}" fill="${t.fill}" fill-opacity=".7" stroke="${t.edge}" stroke-width="${w(0.8)}" stroke-linejoin="round"/>${fullC(q, 0.92)}</g>`; want.push({ g: { plantId: pid, count: 1, members: [q] }, drift: false, at: [X(q), Y(q)], rank: Rp(q) }); } }
     // 4 · shrubs, then trees, over the ground. Each layer casts a light shadow on the one below, so the order of the layers
     //     can be read. Shrubs that stand together share one outline. A tree is its crown at its real spread: a light wash
     //     that lets what stands under it show, an inner line of foliage, its branching and trunk
     for (const g of ug.slice().sort((a, b) => ORDER[a.layer] - ORDER[b.layer])) { const t = pc.get(g.plantId), at = `class="cg ${g.layer}" data-plant="${esc(g.plantId)}" data-member="${esc(g.members[0].memberId)}" data-group="${g.id}" data-n="${g.count}"`, drift = g.count >= minGroup && g.layer !== 'canopy';
       if (drift) { drifts++; const C = g.members.map((q) => ({ x: X(q), y: Y(q), r: Rp(q) })), rm = C.reduce((s, c) => s + c.r, 0) / C.length, d = driftPath(C, { k: Math.max(1.6, rm * 0.2), cell: Math.max(2, Math.min(4, rm * 0.3)) });
-        body += `<g ${at}>${shadow(d)}<path class="drift" d="${d}" fill="${blend(t.c, PAPER, 0.38)}" fill-opacity=".92" fill-rule="evenodd" stroke="${t.edge}" stroke-width="${w(1.4)}" stroke-linejoin="round"/><g class="tex" opacity=".85">${g.members.map((q) => fullC(q, 0.9)).join('')}</g></g>`; }
-      else if (g.layer === 'shrub') body += `<g ${at}>${g.members.map((q) => { const d = scallop(X(q), Y(q), Rp(q), seedOf(q), 9, 1.09); return `${shadow(d)}<path d="${d}" fill="${blend(t.c, PAPER, 0.4)}" fill-opacity=".9" stroke="${t.edge}" stroke-width="${w(1.15)}" stroke-linejoin="round"/><g opacity=".85">${fullC(q, 0.9)}</g>`; }).join('')}</g>`;
-      else body += `<g ${at}>${g.members.map((q) => { const x = X(q), y = Y(q), r = Rp(q), sd = seedOf(q), d = scallop(x, y, r, sd);
-        return `${shadow(d, Math.max(1, Math.min(3, r / 40)))}<path d="${d}" fill="${t.pale}" fill-opacity=".66" stroke="none"/><path d="${scallop(x - r * 0.03, y - r * 0.03, r * 0.7, sd + 0.37, 11, 1.16)}" fill="${t.fill}" fill-opacity=".3" stroke="${t.ink}" stroke-opacity=".4" stroke-width="${w(0.55)}" stroke-linejoin="round"/><path d="${branches(x, y, r, sd)}" fill="none" stroke="${t.ink}" stroke-width="${w(0.65)}" stroke-linecap="round" opacity=".7"/><path d="${d}" fill="none" stroke="${INK}" stroke-width="${w(1.3)}" stroke-linejoin="round"/><circle cx="${r1(x)}" cy="${r1(y)}" r="${r1(Math.max(1.8 * s1, Math.min(5, r * 0.045)))}" fill="${INK}"/>`; }).join('')}</g>`;
+        up += `<g ${at}>${shadow(d)}<path class="drift" d="${d}" fill="${blend(t.c, PAPER, 0.5)}" fill-opacity=".9" fill-rule="evenodd" stroke="${t.edge}" stroke-width="${w(1)}" stroke-linejoin="round"/><g class="tex" opacity=".85">${g.members.map((q) => fullC(q, 0.9)).join('')}</g></g>`; }
+      else if (g.layer === 'shrub') up += `<g ${at}>${g.members.map((q) => { const d = scallop(X(q), Y(q), Rp(q), seedOf(q), 9, 1.09); return `${shadow(d)}<path d="${d}" fill="${blend(t.c, PAPER, 0.52)}" fill-opacity=".88" stroke="${t.edge}" stroke-width="${w(0.9)}" stroke-linejoin="round"/><g opacity=".85">${fullC(q, 0.9)}</g>`; }).join('')}</g>`;
+      else up += `<g ${at}>${g.members.map((q) => { const x = X(q), y = Y(q), r = Rp(q), sd = seedOf(q), d = scallop(x, y, r, sd);
+        return `${shadow(d, Math.max(1, Math.min(3, r / 40)))}<path d="${d}" fill="${t.pale}" fill-opacity=".66" stroke="none"/><path d="${scallop(x - r * 0.03, y - r * 0.03, r * 0.7, sd + 0.37, 11, 1.16)}" fill="${t.fill}" fill-opacity=".3" stroke="${t.ink}" stroke-opacity=".4" stroke-width="${w(0.55)}" stroke-linejoin="round"/><path d="${branches(x, y, r, sd)}" fill="none" stroke="${t.ink}" stroke-width="${w(0.65)}" stroke-linecap="round" opacity=".7"/><path d="${d}" fill="none" stroke="${INK}" stroke-width="${w(1)}" stroke-linejoin="round"/><circle cx="${r1(x)}" cy="${r1(y)}" r="${r1(Math.max(1.8 * s1, Math.min(5, r * 0.045)))}" fill="${INK}"/>`; }).join('')}</g>`;
       const cx = g.members.reduce((s, q) => s + X(q), 0) / g.count, cy = g.members.reduce((s, q) => s + Y(q), 0) / g.count;
       want.push({ g, drift, at: [cx, cy], rank: (g.layer === 'canopy' ? 3e6 : 2e6) + g.count }); }
     // names: trees and shrubs first, then the groups by size, then the large single plants. Where a sample has many small
@@ -314,8 +321,8 @@ export function plantingDrawing(plants, o = {}) {
   const all = [...tg, ...ug, ...lone.map((q) => ({ plantId: q.plantId, layer: q.layer, count: 1, members: [q] }))], byPlant = new Map();
   for (const g of all) { const s = byPlant.get(g.plantId) || byPlant.set(g.plantId, { plantId: g.plantId, name: g.members[0].name || g.plantId, layer: g.layer, plants: 0, groups: 0, largest: 0 }).get(g.plantId); s.plants += g.count; s.groups++; s.largest = Math.max(s.largest, g.count); }
   const legend = legendOf({ groups: all, byPlant }, { minGroup }).map((s) => { const q = P.find((k) => k.plantId === s.plantId), t = pc ? pc.get(s.plantId) : null; return { ...s, memberId: q.memberId, abbr: ab.get(s.plantId), tint: tint.get(s.plantId), colour: t ? t.hex : q.p.c, mark: sym ? sym.get(s.plantId) || null : null, p: t ? { ...q.p, c: t.hex } : q.p, layer: q.layer }; });
-  const VH = Math.round(H + (bar ? 25 * s1 : 0)), sheet = rings ? `<path class="paper" d="${ringD}" fill="#fcfcf9" fill-rule="evenodd" stroke="none"/>` : `<rect class="paper" x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="2" fill="#fcfcf9" stroke="none"/>`, frame = rings ? `<path d="${ringD}" fill="none" fill-rule="evenodd" stroke="#8d9687" stroke-width="${r1(0.9 * s1)}" stroke-linejoin="round"/>` : `<rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="2" fill="none" stroke="#8d9687" stroke-width=".8"/>`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" class="pdraw ${mode}" viewBox="0 0 ${W} ${VH}" preserveAspectRatio="xMidYMid meet" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif"${o.attrs ? ' ' + o.attrs : ''}><defs><clipPath id="${uid}-c">${rings ? `<path d="${ringD}" clip-rule="evenodd"/>` : `<rect x="0" y="0" width="${W}" height="${H}" rx="2"/>`}</clipPath>${defs}</defs>${sheet}<g clip-path="url(#${uid}-c)">${lineEl}${body}</g>${frame}<g class="cls" paint-order="stroke" stroke="#fcfcf9" stroke-width="${r1(font * 0.3)}" stroke-linejoin="round" fill="#2f352c">${labels}</g>${sb}</svg>`;
+  const VH = Math.round(H + (bar ? 25 * s1 : 0)), bare = o.paper === false, sheet = bare ? '' : rings ? `<path class="paper" d="${ringD}" fill="#fcfcf9" fill-rule="evenodd" stroke="none"/>` : `<rect class="paper" x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="2" fill="#fcfcf9" stroke="none"/>`, frame = bare || o.frame === false ? '' : rings ? `<path d="${ringD}" fill="none" fill-rule="evenodd" stroke="#8d9687" stroke-width="${r1(0.9 * s1)}" stroke-linejoin="round"/>` : `<rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="2" fill="none" stroke="#8d9687" stroke-width=".8"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" class="pdraw ${mode}" viewBox="0 0 ${W} ${VH}" preserveAspectRatio="xMidYMid meet" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif"${o.attrs ? ' ' + o.attrs : ''}><defs><clipPath id="${uid}-c">${rings ? `<path d="${ringD}" clip-rule="evenodd"/>` : `<rect x="0" y="0" width="${W}" height="${H}" rx="2"/>`}</clipPath>${defs}</defs>${sheet}${bare && !rings ? `<g>${lineEl}${body}${up}</g>` : `<g clip-path="url(#${uid}-c)">${lineEl}${body}${o.overhang ? '' : up}</g>${o.overhang ? up : ''}`}${frame}<g class="cls" paint-order="stroke" stroke="#fcfcf9" stroke-width="${r1(font * 0.3)}" stroke-linejoin="round" fill="#2f352c">${labels}</g>${sb}</svg>`;
   const groups = [...tg, ...ug.filter((g) => g.count >= minGroup && g.layer !== 'canopy')].map((g) => ({ id: g.id, plantId: g.plantId, layer: g.layer, count: g.count, instanceIds: g.members.map((q) => q.id) }));
   return { svg, legend, groups, shown: { groups: all.length, drifts, labelled, plants: P.length, mixed: lone.length, inGroups: tg.reduce((t, g) => t + g.count, 0) + ug.filter((g) => g.count >= minGroup && g.layer !== 'canopy').reduce((t, g) => t + g.count, 0) }, basis: 'neighbouring plants of one species on shared ground; shrubs and trees by touching crowns' };
 }

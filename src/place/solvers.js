@@ -153,7 +153,13 @@ export function solveArea(spec) {
   // pair's distance apart): the count is used to compare places, and a sample compares them as well as all of them would.
   const stride = plants.map((p, j) => (smaller[j].length ? Math.max(1, Math.floor(Math.min(...smaller[j].map((k) => req(plants[k], p))) / (8 * h))) : 1)), sampled = (j, c) => gi[c] % stride[j] === 0 && gj[c] % stride[j] === 0;
   let work = 0; for (let k = 0; k < m; k++) for (const j of larger[k]) work += (Cn / (stride[j] * stride[j])) * Math.PI * (req(plants[k], plants[j]) / h) ** 2; const useHarm = work > 0 && work < 3e8, harm = plants.map((p, k) => (useHarm && larger[k].length ? new Int32Array(Cn) : null));
-  const harmOf = (j, c2, by) => { if (!sampled(j, c2)) return; for (const k of smaller[j]) { const need = req(plants[k], plants[j]), H = harm[k]; around(cx[c2], cy[c2], need, (c, d) => { if (d < need - EPS) H[c] += by; }); } };
+  // (the same test as `around` with d < need - EPS, written out: this loop is most of the time of a fill. The squared distance
+  //  decides wherever it is clear of the limit; only a distance within rounding of it is measured as before, so no count changes)
+  const needOf = plants.map((p) => plants.map((q) => req(p, q)));
+  const harmOf = (j, c2, by) => { if (!sampled(j, c2)) return; const x = cx[c2], y = cy[c2];
+    for (const k of smaller[j]) { const need = needOf[k][j], H = harm[k], lim = need - EPS, l2 = lim * lim, lo = l2 * (1 - 1e-9), hi = l2 * (1 + 1e-9);
+      const i0 = Math.max(0, Math.floor((x - need - box[0] + h - ox) / h) - 1), i1 = Math.min(cols - 1, Math.ceil((x + need - box[0] + h - ox) / h) + 1), j0 = Math.max(0, Math.floor((y - need - box[1] + h - oy) / h) - 1), j1 = Math.min(rows - 1, Math.ceil((y + need - box[1] + h - oy) / h) + 1);
+      for (let jj = j0; jj <= j1; jj++) { const row = jj * cols; for (let ii = i0; ii <= i1; ii++) { const c = at[row + ii]; if (c < 0) continue; const dx = cx[c] - x, dy = cy[c] - y, s2 = dx * dx + dy * dy; if (s2 < lo || (s2 <= hi && Math.hypot(dx, dy) < lim)) H[c] += by; } } } };
   if (useHarm) for (let j = 0; j < m; j++) if (smaller[j].length) for (let c = 0; c < Cn; c++) if (valid[j][c]) harmOf(j, c, 1);
   const drop = (j, c) => { if (valid[j][c]) { valid[j][c] = 0; if (useHarm && smaller[j].length) harmOf(j, c, -1); } };
   const mark = (k0, x, y) => { for (let k = 0; k < m; k++) { const need = req(plants[k], plants[k0]), S = slack[k], S2 = slack2[k]; around(x, y, need + care, (c, d) => { if (d < need - EPS) drop(k, c); else { const v = d - need; if (v < S[c]) { S2[c] = S[c]; S[c] = v; } else if (v < S2[c]) S2[c] = v; } }); } };

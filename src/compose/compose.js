@@ -24,6 +24,7 @@
 // (Area · Pattern · Row to place, Select · Move · Trim · Erase to edit), a contextual inspector on the right, the offline
 // command bar below. The placement KIND is the tool the designer holds, not a property of the mix (workbench.js). The
 // schedule is a page of its own on request; playing the year belongs to 05 Overview.
+import { storageFor } from '../project/space.js';
 import { CompositionProject, ARRANGEMENT_NAME, PlaceError, r4 } from '../place/index.js';
 import { toMP } from '../design/geomops.js';
 import { glyph } from '../mixui/forms.js';
@@ -36,6 +37,8 @@ import { installAssist } from './assist.js';
 import { installEdit } from './edit.js';
 import { installPopover } from './popover.js';
 import { installBrush } from './brush.js';
+import { installCplan } from './cplan.js';
+import { installBench } from './bench.js';
 import { topBar } from '../project/flow.js';
 import { esc, f1, f2, pct, plural, short, WHY, FALLBACK, STORE_KEY, OPEN_STATES, KINDS, KIND_WORD, levelOf } from './shared.js';
 
@@ -46,7 +49,7 @@ class ComposeUI {
     this.ui = ui; this.P = null; this.tool = 'select'; this.picks = []; this.replacing = false; this.schedOpen = false; this.kind = null; this.kindUser = false; this.app = { spacing: '', layout: null, order: false }; this.trialView = 'trial'; this.trim = null; this.isolate = null; this.menu = null; this.level = 'site'; this.cmd = { reply: null }; this.pendingVariant = null; this.treeMin = false; this._roleMap = new Map(); this.mixId = null; this.bedId = null; this.asgId = null; this.plantId = null;
     this.scope = 'bed'; this.draft = { line: [], region: [], angle: 0, pickOrigin: false };
     this.show = { areas: false, diag: false }; this.hover = null; this.cand = null; this.dragging = false; this.pending = null; this.painted = 0; this.focusOn = false; this.moving = false; this.refine = null; this.modal = null; this.note = null; this.busy = false; this.loadError = null; this.restored = null; this._styles = new Map(); this._fit = 0;
-    let storage = null; try { storage = ui.Q.get('store') === '0' ? null : window.localStorage; } catch { storage = null; } this.storage = storage;
+    this.storage = storageFor(ui.Q);
     this._dom(); this.layer = null;
   }
   get s() { return this.ui.mix.s; }
@@ -101,7 +104,7 @@ class ComposeUI {
   // ---------------------------------------------------------------- the project: read what the other stages hold now
   sync() {
     const s = this.s, ui = this.ui; if (!s) return false; s.refresh(); const out = s.out, palette = s.exportPalette();
-    if (!this.P) { this.P = new CompositionProject({ out, palette, siteDoc: ui.model.doc }); this.restore(); } else this.P.refresh({ out, palette });
+    if (!this.P) { this.P = new CompositionProject({ out, palette, siteDoc: ui.model.doc }); this.restore(); } else this.P.refresh({ out, palette, siteDoc: ui.model.doc });
     this._styles.clear(); this._roleMap.clear(); const P = this.P, mixes = this.mixes(), beds = out.beds;
     if (!mixes.some((m) => m.id === this.mixId)) this.mixId = null;      // the mix in hand is picked up by the designer, never chosen for them
     if (!beds.some((b) => b.bedId === this.bedId)) this.bedId = null;
@@ -135,7 +138,7 @@ class ComposeUI {
     else if (this.P && !this.schedOpen && this._marks && this._marks.cross + this._marks.edge > 0 && this._markZoom !== Math.round(Math.log2(sc.camera.zoom || 1) * 4)) this.syncLines();   // the X keeps its size on the screen
     for (const [id, e] of this._bl) if (!beds.some((b) => b.bedId === id)) { e.remove(); this._bl.delete(id); }
     const show = !this.schedOpen && ui.S.view !== 'section', sum = show && this.P && lv === 'site' ? this.bedIssues() : null;
-    for (const b of beds) { let e = this._bl.get(b.bedId); if (!e) { e = document.createElement('div'); e.className = 'lab dz cmpbed'; host.append(e); this._bl.set(b.bedId, e); } const n = sum && sum.get(b.bedId) ? sum.get(b.bedId).n : 0, name = short(b.name || b.bedId) + (n ? ` · ${n} to review` : ''); if (e.textContent !== name) { e.textContent = name; e.dataset.issues = String(n); }
+    for (const b of beds) { let e = this._bl.get(b.bedId); if (!e) { e = document.createElement('div'); e.className = 'lab dz cmpbed'; host.append(e); this._bl.set(b.bedId, e); } const n = sum && sum.get(b.bedId) ? sum.get(b.bedId).n : 0, name = short(b.name || b.bedId) + (n && this.show.diag ? ` · ${n} to review` : ''); /* what is to review is said with the checks, not over the design */ if (e.textContent !== name) { e.textContent = name; e.dataset.issues = String(this.show.diag ? n : 0); }
       if (!show || (this.focusOn && b.bedId !== this.bedId)) { e.style.display = 'none'; continue; } let x0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const p of this._pts(b)) { const s = sc.project(p[0], p[1], p[2]); if (s[0] < x0) x0 = s[0]; if (s[0] > x1) x1 = s[0]; if (s[1] > y1) y1 = s[1]; }
       const x = (x0 + x1) / 2, y = y1 + 13, ok = x > 30 && x < sc.w - 30 && y > 10 && y < sc.h - 6; e.style.display = ok ? '' : 'none'; if (ok) { e.style.left = x + 'px'; e.style.top = y + 'px'; e.dataset.sel = b.bedId === this.bedId ? '1' : '0'; } }
   }
@@ -308,7 +311,7 @@ class ComposeUI {
     this.swap = null; { const hitI = this.issueAt(x, y); if (hitI) return this.issuePick(hitI.id, hitI.i), true; } const hadPop = !!this.pop || !!this.issue; if (this.issue) this.issue = null;
     let best = null, bd = Infinity; if (this.level !== 'site') for (const q of P.plants()) { const d = Math.hypot(q.x - x, q.y - y); if (d <= q.radiusM && d < bd && !this.hiddenPlant(q)) { bd = d; best = q; } } if (best) { this.pickPlant(best, !!this._addKey); this.pop = this.picked().length ? { kind: 'plant', view: 'menu' } : null; ui.layerSel = null; ui.refresh(); return true; }
     this.pop = null; if (!b && hadPop) ui.refresh();   // blank ground: the popover closes
-    if (b) { const fills = P.at(x, y), inBed = P.inBed(b.bedId), prevBed = this.bedId; this.bedId = b.bedId; this.plantId = null; ui.layerSel = null; this.asgId = fills[0] || (inBed.find((a) => a.id === this.asgId) || inBed[0] || {}).id || null; if (!this.focusOn || prevBed !== b.bedId) { this.focusOn = true; this.fit(); } if (ui.S.view === 'section') { ui.S.cut = this.cutFor(); ui.applyAll(); return true; } ui.refresh(); }
+    if (b) { const fills = P.at(x, y), inBed = P.inBed(b.bedId), prevBed = this.bedId; this.bedId = b.bedId; this.plantId = null; ui.layerSel = null; this.asgId = fills[0] || (inBed.find((a) => a.id === this.asgId) || inBed[0] || {}).id || null; void prevBed; if (ui.S.view === 'section') { ui.S.cut = this.cutFor(); ui.applyAll(); return true; } ui.refresh(); }
     return true;
   }
 
@@ -470,4 +473,4 @@ ${S.unknown ? `<div class="callout"><strong>${plural(S.unknown, 'plant')} ${S.un
   // ---------------------------------------------------------------- for the acceptance run and the console
   api() { const self = this; return { ready: () => self.ready, project: () => self.P, state: () => ({ tab: self.tab, busy: self.busy, view: self.ui.S.view, mixId: self.mixId, bedId: self.bedId, asgId: self.asgId, plantId: self.plantId, scope: self.scope, draft: self.draft, moving: self.moving, dragging: self.dragging, painted: self.painted, mode: self.tab === 'assign' ? (self.mixId ? 'paint' : 'select') : self.tab === 'planting' ? 'inspect' : 'schedule', tool: self.tool, kind: self.kind, kindUser: self.kindUser, level: self.level, zoom: self.ui.scene.camera.zoom, trialView: self.trialView, layerSel: self.ui.layerSel || null, isolate: self.isolate, application: self.app, trim: self.trim ? self.trim.pts.length : null, undo: self.P ? self.P.undoStack.map((u) => u.label) : [], redo: self.P ? self.P.redoStack.length : 0, locks: self.P ? self.P.locks.size : 0, shown: self._plantsShown ? self._plantsShown.length : 0, cmdNotes: self.ui.project ? self.ui.project.d.log.filter((n) => n.stage === 'composition').length : 0, hover: self.hover ? { key: self.hover.key, soft: !!self.hover.soft, areaM2: self.hover.areaM2, bedIds: self.hover.bedIds } : null, candidate: self.cand ? { ok: self.cand.ok, plants: self.cand.plants ? self.cand.plants.length : null, lengthM: self.cand.lengthM ?? null, note: self.cand.note || null } : null, clip: self._clip ? { bedId: self._clip.bedId, areaM2: self._clip.areaM2, drawnM2: self._clip.drawnM2, clipped: !!self._clip.clipped } : null, tally: self.P ? self.tally() : null, issues: self.P ? self.issueParts() : [], waiting: self.P ? self.waiting().map((w) => w.a.id) : [], refine: self.refine ? { drawing: self.refine.drawing, preview: self.refine.preview ? { ok: self.refine.preview.ok, added: self.refine.preview.added.length, removed: self.refine.preview.removed.length } : null } : null, focus: self.focusOn, show: self.show, plants: self.P ? self.P.plants().length : 0, drawn: self.layer ? { symbols: self.layer.count, volumes: self.layer.volumes, flat: self.layer.flat, visible: self.layer.group.visible, pending: self.layer.pending } : null, operations: self.P ? self.P.operations().operations : [], restored: self.restored, lastDownload: self.lastDownload ? { name: self.lastDownload.name, bytes: self.lastDownload.bytes } : null }), run: (act, d) => self.run(act, d), pick: (x, y) => self.pick({ kind: 'ground', x, y }), pickUp: (id) => self.pickUp(id), setKind: (k) => self.setKind(k), setTool: (t) => self.setTool(t), paint: (req, overlap) => self.paint(req, overlap), can: (mixId, kind) => self.readiness(self.mix(mixId), kind), layerNodes: () => self.layerNodes(), layerAction: (a, k) => self.layerAction(a, k, null), layerDo: (w, k) => self.layerDo(w, k), bedIssues: () => Object.fromEntries(self.bedIssues()), trimWith: (pts) => self.trimDo(pts), picked: () => self.picked(), screenOf: (x, y) => { const sc = self.ui.scene, p = sc.project(x, y, sc.zAt(x, y)), r = self.ui.canvas.getBoundingClientRect(); return [r.left + p[0], r.top + p[1]]; }, importText: (t) => self.importText(t), planSvg: () => self.planSvg(), lastDownload: () => self.lastDownload, sync: () => { self.sync(); self.ui.refresh(); }, demo: () => self.demo(), params: (mixId) => self.params(mixId), camera: () => self.ui.scene.getCamera(), storeKey: STORE_KEY(self.ui.model.id) }; }
 }
-installPaint(ComposeUI); installReadiness(ComposeUI); installAssist(ComposeUI); installEdit(ComposeUI); installWorkbench(ComposeUI); installPopover(ComposeUI); installBrush(ComposeUI);
+installPaint(ComposeUI); installReadiness(ComposeUI); installAssist(ComposeUI); installEdit(ComposeUI); installWorkbench(ComposeUI); installPopover(ComposeUI); installBrush(ComposeUI); installBench(ComposeUI); installCplan(ComposeUI);
