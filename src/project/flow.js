@@ -33,7 +33,7 @@ export function topBar(ui, current = stageOf(ui), ...right) {
   const st = document.createElement('span'); st.className = 'aistate'; st.dataset.aiState = pv && pv.live ? 'live' : 'offline'; st.textContent = pv && pv.live ? 'AI connected' : 'AI offline'; st.title = (pv && (pv.detail || pv.label)) || 'No model is connected. Nothing is sent anywhere.';
   if (space) { const back = document.createElement('a'); back.className = 'spaceback'; back.href = location.pathname; back.dataset.spaceBack = ''; back.title = 'Leave the example. Your own project is as you left it: the example is kept apart from it.'; back.textContent = 'My project'; side.append(back); }
   brand.title = `Planting Intelligence · ${sm.textContent} · Intro`; const pm = projectMenu(ui); if (pm) pm.querySelector('.pmbtn').title = sm.textContent;
-  side.append(...right.flat().filter(Boolean), pm, st); el.append(brand, flowNav(ui, current), side); return el;
+  side.append(...[...right.flat(), pm, st].filter(Boolean)); el.append(brand, flowNav(ui, current), side); return el;
 }
 // THE PROJECT MENU (R3.2): what is done to the project as a whole lives in one place on every stage, not in a tool panel of 02.
 // Export and import of the design file, the Spatial Design output, reset of the design, and the way to a new project.

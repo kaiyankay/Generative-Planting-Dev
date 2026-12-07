@@ -472,3 +472,11 @@
 .cx h2.pn .pn-com { font-size: 12.5px; margin-top: 2px; }
 .cx .plant-name .pn .pn-sci { font-size: 12.5px; }
 .cx .plant-name .pn .pn-com { font-size: 11px; }
+
+/* completion rerun · a held result is decided beside the plan it describes: the dialog stands at the right, the bed stays in view */
+.cx .modal-back.side { place-items: center end; background: #27352d12; padding: 20px 24px 20px 20px; }
+.cx .modal.wide.side { max-width: 560px; }
+/* the swap list follows the shared naming rule: scientific name first, common name under it */
+.cx .swaphead.pn { display: block; } .cx .swaphead .pn-sci { font-size: 13px; color: var(--ink); } .cx .swaphead .pn-com { font-size: 11.5px; }
+.cx .swap .swapdb { margin: 4px 0 12px; }
+.cx .modal.side .actions { flex-wrap: wrap; row-gap: 8px; } .cx .modal.side .actions button { white-space: nowrap; }

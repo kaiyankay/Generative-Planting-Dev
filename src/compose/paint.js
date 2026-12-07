@@ -110,13 +110,19 @@ const paint = {
     if (!req.settled) { let rd = this.readiness(m, pattern); if (rd && rd.state === 'stale') { try { this.s.revalidate(m.id); this.ui.mix.save(); this.sync(); } catch (e) { if (!(e instanceof MixError)) throw e; } rd = this.readiness(this.mix(m.id), pattern); }
       if (rd && rd.state === 'unsupported') { this.toast(`${nm} cannot be placed as ${KIND_WORD[pattern]}: ${(rd.blockers || [])[0] || 'the engine has no way to set it out'}`, 'warn'); this.ui.refresh(); return null; }
       if (rd && rd.state !== 'validated_input') { this._hoverKey = ''; this.hover = null; return this.settleDialog(m.id, null, { req: { ...req, mixId: m.id }, overlap, kind: pattern }); } }
-    const A = this.application(pattern, m.id), spec = { mixId: m.id, kind: pattern, seed: req.seed ?? this.nextSeed(), createdBy: 'designer', ...(Object.keys(A.options).length ? { options: A.options } : {}) };
+    const A = this.application(pattern, m.id), spec = { mixId: m.id, kind: pattern, seed: req.seed ?? this.nextSeed(), createdBy: 'designer', ...(Object.keys(A.options).length || req.options ? { options: { ...A.options, ...(req.options || {}) } } : {}) };
     if (pattern === 'row') { if (!req.line) { this.toast(`${nm} as a Row: click the start and the end of its line inside a bed.`); return null; } spec.line = { bedId: req.line.bedId, coordinates: req.line.coordinates.map((q) => [r4(q[0]), r4(q[1])]) }; }
     else { if (!req.target) return null; spec.target = req.target; if (pattern === 'points') spec.grid = { angleDeg: r4(this.baseAngle() + this.draft.angle), ...(req.origin ? { origin: req.origin.map(r4) } : {}), ...A.grid };
       // the same mix already holds all of this ground: nothing is placed twice, and a mix is not replaced by itself
       if (overlap === 'reject') { const T = this.targetOf(req.target), mine = P.plan.list.filter((a) => a.pattern === pattern && a.mixId === m.id); if (T && mine.length) { let rest = T.mp; for (const a of mine) rest = difference(rest, a.region);
         if (areaMP(rest) < 1e-3) { const a = mine.find((x) => x.bedIds.some((id) => T.bedIds.includes(id))) || mine[0]; this.asgId = a.id; this.bedId = a.bedIds[0]; this.toast(`${nm} already holds this ground as ${KIND_WORD[pattern]}. To set it out again, select it and use Redistribute.`); this.ui.refresh(); return null; } } } }
     this.holdLayerLocks();
+    // COMPLETION RERUN · P0·2: an area fill that ends early because a plant's recorded conditions do not fit the ground is decided
+    // BEFORE it enters the design. The engine's result is held (drawn, not committed: totals, undo and exports do not see it) and
+    // the designer chooses: Keep partial, Continue with the others (previewed first), Replace a plant here, Decide later, or
+    // Discard (nothing was committed, so the design is exactly as it was).
+    if (pattern === 'area_fill' && !req.partial) { let pv = req.solved && req.solved.rev === P.rev ? req.solved.pv : null; if (!pv) { try { pv = P.preview(spec, { overlap }); } catch { pv = null; } }
+      const r0 = pv && pv.ok && pv.result; if (r0 && r0.ok && r0.stopped && r0.stopped.policy === 'stop') { const w = r0.stopped.why || {}; if ((w.environment || 0) >= Math.max(w.edge || 0, w.neighbour || 0)) return this.holdPartial({ req: { ...req, mixId: m.id, kind: pattern, seed: spec.seed, solved: { pv, rev: P.rev } }, overlap, spec, pv }); } }
     let res = null; try { res = req.solved && typeof P.applySolved === 'function' ? P.applySolved(spec, req.solved.pv, { overlap, baseRev: req.solved.rev }) : P.apply(spec, { overlap }); }
     catch (e) { if (!(e instanceof PlaceError)) throw e;
       if (e.code === 'OVERLAP') { const w = e.detail.with.map((x) => P.plan.get(x.id)).filter(Boolean); this.pending = { ...req, mixId: m.id }; this._hoverKey = ''; this.hover = null;
@@ -133,7 +139,8 @@ const paint = {
     if ((st.state === 'placed' || st.state === 'trial' || st.state === 'empty') && r && r.ok && r.stopped && r.stopped.policy === 'stop') { const who = this.memberName(m.id, r.stopped.memberId) || 'one plant', w = r.stopped.why || {}, env = (w.environment || 0) >= Math.max(w.edge || 0, w.neighbour || 0);
       // a plant whose recorded conditions do not fit the ground ends the fill early: said as a warning. A plant that simply finds
       // no room left is the ordinary end of a fill: said once, plainly, with the count.
-      if (env) this.partialDialog(id, who, st.plants || 0);      // overnight P0·2: a fill that ended early asks at once, it is not a quiet success
+      if (req.partial) { /* decided before it entered the design (holdPartial): the caller says what was done */ }
+      else if (env) this.partialDialog(id, who, st.plants || 0);      // overnight P0·2: a fill that ended early asks at once, it is not a quiet success
       else this.toast(`${nm} as ${KIND_WORD[pattern]}: ${plural(st.plants || 0, 'plant')} placed. The fill ended when ${who}, due next, found no room left.`, 'info'); }
     else if (st.state === 'placed' || st.state === 'trial') { const empty = r && r.ok ? (r.points ? r.points.unfilled.length : r.row ? r.row.gaps.length : 0) : 0; this.toast(`${nm} placed as ${KIND_WORD[pattern]} · ${plural(st.plants, 'plant')}${empty ? ` · ${plural(empty, pattern === 'row' ? 'position' : 'point')} left empty` : ''}`, empty ? 'warn' : 'info'); }
     else if (st.state === 'blocked') this.toast(`${nm} is assigned here, and no plant was placed: placement parameters are missing. Review them in the inspector.`, 'warn');
@@ -186,6 +193,38 @@ const paint = {
   // that stand are the engine's real answer; nothing is redistributed, replaced or filled without the designer. The four ways
   // on are the existing ones: Continue with the others (continueAsk: the shares move, said first), Replace it here (swapFill:
   // tried beside the design), Keep partial (fillAccept: recorded as a decision), Discard (Undo of this placement).
+  // ---- the held partial result (completion rerun) -------------------------------------------------------------------------
+  holdPartial(H) {
+    const P = this.P, m = this.mix(H.req.mixId), r = H.pv.result, stop = r.stopped || {}; this.held = { ...H, rev: P.rev, shown: r.plants, cont: null }; this.stroke = null; this._hoverKey = ''; this.hover = null;
+    const who = this.memberName(m.id, stop.memberId) || 'one plant', F = fillReportOf(r), L = F ? this.fillLines({ mixId: m.id }, F) : [], open = (r.area && r.area.unresolved && r.area.unresolved.openCentresByMember) || [], can = open.some((o) => o.m2 > 0.02 && o.memberId !== stop.memberId);
+    const T = this.targetOf ? this.targetOf(H.spec.target) : null, where = T && T.bedIds ? this.bedName(T.bedIds[0]) : 'this ground';
+    this.held.can = can; this.held.who = who;
+    this.ask(`${short(m.name)} ended early on ${where}`, `<div data-cmp-partial="held" data-cmp-held="${r.plants.length}"><p class="minor"><b>${plural(r.plants.length, 'plant')}</b> could be set out. <b>${esc(who)}</b> was due next and its recorded conditions do not fit this ground, so the fill stopped to keep the shares of the mix.</p>${L[0] ? `<p class="small">${esc(L[0])}</p>` : ''}${this.shareTable(m.id, r)}<p class="small" data-cmp-heldnote><b>Not in the design yet.</b> The plants on the plan are this result; nothing is committed until you choose.</p></div>`,
+      [...(can ? [{ label: 'Continue with the others…', act: 'heldContinue' }] : []), { label: 'Replace it here…', act: 'heldReplace' }, { label: 'Decide later', act: 'heldLater' }, { label: 'Keep partial', act: 'heldKeep', primary: true }], { cancel: 'Discard', wide: true, side: true });
+    this.ui.refresh(); return { held: true, plants: r.plants.length, hash: r.hash };
+  },
+  shareTable(mixId, r, r2 = null) { const pc = (v) => (v === null || v === undefined ? '–' : Math.round(v * 100) + ' %'), by = (r.counts && r.counts.byMember) || [], by2 = r2 ? new Map(((r2.counts && r2.counts.byMember) || []).map((c) => [c.memberId, c])) : null;
+    const rows = by.map((c) => { const c2 = by2 ? by2.get(c.memberId) || { count: 0, achievedCountShare: 0 } : null; return `<tr><td>${esc(this.memberName(mixId, c.memberId) || c.name || c.memberId)}</td><td class="num">${c.count}</td><td class="num">${pc(c.achievedCountShare)}</td>${c2 ? `<td class="num"><b>${c2.count}</b></td><td class="num"><b>${pc(c2.achievedCountShare)}</b></td>` : ''}<td class="num">${pc(c.targetCountShare)}</td></tr>`; }).join('');
+    return rows ? `<table class="ptable" data-cmp-sharetable><thead><tr><th>Plant</th><th class="num">${r2 ? 'Now' : 'Placed'}</th><th class="num">Share</th>${r2 ? '<th class="num">Continued</th><th class="num">Share</th>' : ''}<th class="num">Mix asks</th></tr></thead><tbody>${rows}</tbody>${r2 ? `<tfoot><tr><td>Total</td><td class="num">${r.plants.length}</td><td></td><td class="num"><b>${r2.plants.length}</b></td><td></td><td></td></tr></tfoot>` : ''}</table>` : ''; },
+  heldOk() { const H = this.held; if (!H || H.rev !== this.P.rev) { this.held = null; this.closeModal(); this.toast('The design changed in the meantime: set the bed out again.', 'warn'); this.ui.refresh(); return null; } return H; },
+  heldDiscard() { const H = this.held; this.held = null; this.closeModal(); if (H) this.toast('Discarded · nothing was added to the design.'); this.ui.refresh(); },
+  heldKeep(decide = true) { const H = this.heldOk(); if (!H) return null; this.held = null; this.closeModal(); const res = this.paint({ ...H.req, partial: decide ? 'keep' : 'later' }, H.overlap); if (res && res.assignment && decide) this.fillAccept(res.assignment.id); else if (res && res.assignment) this.toast(`${plural(res.result.plants.length, 'plant')} placed · ended early, listed to review and counted apart from a complete planting.`, 'warn'); return res; },
+  // Continue with the others: the engine sets the same fill out again with the plant that ran out left behind; the result is
+  // drawn in place of the held one and its shares are shown beside the first before anything is applied
+  heldContinue() { const H = this.heldOk(); if (!H) return; let pv = null; const spec2 = { ...H.spec, options: { ...(H.spec.options || {}), onExhausted: 'continue' } }; try { pv = this.P.preview(spec2, { overlap: H.overlap }); } catch { pv = null; }
+    if (!pv || !pv.ok || !pv.result || !pv.result.ok) { this.toast('The other plants could not be set out further here.', 'warn'); return; }
+    const m = this.mix(H.req.mixId), r = H.pv.result, r2 = pv.result; H.cont = { spec: spec2, pv }; H.shown = r2.plants; this.ui.refresh();
+    this.ask('Continue with the other plants?', `<div data-cmp-partial="continue" data-cmp-before="${r.plants.length}" data-cmp-after="${r2.plants.length}"><p class="minor">Previewed, not applied: <b>${r2.plants.length}</b> plants instead of ${r.plants.length} (+${r2.plants.length - r.plants.length}). ${esc(H.who)} stays where it fits; the others take the ground still open, so the shares move away from what the mix asks.</p>${this.shareTable(m.id, r, r2)}<p class="small">The plan shows the continued result. Apply puts it in the design; Back returns to the first result.</p></div>`,
+      [{ label: '← Back', act: 'heldReturn' }, { label: 'Apply continued', act: 'heldContinueApply', primary: true }], { cancel: 'Discard', wide: true, side: true }); },
+  heldReturn() { const H = this.heldOk(); if (!H) return; const pv = H.pv; this.held = null; return this.holdPartial({ req: H.req, overlap: H.overlap, spec: H.spec, pv }); },
+  heldContinueApply() { const H = this.heldOk(); if (!H || !H.cont) return null; this.held = null; this.closeModal(); const A = this.application('area_fill', H.req.mixId), cur = A.options || {};
+    // the placement states the option itself (the mix is not changed): the application carries onExhausted for this one placement
+    const res = this.paint({ ...H.req, partial: 'continue', solved: { pv: H.cont.pv, rev: this.P.rev }, options: { ...cur, onExhausted: 'continue' } }, H.overlap);
+    if (res && res.assignment) { const a = this.P.plan.get(res.assignment.id); if (a && !(a.options && a.options.onExhausted === 'continue')) { try { this.P.setOptions(a.id, { onExhausted: 'continue' }, 'continue past the plant that ran out'); } catch { /* the result already holds the continued plants */ } } this.toast(`${plural(res.result.plants.length, 'plant')} placed · the other plants went on, the shares moved (Undo takes it back).`); }
+    return res; },
+  // Replace: the held result enters the design so a plant can be swapped on its real ground (shared Database, its role and
+  // the conditions there), as a trial beside it; Discard of that trial, then Undo, return the design to before
+  heldReplace() { const H = this.heldOk(); if (!H) return; const member = (H.pv.result.stopped && H.pv.result.stopped.memberId) || ''; const res = this.heldKeep(false); if (res && res.assignment) this.run('swapFill', { id: res.assignment.id, member }); },
   partialDialog(id, who, n) {
     const P = this.P, a = P.plan.get(id), r = P.result(id); if (!a || !r) return; const F = P.fillReport(id), L = F ? this.fillLines(a, F) : [], open = (r.area && r.area.unresolved && r.area.unresolved.openCentresByMember) || [], can = open.some((o) => o.m2 > 0.02 && o.memberId !== (r.stopped && r.stopped.memberId));
     const by = (r.counts && r.counts.byMember) || [], pc = (v) => (v === null || v === undefined ? '–' : Math.round(v * 100) + ' %'), rows = by.map((c) => `<tr><td>${esc(this.memberName(a.mixId, c.memberId) || c.name || c.memberId)}</td><td class="num">${c.count}</td><td class="num">${pc(c.achievedCountShare)}</td><td class="num">${pc(c.targetCountShare)}</td></tr>`).join('');
@@ -322,6 +361,7 @@ const paint = {
     const orig = this.trialView === 'original', pvAll = this.refine && this.refine.preview && this.refine.preview.ok ? this.refine.preview : null, pv = orig ? null : pvAll, diag = this.show.diag, stale = new Set(P.stale().map((s) => s.id)), gone = pv ? new Set(pv.removed.map((q) => q.id)) : null, fresh = pv ? new Set(pv.added.map((q) => q.id)) : null, trials = orig ? new Set(P.trials()) : null;
     let plants = P.plants(); if (trials && trials.size) plants = plants.filter((q) => !trials.has(q.assignmentId)); if (pv) plants = plants.filter((q) => !gone.has(q.id)).concat(pv.added);
     // a hidden layer is not drawn, in Plan and in Axo alike. Nothing else of it changes: its plants stay placed, counted and exported
+    if (this.held && this.held.rev === P.rev && !pv) plants = plants.concat(this.held.shown || this.held.pv.result.plants); else if (this.held) this.held = null;
     if (this.stroke && !pv) plants = plants.concat(this.strokePlants());      // PAINT: the plants of the engine's result that the brush has passed over
     const all = plants.length; plants = plants.filter((q) => !this.hiddenPlant(q)); this._hiddenCount = all - plants.length;
     // DESIGN: every placed plant alike. DIAGNOSTICS: a plant whose fit is unknown is flagged. A stale result is always faint;
