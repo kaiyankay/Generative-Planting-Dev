@@ -199,7 +199,7 @@ const paint = {
     const who = this.memberName(m.id, stop.memberId) || 'one plant', F = fillReportOf(r), L = F ? this.fillLines({ mixId: m.id }, F) : [], open = (r.area && r.area.unresolved && r.area.unresolved.openCentresByMember) || [], can = open.some((o) => o.m2 > 0.02 && o.memberId !== stop.memberId);
     const T = this.targetOf ? this.targetOf(H.spec.target) : null, where = T && T.bedIds ? this.bedName(T.bedIds[0]) : 'this ground';
     this.held.can = can; this.held.who = who;
-    this.ask(`${short(m.name)} ended early on ${where}`, `<div data-cmp-partial="held" data-cmp-held="${r.plants.length}"><p class="minor"><b>${plural(r.plants.length, 'plant')}</b> could be set out. <b>${esc(who)}</b> was due next and its recorded conditions do not fit this ground, so the fill stopped to keep the shares of the mix.</p>${L[0] ? `<p class="small">${esc(L[0])}</p>` : ''}${this.shareTable(m.id, r)}<p class="small" data-cmp-heldnote><b>Not in the design yet.</b> The plants on the plan are this result; nothing is committed until you choose.</p></div>`,
+    this.ask(`${short(m.name)} ended early on ${where}`, `<div data-cmp-partial="held" data-cmp-held="${r.plants.length}" data-cmp-hash="${esc(r.hash || '')}" data-cmp-seed="${H.spec.seed}"><p class="minor"><b>${plural(r.plants.length, 'plant')}</b> could be set out. <b>${esc(who)}</b> was due next and its recorded conditions do not fit this ground, so the fill stopped to keep the shares of the mix.</p>${L[0] ? `<p class="small">${esc(L[0])}</p>` : ''}${this.shareTable(m.id, r)}<p class="small" data-cmp-heldnote><b>Not in the design yet.</b> The plants on the plan are this result; nothing is committed until you choose.</p></div>`,
       [...(can ? [{ label: 'Continue with the others…', act: 'heldContinue' }] : []), { label: 'Replace it here…', act: 'heldReplace' }, { label: 'Decide later', act: 'heldLater' }, { label: 'Keep partial', act: 'heldKeep', primary: true }], { cancel: 'Discard', wide: true, side: true });
     this.ui.refresh(); return { held: true, plants: r.plants.length, hash: r.hash };
   },
@@ -331,7 +331,7 @@ const paint = {
     if (!b) s += `<div class="section" data-cmp-inspect=""><div class="eyebrow">LOOKING AT</div><p class="minor">${beds.length ? (m ? 'The bed you plant is shown here.' : 'Click a planting bed on the plan.') : 'This design has no planting bed yet.'}</p></div>`;
     else { const parts = toMP(b.geometry).length, here = P.inBed(b.bedId);
       s += `<div class="section" data-cmp-inspect="${b.bedId}"><div class="eyebrow">LOOKING AT</div><h2 data-cmp-bed="${b.bedId}">${esc(b.name || b.bedId)}</h2><p class="minor">${f1(b.areaM2)} m² · ${plural(parts, 'connected part')}</p>${here.length ? here.map((a) => this.asgCard(a)).join('') : '<p class="minor" data-cmp-unassigned>Not planted yet.</p>'}</div>`; }
-    const done = beds.filter((x) => P.inBed(x.bedId).length).length;
+    const withPlants = new Set(P.plants({ current: true }).map((q) => q.bedId)), done = beds.filter((x) => withPlants.has(x.bedId)).length;      // a bed counts as planted when it holds current plants, not an out-of-date assignment
     s += `<div class="section"><div class="metric"><span>Planted beds</span><strong data-cmp-assigned>${done} / ${beds.length}</strong></div><div class="bar"><span style="width:${beds.length ? (done / beds.length) * 100 : 0}%;background:#a4bc96"></span></div><div class="tallies tcol" data-cmp-tally>${this.tallyHtml()}</div></div>`;
     return s;
   },
