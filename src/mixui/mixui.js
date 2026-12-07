@@ -567,7 +567,7 @@ class MixUI {
         h('details', { class: 'block', 'data-detail-sources': '' }, h('summary', {}, `Sources · ${claims.length} plant record${claims.length === 1 ? '' : 's'}${unv ? `, ${unv} not verified` : ''}`), h('p', {}, h('small', {}, METHOD_WORD[m.method] || m.method)),
           h('ul', { class: 'tr-src' }, srcs.map(({ n, S }) => h('li', {}, S.url ? h('a', { href: S.url, target: '_blank', rel: 'noopener' }, S.title || S.id) : S.title || S.id, h('small', {}, ` · ${n} record${n === 1 ? '' : 's'}`)))))),
         behind),
-      h('div', { class: 'end' }, h('button', { 'data-detail-back': '', onclick: () => this.closeModal() }, 'Back to Discover'), h('span', { class: 'grow' }), tw ? h('span', { class: 'tag', 'data-detail-saved': tw.id }, '✓ In My Palette') : h('button', { 'data-mix-keep': m.id, onclick: () => this.keep(m.id) }, '＋ Palette'), h('button', { class: 'green', 'data-detail-customize': m.id, onclick: () => goCustom() }, 'Customize →')));
+      h('div', { class: 'end' }, h('button', { 'data-detail-back': '', onclick: () => this.closeModal() }, 'Back to Discover'), h('span', { class: 'grow' }), tw ? h('span', { class: 'savedstate', 'data-detail-saved': tw.id, 'data-brush': this.recipeOf(tw).executable ? 'ready' : 'draft' }, this.recipeOf(tw).executable ? 'Brush ready' : 'Draft saved') : h('button', { 'data-mix-keep': m.id, onclick: () => this.saveRecipe(m) }, this.recipeOf(m).executable ? 'Save Brush' : 'Save draft'), h('button', { class: 'green', 'data-detail-customize': m.id, onclick: () => goCustom() }, 'Customize →')));
   }
 
   // ---------------------------------------------------------------- 03 CUSTOMIZE
