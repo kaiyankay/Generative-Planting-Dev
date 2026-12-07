@@ -38,7 +38,7 @@
 @media (max-width: 1600px) { .pitop .brand small { display: none; } }
 @media (max-width: 1360px) { .pitop { gap: 20px; } .pitop .workflow { gap: 16px; } }
 @media (max-width: 1180px) { .pitop { padding: 0 16px; gap: 14px; } .pitop .workflow { gap: 12px; } .pitop .workflow button { font-size: 13px; } .pitop .side { gap: 10px; } .pitop .side .topacts { gap: 10px; } .pitop .aistate { font-size: 0; } .pitop .aistate::before { margin-right: 0; } }
-@media (max-width: 1100px) { .pitop .workflow button { padding: 0 1px; font-size: 12.5px; } .pitop .brand { font-size: 16px; } .pitop .workflow button i { margin-right: 3px; } }
+@media (max-width: 1100px) { .pitop { gap: 12px; padding: 0 14px; } .pitop .workflow { gap: 10px; } .pitop .workflow button { padding: 0 1px; font-size: 12.5px; } .pitop .brand { font-size: 16px; } .pitop .workflow button i { margin-right: 3px; font-size: 11px; } .pitop .side, .pitop .side .topacts { gap: 8px; } .pitop .side button, .pitop .side .topacts button, .pitop .spaceback { font-size: 12.5px; } .pitop .side .pmbtn { padding: 5px 9px; } }
 @media (max-width: 800px) { .pitop { height: auto; min-height: 58px; flex-wrap: wrap; padding: 8px 12px 0; } .pitop .workflow { order: 3; flex-basis: 100%; justify-content: flex-start; overflow-x: auto; height: 38px; } .pitop .side { margin-left: auto; } }
 
 /* ---------------------------------------------------------------- TABS inside a stage (03 Intention · Discover · Customize · My Palette) */
