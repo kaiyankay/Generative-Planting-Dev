@@ -45,7 +45,7 @@ export function installRecipe(MixUI) {
     // -> { arrangement, name, state: 'none' | 'concept' | 'provisional' | 'validated_input', ready, executable, blockers, needs, provisional, lines }
     recipeOf(m) {
       const k = arrOf(m); if (!k) return { arrangement: null, name: 'not set', state: 'none', ready: false, executable: false, blockers: ['No arrangement is set.'], needs: [], provisional: [], lines: [] };
-      const key = m.id + '@' + m.revision; this._rc = this._rc || new Map(); if (this._rc.has(key)) return this._rc.get(key); if (this._rc.size > 60) this._rc.clear();
+      const key = m.id + '@' + m.revision + '|' + JSON.stringify([m.placementRules, m.members.map((x) => [x.plantId, x.radiusM, x.spacing, x.weight, x.proportion, (x.parameterBasis || []).map((b) => b.field + ':' + b.kind).join(',')])]); this._rc = this._rc || new Map(); if (this._rc.has(key)) return this._rc.get(key); if (this._rc.size > 60) this._rc.clear();
       let c; try { c = canPlaceAs({ schema: 'planting-intelligence/mix-palette', schemaVersion: '0.4.0', mixes: [m], palette: [m.id] }, m.id, KIND[k], { application: null }); } catch (e) { c = { ready: false, state: 'concept', blockers: [String(e.message || e)], needs: [], provisional: [] }; }
       // a centreline, an area or points are what Composition supplies: they are not something the recipe lacks
       const geo = /without a centre line|without points|geometry supplied/i, blockers = (c.blockers || []).filter((b) => !geo.test(b)), needs = (c.needs || []).filter((n) => !['NO_LINE', 'NO_POINTS'].includes(n.code));
