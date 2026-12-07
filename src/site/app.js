@@ -515,7 +515,7 @@ function writeUrl() {
   if (S.layersOpen) p.set('layers', '1'); if (S.planNorth) p.set('north', 'up');
   if (S.step !== 'site') p.set('step', S.step); if (S.step === 'beds' && S.zones) p.set('zones', '1'); if (Object.keys(S.dl).length) p.set('dl', Object.entries(S.dl).map(([k, v]) => (v ? k : '-' + k)).join(','));
   if (scene._userMoved) { p.set('az', c.az.toFixed(1)); p.set('el', c.el.toFixed(1)); p.set('zoom', c.zoom.toFixed(3)); p.set('cx', c.x.toFixed(1)); p.set('cy', c.y.toFixed(1)); p.set('cz', c.z.toFixed(1)); }
-  for (const k of ['ui', 'motion', 'data', 'preserve', 'store', 'nav', 'harness', 'layers']) if (Q.has(k)) p.set(k, Q.get(k)); if (Q.get('intro') === '0') p.set('intro', '0');   // layers: which knowledge the page was opened with stays in the address, so that a reload does not load more
+  for (const k of ['ui', 'motion', 'data', 'preserve', 'store', 'nav', 'harness', 'layers', 'project']) if (Q.has(k)) p.set(k, Q.get(k)); if (Q.get('intro') === '0') p.set('intro', '0');   // layers: which knowledge the page was opened with stays in the address, so that a reload does not load more
   const s = p.toString(); history.replaceState(null, '', location.pathname + (s ? '?' + s : ''));
 }
 

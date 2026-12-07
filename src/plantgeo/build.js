@@ -131,6 +131,22 @@ export class Geo {
     this.line(base, { role, weight, vary, closed: true });
   }
 
+  // ---- a BODY of foliage (role 6): a closed, lumpy, faceted hull about a vertical axis from c. prof(v) is its radius, as a
+  // share of r, at the share v of its height h. It is what gives a plant volume in the toned drawing: the leaves, stems and
+  // flowers are drawn on and through it. The fine-line drawing does not draw it at all (renderer.js · uMass).
+  mass(c, r, h, n, rings, rnd, { prof = (v) => Math.sin(Math.PI * (0.1 + 0.82 * v)), lump = 0.16, vary = 0, role = 6, lean = null, flecks = 0, fleckRole = 3, smooth = false, tone = 1 } = {}) {
+    const P = [];
+    for (let j = 0; j <= rings; j++) { const v = j / rings, rr = r * Math.max(0.02, prof(v)), y = h * v, row = [], ox = lean ? lean[0] * v : 0, oz = lean ? lean[1] * v : 0;
+      for (let k = 0; k < n; k++) { const t = ((k + (j % 2) * 0.5) / n) * 6.2832, jr = 1 + lump * rnd.s(); row.push([c[0] + ox + Math.cos(t) * rr * jr, c[1] + y + (j > 0 && j < rings ? lump * h * 0.14 * rnd.s() : 0), c[2] + oz + Math.sin(t) * rr * jr]); }
+      P.push(row); }
+    const mid = [c[0] + (lean ? lean[0] * 0.5 : 0), c[1] + h * 0.45, c[2] + (lean ? lean[1] * 0.5 : 0)];
+    const tri = (A, B, C, rl) => { let nn = V.norm(V.cross(V.sub(B, A), V.sub(C, A))); const g = [(A[0] + B[0] + C[0]) / 3 - mid[0], (A[1] + B[1] + C[1]) / 3 - mid[1], (A[2] + B[2] + C[2]) / 3 - mid[2]]; let a = A, b = B, cc = C; if (V.dot(nn, g) < 0) { nn = V.mul(nn, -1); b = C; cc = B; }
+      const i = this.fp.length / 3, vv = vary * 0.4 + rnd.s() * 0.9 * tone; /* tone: how far one facet differs from the next (a large crown is not a patchwork) */ for (const q of [a, b, cc]) { const sn = V.norm([(q[0] - mid[0]) / r, ((q[1] - mid[1]) / h) * 0.9 + 0.25, (q[2] - mid[2]) / r]), k = smooth === true ? 0.8 : smooth || 0; this.fp.push(q[0], q[1], q[2]); this.fn.push(sn[0] * k + nn[0] * (1 - k), sn[1] * k + nn[1] * (1 - k), sn[2] * k + nn[2] * (1 - k)); this.fa.push(rl, 1, vary * 0.4 + vv * (1 - 0.6 * k)); } this.fi.push(i, i + 1, i + 2); };
+    for (let j = 0; j < rings; j++) for (let k = 0; k < n; k++) { const a = P[j][k], b = P[j][(k + 1) % n], d = P[j + 1][k], e = P[j + 1][(k + 1) % n], up = (j + 0.5) / rings, fl = flecks > 0 && up > 0.35 && rnd() < flecks ? fleckRole : role;
+      if (j % 2) { tri(a, b, d, fl); tri(b, e, d, role); } else { tri(a, b, e, role); tri(a, e, d, fl); } }
+    const top = [c[0] + (lean ? lean[0] : 0), c[1] + h * (1 + 0.02), c[2] + (lean ? lean[1] : 0)], R = P[rings]; for (let k = 0; k < n; k++) tri(R[k], R[(k + 1) % n], top, role);
+  }
+
   // ---- the plant as measured: its top is set to `top` metres and its greatest reach to `reach` metres, exactly; then
   // every vertex learns how far inside the plant it sits (shade), about the centre (0, y0 .. top)
   finish(top, reach, { y0 = 0 } = {}) {

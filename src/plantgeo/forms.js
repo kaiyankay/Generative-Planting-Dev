@@ -19,6 +19,19 @@ const at = (pts, f) => { const m = pts.length - 1, x = clamp(f, 0, 1) * m, i = M
 const part = (pts, f0, f1, n) => Array.from({ length: n + 1 }, (_, k) => at(pts, mix(f0, f1, k / n)).p);
 const radial = (ax, ang) => { const a = V.side(ax), b = V.norm(V.cross(ax, a)); return [a[0] * Math.cos(ang) + b[0] * Math.sin(ang), a[1] * Math.cos(ang) + b[1] * Math.sin(ang), a[2] * Math.cos(ang) + b[2] * Math.sin(ang)]; };
 
+// ------------------------------------------------------------------------------------------------ the body of foliage
+// What a plant is as a volume, for the toned drawing (Geo.mass, role 6): a tuft, a mound, a cushion, a crown of several
+// bodies. It is built with a random sequence of its own, so the leaves and stems of the line drawing stay exactly as they
+// were, and it stays inside the reach and the height the plant is given.
+const N_MASS = [7, 9, 11], R_MASS = [3, 4, 5];
+const PROF = {
+  tuft: (v) => (0.3 + 0.7 * Math.min(1, v / 0.55) ** 0.8) * (v > 0.55 ? Math.max(0, Math.cos(((v - 0.55) / 0.45) * 1.5708)) ** 0.7 : 1),
+  mound: (v) => (v < 0.22 ? 0.82 + 0.18 * (v / 0.22) : Math.sqrt(Math.max(0, 1 - ((v - 0.22) / 0.78) ** 2))),
+  cushion: (v) => Math.sqrt(Math.max(0, 1 - v ** 3)) * (0.9 + 0.1 * Math.min(1, v * 6)),
+  crown: (v) => Math.max(0, Math.sin(Math.PI * (0.12 + 0.8 * v))) ** 0.8,
+};
+const massRng = (seed) => rng((seed ^ 0x5bd1e995) + 977), IN = [1, 0.94, 0.78], SM = [0.4, 0.45, 0.8];
+
 // ------------------------------------------------------------------------------------------------ inflorescences
 const HEADS = {
   // a composite head: a cone and ray florets that hang or stand (coneflower, daisy)
@@ -76,6 +89,7 @@ export function grass(H, S, seed, lod, state, p) {
   if (flowering) { const nc = Math.max(2, Math.round(p.culms[lod] * clamp(S / 0.6, 0.7, 1.8)));
     for (let i = 0; i < nc; i++) { const az = i * GOLDEN * 1.7 + r() * 0.8, tilt = 0.04 + (p.culmTilt ?? 0.3) * r(), culm = arch([Math.cos(az) * R * 0.08, 0, Math.sin(az) * R * 0.08], V.dir(tilt, az), H * (0.84 + 0.16 * r()) / Math.cos(tilt * 0.7), 0.1 + 0.1 * r(), steps + 1);
       g.stroke(culm, 0.0022, { role: rest ? 5 : 1, centre: true, weight: 0.66, vary: r.s() }); (p.panicle === 'airy' ? airyPanicle : plume)(g, culm, r, lod, rest ? 5 : 3, H); } }
+  { const m = massRng(seed); g.mass([0, 0, 0], R * (0.6 + 0.2 * p.droop) * IN[lod], Hf * (rest ? 0.7 : 0.9) * IN[lod], N_MASS[lod], R_MASS[lod], m, { prof: PROF.tuft, lump: 0.2, smooth: SM[lod], lean: [m.s() * R * 0.12, m.s() * R * 0.12] }); }
   return g.finish(flowering ? H : Hf, R);
 }
 
@@ -92,6 +106,7 @@ export function perennial(H, S, seed, lod, state, p) {
   // resting without stems that stand through winter: what is left is a low tuft of spent leaves; the plant is still there
   if (rest && !p.winter) { const nb = Math.max(3, Math.round(B.n[lod] * 0.6));
     for (let i = 0; i < nb; i++) { const az = i * GOLDEN + r.s() * 0.3, len = Math.min(R * 1.1, H * B.len) * (0.5 + 0.4 * r()); g.blade(ground(arch([0, 0.01, 0], V.dir(1.15 + 0.3 * r(), az), len, 0.7, segs), 0.01), len * B.wid * 0.7, { profile: PROFILE[B.profile || 'lance'], fold: 0.3, role: 5, vary: r.s(), outline: true, midrib: false, weight: 0.7 }); }
+    { const m = massRng(seed); g.mass([0, 0, 0], R * 0.5, Math.max(0.03, H * 0.09), N_MASS[lod], 2, m, { prof: PROF.cushion, lump: 0.22 }); }
     return g.finish(Math.max(0.04, H * 0.14), R * 0.8); }
   if (!rest) { const nb = Math.round(B.n[lod] * Math.sqrt(wide));
     for (let i = 0; i < nb; i++) { const u = (i + 0.5) / nb, az = i * GOLDEN + r.s() * 0.25, len = Math.min(R * 1.25, H * B.len) * (0.65 + 0.5 * r()); leaf([Math.cos(az) * R * 0.05, 0.01, Math.sin(az) * R * 0.05], V.dir(mix(B.tilt[0], B.tilt[1], u), az), len, B.droop * (0.7 + 0.6 * r()), false); } }
@@ -102,8 +117,11 @@ export function perennial(H, S, seed, lod, state, p) {
     g.stroke(stem, pts2r(stem, 0.0042, 0.0022), { role: rest ? 5 : 1, centre: true, weight: 0.8, vary: r.s() });
     if (!rest) { const nl = p.stemLeaves[lod]; for (let k = 0; k < nl; k++) { const f = 0.16 + 0.56 * ((k + 0.5) / nl), q = at(stem, f), out = V.rot(V.side(q.t), q.t, k * GOLDEN * 1.9 + i), d = V.norm(V.mad(V.mul(out, 0.82), q.t, 0.58)), ll = H * B.len * (0.62 - 0.36 * f) * (0.8 + 0.4 * r());
       leaf(q.p, d, ll, 0.45, true); } }
-    if (state !== 'leaf') { const e = at(stem, 1), D = p.headD * clamp(Math.sqrt(H / (p.refH || H)), 0.62, 1.3) * (lod === 0 ? 1.25 : 1); HEADS[p.head](g, e.p, e.t, D * (0.85 + 0.3 * r()), r, lod, p, rest); }
+    if (state !== 'leaf') { const e = at(stem, 1), D = p.headD * clamp(Math.sqrt(H / (p.refH || H)), 0.62, 1.3) * [1.7, 1.2, 1][lod]; HEADS[p.head](g, e.p, e.t, D * (0.85 + 0.3 * r()), r, lod, p, rest); }
   }
+  if (rest && p.winter) { const m = massRng(seed); g.mass([0, 0, 0], R * 0.5 * IN[lod], H * (p.restTop ?? 0.85) * 0.42 * IN[lod], N_MASS[lod], R_MASS[lod], m, { prof: PROF.tuft, lump: 0.26, smooth: SM[lod] }); }
+  if (!rest) { const m = massRng(seed), hf = H * p.foliage, low = B.shape ? 0.78 : 0.6; g.mass([0, 0, 0], R * (B.shape ? 0.8 : 0.66) * IN[lod], hf * low * IN[lod], N_MASS[lod], R_MASS[lod], m, { prof: PROF.mound, lump: 0.2, smooth: SM[lod] });
+    if (lod < 2) for (let i = 0; i < 2; i++) { const a = m() * 6.2832, d = R * (0.3 + 0.2 * m()); g.mass([Math.cos(a) * d, 0, Math.sin(a) * d], R * 0.4, hf * low * (0.55 + 0.3 * m()), N_MASS[0], R_MASS[0], m, { prof: PROF.mound, lump: 0.24 }); } }
   return g.finish(top, R);
 }
 const pts2r = (pts, r0, r1) => pts.map((_, k) => mix(r0, r1, k / (pts.length - 1)));
@@ -120,6 +138,7 @@ export function fern(H, S, seed, lod, state, p) {
     for (let k = 0; k < np; k++) { const f = 0.1 + 0.88 * ((k + 0.5) / np), q = at(rach, f), side = V.side(q.t), nu = V.norm(V.cross(side, q.t)), pl = (W / 2) * PROFILE.frond(f) * (0.9 + 0.2 * r()), pw = Math.max(len / np * 0.95, pl * 0.2);
       for (const sgn of [-1, 1]) { const d = V.norm(V.mad(V.mad(V.mul(side, sgn * 0.93), q.t, 0.34), [0, -1, 0], 0.16)); g.poly(q.p, d, nu, pl, pw, { shape: SHAPE.lance, role, vary: vary * 0.5 + r.s() * 0.5, edges: lod === 2 ? 'all' : 'half', weight: lod === 2 ? 0.75 : 0.6, curl: 0.12 }); } }
   }
+  if (!rest) { const m = massRng(seed); g.mass([0, 0, 0], R * 0.6 * IN[lod], H * 0.5 * IN[lod], N_MASS[lod], R_MASS[lod], m, { prof: PROF.mound, lump: 0.2, smooth: SM[lod] }); }
   return g.finish(rest ? H * 0.35 : H, R);
 }
 
@@ -141,6 +160,7 @@ export function groundcover(H, S, seed, lod, state, p) {
       g.poly(q.p, d, nu, ll * (0.8 + 0.4 * r()), ll * (p.leafWid ?? 0.5), { shape, role: 0, vary: r.s(), edges: 'all', midrib: lod === 2, weight: lod === 2 ? 0.8 : 0.65 }); }
     if (full && p.flowers && lod > 0 && ai % 3 === 0) { const e = at(pts, 1); for (let j = 0; j < 3; j++) g.disc(V.add(e.p, [r.s() * ll * 0.4, ll * 0.15 * j, r.s() * ll * 0.4]), [0, 1, 0], ll * 0.16, 5, { role: 3, edges: lod === 2 ? 'all' : 'none', weight: 0.6 }); }
   });
+  if (!rest) { const m = massRng(seed); g.mass([0, 0, 0], R * 0.86, H * 0.8, N_MASS[lod] + 2, 2, m, { prof: PROF.cushion, lump: 0.2, smooth: SM[lod], flecks: full && p.flowers && lod < 2 ? 0.16 : 0 }); }
   return g.finish(H, R);
 }
 
@@ -163,6 +183,11 @@ function woody(H, S, seed, lod, state, p, isTree) {
       // a hanging raceme of small bells at some shoot tips (salal)
       if (state === 'full' && p.raceme && lod > 0 && i % (7 * stride) === 0) { const pts = arch(o, V.norm([out[0], 0.1, out[2]]), size * 1.1, 0.5, 3); g.line(pts, { role: 1, weight: 0.6 }); for (let j = 1; j <= 3; j++) g.disc(V.add(pts[j], [0, -size * 0.07, 0]), [0, 1, 0], size * 0.07, 5, { role: 3, edges: lod === 2 ? 'all' : 'none', weight: 0.6 }); }
     } }
+  // the crown as bodies of foliage: one about the middle and several about it, each lumpy, none reaching past the plant
+  if (!rest) { const m = massRng(seed), y0 = isTree ? H * Math.max(0.3, (p.leaf.clear ?? 0.26) + 0.06) : H * 0.1, ch = H * 0.96 - y0, nb = isTree ? [4, 6, 8][lod] : [3, 4, 5][lod];
+    g.mass([0, y0 + ch * (isTree ? 0.18 : 0), 0], R * (isTree ? 0.56 : 0.62), ch * (isTree ? 0.8 : 0.96), N_MASS[lod] + (isTree ? [2, 4, 7][lod] : 0), R_MASS[lod] + (isTree ? [0, 1, 3][lod] : 0), m, { prof: isTree ? PROF.crown : PROF.mound, lump: isTree ? 0.17 : 0.22, smooth: isTree ? [0.5, 0.7, 0.9][lod] : SM[lod], tone: isTree ? 0.45 : 0.8 });
+    for (let i = 0; i < nb; i++) { const a = (i / nb) * 6.2832 + m() * 0.7, d = R * (isTree ? 0.46 + 0.14 * m() : 0.36 + 0.14 * m()), rr = R * (isTree ? 0.34 + 0.1 * m() : 0.36 + 0.1 * m()), yy = y0 + ch * (isTree ? 0.02 + 0.42 * m() : 0.0 + 0.18 * m()), hh = Math.min(ch * (isTree ? 0.5 + 0.2 * m() : 0.62 + 0.24 * m()), H * 0.97 - yy);
+      g.mass([Math.cos(a) * d, yy, Math.sin(a) * d], Math.min(rr, R * 0.97 - d), hh, N_MASS[Math.max(0, lod - 1)] + (isTree ? [1, 3, 5][lod] : 0), R_MASS[Math.max(0, lod - 1)] + (isTree ? [0, 1, 2][lod] : 0), m, { prof: isTree ? PROF.crown : PROF.mound, lump: isTree ? 0.19 : 0.24, smooth: isTree ? [0.5, 0.7, 0.9][lod] : SM[lod], tone: isTree ? 0.45 : 0.8 }); } }
   return g.finish(H, R, { y0: isTree ? H * 0.28 : 0 });
 }
 export const shrub = (H, S, seed, lod, state, p) => woody(H, S, seed, lod, state, p, false);

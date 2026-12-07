@@ -5,6 +5,8 @@
 // drawing states, live geometric feedback, the shared context that the Inspector and the command bar read, and the display.
 // It draws and edits; every number comes from DesignWorkspace (workspace.js), every site value from the site model,
 // every mode change from the table in state.js, every automatic camera move from camera.js.
+import { storageFor } from '../project/space.js';
+import { ExampleBuilder } from '../project/example.js';
 import { DesignWorkspace, DESIGN_API_VERSION, DESIGN_EXTENSION } from './workspace.js';
 import { classColor, SCHEMES } from './cells.js';
 import { toMP, fromMP, areaMP, union, intersection, difference, capsule, disc, freehandRing, closeRing, labelPoint, polyArea, vertexCount, ringSelfIntersections, hash8, bboxMP, bboxHit } from './geomops.js';
@@ -45,7 +47,7 @@ export function initDesign(ctx) { return new DesignUI(ctx); }
 class DesignUI {
   constructor(ctx) {
     Object.assign(this, ctx);                              // model, scene, S, app, h, fmt, applyAll, setView, homeCamera, planAz, writeUrl, Q
-    let storage = null; try { storage = this.Q.get('store') === '0' ? null : window.localStorage; } catch { storage = null; }
+    const storage = storageFor(this.Q);
     this.ws = new DesignWorkspace(this.model, { storage, today: todayLocal(), scheme: 'habitat' });
     this.loadInfo = this.ws.load();
     this.mode = 'idle'; this.shape = 'freehand'; this.brushR = 1; this.tolM = 0.15; this.snap = true; this.selBed = null; this.session = null;
@@ -72,6 +74,7 @@ class DesignUI {
     this.ws.setSun(this.S.day, this.S.variant);
     this.ws.on((type, d) => this._changed(type, d));
     this.api = this._api();
+    this.example = new ExampleBuilder(this); if (this.example.space === 'example') setTimeout(() => this.example.ensure(), 0);      // the Composition Example makes itself in its own project space
     const dv = this.model.doc.site.dataVersion || '1.0.0', foot = document.querySelector('#foot');
     if (foot) foot.append(' · ', this.h('a', { href: 'docs/phase-02/PLANTABLE_AUDIT.md', title: 'Site data version. 1.1 holds every central lawn panel whole, up to its paving edge; 1.0 is the Phase 01 record (?data=1.0).', 'data-site-data': dv }, 'Site data ' + dv.split('.').slice(0, 2).join('.')));
     if (this.loadInfo && this.loadInfo.migratedFrom) this.hint(`Your saved design was drawn on site data ${this.loadInfo.migratedFrom}. The plantable area now also holds the lawn beside the diagonal path and at the cairn; your beds are unchanged and the overlay was recomputed.`);

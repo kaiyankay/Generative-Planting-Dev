@@ -7,6 +7,7 @@
 //   LAYER_EFFECT                what each layer of the Site Model does for the planting that follows (Inspector of 01)
 //
 // A file that cannot be read is refused with the reason and what to export instead. It is never swapped for the demo model.
+import { storageFor } from './space.js';
 import { readInput, recognise, frameGuess, assembleTerrain, referenceLines, contourLines, kindOf, ROLES, UNIT_LABEL, FRAME_LABEL, AssemblyError } from '../site/assembly.js';
 import { fileStore } from './project.js';
 
@@ -29,7 +30,7 @@ export const LAYER_EFFECT = {
 // ---------------------------------------------------------------- persistence
 export async function restoreAssembly(model, Q) {
   if (Q && Q.get('store') === '0') return null; let rec = null;
-  try { const raw = window.localStorage.getItem(KEY); rec = raw ? (JSON.parse(raw).site || {}).assembly : null; } catch { rec = null; }
+  try { const st = storageFor(Q); const raw = st ? st.getItem(KEY) : null; rec = raw ? (JSON.parse(raw).site || {}).assembly : null; } catch { rec = null; }
   if (!rec) return null;
   try { const buf = await fileStore.get(TERRAIN); if (!buf || buf.byteLength !== model.tz.byteLength) return { missing: true, record: rec }; model.setTerrain(new Int16Array(buf), rec, null); model.doc.terrain.contours = { ...model.doc.terrain.contours, lines: contourLines(model, model.doc.terrain.contours.intervalM, model.doc.terrain.contours.indexEveryM) }; return { record: rec }; }
   catch { return { missing: true, record: rec }; }

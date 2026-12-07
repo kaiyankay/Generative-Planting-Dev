@@ -88,7 +88,7 @@ const assist = {
   swapSweep() { const s = this.s, used = new Set(this.P.plan.list.map((x) => x.mixId)); let n = 0; for (const m of s.mixes.slice()) if (m.copiedFrom && LOCAL_RE.test(m.name) && !used.has(m.id) && m.id !== this.mixId && !this.P.undoStack.concat(this.P.redoStack).some((u) => String(u.state.plan).includes(`"${m.id}"`))) { try { s.remove(m.id); n++; } catch { /* kept */ } } if (n) { this.ui.mix.save(); this.sync(); } return n; },
   swapApply() {
     const R = this.refine, pv = R && R.preview, W = R && R.swap; if (!pv || !pv.ok || !W) return; this.refine = null; this.trialView = 'trial';
-    const r = this.act(() => this.P.commitRefine(pv), `${W.oldName} replaced by ${W.newName} · Undo available`); if (r) { this._styles.clear(); this.swapSweep(); if (this.syncLayerState) this.syncLayerState(); this.ui.project.note('composition', `${W.oldName} replaced by ${W.newName} in ${this.P.targetLabel(this.P.plan.get(pv.id))}`); this.ui.refresh(); }
+    const said = W.position ? `${W.newName} set at one empty position` : `${W.oldName} replaced by ${W.newName}`, r = this.act(() => this.P.commitRefine(pv), `${said} · Undo available`); if (r) { this._styles.clear(); this.swapSweep(); if (this.syncLayerState) this.syncLayerState(); this.ui.project.note('composition', `${said} in ${this.P.targetLabel(this.P.plan.get(pv.id))}`); this.ui.refresh(); }
   },
   // the before / after of a replacement trial, by plant: what the designer watches before applying
   swapDelta(pv, edit = false) {

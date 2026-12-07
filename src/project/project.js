@@ -7,6 +7,7 @@
 // it is still there after a reload; where the browser gives no such store it is kept for the session only, and the page
 // says so. The designer can remove each one; a project reset clears them all. Nothing here is sent anywhere and nothing
 // here is written to the repository.
+import { storageFor } from './space.js';
 export const PROJECT_SCHEMA = 'gp.project', PROJECT_VERSION = '0.1.0';
 const KEY = 'gp.project.r31.v1';
 const fresh = () => ({
@@ -58,4 +59,4 @@ export class Project {
   // one line that says where the conversation stands: carried into the command bar of the later stages
   contextLine() { const t = (this.d.intro.kept || '').trim(), n = this.d.attachments.filter((a) => a.kind !== 'demo-photo').length; return [t ? `“${t.length > 90 ? t.slice(0, 88) + '…' : t}”` : null, n ? `${n} attachment${n === 1 ? '' : 's'}` : null].filter(Boolean).join(' · '); }
 }
-export function openProject(Q) { let storage = null; try { storage = Q && Q.get('store') === '0' ? null : window.localStorage; } catch { storage = null; } return new Project(storage); }
+export function openProject(Q) { return new Project(storageFor(Q)); }

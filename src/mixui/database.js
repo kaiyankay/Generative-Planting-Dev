@@ -16,6 +16,7 @@
 // A value that is not on record is shown as "—": unknown, never zero and never "unsuitable".
 //
 //   openDatabase(mx, opts) -> { close(), state(), el }          (see the task contract in mixui.js: openDb)
+import { storageFor } from '../project/space.js';
 import { plantFacts, regionalEvidence, factField, nicheRules, coverage, operational, NICHE_FIELDS, FIELD_LABEL, LIGHT_CLASSES, MONTHS } from '../mix/index.js';
 import { FORM_GROUP, GROUP_WORD } from '../mix/assist.js';
 import { layerOf, LAYER_WORD } from '../place/geometry.js';
@@ -93,7 +94,7 @@ class PlantDb {
   }
 
   // ---------------------------------------------------------------- the designer's own, outside the knowledge store
-  storage() { try { return this.mx.ui.Q && this.mx.ui.Q.get('store') === '0' ? null : window.localStorage; } catch { return null; } }
+  storage() { return storageFor(this.mx.ui.Q); }
   loadPrefs() { const mem = this.S.mem || (this.S.mem = { fav: [], views: {} }), ls = this.storage(); if (!ls) return mem;
     try { const j = JSON.parse(ls.getItem(PREFS_KEY) || '{}') || {}; return { fav: Array.isArray(j.fav) ? j.fav.filter((x) => typeof x === 'string') : [], views: j.views && typeof j.views === 'object' && !Array.isArray(j.views) ? j.views : {} }; } catch { return mem; } }
   savePrefs() { this.prefs.fav = [...this.fav]; this.S.mem = this.prefs; const ls = this.storage(); if (ls) try { ls.setItem(PREFS_KEY, JSON.stringify({ fav: this.prefs.fav, views: this.prefs.views })); } catch { /* storage full or blocked: kept for the session */ } }
