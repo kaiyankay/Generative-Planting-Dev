@@ -15,6 +15,7 @@
 import { solveSample, previewRecipe } from '../community/sample.js';
 import { plantingDrawing } from '../community/drawing.js';
 import { canPlaceAs } from '../mix/placement.js';
+import { MixError } from '../mix/util.js';
 import { glyph, plan } from './forms.js';
 import { habitOf } from '../plantgeo/species.js';
 import { systemsOf, systemOf, systemSketch, SYSTEM_USE, SYSTEM_TITLE } from './r31.js';
@@ -149,11 +150,55 @@ export function installRecipe(MixUI) {
     // first) and a spacing (plants of one species touch: rule P-S1). Proposed, marked provisional, confirmed by the designer.
     proposeValuesTurn(m) {
       const ops = []; let nR = 0, nS = 0, nE = 0;
-      for (const x of m.members) { let r = x.radiusM; if (!(r > 0)) { const opts = x.sizeOptions && x.sizeOptions.radiusM, o = opts && opts.length ? opts.find((k) => k.tier === 'regional') || opts[0] : null; if (o && o.radiusM > 0) { r = o.radiusM; nR++; ops.push({ type: 'set_parameter', memberId: x.id, field: 'radiusM', value: o.radiusM, basis: 'provisional', note: `spread ${r2(2 * o.radiusM)} m: a recorded value${o.tier ? ' (' + o.tier + ')' : ''}, proposed for the recipe; not confirmed` }); }
+      const apart = this.spreadConflicts(m);
+      for (const x of m.members) { let r = x.radiusM; if (apart.has(x.id)) continue;      // sources that disagree are the designer's choice, never picked here
+        if (!(r > 0)) { const opts = x.sizeOptions && x.sizeOptions.radiusM, o = opts && opts.length ? opts.find((k) => k.tier === 'regional') || opts[0] : null; if (o && o.radiusM > 0) { r = o.radiusM; nR++; ops.push({ type: 'set_parameter', memberId: x.id, field: 'radiusM', value: o.radiusM, basis: 'provisional', note: `spread ${r2(2 * o.radiusM)} m: a recorded value${o.tier ? ' (' + o.tier + ')' : ''}, proposed for the recipe; not confirmed` }); }
           else { const est = this._estSpread(x); if (est > 0) { r = r2(est / 2); nE++; ops.push({ type: 'set_parameter', memberId: x.id, field: 'radiusM', value: r, basis: 'provisional', note: `spread ${r2(est)} m: NO spread is on record for this plant; this is the estimate of its growth form, a design assumption to confirm or correct, not a plant fact` }); } } }
         if (!x.spacing && r > 0) { nS++; ops.push({ type: 'set_parameter', memberId: x.id, field: 'spacing', value: { kind: 'edge_gap_m', valueM: 0 }, basis: 'provisional', note: `P-S1: plants of this member touch at their spread (${r2(2 * r)} m centre to centre); proposed, not confirmed` }); } }
       if (!ops.length) return null;
       return { label: `propose ${[nR ? `${nR} spread${nR === 1 ? '' : 's'} from the records` : null, nE ? `${nE} spread${nE === 1 ? '' : 's'} estimated from the growth form (none on record)` : null, nS ? `${nS} spacing${nS === 1 ? '' : 's'} (plants touch)` : null].filter(Boolean).join(' and ')}`, mixId: m.id, expectRevision: m.revision, edit: ops.length === 1 ? ops[0] : { type: 'batch', ops }, count: ops.length };
+    },
+    // ---- RECIPE REVIEW (overnight P0·1): what the engine still needs before the brush can be painted, in one list ----------
+    // Read from recipeOf (canPlaceAs, the one readiness of the mix): nothing here decides readiness on its own.
+    //   propose  a value the records or a stated rule can give (proposed, then accepted by the designer in one press)
+    //   choose   recorded sources that disagree: the designer picks one, nothing is picked for them
+    //   missing  nothing on record and no rule: completed from knowledge (Add plant record / Replace), never filled in
+    //   confirm  a value already proposed that is still not the designer's choice
+    srcWord(id) { try { const d = this.s.store.source(id); return d ? String(d.short || d.title || id).split(/: | — | \(/)[0] : id; } catch { return id; } },
+    spreadConflicts(m) { const R = this.recipeOf(m), out = new Set(); for (const n of R.needs || []) if (n.code === 'NO_RADIUS' && /apart|choose/i.test(n.message || '')) { const x = m.members.find((y) => y.id === n.memberId); if (x && x.sizeOptions && (x.sizeOptions.radiusM || []).length > 1) out.add(n.memberId); } return out; },
+    recipeNeeds(m) {
+      const R = this.recipeOf(m), apart = this.spreadConflicts(m), T = this.proposeValuesTurn(m), cm = (() => { try { return new Map(this.s.views(m.id).composition.members.map((x) => [x.id, x.commonName])); } catch { return new Map(); } })(), name = (id) => { const x = m.members.find((y) => y.id === id); return x ? cm.get(id) || short(x.plantName || x.plantId) : id; };
+      const rows = new Map(), add = (id, what, kind, extra = {}) => { const k = id + '|' + kind; if (!rows.has(k)) rows.set(k, { memberId: id, name: id ? name(id) : '', what: [], kind, ...extra }); rows.get(k).what.push(what); };
+      const ops = T ? (T.edit.type === 'batch' ? T.edit.ops : [T.edit]) : [], prop = new Map(); for (const o of ops) { const v = prop.get(o.memberId) || {}; v[o.field] = o; prop.set(o.memberId, v); }
+      for (const n of R.needs || []) { const id = n.memberId || null;
+        if (n.code === 'NO_COUNT') continue;      // follows from the spread
+        if (id && apart.has(id) && (n.code === 'NO_RADIUS' || n.code === 'NO_SPACING')) { const x = m.members.find((y) => y.id === id); if (n.code === 'NO_RADIUS') add(id, 'sources differ on the spread', 'choose', { opts: x.sizeOptions.radiusM }); continue; }
+        const p = id ? prop.get(id) : null;
+        if (n.code === 'NO_SPACING' && p && p.spacing) { add(id, 'spacing: plants touch at their spread (rule P-S1)', 'propose'); continue; }
+        if (n.code === 'NO_RADIUS' && p && p.radiusM) { add(id, `spread ${r2(2 * p.radiusM.value)} m · ${/estimate/.test(p.radiusM.note) ? 'estimated from its growth form (design assumption)' : 'recorded value'}`, 'propose'); continue; }
+        add(id, String(n.message || '').replace(/^\S+ \([^)]+\): /, ''), 'missing'); }
+      const blockersLeft = (R.blockers || []).filter((b) => !(R.needs || []).some((n) => n.message === b)); for (const b of blockersLeft) add(null, String(b).replace(/^\S+ \([^)]+\): /, ''), 'missing');
+      const nProv = (R.provisional || []).length; return { R, rows: [...rows.values()], turn: T, nProv, open: R.state !== 'validated_input' };
+    },
+    // one press: the proposals listed become the designer's choice, and every value already proposed is confirmed with them
+    acceptRecipeValues(m) {
+      const s = this.s; let kept = false; const r = this.act(() => { const T = this.proposeValuesTurn(m); if (T || this.recipeOf(m).state === 'provisional') kept = this._own({ mixId: m.id }); if (T) s.apply({ ...T, expectRevision: s.mix(m.id).revision }); let n = 0; try { n = s.apply(s.planConfirm(m.id)).changed.length; } catch (e) { if (!(e instanceof MixError) || e.code !== 'NO_CHANGE') throw e; } return n; }, null); if (r === null) return;
+      const R = this.recipeOf(this.s.mix(m.id)); this.note = { kind: 'info', text: `${kept ? 'Saved to My Palette. ' : ''}Proposed values accepted as your choice. ${R.executable ? 'The brush is ready to paint in Composition.' : 'Still to decide: ' + this.recipeNeeds(this.s.mix(m.id)).rows.map((x) => x.name || x.what[0]).join(', ') + '.'} Undo takes it back.` }; this.save(); this.ui.refresh(); },
+    chooseSpread(m, memberId, o) {
+      const s = this.s; let kept = false; const r = this.act(() => { kept = this._own({ mixId: m.id }); return s.apply({ label: `spread ${r2(2 * o.radiusM)} m chosen from ${this.srcWord(o.sourceId)}`, mixId: m.id, expectRevision: s.mix(m.id).revision, edit: { type: 'set_parameter', memberId, field: 'radiusM', value: o.radiusM, basis: 'user_selected', note: `chosen by the designer among recorded values (${o.sourceId || 'source'}${o.tier ? ', ' + o.tier : ''})` } }); }, null); if (r === null) return;
+      this.note = { kind: 'info', text: `${kept ? 'Saved to My Palette. ' : ''}Spread chosen. Undo takes it back.` }; this.save(); this.ui.refresh(); },
+    // Save: Ready -> Save Brush; otherwise Save draft, and the note says exactly what Composition will still need
+    saveRecipe(m) { const R = this.recipeOf(m), k = this.keep(m.id, R.executable ? 'Saved as a brush: ready to paint in Composition.' : null); if (!k) return;
+      if (!R.executable) { const N = this.recipeNeeds(m); this.reviewOpen = true; this.note = { kind: 'warn', text: `Saved as a draft. Before it can be painted: ${N.rows.length ? N.rows.map((x) => (x.name ? x.name + ' · ' : '') + x.what[0]).slice(0, 4).join('; ') + (N.rows.length > 4 ? `; and ${N.rows.length - 4} more` : '') : (R.state === 'provisional' ? 'confirm the proposed values' : 'see the list below')}.` }; this.ui.refresh(); } },
+    recipeReview(m) {
+      const h = this.h, N = this.recipeNeeds(m); if (!N.open || !arrOf(m)) return null; const nProp = N.rows.filter((x) => x.kind === 'propose').length, canAccept = nProp > 0 || (N.R.state === 'provisional');
+      const row = (x) => h('li', { class: 'rv-' + x.kind, 'data-recipe-need': x.kind }, x.name ? h('b', {}, x.name) : null, h('span', {}, x.what.join(' · ')),
+        x.kind === 'choose' ? h('span', { class: 'rvchoose' }, x.opts.map((o) => h('button', { class: 'link', 'data-recipe-choose': x.memberId, title: `${o.sourceId}${o.place ? ' · ' + String(o.place).replace(/^place:/, '').replace(/_/g, ' ') : ''}${o.tier ? ' · ' + o.tier : ''}`, onclick: () => this.chooseSpread(m, x.memberId, o) }, `${r2(2 * o.radiusM)} m · ${this.srcWord(o.sourceId)}`))) : x.kind === 'missing' && x.memberId ? h('button', { class: 'link', onclick: () => this.select(x.memberId) }, 'Show plant') : null);
+      const sum = N.R.state === 'provisional' && !N.rows.length ? `${N.nProv} proposed value${N.nProv === 1 ? '' : 's'} to accept before it can be painted` : `${N.rows.length} to settle before it can be painted`;
+      const d = h('details', { class: 'recipereview', 'data-recipe-review': String(N.rows.length) }, h('summary', {}, sum),
+        N.rows.length ? h('ul', {}, N.rows.map(row)) : null,
+        canAccept ? h('div', { class: 'rvacts' }, h('button', { class: 'green', 'data-recipe-accept': String(nProp), title: 'The values listed as proposed, and every value already proposed, become your design choice for this mix. Nothing about the site is verified by it. Undo takes it back.', onclick: () => this.acceptRecipeValues(m) }, nProp ? `Accept ${nProp} proposed` : 'Accept proposed values'), h('small', { class: 'muted' }, 'Choices and missing records stay open until you settle them.')) : null);
+      d.open = !!this.reviewOpen; d.addEventListener('toggle', () => { this.reviewOpen = d.open; }); return d;
     },
     arrangementBar(m) {
       const h = this.h, k = arrOf(m), R = this.recipeOf(m), T = (label, edit) => ({ label, mixId: m.id, expectRevision: m.revision, edit }), P = m.placementRules || {};
@@ -168,9 +213,9 @@ export function installRecipe(MixUI) {
         params = h('span', { class: 'arrp' }, h('label', { title: 'Distance between the points of the grid. On a pattern the grid sets the distances; the spacing of a single plant has no effect.' }, 'Grid', num(g ? g.spacingM : null, { 'data-arr-grid': '', 'aria-label': 'Grid spacing in metres' }, (n) => this.propose(() => T(`grid of the pattern: ${n} m`, { type: 'set_placement', patch: { pointPattern: { layout: (g && g.layout) || 'square', spacingM: n } } }))), h('span', {}, 'm')),
           h('select', { 'data-arr-layout': '', 'aria-label': 'Grid layout', disabled: !g, onchange: (e) => this.propose(() => T(`grid layout: ${e.target.value}`, { type: 'set_placement', patch: { pointPattern: { layout: e.target.value, spacingM: g.spacingM } } })) }, ['square', 'triangular'].map((v) => h('option', { value: v, selected: !!g && g.layout === v }, v === 'square' ? 'Square' : 'Triangular')))); }
       const word = { none: 'Arrangement not set', concept: 'Not executable yet', provisional: 'Proposed values · not confirmed', validated_input: 'Executable recipe' }[R.state];
-      const fix = R.state === 'provisional' ? h('button', { class: 'link', 'data-recipe-confirm': '', title: R.provisional.join('\n'), onclick: () => this.act(() => this.s.apply(this.s.planConfirm(m.id)), 'Values confirmed: the recipe can be used as it is') }, 'Confirm') : R.state === 'concept' ? (() => { const n = R.needs.find((x) => x.memberId), T = this.proposeValuesTurn(m); return h('span', { class: 'row' }, T ? h('button', { class: 'link', 'data-recipe-propose': String(T.count), title: 'Takes the missing spreads from the plant records (the regional value first); where a plant has none on record, the estimate of its growth form is proposed and named as such. Plants of one species touch. Shown as a trial; every value stays marked as proposed until you confirm it.', onclick: () => this.propose(() => T) }, 'Propose missing values') : null, n ? h('button', { class: 'link', 'data-recipe-need': n.memberId, onclick: () => this.select(n.memberId) }, 'Show what is missing') : null); })() : null;
+      const fix = R.state === 'provisional' || R.state === 'concept' ? h('button', { class: 'link', 'data-recipe-reviewlink': R.state, onclick: () => { this.reviewOpen = !this.reviewOpen; this.ui.refresh(); } }, this.reviewOpen ? 'Hide' : 'Review') : null;
       const chip = h('span', { class: 'recipe-state ' + R.state, 'data-recipe-state': R.state, title: R.state === 'concept' ? R.blockers.map((b) => String(b).replace(/^m\d+ \(([^)]+)\): /, '$1: ')).join('\n') : R.state === 'provisional' ? R.provisional.join('\n') : R.lines.join(' · ') }, word);
-      return h('div', { class: 'arrbar', 'data-arrangement-bar': '' }, seg, params, h('span', { class: 'grow' }), chip, fix);
+      return h('div', { class: 'arrwrap' }, h('div', { class: 'arrbar', 'data-arrangement-bar': '' }, seg, params, h('span', { class: 'grow' }), chip, fix), this.recipeReview(m));
     },
 
     // ---- Intention: three ways in, one Customize --------------------------------------------------------------------------
