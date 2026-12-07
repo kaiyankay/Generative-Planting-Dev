@@ -236,7 +236,7 @@ export function installRecipe(MixUI) {
     backLink() { return this.h('button', { class: 'backlink', 'data-intention-back': '', onclick: () => this.toSub('landing') }, '← Intention'); },
     landingView() {
       const h = this.h, go = { plants: () => this.plantsEntry(), methods: () => this.toSub('methods'), open: () => this.toSub('open') };
-      return h('div', { class: 'intention landing', 'data-mix-intention': 'landing' }, h('div', { class: 'cap' }, 'Intention & Mix'), h('h1', {}, 'How would you like to start?'),
+      return h('div', { class: 'intention landing', 'data-mix-intention': 'landing' }, h('h1', {}, 'How would you like to start?'),
         h('div', { class: 'entries3', role: 'group', 'aria-label': 'Where to start', 'data-entries': '' }, ENTRIES.map(([id, title, line]) => h('button', { class: 'entry3', 'data-entry': id, disabled: !!this.busy, onclick: go[id] }, h('span', { class: 'eart' }, html(entryArt(id))), h('b', {}, title), h('span', { class: 'eline' }, line), h('span', { class: 'go', 'aria-hidden': 'true' }, '→')))), this.noteEl());
     },
     // the scope as a small plan: the beds of the project, the part that is the design scope filled. Real outlines, nothing drawn for show.

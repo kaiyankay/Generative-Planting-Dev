@@ -443,11 +443,11 @@ function bindPointer() {
   c.addEventListener('pointermove', (e) => {
     if (e.buttons) return; cancelAnimationFrame(bindPointer.raf);
     bindPointer.raf = requestAnimationFrame(() => { const r = c.getBoundingClientRect(), g = scene.groundAt(e.clientX - r.left, e.clientY - r.top); const ro = $('#readout');
-      if (!g || !model.inContext(g.x, g.y)) { ro.textContent = 'rest'; return; }
+      if (!g || !model.inContext(g.x, g.y)) { ro.textContent = ''; return; }
       const cand = model.aCand.at(g.x, g.y), hard = !cand && model.aHard.at(g.x, g.y), soft = !cand && !hard && model.aSoft.at(g.x, g.y);
       ro.textContent = `${fmt(g.x)}, ${fmt(g.y)} · ${fmt(g.z, 2)} m · ${cand ? cand.id : hard ? 'paved' : soft ? (soft.type === 'Lawn' ? 'lawn' : 'bed') : 'ground'}`; });
   });
-  c.addEventListener('pointerleave', () => { $('#readout').textContent = 'rest'; });
+  c.addEventListener('pointerleave', () => { $('#readout').textContent = ''; });
   c.addEventListener('contextmenu', (e) => e.preventDefault());
   // double-click: bring a lawn into view (and select it); in Beds, open the bed under the pointer for editing
   c.addEventListener('dblclick', (e) => { const r = c.getBoundingClientRect(); design.dblclick(scene.pick(e.clientX - r.left, e.clientY - r.top, { objects: false })); });

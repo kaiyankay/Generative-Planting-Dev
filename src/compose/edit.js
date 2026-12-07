@@ -67,7 +67,7 @@ const edit = {
   },
   // one line that says what a placement would come to; shared with the values review before a first placement
   estimateHtml(est, { now = null, open = 0, ground = null } = {}) {
-    const head = `<div class="eyebrow">ESTIMATE · BEFORE PLACING${ground ? ' · ' + esc(ground) : ''}</div>`;
+    const head = `<div class="eyebrow">Estimate · before placing${ground ? ' · ' + esc(ground) : ''}</div>`;
     if (!est.ok) return `<div class="estimate" data-cmp-estimate="open">${head}<p class="small" data-cmp-estopen>${open || est.missing.length ? `${plural(open || est.missing.length, 'spread')} still open: a count, a density and a cover follow as soon as ${(open || est.missing.length) === 1 ? 'it is' : 'they are'} decided.` : 'Not enough is stated to estimate a count.'}</p></div>`;
     const dens = est.perM2 !== null ? [est.perM2 >= 10 ? String(Math.round(est.perM2)) : f1(est.perM2), 'per m²'] : est.perM !== undefined ? [f1(est.perM), 'per metre'] : ['', ''], sp = est.byMember.map((b) => b.spacingM).filter((v) => v > 0), lo = sp.length ? Math.min(...sp) : null, hi = sp.length ? Math.max(...sp) : null;
     const lay = est.layers.filter((L) => L.layer !== 'all').map((L) => `${LAYER_WORD[L.layer] || 'one plane'} ${pc(L.coverShare)}`).join(' · ') || (est.layers[0] && !est.overlap ? `crowns ${pc(est.layers[0].coverShare)} of the ground` : '');
@@ -89,7 +89,7 @@ const edit = {
     return `<div class="section edit" data-cmp-quick="${esc(E.mixId)}"><button class="link" data-act="editBack">← Back</button><div class="eyebrow" style="margin-top:12px">QUICK EDIT · MY PALETTE</div><h2>${esc(short(src.name))}</h2><p class="minor">The values this mix is placed with. No visit to Intention &amp; Mix is needed.</p>
 ${this.editTable(rows, E, est)}
 ${this.estimateHtml(est, { ground: G.label })}
-${placed.length ? `<div class="eyebrow">PLACED WITH THIS MIX · ${placed.length}</div><div class="issuerows">${list}</div><p class="small" data-cmp-quickused>${placed.length === 1 ? 'This placement stays' : 'These placements stay'} as ${placed.length === 1 ? 'it is' : 'they are'} when the values are saved. Open one to change it: a trial first, then Apply.</p>` : ''}
+${placed.length ? `<div class="eyebrow">Placed with this mix · ${placed.length}</div><div class="issuerows">${list}</div><p class="small" data-cmp-quickused>${placed.length === 1 ? 'This placement stays' : 'These placements stay'} as ${placed.length === 1 ? 'it is' : 'they are'} when the values are saved. Open one to change it: a trial first, then Apply.</p>` : ''}
 <div class="inline">${used.length ? `<button class="primary" data-act="quickSave" data-how="copy" data-cmp-quicksave="copy" title="A new mix with these values is added to My Palette. ${esc(short(src.name))} and what is placed with it stay as they are.">Save as a new mix</button>` : `<button class="primary" data-act="quickSave" data-how="same" data-cmp-quicksave="same" title="Nothing is placed with this mix yet: its values are changed in My Palette">Save to this mix</button><button data-act="quickSave" data-how="copy" data-cmp-quicksave="copy" title="A new mix with these values; this one stays as it is">Save as a new mix</button>`}<button data-act="editBack">Cancel</button></div><p class="minor">${used.length ? `${esc(short(src.name))} is placed, so it is not overwritten: the values are saved as a new mix.` : 'Saving changes no bed and no placement.'}</p></div>`;
   },
   quickSave(how) {
