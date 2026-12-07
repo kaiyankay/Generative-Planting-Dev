@@ -20,6 +20,7 @@ export const SEED_FORMAT = 'planting-intelligence/knowledge-seed';
 export const DELTA_FORMAT = 'planting-intelligence/knowledge-delta';
 export const DELTA_VERSION = '1.0.0';
 export const LAYER_FORMAT = 'planting-intelligence/knowledge-layer';
+const ANNOTATION = new Set(['commonNames', 'commonNameBasis', 'references']);
 export const LAYERS_FORMAT = 'planting-intelligence/knowledge-layers';
 export const EVENT_TYPES = ['add_plant', 'add_claim', 'add_observation', 'add_preference', 'add_source', 'add_recipe', 'add_relation', 'accept_claim', 'exclude', 'include', 'batch'];
 // Who a claim of the delta comes from, and what that allows (R1). Nothing here is ever "verified" by being typed in.
@@ -47,6 +48,8 @@ export function composeKnowledge(seed, layers = []) {
     for (const [k, v] of Object.entries(L.predicates || {})) base.predicates[k] = v;
     for (const p of L.plants || []) {
       const { aliasesAdd, ...patch } = p, have = plants.get(p.id), set = Object.fromEntries(Object.entries(patch).filter(([k, v]) => v !== null && v !== undefined && k !== 'id'));
+      // a patch that only annotates a plant (its common names, photo references) adds to it and promotes nothing
+      if (have && Object.keys(set).every((k) => ANNOTATION.has(k))) { plants.set(p.id, { ...have, ...Object.fromEntries(Object.entries(set).filter(([k]) => k !== 'commonNames' || !(have.commonNames || []).length)) }); continue; }
       if (have) plants.set(p.id, { ...have, ...set, aliases: [...(have.aliases || []), ...(aliasesAdd || []).filter((a) => !(have.aliases || []).includes(a))], status: have.status === 'candidate' ? 'established' : have.status, profile: ['candidate', 'recipe_only', 'other'].includes(have.profile) ? 'regional_supplement' : have.profile, promotedFrom: have.profile, promotedBy: L.id });
       else plants.set(p.id, { ...DEFAULT_PLANT, layer: L.title || L.id, ...set, id: p.id, aliases: [...(set.aliases || []), ...(aliasesAdd || [])] });
     }
