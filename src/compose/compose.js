@@ -40,7 +40,7 @@ import { installBrush } from './brush.js';
 import { installCplan } from './cplan.js';
 import { installBench } from './bench.js';
 import { topBar } from '../project/flow.js';
-import { nameLinesHtml, plantRef, refFigureHtml } from '../mix/plantref.js';
+import { nameLinesHtml, plantRef, refFigureHtml, cap1 } from '../mix/plantref.js';
 import { esc, f1, f2, pct, plural, short, WHY, FALLBACK, STORE_KEY, OPEN_STATES, KINDS, KIND_WORD, levelOf } from './shared.js';
 
 export function initComposeUI(ui) { return new ComposeUI(ui); }
@@ -155,13 +155,13 @@ class ComposeUI {
   // colour, form and names of one member, as Phase 03 draws it
   styles(mixId) {
     let M = this._styles.get(mixId); if (M) return M; M = new Map(); this._styles.set(mixId, M); const m = this.s && this.s.mix(mixId); if (!m) return M;
-    try { const { M: scene, ms } = this.ui.mix.model(m); scene.ps.forEach((p, i) => M.set(p.id, { color: p.c, form: p.f, h: p.h, typical: p.typical, share: p.share, common: ms[i].name, latin: ms[i].latin, scene })); M.scene = scene; } catch { /* a mix the session cannot draw keeps the fallback */ }
+    try { const { M: scene, ms } = this.ui.mix.model(m); scene.ps.forEach((p, i) => M.set(p.id, { color: p.c, form: p.f, h: p.h, typical: p.typical, share: p.share, common: ms[i].name ? cap1(ms[i].name) : ms[i].name, latin: ms[i].latin, scene })); M.scene = scene; } catch { /* a mix the session cannot draw keeps the fallback */ }
     return M;
   }
   styleOf(q) { return this.styles(q.mixId).get(q.memberId) || FALLBACK; }
   // the plant's record by id (names follow the knowledge base); a plant not in it keeps the names the mix gave it
   plantRec(plantId, latin, common) { let p = null; try { p = this.s.store.plant(plantId); } catch { p = null; } return p || { name: latin || plantId || '', commonNames: common && common !== latin ? [common] : [] }; }
-  nameOf(q) { const st = this.styleOf(q); return st.common || short(st.latin || q.name); }
+  nameOf(q) { const st = this.styleOf(q); return st.common ? cap1(st.common) : short(st.latin || q.name); }
   mixColor(mixId) { const M = this.styles(mixId); let best = null; for (const st of M.values()) if (!best || st.share > best.share) best = st; return best ? best.color : '#a9c196'; }
   mixNote(m) { const r = m.rationale, t = typeof r === 'string' ? r : r && typeof r === 'object' ? r.text || r.summary || r.statement || '' : ''; return t || (typeof m.description === 'string' ? m.description : '') || (m.intentText ? `Made for: “${m.intentText}”` : ''); }
   // Can this saved mix be placed AS THIS KIND, with what the placement in hand states (workbench.js · application)? Asked of

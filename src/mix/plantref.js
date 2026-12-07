@@ -40,6 +40,7 @@ export function sciParts(name) {
 }
 export function sciHtml(name) { return sciParts(name).map((o) => (o.i ? `<i>${esc(o.t)}</i>` : esc(o.t))).join(''); }
 // shown with a capital first letter (records hold 'hedge maple' and 'Hedge maple' alike); the record itself is not changed
+export const cap1 = (t) => { const c = String(t ?? '').trim(); return c ? c[0].toLocaleUpperCase('en') + c.slice(1) : ''; };
 export function commonOf(p) { const c = p && Array.isArray(p.commonNames) && p.commonNames[0] ? String(p.commonNames[0]).trim() : ''; return c ? c[0].toLocaleUpperCase('en') + c.slice(1) : ''; }
 // the two lines as HTML: <span class="pn-sci">…</span><span class="pn-com">…</span> (the second empty when no common name)
 export function nameLinesHtml(p, { tag = 'span' } = {}) { const c = commonOf(p); return `<${tag} class="pn-sci">${sciHtml(p ? p.name : '')}</${tag}><${tag} class="pn-com"${c ? '' : ' aria-hidden="true"'}>${esc(c)}</${tag}>`; }

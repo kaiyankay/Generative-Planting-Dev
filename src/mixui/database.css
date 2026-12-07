@@ -263,3 +263,6 @@
   .pdb .customsave, .pdb .customhead { flex-wrap: wrap; }
   .pdb .filterpanel { left: auto; right: 0; }
 }
+/* long names wrap inside the name column (the table itself keeps its cells on one line) */
+.pdb .plantname .pn { white-space: normal; flex: 1 1 auto; }
+.pdb td.namecol { max-width: 340px; }

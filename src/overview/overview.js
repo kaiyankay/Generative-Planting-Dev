@@ -33,7 +33,7 @@ import { PlantLayer, symbolSvg } from '../compose/plants3d.js';
 import { PlantRenderer, STYLES } from '../plantgeo/renderer.js';
 import { habitOf } from '../plantgeo/species.js';
 import { topBar } from '../project/flow.js';
-import { plantRef, refFigureHtml, nameLinesHtml } from '../mix/plantref.js';
+import { plantRef, refFigureHtml, nameLinesHtml, cap1 } from '../mix/plantref.js';
 import { renderLayerTree, layerHidden } from '../project/layers.js';
 import { DesignTour, CanvasRecorder, recordSupport, mixCam } from './tour.js';
 
@@ -208,7 +208,7 @@ class OverviewUI {
     try {
       const { V, ms, M } = mx.model(m), rows = new Map(((V && V.season && V.season.rows) || []).map((r) => [r.id, r]));
       M.ps.forEach((p, i) => { const x = ms[i] || {}, r = rows.get(p.id) || {}, mm = (m.members || []).find((k) => k.id === p.id) || {}, fl = Array.isArray(x.flowering) ? x.flowering : Array.isArray(r.flowering) ? r.flowering : null, cols = x.flowerColours || r.flowerColours || null;
-        c.set(p.id, { mixId, mixName: m.name, memberId: p.id, plantId: x.plantId || mm.plantId || null, common: x.name || null, latin: x.latin || null, form: p.f, color: p.c, h: p.h, typical: !!p.typical, share: p.share, pct: p.pct, radiusM: typeof x.radiusM === 'number' ? x.radiusM : null, heightM: typeof x.heightM === 'number' ? x.heightM : null, role: x.role || mm.role || null, roleKey: mm.roleId || mm.role || x.role || 'member',
+        c.set(p.id, { mixId, mixName: m.name, memberId: p.id, plantId: x.plantId || mm.plantId || null, common: x.name ? cap1(x.name) : null, latin: x.latin || null, form: p.f, color: p.c, h: p.h, typical: !!p.typical, share: p.share, pct: p.pct, radiusM: typeof x.radiusM === 'number' ? x.radiusM : null, heightM: typeof x.heightM === 'number' ? x.heightM : null, role: x.role || mm.role || null, roleKey: mm.roleId || mm.role || x.role || 'member',
           flowering: fl, evergreen: x.evergreen ?? r.evergreen ?? null, flowerColours: cols, flowerTone: (cols || []).map((w) => FLOWER[String(w).toLowerCase()]).find(Boolean) || null, winterStructure: !!r.winterStructure, seasons: r.floweringSeasons || null, display: r.floralDisplay || null }); });
       // R3.2 · what the records say by SEASON, read once per plant from the same facts Intention & Mix reads
       for (const e of c.values()) { if (!e.plantId) continue; try { const F = plantFacts(mx.s.store, e.plantId, mx.s.region); if (!F) continue; if (!e.seasons && Array.isArray(F.floweringSeasons) && F.floweringSeasons.length) e.seasons = F.floweringSeasons.slice(); e.growth = Array.isArray(F.growthSeasons) && F.growthSeasons.length ? F.growthSeasons.slice() : null; e.fall = F.fallColour || null; e.foliage = Array.isArray(F.foliageColours) && F.foliageColours.length ? F.foliageColours.slice() : null; if (e.evergreen === null && typeof F.evergreen === 'boolean') e.evergreen = F.evergreen; } catch { /* no facts: nothing is added */ } }
@@ -238,7 +238,7 @@ class OverviewUI {
     if (this.sel && !D.species.has(this.sel.plantId)) { this.sel = null; if (this.panel === 'plant') this.panel = null; }
   }
   hidden(q) { const pr = this.ui.project, info = this.infoOf(q); return layerHidden(pr, q.mixId, info.roleKey) || (info.role && info.role !== info.roleKey && layerHidden(pr, q.mixId, info.role)); }
-  name(s) { const i = s.info; return i.common || short(i.latin || s.plantId); }
+  name(s) { const i = s.info; return i.common ? cap1(i.common) : short(i.latin || s.plantId); }
   speciesList() { return [...this.D.species.values()].sort((a, b) => b.count - a.count || this.name(a).localeCompare(this.name(b))); }
   allConfirmed() { const c = this.assets.confirmed; return this.D.species.size > 0 && [...this.D.species.keys()].every((id) => c[id]); }
 
