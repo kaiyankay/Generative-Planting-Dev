@@ -450,6 +450,9 @@
 #cmppop .poprow .pn-sci { display: block; font-size: 12.5px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #cmppop .poprow .pn-com { display: block; font-size: 11.5px; color: #4f554b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #cmppop .poprow .pn-com:empty { display: none; }
+#cmppop .pophead.pn .pn-sci { display: block; font-size: 14px; font-weight: 550; }
+#cmppop .pophead.pn .pn-com { display: block; font-size: 12px; color: #4f554b; margin-top: 1px; }
+#cmppop .pophead.pn .pn-com:empty { display: none; }
 #cmppop .poprow button, #cmppop .popfield button, #cmppop .popbtns button { border: 1px solid #D5DAD0; background: #fff; border-radius: 999px; padding: 4px 11px; font-size: 11.5px; color: #3D423A; white-space: nowrap; }
 #cmppop .poprow button:hover, #cmppop .popfield button:hover, #cmppop .popbtns button:hover:not(:disabled) { border-color: #8fa285; }
 #cmppop .popbtns { display: flex; justify-content: flex-end; gap: 6px; border-top: 1px solid #ECEEE8; padding: 9px 0 3px; }
@@ -483,3 +486,7 @@
 .cx .swaphead.pn { display: block; } .cx .swaphead .pn-sci { font-size: 13px; color: var(--ink); } .cx .swaphead .pn-com { font-size: 11.5px; }
 .cx .swap .swapdb { margin: 4px 0 12px; }
 .cx .modal.side .actions { flex-wrap: wrap; row-gap: 8px; } .cx .modal.side .actions button { white-space: nowrap; }
+
+/* completion rerun D01: the readiness table and the cards to settle name a plant as everywhere else: scientific name, then the common name */
+.cx .ptable .pname .pn, .cx .mvcard .mvhead .pname .pn { display: flex; flex-direction: column; min-width: 0; } .cx .ptable .pname .pn-sci, .cx .mvcard .pname .pn-sci { font-weight: 550; } .cx .ptable .pname .pn-com, .cx .mvcard .pname .pn-com { font-size: 11.5px; color: #4f554b; } .cx .ptable .pname .pn-com:empty, .cx .mvcard .pname .pn-com:empty { display: none; }
+.cx .ptable .pname { align-items: flex-start; } .cx .ptable .pname .dot { margin-top: 5px; }

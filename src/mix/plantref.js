@@ -32,10 +32,14 @@ const RANKS = new Set(['x', '×', 'var.', 'subsp.', 'ssp.', 'f.', 'cv.', 'sp.', 
 export function sciParts(name) {
   const n = String(name ?? '').trim(); if (!n) return [];
   const m = n.search(/\s[‘'"(]/), latin = m < 0 ? n : n.slice(0, m), rest = m < 0 ? '' : n.slice(m), out = [];
-  latin.split(/(\s+)/).forEach((w) => { if (!w) return; const last = out[out.length - 1], sp = /^\s+$/.test(w), it = sp ? !!(last && last.i) : !(RANKS.has(w.toLowerCase()) || /^\(/.test(w)); if (last && last.i === it) last.t += w; else out.push({ t: w, i: it }); });
+  // a hybrid sign recorded as a plain 'x' is shown as ×; a name that does not open with a capital (a common name kept as the
+  // record's name, e.g. 'cat grass (…)') is not Latin and stays upright
+  const notLatin = !/^[A-Z×]/.test(latin);
+  latin.split(/(\s+)/).forEach((w) => { if (!w) return; if (w === 'x' || w === 'X') w = '×'; const last = out[out.length - 1], sp = /^\s+$/.test(w), it = sp ? !!(last && last.i) : !(notLatin || RANKS.has(w.toLowerCase()) || /^\(/.test(w)); if (last && last.i === it) last.t += w; else out.push({ t: w, i: it }); });
   // a trailing space belongs to the upright part, so the italic run ends on a letter
   for (const o of out) if (o.i && /\s$/.test(o.t)) { const sp = o.t.match(/\s+$/)[0]; o.t = o.t.slice(0, -sp.length); out.splice(out.indexOf(o) + 1, 0, { t: sp, i: false }); }
-  if (rest) out.push({ t: rest, i: false });
+  // records hold 'Cultivar' and ‘Cultivar’ alike: shown with typographic quotes, the record itself is not changed
+  if (rest) out.push({ t: rest.replace(/(^|[\s(])'/g, '$1‘').replace(/'(?=[\s),]|$)/g, '’').replace(/(\w)'(\w)/g, '$1’$2'), i: false });
   return out.filter((o) => o.t);
 }
 export function sciHtml(name) { return sciParts(name).map((o) => (o.i ? `<i>${esc(o.t)}</i>` : esc(o.t))).join(''); }
