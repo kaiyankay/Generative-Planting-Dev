@@ -2,7 +2,7 @@
    Tokens are those of the earlier stages (the top bar of Composition, the panels of the site page); nothing new is styled. */
 .ov { --ink: #26362d; --mut: #6e7b6a; --line: #d9e0d5; --wash: #f5f7f2; --accent: #496c40; --dark: #344b36; --warn: #9d503b; }
 .ov, .ov * { box-sizing: border-box; }
-.ov { color: var(--ink); font: 13px/1.45 'Helvetica Neue', Arial, sans-serif; }
+.ov { color: var(--ink); font: 13px/1.45 var(--font-ui); }
 .ov[hidden], .ov [hidden] { display: none !important; }
 .ov button, .ov input { font: inherit; color: inherit; }
 .ov button { border: 1px solid var(--line); border-radius: 6px; background: #fff; padding: 6px 11px; cursor: pointer; }

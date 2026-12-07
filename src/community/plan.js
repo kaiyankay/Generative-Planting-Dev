@@ -105,6 +105,6 @@ export function communitySvg(plants, o = {}) {
   const pad = o.padM ?? Math.max(x1 - x0, y1 - y0) * 0.03, W = x1 - x0 + pad * 2, H = y1 - y0 + pad * 2, font = o.fontM || Math.max(0.16, Math.min(0.5, Math.max(W, H) / 46));
   const d = rings.map((r) => 'M' + r.map((p) => `${n2(p[0])} ${n2(-p[1])}`).join('L') + 'Z').join(''), M = communityMarkup(G, { ...o, fontM: font, clip: o.clipToRings !== false && d ? d : null });
   const outline = d ? `<path d="${d}" fill="${o.ground || '#fbfbf8'}" stroke="none"/>` : '', edge = d ? `<path d="${d}" fill="none" stroke="${o.edge || '#7d8577'}" stroke-width="${n2(font * 0.1)}" stroke-linejoin="round"/>` : '';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" class="cplan" viewBox="${n2(x0 - pad)} ${n2(-y1 - pad)} ${n2(W)} ${n2(H)}" preserveAspectRatio="xMidYMid meet" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif"${o.attrs ? ' ' + o.attrs : ''}><defs>${M.defs}</defs>${outline}${M.body}${edge}${o.extra || ''}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" class="cplan" viewBox="${n2(x0 - pad)} ${n2(-y1 - pad)} ${n2(W)} ${n2(H)}" preserveAspectRatio="xMidYMid meet" font-family="Instrument Sans, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif"${o.attrs ? ' ' + o.attrs : ''}><defs>${M.defs}</defs>${outline}${M.body}${edge}${o.extra || ''}</svg>`;
   return { svg, legend: M.legend, groups: G, shown: M.shown, box: { x0: x0 - pad, y0: y0 - pad, w: W, h: H }, fontM: font };
 }

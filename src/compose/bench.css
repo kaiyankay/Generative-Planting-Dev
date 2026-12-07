@@ -87,7 +87,7 @@
 #cmpdock .dk-m small { font-size: 10.5px; color: #6e7b6a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #cmpdock .dk-k { letter-spacing: .06em; text-transform: uppercase; font-size: 9.5px; color: #496c40; font-weight: 600; }
 #cmpdock .rw { color: #9a6a2a; }
-#cmpdock .dk-i { all: unset; cursor: pointer; position: absolute; right: 5px; top: 4px; width: 16px; height: 16px; border-radius: 50%; text-align: center; line-height: 16px; font-size: 10px; font-style: italic; font-family: Georgia, serif; color: #98a294; } #cmpdock .dk-i:hover { background: #eef2ea; color: #26362d; }
+#cmpdock .dk-i { all: unset; cursor: pointer; position: absolute; right: 5px; top: 4px; width: 16px; height: 16px; border-radius: 50%; text-align: center; line-height: 16px; font-size: 10px; font-style: italic; font-family: var(--font-ui); font-style: italic; color: #98a294; } #cmpdock .dk-i:hover { background: #eef2ea; color: #26362d; }
 #cmpdock .dk-div { flex: none; width: 1px; background: #e6eae2; margin: 4px 2px; }
 #cmpdock .dk-new { all: unset; cursor: pointer; flex: none; align-self: center; font-size: 11.5px; color: #496c40; padding: 8px 12px; border: 1px dashed #c4cfbe; border-radius: 11px; white-space: nowrap; } #cmpdock .dk-new:hover { background: #f4f7f0; }
 #cmpdock .dk-empty { display: flex; align-items: center; gap: 14px; padding: 16px 14px; color: #6e7b6a; font-size: 12px; } #cmpdock .dk-empty button { font: inherit; font-size: 12px; padding: 6px 12px; border-radius: 8px; border: 0; background: #496c40; color: #fff; cursor: pointer; }

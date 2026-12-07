@@ -27,11 +27,13 @@ export function topBar(ui, current = stageOf(ui), ...right) {
   const el = document.createElement('header'); el.className = 'pitop'; el.dataset.top = current;
   const brand = document.createElement('button'); brand.type = 'button'; brand.className = 'brand'; brand.dataset.flowHome = ''; brand.title = 'Intro'; brand.append('Planting Intelligence');
   const sm = document.createElement('small'); sm.textContent = ui.project && !ui.project.started ? 'New project' : (ui.project && ui.project.d && ui.project.d.name) || 'UBC Main Mall · Sections 3–5'; brand.append(sm); brand.addEventListener('click', () => ui.setStage('intro'));
+  // the project's name is said once: beside the product name where there is room, else in the brand tooltip and on the Project button
   const space = ui.example && ui.example.space ? ui.example.space : null; if (space) { sm.textContent = SPACES[space]; el.dataset.space = space; }
   const side = document.createElement('div'); side.className = 'side'; let pv = null; try { pv = ui.provider.describe(); } catch { pv = null; }
   const st = document.createElement('span'); st.className = 'aistate'; st.dataset.aiState = pv && pv.live ? 'live' : 'offline'; st.textContent = pv && pv.live ? 'AI connected' : 'AI offline'; st.title = (pv && (pv.detail || pv.label)) || 'No model is connected. Nothing is sent anywhere.';
   if (space) { const back = document.createElement('a'); back.className = 'spaceback'; back.href = location.pathname; back.dataset.spaceBack = ''; back.title = 'Leave the example. Your own project is as you left it: the example is kept apart from it.'; back.textContent = 'My project'; side.append(back); }
-  side.append(...right.flat().filter(Boolean), projectMenu(ui), st); el.append(brand, flowNav(ui, current), side); return el;
+  brand.title = `Planting Intelligence · ${sm.textContent} · Intro`; const pm = projectMenu(ui); if (pm) pm.querySelector('.pmbtn').title = sm.textContent;
+  side.append(...right.flat().filter(Boolean), pm, st); el.append(brand, flowNav(ui, current), side); return el;
 }
 // THE PROJECT MENU (R3.2): what is done to the project as a whole lives in one place on every stage, not in a tool panel of 02.
 // Export and import of the design file, the Spatial Design output, reset of the design, and the way to a new project.

@@ -86,7 +86,7 @@ export function installBench(ComposeUI) {
       const mx = this.ui.mix, k = legacyKind(m); let R = null, open = [];
       try { R = mx.recipeOf(m); open = (mx.model(m).V.composition.completeness || {}).requiredOpen || []; } catch { R = null; }
       if (!k || !R || !R.arrangement) return { state: 'draft', ok: false, word: 'Draft · no arrangement', why: 'No arrangement is set. Choose Area, Row or Pattern for it in Customize.' };
-      if (R.blockers && R.blockers.length) return { state: 'draft', ok: false, word: 'Draft', why: R.blockers[0] };
+      if (R.blockers && R.blockers.length) return { state: 'draft', ok: false, word: 'Draft', why: `${plural(R.blockers.length, 'value')} to settle in Customize, first: ${String(R.blockers[0]).replace(/^\S+ \(([^)]+)\): /, '$1: ')}.` };
       if (open.length) return { state: 'draft', ok: false, word: 'Draft', why: `${plural(open.length, 'required role')} without a plant: ${open.map((r) => r.name).slice(0, 3).join(', ')}.` };
       const rd = this.readiness(m, k);
       if (rd && rd.state === 'unsupported') return { state: 'draft', ok: false, word: 'Cannot be placed', why: (rd.blockers || [])[0] || 'The engine has no way to set it out.' };
@@ -157,7 +157,7 @@ export function installBench(ComposeUI) {
         case 'benchClose': this.pop = null; this.swap = null; this.edit = null; this.issue = null; this.plantId = null; this.picks = []; this.asgId = null; this.bedId = null; ui.layerSel = null; this.moving = false; this.inspOpen = false; ui.refresh(); return true;
         case 'inspOpen': this.inspOpen = !this.inspOpen; ui.refresh(); return true;
         case 'brushR': if (d.live) { const v = Number(d.value); if (v >= BRUSH.min && v <= BRUSH.max) this.brushR = v; const o = el && el.parentElement.querySelector('output'); if (o) o.textContent = f1(this.brushR) + ' m'; return true; } return B.brushRun.call(this, act, d, el);
-        case 'openDraft': ui.setStage('mix'); if (ui.mix.ready && ui.mix.s.mix(d.id)) ui.mix.open(d.id, 'palette'); return true;
+        case 'openDraft': ui.setStage('mix'); if (ui.mix.ready && ui.mix.s.mix(d.id)) { ui.mix.reviewOpen = true; ui.mix.open(d.id, 'palette'); } return true;
         case 'askOpen': this.cmdOpen = !this.cmdOpen; this.renderDock(); if (this.cmdOpen) { const i = this.$('#cmpcmdin'); if (i) i.focus(); } return true;
         // PLANTS: the Quick Edit of the selected placement, from the dock
         case 'dockShare': case 'dockDensity': case 'dockGrid': this.dockEditSet(act, d); return true;
@@ -240,7 +240,11 @@ export function installBench(ComposeUI) {
     strokeDown(e) {
       if (e.button !== 0 || e.target !== this.ui.canvas || !this.canStroke()) return; const g = this.gAt(e); if (!g) return; const T = this.targetAt(g.x, g.y); if (!T) return; let S = this.stroke;
       if (S && S.T.key !== T.key) { this._strokeAt = performance.now(); this.toast(`${this.bedName(S.T.bedIds[0])} is being painted: complete it or cancel it first.`, 'warn'); return; }
-      if (!S) { const P = this.P, m = this.mix(), rd = this.readiness(m, 'area_fill'); if (!rd || rd.state !== 'validated_input') return;      // values still open: the click path asks for them
+      if (!S) { const P = this.P, m = this.mix(), rd = this.readiness(m, 'area_fill');
+        // values still open (a draft, values to confirm, a stale check): the first press is answered at once with the same
+        // one-step settle the click opens (paint.js -> readiness.js settleDialog), never a silent drag
+        if (!rd || rd.state !== 'validated_input') { if (P.plan.list.some((a) => a.pattern !== 'row' && a.bedIds.some((id) => T.bedIds.includes(id)) && P.at(g.x, g.y).includes(a.id))) return;      // planted ground: the click asks Replace / Keep / Cancel
+          e.stopPropagation(); this._strokeAt = performance.now(); this.paint({ target: T.target }); return; }
         if (P.plan.list.some((a) => a.pattern !== 'row' && a.bedIds.some((id) => T.bedIds.includes(id)) && P.at(g.x, g.y).includes(a.id))) return;      // planted ground: the click asks Replace / Keep / Cancel
         const A = this.application('area_fill', m.id), spec = { mixId: m.id, kind: 'area_fill', seed: this.nextSeed(), createdBy: 'designer', ...(Object.keys(A.options).length ? { options: A.options } : {}), target: T.target };
         S = this.stroke = { spec, T, mixId: m.id, plants: null, hash: null, shown: new Set(), rev: P.rev, ms: 0, passes: 0, path: [], t0: performance.now() }; this.bedId = T.bedIds[0];
@@ -262,8 +266,9 @@ export function installBench(ComposeUI) {
     },
     /* the way of the brush while the bed is still being set out: drawn on the ground at once, so the first drag is answered */
     strokeTrail(now) { const run = () => { this._tt = null; const S = this.stroke; this._trailKey = S && !S.plants ? 't' + S.path.length : ''; if (this.on) this.ui.paint(); }; if (now) { clearTimeout(this._tt); return run(); } if (!this._tt) this._tt = setTimeout(run, 40); },
-    /* a stroke that passed no plant (a short one, a small brush) still shows something: the plants of the result nearest to it */
-    strokeNearest(at) { const S = this.stroke; if (!S || !S.plants || !S.plants.length) return 0; let best = null, bd = Infinity; for (const q of S.plants) { const d = Math.hypot(q.x - at[0], q.y - at[1]) - q.radiusM; if (d < bd) { bd = d; best = q; } } if (!best) return 0; const R = Math.max(this.brushR || BRUSH.start, bd + best.radiusM + 0.01); let n = 0; for (const q of S.plants) if (!S.shown.has(q.id) && Math.hypot(q.x - at[0], q.y - at[1]) <= R + q.radiusM * 0.5) { S.shown.add(q.id); n++; } return n; },
+    /* a stroke that passed no plant of the result: nothing is drawn for it (overnight P0·2: no plant away from the stroke is shown
+       as if the brush had hit it). The trail stays; the page says so once, in a short line. */
+    strokeNearest() { const S = this.stroke; if (!S || !S.plants || S._saidEmpty) return 0; S._saidEmpty = true; this.toast('No plant of this mix falls under the stroke yet: paint on, or Complete sets the whole bed out.'); return 0; },
     strokePlants() { const S = this.stroke; if (!S) return []; if (S.rev !== this.P.rev || this.mixId !== S.mixId || this.tool !== 'place') { this.stroke = null; return []; } return S.plants ? S.plants.filter((q) => S.shown.has(q.id)) : []; },
     strokeComplete() {
       const S = this.stroke; if (!S) return null; if (!S.plants) { this.toast('The bed is still being set out: one moment.'); return null; }

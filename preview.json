@@ -1,6 +1,6 @@
 {
  "preview": "development preview, not a release",
- "sourceBranch": "feature/spatial-refinement",
- "sourceCommit": "0cfcb74b1109b5ccf3bbb577d82eb0acac4432ff",
- "deployed": "2026-12-07T07:02:14Z"
+ "sourceBranch": "feature/overnight-completion",
+ "sourceCommit": "6a52925d3e28d7708b3e326c514132eab915c252",
+ "deployed": "2026-12-07T10:29:50Z"
 }

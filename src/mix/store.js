@@ -20,6 +20,8 @@ export const SEED_FORMAT = 'planting-intelligence/knowledge-seed';
 export const DELTA_FORMAT = 'planting-intelligence/knowledge-delta';
 export const DELTA_VERSION = '1.0.0';
 export const LAYER_FORMAT = 'planting-intelligence/knowledge-layer';
+const ANNOTATION = new Set(['commonNames', 'commonNameBasis', 'references']);
+const annotationOnly = (L) => !(L.claims || []).length && (L.plants || []).every((p) => Object.keys(p).every((k) => k === 'id' || ANNOTATION.has(k)));
 export const LAYERS_FORMAT = 'planting-intelligence/knowledge-layers';
 export const EVENT_TYPES = ['add_plant', 'add_claim', 'add_observation', 'add_preference', 'add_source', 'add_recipe', 'add_relation', 'accept_claim', 'exclude', 'include', 'batch'];
 // Who a claim of the delta comes from, and what that allows (R1). Nothing here is ever "verified" by being typed in.
@@ -47,6 +49,8 @@ export function composeKnowledge(seed, layers = []) {
     for (const [k, v] of Object.entries(L.predicates || {})) base.predicates[k] = v;
     for (const p of L.plants || []) {
       const { aliasesAdd, ...patch } = p, have = plants.get(p.id), set = Object.fromEntries(Object.entries(patch).filter(([k, v]) => v !== null && v !== undefined && k !== 'id'));
+      // a patch that only annotates a plant (its common names, photo references) adds to it and promotes nothing
+      if (have && Object.keys(set).every((k) => ANNOTATION.has(k))) { plants.set(p.id, { ...have, ...Object.fromEntries(Object.entries(set).filter(([k]) => k !== 'commonNames' || !(have.commonNames || []).length)) }); continue; }
       if (have) plants.set(p.id, { ...have, ...set, aliases: [...(have.aliases || []), ...(aliasesAdd || []).filter((a) => !(have.aliases || []).includes(a))], status: have.status === 'candidate' ? 'established' : have.status, profile: ['candidate', 'recipe_only', 'other'].includes(have.profile) ? 'regional_supplement' : have.profile, promotedFrom: have.profile, promotedBy: L.id });
       else plants.set(p.id, { ...DEFAULT_PLANT, layer: L.title || L.id, ...set, id: p.id, aliases: [...(set.aliases || []), ...(aliasesAdd || [])] });
     }
@@ -59,7 +63,7 @@ export function composeKnowledge(seed, layers = []) {
   for (const c of base.claims) { if (alias[c.subject]) c.legacySubject = c.subject; c.subject = fix(c.subject); c.subjects = (c.subjects || [c.subject]).map(fix); c.objects = (c.objects || []).map(fix); }
   for (const r of base.relations) { r.a = fix(r.a); r.b = fix(r.b); } for (const r of base.recipes) for (const m of r.members) m.plantId = fix(m.plantId);
   base.plants = [...plants.values()].sort((a, b) => a.id.localeCompare(b.id)); base.sources = [...sources.values()].sort((a, b) => a.id.localeCompare(b.id)); base.claims.sort((a, b) => a.id.localeCompare(b.id)); base.idAliases = alias;
-  base.meta = { ...base.meta, publicRevision: seed.meta.knowledgeRevision, layers: layers.map((L) => ({ id: L.id, title: L.title || L.id, revision: L.revision, visibility: L.visibility || 'public', plants: (L.plants || []).length, claims: (L.claims || []).length })), knowledgeRevision: seed.meta.knowledgeRevision + layers.map((L) => '+' + L.revision).join('') };
+  base.meta = { ...base.meta, publicRevision: seed.meta.knowledgeRevision, layers: layers.map((L) => ({ id: L.id, title: L.title || L.id, revision: L.revision, visibility: L.visibility || 'public', plants: (L.plants || []).length, claims: (L.claims || []).length })), knowledgeRevision: seed.meta.knowledgeRevision + layers.filter((L) => !annotationOnly(L)).map((L) => '+' + L.revision).join('') };      // names and photo links change no fact a design was checked against
   return base;
 }
 // Read the layer list and every layer file that is there. A layer marked optional that cannot be read is reported, not an error.

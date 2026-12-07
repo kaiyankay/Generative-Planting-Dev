@@ -2,7 +2,7 @@
    selector scoped to the page elements of this stage (.cx). Part 2 places those elements in the workspace. Edit this file directly. */
 .cx { --ink:#26362d;--mut:#6e7b6a;--line:#d9e0d5;--wash:#f5f7f2;--accent:#496c40;--dark:#344b36;--warn:#9d503b }
 .cx, .cx * { box-sizing:border-box }
-.cx { margin:0;color:var(--ink);font:14px/1.45 'Helvetica Neue',Arial,sans-serif;background:white }
+.cx { margin:0;color:var(--ink);font:14px/1.45 var(--font-ui);background:white }
 .cx button, .cx select, .cx input { font:inherit;color:inherit }
 .cx button, .cx select { border:1px solid var(--line);border-radius:6px;background:white;padding:8px 12px }
 .cx button { cursor:pointer }
@@ -212,7 +212,7 @@
 .cx .plantfig { width: 100%; height: 90px; display: block; } .cx .refine .inline { margin-top: 10px; flex-wrap: wrap; }
 .cx details .minor p { margin: 0 0 6px; } .cx .callout .inline { flex-wrap: wrap; } .cx .callout .tag { display: inline-block; margin-top: 6px; }
 .cx .modal.wide { max-width: 640px; } .cx .modal table td { border-bottom: 1px solid var(--line); }
-.cx.toast { position: fixed; bottom: 150px; left: 50%; transform: translateX(-50%); background: #344b36; color: #fff; padding: 10px 15px; border-radius: 6px; z-index: 8; max-width: 70vw; font: 12px/1.45 'Helvetica Neue', Arial, sans-serif; } .cx.toast[data-kind="warn"] { background: #7d4634; }
+.cx.toast { position: fixed; bottom: 150px; left: 50%; transform: translateX(-50%); background: #344b36; color: #fff; padding: 10px 15px; border-radius: 6px; z-index: 8; max-width: 70vw; font: 12px/1.45 var(--font-ui); } .cx.toast[data-kind="warn"] { background: #7d4634; }
 #cmpmodal { position: fixed; inset: 0; z-index: 9; background: none; } .cx .modal-back { z-index: 9; }
 .cx .schedule th.num, .cx .schedule td.num { white-space: nowrap; } .cx .schedule .small { display: block; }
 @media (max-height: 820px) { .cx.toast { bottom: 126px; } .cx .mixcard .swatch { height: 34px; } }
@@ -225,7 +225,7 @@
 .cx .mixcard { position: relative; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; }
 .cx .mixcard:hover { background: var(--wash); border-color: #aabca3; } .cx .mixcard:focus-visible { outline: 2px solid #789b68; outline-offset: 2px; }
 .cx .mixcard .swatch { pointer-events: none; border-radius: 3px; } .cx .mixcard .rw { color: #8e533e; }
-.cx .mixcard .info { position: absolute; right: 6px; bottom: 6px; width: 18px; height: 18px; padding: 0; border-radius: 50%; font: italic 600 11px/16px Georgia, serif; color: var(--mut); background: #fff; text-align: center; }
+.cx .mixcard .info { position: absolute; right: 6px; bottom: 6px; width: 18px; height: 18px; padding: 0; border-radius: 50%; font: italic 600 11px/16px var(--font-ui); color: var(--mut); background: #fff; text-align: center; }
 .cx .mixcard .info:hover { color: var(--ink); border-color: #7d9474; } .cx .mixcard strong, .cx .mixcard small { padding-right: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #app[data-cmpdrag="1"], #app[data-cmpdrag="1"] * { cursor: grabbing !important; }
 .cx.dragghost { position: fixed; z-index: 20; pointer-events: none; transform: translate(-50%, -112%); width: 168px; padding: 7px 9px; background: #fff; border: 1px solid #75976c; border-radius: 7px; box-shadow: 0 8px 22px #172a2030; display: grid; gap: 2px; opacity: .96; }
