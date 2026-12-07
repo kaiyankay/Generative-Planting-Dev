@@ -18,7 +18,7 @@ Status keys: pending · in progress · verified · partial · blocked · not run
 | P1·5b | Apple Minimal + Editorial nav, de-pill, header no truncation | verified 1440 + 1024 | `src/site/studio.css` (loaded last): Title Case brand 18/600, text stage nav with index numbers and a 2 px rule, text header actions, quiet segmented modes (03 Area/Row/Pattern + scope, 04 view bar, 01/02 modes, 05 outputs), text tabs (03 steps, 04 dock). Project name beside the brand only ≥1600 px, otherwise in brand / Project tooltips. Checked Intro, 01, 02, 03 Customize, 04, 05 at 1440 and 03/04 at 1024: no overlap, no page overflow |
 | P1·5c | Alignment / overflow / copy reduction Intro→05 at 1440/1024 | partial | Shared rules only (studio.css); dialog kickers removed in 04/05; no page-by-page copy pass, no long-name audit of Database / Schedule / Legend |
 | P1·4 | Common names + photo references (separate data commits) | verified (data + 03/05 UI) | see Coverage below |
-| 6 | Regression, deploy Dev Preview, HANDOFF_CODEX.md | pending | |
+| 6 | Regression, deploy Dev Preview, HANDOFF_CODEX.md | verified | deployed `6a52925` (gh-pages `21c1323`, additive, no force push); live `preview.json` names 6a52925; live Example 04 loads 4,908 plants, both Instrument Sans faces load from the sub-path, names_photos layer 200 |
 
 ## Log
 
@@ -43,3 +43,9 @@ Source: Wikidata P1843 / P18 (CC0) by exact P225 taxon name, Commons extmetadata
 Store change: an annotation-only layer never promotes a plant, never overwrites an existing name, and does not change `knowledgeRevision` (found in the browser: with the layer counted in the revision every Example placement turned out of date; fixed in f3f4a1b before any push of the UI).
 
 ## Final
+- Site: https://kaiyankay.github.io/Generative-Planting-Dev/ · branch `feature/overnight-completion` · deployed source commit `6a52925` (this DONE note is one docs commit later).
+- Not merged into main, no stable tag touched, no force push, product paid AI requests 0.
+- Verified by hand in the browser (local 8813 and live): see the checklist rows; open items are listed in the P1·3 / P1·5c rows and in HANDOFF_CODEX.md.
+- Old smoke tests (tests/*.html) not updated or re-run.
+
+**STATUS: DONE** (2026-12-07 ~03:40 America/Vancouver)
