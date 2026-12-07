@@ -40,7 +40,7 @@ class Intro {
 
   // ---- what the buttons do
   interpret() {
-    const P = this.P, text = (P.d.intro.text || '').trim(), n = P.d.attachments.length;
+    const P = this.P, text = (P.d.intro.text || '').trim(), n = P.d.attachments.filter((a) => a.kind !== 'plant-photo').length;
     if (!text && !n) { this.msg = { kind: 'warn', text: 'Write a sentence or attach a file first.' }; this.render(true); return; }
     P.d.intro.kept = text || null; P.note('intro', text ? `Goal: ${text.slice(0, 140)}` : `${n} file${n === 1 ? '' : 's'} attached`);
     this.msg = { kind: 'ok', text: `Saved as the project context${n ? `, with ${n} file${n === 1 ? '' : 's'}` : ''}. No model is connected, so nothing was interpreted and nothing was sent. Choose a site below: this context travels with the project.` }; this.render(true);
@@ -91,7 +91,7 @@ class Intro {
     // ways in as rows. Nothing else stands here by default; what a way in cannot do is said when it is chosen.
     const started = P.started;
     const ta = h('textarea', { id: 'introText', rows: 3, 'aria-label': 'Describe the landscape you want to design', placeholder: 'Describe the landscape you want to design…', oninput: (e) => { d.intro.text = e.target.value; P.save(); } }, d.intro.text || '');
-    const atts = d.attachments.filter((a) => a.kind !== 'demo-photo');
+    const atts = d.attachments.filter((a) => a.kind !== 'demo-photo' && a.kind !== 'plant-photo');
     const composer = h('div', { class: 'composer' }, ta,
       h('div', { class: 'row' }, this.pick('＋ Site photo', 'site-photo', 'image/*'), this.pick('＋ Reference image', 'reference', 'image/*'), this.pick('＋ Drawing / file', 'drawing', '.dwg,.dxf,.3dm,.vwx,.skp,.ifc,.pdf,.geojson,.json'), h('span', { class: 'sp' }), h('button', { class: 'btn pri', 'data-interpret': '', title: 'No model is connected: your words and files are saved as the project context.', onclick: () => this.interpret() }, 'Interpret →')),
       atts.length ? h('div', { class: 'atts', 'data-attachments': '' }, atts.map((a) => this.thumb(a))) : null);
@@ -104,7 +104,7 @@ class Intro {
       h('a', { class: 'way example', href: ExampleBuilder.href(), 'data-start-card': 'example', 'data-example-open': '', title: 'A finished planting on the real Main Mall lawns, made by the placement engine from executable recipes. It opens beside your own project and never changes it.' }, h('span', { class: 'icon', 'aria-hidden': 'true' }, '❋'), h('div', { class: 'et' }, h('h2', {}, 'Main Mall · Composition Example'), h('p', {}, 'Open a planted design to explore, paint and edit · kept apart from your project')), h('span', { class: 'sp' }), h('span', { class: 'go', 'aria-hidden': 'true' }, '→')));
     // a saved project: going on with it is the first thing offered; a new one is its own choice and is confirmed
     const again = started ? h('div', { class: 'resume', 'data-intro-resume': '' }, h('div', { class: 'et' }, h('h2', {}, 'Saved project'), h('p', {}, [d.name || 'UBC Main Mall · Sections 3–5', P.contextLine()].filter(Boolean).join(' · '))), h('span', { class: 'sp' }),
-      h('button', { class: 'link', 'data-intro-clear': '', title: 'Removes the words and the files attached on this page; the design stays', onclick: () => { for (const a of d.attachments.filter((x) => x.kind !== 'demo-photo')) P.detach(a.id); d.intro.text = ''; d.intro.kept = null; this.msg = null; P.touch('intro'); this.render(true); } }, 'Clear words and attachments'),
+      h('button', { class: 'link', 'data-intro-clear': '', title: 'Removes the words and the files attached on this page; the design stays', onclick: () => { for (const a of d.attachments.filter((x) => x.kind !== 'demo-photo' && x.kind !== 'plant-photo')) P.detach(a.id); d.intro.text = ''; d.intro.kept = null; this.msg = null; P.touch('intro'); this.render(true); } }, 'Clear words and attachments'),
       h('button', { class: 'btn pri', 'data-intro-continue': '', onclick: () => this.continueProject() }, 'Continue →')) : null;
     const ask = this.confirmNew ? h('div', { class: 'msg warn confirm', 'data-intro-confirm': this.confirmNew, role: 'alertdialog', 'aria-label': 'Start a new project' }, h('p', {}, 'A project is saved in this browser. A new project removes its beds, condition records, mixes and placements here. Your own plant knowledge is kept. Save the design to a file first (02 Spatial Design, Files) if you need it again.'),
       h('div', { class: 'row' }, h('button', { class: 'btn', 'data-intro-confirm-continue': '', onclick: () => this.continueProject() }, 'Continue the saved project'), h('button', { class: 'btn', 'data-intro-confirm-new': '', onclick: () => this.startNew(this.confirmNew) }, 'Start a new project'), h('button', { class: 'link', 'data-intro-confirm-cancel': '', onclick: () => { this.confirmNew = null; this.render(true); } }, 'Cancel'))) : null;

@@ -466,3 +466,9 @@
 /* while a plant is being moved the hint lets clicks through to the plan under it (only Cancel takes one) */
 #cmppop:has([data-cmp-pop="plant-move"]) { pointer-events: none; width: 216px; opacity: .94; }
 #cmppop [data-cmp-pop="plant-move"] button { pointer-events: auto; }
+/* plant names (completion rerun): scientific first, common second */
+.cx h2.pn { margin: 4px 0 8px; font-size: inherit; }
+.cx h2.pn .pn-sci { font-size: 16px; }
+.cx h2.pn .pn-com { font-size: 12.5px; margin-top: 2px; }
+.cx .plant-name .pn .pn-sci { font-size: 12.5px; }
+.cx .plant-name .pn .pn-com { font-size: 11px; }

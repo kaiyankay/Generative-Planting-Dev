@@ -543,3 +543,13 @@
 /* a hidden command bar stays hidden: the collapsed-bar rule of the workspace is more specific than [hidden], and showed the
    bar of this stage on 01, 04 and 05 after a visit here */
 #aibar[hidden] { display: none !important; }
+/* plant names (completion rerun): scientific first, common second, one rule with the Database */
+.mx .table td .pn .pn-sci { font-size: 12.5px; }
+.mx .table td .pn .pn-com { font-size: 11px; }
+.mx .know h2.pn { margin: 0; font-size: inherit; }
+.mx .know h2.pn .pn-sci { font-size: 15px; }
+.mx .know h2.pn .pn-com { font-size: 12px; margin-top: 1px; }
+.mx .know .pn-basis { display: block; color: var(--mut, #687365); font-size: 11px; margin-top: 3px; }
+.mx .know h2.pn { display: block; }
+.mx [data-plant-detail] { display: flex; flex-direction: column; }
+.mx [data-plant-detail] > .plant { order: -1; margin-bottom: 8px; }

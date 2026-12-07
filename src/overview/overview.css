@@ -245,3 +245,13 @@
 .ov .modal.xport .actions { align-items: center; justify-content: space-between; gap: 14px; margin-top: 16px; }
 .ov .modal.xport .actions small { color: var(--mut); font-size: 11px; }
 @media (max-width: 720px) { .ov .xcols { grid-template-columns: 1fr; } .ov .xcol, .ov .xcol + .xcol { padding: 14px 0 4px; border-left: 0; } .ov .xcol + .xcol { border-top: 1px solid var(--line); } }
+/* Plant References (completion rerun): the picked species, its reference and the designer's choice */
+#ovwreal .rchips { max-height: 150px; }
+#ovwreal .rchip.cur { box-shadow: inset 0 0 0 1.5px #526e44; color: var(--ink); }
+#ovwreal .rref { margin-top: 12px; padding-top: 12px; border-top: 1px solid #e0e4dc; }
+#ovwreal .rref .pn { margin-bottom: 8px; }
+#ovwreal .rref .pn-sci { font-size: 14px; }
+#ovwreal .rref .pn-com { font-size: 12px; }
+#ovwreal .rref .plantphoto img { max-height: 180px; }
+#ovwreal .rrefacts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 6px; }
+#ovwreal .rrefacts button.on { background: #e9eee4; color: #354a32; }
