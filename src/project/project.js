@@ -18,7 +18,7 @@ const fresh = () => ({
   site: { terrain: 'existing', props: {}, treeStatus: {}, stale: [], assembly: null, reference: [] },   // `assembly`: the record of the input drawing the terrain was assembled from (R3.2); `reference`: its linework kept as reference
   // designer statements about site objects; `stale` names analyses they outdate
   placing: {},                       // 04: the order and grid accepted once for a mix as a kind ('mixId|kind' -> { revision, order, spacingM, layout })
-  layers: { folders: {}, hidden: {}, locked: {} },   // the Layers tree: open folders, hidden and locked functional layers ('mixId' or 'mixId|roleId')
+  layers: { folders: {}, hidden: {}, locked: {}, compose: {} },   // the Layers tree: open folders, hidden and locked functional layers ('mixId' or 'mixId|roleId'); `compose`: the site rows that are shown in 04 (its own visibility, all off until asked for)
   overview: { focus: null, month: null, view: 'axo', realistic: false },
   assets: { confirmed: {}, photos: {} },   // plant identity -> { status: 'approximate', by: 'designer', at }; photos hold names only
   log: [],                           // confirmed decisions that travel with the conversation: [{ at, stage, text }]

@@ -5,9 +5,12 @@
 import { planColours, planMarks } from './drawing.js';
 import { abbrev } from './plan.js';
 
+// RULE: the version of the colour rule (drawing.js: BAND). Colours kept under an older rule are given again by the present one,
+// so every drawing of a project stays in one key; the marks and the short names are kept as they were.
+const RULE = 2;
 export class PlanPalette {
   // saved: { c: [[plantId, [r, g, b]]], m: [[plantId, mark]] } | null; onChange(saved) is called when a plant is added
-  constructor(saved = null, onChange = null) { this.colours = new Map((saved && saved.c) || []); this.marks = new Map((saved && saved.m) || []); this.names = new Map((saved && saved.a) || []); this.onChange = onChange; }
+  constructor(saved = null, onChange = null) { this.colours = new Map((saved && saved.v === RULE && saved.c) || []); this.marks = new Map((saved && saved.m) || []); this.names = new Map((saved && saved.a) || []); this.onChange = onChange; }
   // THE SHORT NAME of a plant on the plans of this project (Ach, Cor nut): given once, kept, and never shared by two plants,
   // so the legend of one bed reads on the next. list: [{ plantId, latin, common }]
   ensureNames(list) {
@@ -23,5 +26,5 @@ export class PlanPalette {
     if (this.onChange) this.onChange(this.export()); return true;
   }
   hex(plantId) { const c = this.colours.get(plantId); return c ? '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('') : null; }
-  export() { return { c: [...this.colours], m: [...this.marks], a: [...this.names] }; }
+  export() { return { v: RULE, c: [...this.colours], m: [...this.marks], a: [...this.names] }; }
 }

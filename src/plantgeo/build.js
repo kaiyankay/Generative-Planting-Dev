@@ -10,6 +10,7 @@
 //
 // Two buffers come out: FILL (position, normal, a) and STROKE (position, tangent, s, a).
 //   a = (role, shade, vary)        role: 0 leaf · 1 green stem · 2 wood · 3 flower · 4 flower centre · 5 straw
+//                                        6 a body of foliage · 7 foliage that fills the plant out (both: toned drawing only)
 //                                  shade: 0 deep inside the plant .. 1 at its outside (set by finish())
 //                                  vary: a small tone difference of this leaf, -1 .. 1
 //   s = (rail, px, kind, weight)   rail: signed distance from the axis in metres · px: -1 / +1 across an ink line
@@ -20,7 +21,7 @@
 // rewritten as plain JavaScript, with ink outlines and roles added. See THIRD_PARTY.md.
 
 export const GOLDEN = Math.PI * (3 - Math.sqrt(5));
-export const ROLE = { leaf: 0, stem: 1, wood: 2, flower: 3, centre: 4, straw: 5 };
+export const ROLE = { leaf: 0, stem: 1, wood: 2, flower: 3, centre: 4, straw: 5, body: 6, fill: 7 };   // 6 and 7 are drawn by the toned drawing only
 
 export function rng(seed) { let a = (seed >>> 0) || 1; const f = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; f.r = (lo, hi) => lo + (hi - lo) * f(); f.s = () => f() * 2 - 1; return f; }
 export function hash(s) { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
@@ -134,25 +135,33 @@ export class Geo {
   // ---- a BODY of foliage (role 6): a closed, lumpy, faceted hull about a vertical axis from c. prof(v) is its radius, as a
   // share of r, at the share v of its height h. It is what gives a plant volume in the toned drawing: the leaves, stems and
   // flowers are drawn on and through it. The fine-line drawing does not draw it at all (renderer.js · uMass).
-  mass(c, r, h, n, rings, rnd, { prof = (v) => Math.sin(Math.PI * (0.1 + 0.82 * v)), lump = 0.16, vary = 0, role = 6, lean = null, flecks = 0, fleckRole = 3, smooth = false, tone = 1 } = {}) {
+  mass(c, r, h, n, rings, rnd, { prof = (v) => Math.sin(Math.PI * (0.1 + 0.82 * v)), lump = 0.16, vary = 0, role = 6, lean = null, flecks = 0, fleckRole = 3, smooth = false, tone = 1, cell = 0.03, leaves = null } = {}) {
     const P = [];
     for (let j = 0; j <= rings; j++) { const v = j / rings, rr = r * Math.max(0.02, prof(v)), y = h * v, row = [], ox = lean ? lean[0] * v : 0, oz = lean ? lean[1] * v : 0;
       for (let k = 0; k < n; k++) { const t = ((k + (j % 2) * 0.5) / n) * 6.2832, jr = 1 + lump * rnd.s(); row.push([c[0] + ox + Math.cos(t) * rr * jr, c[1] + y + (j > 0 && j < rings ? lump * h * 0.14 * rnd.s() : 0), c[2] + oz + Math.sin(t) * rr * jr]); }
       P.push(row); }
     const mid = [c[0] + (lean ? lean[0] * 0.5 : 0), c[1] + h * 0.45, c[2] + (lean ? lean[1] * 0.5 : 0)];
     const tri = (A, B, C, rl) => { let nn = V.norm(V.cross(V.sub(B, A), V.sub(C, A))); const g = [(A[0] + B[0] + C[0]) / 3 - mid[0], (A[1] + B[1] + C[1]) / 3 - mid[1], (A[2] + B[2] + C[2]) / 3 - mid[2]]; let a = A, b = B, cc = C; if (V.dot(nn, g) < 0) { nn = V.mul(nn, -1); b = C; cc = B; }
-      const i = this.fp.length / 3, vv = vary * 0.4 + rnd.s() * 0.9 * tone; /* tone: how far one facet differs from the next (a large crown is not a patchwork) */ for (const q of [a, b, cc]) { const sn = V.norm([(q[0] - mid[0]) / r, ((q[1] - mid[1]) / h) * 0.9 + 0.25, (q[2] - mid[2]) / r]), k = smooth === true ? 0.8 : smooth || 0; this.fp.push(q[0], q[1], q[2]); this.fn.push(sn[0] * k + nn[0] * (1 - k), sn[1] * k + nn[1] * (1 - k), sn[2] * k + nn[2] * (1 - k)); this.fa.push(rl, 1, vary * 0.4 + vv * (1 - 0.6 * k)); } this.fi.push(i, i + 1, i + 2); };
+      const i = this.fp.length / 3; rnd(); /* the body is shaded as one rounded volume (its normals are those of the form, not of its facets); what breaks it up is the leaf texture of the renderer, at the clump size `cell` (third value of a) */ void tone; void smooth; void vary; for (const q of [a, b, cc]) { const sn = V.norm([(q[0] - mid[0]) / r, ((q[1] - mid[1]) / h) * 0.9 + 0.25, (q[2] - mid[2]) / r]), k = 0.9; this.fp.push(q[0], q[1], q[2]); this.fn.push(sn[0] * k + nn[0] * (1 - k), sn[1] * k + nn[1] * (1 - k), sn[2] * k + nn[2] * (1 - k)); this.fa.push(rl, 1, rl === role ? cell : 0); } this.fi.push(i, i + 1, i + 2); };
     for (let j = 0; j < rings; j++) for (let k = 0; k < n; k++) { const a = P[j][k], b = P[j][(k + 1) % n], d = P[j + 1][k], e = P[j + 1][(k + 1) % n], up = (j + 0.5) / rings, fl = flecks > 0 && up > 0.35 && rnd() < flecks ? fleckRole : role;
       if (j % 2) { tri(a, b, d, fl); tri(b, e, d, role); } else { tri(a, b, e, role); tri(a, e, d, fl); } }
     const top = [c[0] + (lean ? lean[0] : 0), c[1] + h * (1 + 0.02), c[2] + (lean ? lean[1] : 0)], R = P[rings]; for (let k = 0; k < n; k++) tri(R[k], R[(k + 1) % n], top, role);
+    // LEAVES OVER THE BODY (role 7): single leaves standing out of its surface, more of them toward the top and the light,
+    // each with its own direction. They are what the outline of the plant is made of; the body is the depth behind them.
+    if (leaves && leaves.n > 0) { const lr = rng(Math.floor(Math.abs(c[0] * 3170 + c[2] * 1730 + r * 9100 + h * 7770) + n * 13 + leaves.n) + 5), dr = leaves.droop || 0, up0 = leaves.up ?? 0.3;
+      for (let i = 0; i < leaves.n; i++) { const v = 0.04 + 0.94 * Math.pow(lr(), 0.8), t = lr() * 6.2832, rr = r * Math.max(0.02, prof(v)) * (0.86 + 0.16 * lr()), o = [c[0] + (lean ? lean[0] * v : 0) + Math.cos(t) * rr, c[1] + h * v, c[2] + (lean ? lean[1] * v : 0) + Math.sin(t) * rr];
+        const out = V.norm([Math.cos(t), up0 + 1.1 * (v - 0.35), Math.sin(t)]), d = V.norm([out[0] + lr.s() * 0.55, out[1] + lr.s() * 0.45 - dr, out[2] + lr.s() * 0.55]), nu = V.norm([out[0] * 0.5 + lr.s() * 0.35, 0.85, out[2] * 0.5 + lr.s() * 0.35]);
+        this.poly(o, d, nu, leaves.len * (0.7 + 0.6 * lr()), leaves.len * leaves.wid, { shape: leaves.shape || SHAPE.diamond, role: 7, vary: lr.s(), edges: 'none', curl: leaves.curl ?? 0.18 }); } }
   }
 
   // ---- the plant as measured: its top is set to `top` metres and its greatest reach to `reach` metres, exactly; then
   // every vertex learns how far inside the plant it sits (shade), about the centre (0, y0 .. top)
   finish(top, reach, { y0 = 0 } = {}) {
-    let my = 1e-6, mr = 1e-6; const scan = (p) => { for (let i = 0; i < p.length; i += 3) { if (p[i + 1] > my) my = p[i + 1]; const r = Math.hypot(p[i], p[i + 2]); if (r > mr) mr = r; } }; scan(this.fp); scan(this.sp);
+    // the foliage that fills the plant out in the toned drawing (role 7) does not measure it: the plant is set to its height
+    // and reach by what it is made of, as before, and that foliage is then kept inside them
+    let my = 1e-6, mr = 1e-6; const scan = (p, a) => { for (let i = 0; i < p.length; i += 3) { if (a[i] > 6.5) continue; if (p[i + 1] > my) my = p[i + 1]; const r = Math.hypot(p[i], p[i + 2]); if (r > mr) mr = r; } }; scan(this.fp, this.fa); scan(this.sp, this.sa);
     const ky = top / my, kr = reach / mr, yc = y0 + (top - y0) * 0.38, hc = Math.max(top - yc, 1e-3);
-    const fit = (p, a, t) => { for (let i = 0; i < p.length; i += 3) { p[i] *= kr; p[i + 1] *= ky; p[i + 2] *= kr; if (t) { t[i] *= kr; t[i + 1] *= ky; t[i + 2] *= kr; const l = Math.hypot(t[i], t[i + 1], t[i + 2]) || 1; t[i] /= l; t[i + 1] /= l; t[i + 2] /= l; }
+    const fit = (p, a, t) => { for (let i = 0; i < p.length; i += 3) { p[i] *= kr; p[i + 1] *= ky; p[i + 2] *= kr; if (a[i] > 6.5) { const rr = Math.hypot(p[i], p[i + 2]); if (rr > reach) { p[i] *= reach / rr; p[i + 2] *= reach / rr; } if (p[i + 1] > top) p[i + 1] = top; } if (t) { t[i] *= kr; t[i + 1] *= ky; t[i + 2] *= kr; const l = Math.hypot(t[i], t[i + 1], t[i + 2]) || 1; t[i] /= l; t[i + 1] /= l; t[i + 2] /= l; }
       const e = Math.hypot(p[i] / reach, p[i + 2] / reach, (p[i + 1] - yc) / hc), up = (p[i + 1] - y0) / Math.max(top - y0, 1e-3); a[i + 1] = Math.max(0, Math.min(1, 0.62 * Math.min(1, e) + 0.38 * Math.max(0, up))); } };
     fit(this.fp, this.fa, null); fit(this.sp, this.sa, this.st); for (let i = 0; i < this.ss.length; i += 4) this.ss[i] *= kr;
     this.top = top; this.reach = reach; this.scale = { ky, kr };

@@ -289,7 +289,7 @@ const paint = {
 
 
   // ================================================================ the site scene: ground, plants, lines
-  paintKey() { const P = this.P, ov = this.ui.overview; return P ? [P.rev, this.show.areas, this._hoverKey || '', this.trialView, this.ui.S.view, ov ? ov.style : ''].join('~') : 'x'; },
+  paintKey() { const P = this.P, ov = this.ui.overview; return P ? [P.rev, this.show.areas, this._hoverKey || '', this.trialView, this.ui.S.view, ov ? ov.style : '', this._trailKey || ''].join('~') : 'x'; },
   // the ground of one bed: pale; the colour of a mix where the Mix areas layer is on; hatched where an assignment has no
   // current placement (always: that is not a diagnostic detail); a tint where the mix in hand would be planted
   paintBed(g, Pp, b, path, add) {
@@ -301,6 +301,8 @@ const paint = {
       if (this.show.areas) { g.globalAlpha = 0.5; g.fillStyle = this.mixColor(a.mixId); g.fill(p, 'evenodd'); g.globalAlpha = 1; }
       if (OPEN_STATES.includes(st) || st === 'stale') { g.fillStyle = this._hatch(g); g.fill(p, 'evenodd'); } }
     const h = this.hover, mp = h && h.byBed ? h.byBed.get(b.bedId) : null; if (mp) { const p = new Path2D(); add(p, mp); g.globalAlpha = h.soft ? 0.09 : h.erase ? 0.22 : 0.3; g.fillStyle = h.erase ? '#b5553c' : '#496c40'; g.fill(p, 'evenodd'); g.globalAlpha = 1; }
+    /* PAINT, while the engine sets the bed out: the way the brush went, at its width, inside the bed. The plants come up along it. */
+    const S = this.stroke; if (S && !S.plants && S.path && S.path.length && S.T.bedIds.includes(b.bedId)) { const R = this.brushR || 1.5, o0 = Pp(0, 0), o1 = Pp(1, 0), k = Math.hypot(o1[0] - o0[0], o1[1] - o0[1]); g.beginPath(); S.path.forEach(([x, y], i) => { const q = Pp(x, y); if (i) g.lineTo(q[0], q[1]); else { g.moveTo(q[0], q[1]); g.lineTo(q[0] + 0.01, q[1]); } }); g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = 2 * R * k; g.globalAlpha = 0.2; g.strokeStyle = '#6f8f62'; g.stroke(); g.globalAlpha = 1; }
     g.restore();
   },
   syncScene() {

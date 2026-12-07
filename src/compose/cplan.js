@@ -72,6 +72,9 @@ export function installCplan(ComposeUI) {
       if (moved || ids.some((id, i) => root.children[i] !== this._cpParts.get(id).g)) for (const id of ids) root.append(this._cpParts.get(id).g);
       this.cpMirror(); this.cpOverlay(); this.cplanFrame(); this.cpDraw();
     },
+    // the groups of a placement as the Community Plan draws them now: [{ id, plantId, layer, count, instanceIds }]. They are the
+    // committed instances themselves, by id: the Individual plan, the 3D drawing and the schedule read the same ones.
+    cplanGroups(id) { const part = this._cpParts && this._cpParts.get(id); return part && part.list ? part.list.map((g) => ({ ...g, instanceIds: g.instanceIds.slice() })) : null; },
     // make the drawings that are out of date and on the screen
     cpDraw() {
       const el = this._cp; if (!el || el.style.display === 'none' || !this._cpParts) return; const sc = this.ui.scene, z = this.cpZoom(), zb = Math.round(Math.log2(z) * 2), W = el.clientWidth || 1, H = el.clientHeight || 1; this._cpZb = zb;
@@ -81,7 +84,7 @@ export function installCplan(ComposeUI) {
         if (on && (part.dirty || part.zb !== zb)) { const plot = { w: b[2] - b[0], h: b[3] - b[1] }, Wp = Math.max(8, Math.round(plot.w * PPM)), scale = z / PPM;
           try { const D = plantingDrawing(part.arr, { ...this.cpOpts(part.arr), plot, origin: { x: b[0], y: b[1] }, ring: part.rings, W: Wp, scale, zoomable: true, labels: z >= 15 ? true : z >= 6 ? 'few' : false, bar: false, paper: !!part.rings, uid: 'c4' + part.id.replace(/\W/g, ''),
               attrs: `x="${b[0]}" y="${-b[3]}" width="${plot.w}" height="${plot.h}" overflow="visible"` });
-            part.g.innerHTML = D.svg; part.groups = D.shown.drifts; part.n = part.arr.length; made++; }
+            part.g.innerHTML = D.svg; part.groups = D.shown.drifts; part.list = D.groups; part.n = part.arr.length; made++; }
           catch (e) { console.warn('community plan', part.id, e); part.g.innerHTML = ''; part.groups = 0; }
           part.dirty = false; part.zb = zb; part.th = null; }
         groups += part.groups || 0; plants += part.arr.length; }

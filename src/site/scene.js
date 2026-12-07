@@ -14,6 +14,7 @@ import { paintClassed } from './analysis.js';
 const GROUND_STEP = 2;          // m, display mesh (queries use the 1 m grid)
 const LIFT = 0.04;              // m, lines above the surface they lie on
 const DEG = Math.PI / 180;
+const LENS_MIN = 3.2, LENS_EYE = 1.6;      // the perspective lens: metres between the eye and the point looked at, and the least height of the eye above the ground
 export const VIEW_PRESETS = { axo: { az: 292, el: 38 }, plan: { az: 0, el: 90 } };
 
 const ease = (t) => 1 - Math.pow(1 - t, 3);
@@ -140,6 +141,9 @@ export class SiteScene {
       if (V.candidatePlantable) for (const k of m.candidates) { g.fillStyle = F.candidate; g.fill(this._path(k.geometry), 'evenodd'); }
       if (V.fixedElements) for (const f of m.fixed) if (f.kind === 'waterFeature') { g.fillStyle = F.water; g.fill(this._path(f.geometry), 'evenodd'); }
     }
+    if (this.quiet && !this.exploded) { const b = this.uvBox, k = this.gk, W = c.width, H = c.height; g.save(); g.lineWidth = 1;
+      for (const [step, col] of [[5, '#F0F1EC'], [25, '#E4E7DF']]) { g.strokeStyle = col; g.beginPath(); for (let u = Math.ceil(b[0] / step) * step; u <= b[2]; u += step) { const x = Math.round((u - b[0]) * k) + 0.5; g.moveTo(x, 0); g.lineTo(x, H); } for (let v = Math.ceil(b[1] / step) * step; v <= b[3]; v += step) { const y = Math.round((b[3] - v) * k) + 0.5; g.moveTo(0, y); g.lineTo(W, y); } g.stroke(); }
+      g.restore(); }
     this.gTex.needsUpdate = true; this.requestRender();
   }
 
@@ -285,6 +289,9 @@ export class SiteScene {
   }
   explodePoints() { const pts = this.sitePoints(), L = this.explodeLevels(), top = L[L.length - 1]; for (const p of this.sitePoints()) pts.push([p[0], p[1], p[2] + top.dy]); return pts; }
   setLayer(id, on) { if (this.vis[id] === !!on) return; this.vis[id] = !!on; this.applyVisibility(); }
+  // A QUIET GROUND (04 with no site layer shown): the terrain surface stays where it is and carries the beds; its edge lines and
+  // skirt step out and a light 5 m grid, square to the mall, gives the scale. A way of drawing: no geometry changes.
+  setQuiet(on) { on = !!on; if (!!this.quiet === on) return; this.quiet = on; const g = this.layers.ground; if (g) for (const c of g.children) if (c !== this.ground && c !== this.overlay) c.visible = !on; this.paintGround(); }
   setTreeMode(mode) { // solid | veil | outline
     this.treeMode = mode; const f = this.crownFill;
     f.opacity = mode === 'solid' ? 1 : mode === 'veil' ? (this.view === 'plan' ? 0.26 : 0.5) * this.crownK : 0; f.visible = mode !== 'outline'; f.needsUpdate = true; this.requestRender();
@@ -488,8 +495,15 @@ export class SiteScene {
   // (a little further, as the Plant Representation Lab does: what is near is drawn larger and needs room).
   setLens(on) { if (!!this.lens === !!on) return; this.lens = on ? new THREE.PerspectiveCamera(30, 1, 0.05, 6000) : null; this.requestRender(); }
   get drawCamera() {
-    const L = this.lens; if (!L) return this.camera; const t = this.controls.target, d = this.camera.position.clone().sub(t).normalize(), dist = Math.max(0.6, ((this.h || 1) / 2 / this.camera.zoom / Math.tan((L.fov * DEG) / 2)) * 1.16);
-    L.aspect = (this.w || 1) / (this.h || 1); L.near = Math.max(0.05, dist * 0.02); L.far = dist + 3000; L.position.copy(t).addScaledVector(d, dist); L.up.set(0, 1, 0); L.lookAt(t); L.updateProjectionMatrix(); L.updateMatrixWorld(); L.userData.distance = dist; return L;
+    const L = this.lens; if (!L) return this.camera; const t = this.controls.target.clone(), d = this.camera.position.clone().sub(t).normalize(), dist = Math.max(LENS_MIN, ((this.h || 1) / 2 / this.camera.zoom / Math.tan((L.fov * DEG) / 2)) * 1.16);
+    // A lens has a place in space, the parallel camera does not: the point looked at is put on the ground (the parallel camera
+    // may hold its target anywhere along its axis), the eye stays LENS_MIN metres away from it and at eye height above the ground
+    // at least, and what stands closer to the eye than a sixth of that distance is not drawn. So a zoom never ends inside a
+    // plant or under the terrain.
+    const gy = (X, Z) => { const z = this.zAt(X + this.cx, this.cy - Z); return (Number.isFinite(z) ? z : this.z0) - this.z0; };
+    if (d.y > 0.05) for (let i = 0; i < 3; i++) t.addScaledVector(d, -(t.y - gy(t.x, t.z)) / d.y);
+    L.position.copy(t).addScaledVector(d, dist); const low = gy(L.position.x, L.position.z) + LENS_EYE; if (L.position.y < low) L.position.y = low;
+    L.aspect = (this.w || 1) / (this.h || 1); L.near = Math.max(0.3, dist * 0.16); L.far = dist + 3000; L.up.set(0, 1, 0); L.lookAt(t); L.updateProjectionMatrix(); L.updateMatrixWorld(); L.userData.distance = dist; return L;
   }
 
   // ---------------------------------------------------------------- picking: against world geometry, never against what is on screen

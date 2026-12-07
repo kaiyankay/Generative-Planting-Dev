@@ -133,7 +133,7 @@ export function installBrush(ComposeUI) {
     },
     // the plants shown so far are drawn at most once a frame (in 3D the whole renderer is rebuilt: a little less often)
     strokeDraw(now) { const run = () => { this._sd = null; if (!this.on || !this.stroke) return; this.syncScene(); this.strokeNote(); }; if (now) { clearTimeout(this._sd); return run(); } if (this._sd) return; this._sd = setTimeout(run, this.ui.S.view === 'axo' ? 110 : 16); },
-    strokeNote() { const S = this.stroke, el = this.$('#cmptrial'), c = el && el.querySelector('[data-cmp-strokecount]'); if (S && c) { c.textContent = `${S.shown.size} of ${S.plants.length} plants`; c.parentElement.dataset.shown = String(S.shown.size); } else this.renderTrial(); },
+    strokeNote() { const S = this.stroke, el = this.$('#cmptrial'), c = el && el.querySelector('[data-cmp-strokecount]'); if (S && c) { c.textContent = `${S.shown.size} of ${S.plants.length} plants`; c.parentElement.dataset.shown = String(S.shown.size); const k = el.querySelector('[data-cmp-strokeleft]'); if (k) k.textContent = S.plants.length > S.shown.size ? ` · ${S.plants.length - S.shown.size} more` : ''; } else this.renderTrial(); },
     strokeUp(e) {
       const K = this._stroking; if (!K || e.pointerId !== K.id) return; this._stroking = null; this.ui.scene.controls.enabled = true; this._strokeAt = performance.now(); clearTimeout(this._sd); this._sd = null; const S = this.stroke; if (!S) return;
       if (S.shown.size >= S.plants.length) { this.strokeComplete(); return; } this.ui.refresh();
@@ -145,12 +145,12 @@ export function installBrush(ComposeUI) {
       if (res && res.result && S.hash && res.result.hash !== S.hash) this.toast('The bed was set out again when it was completed: something else had changed in between. What is drawn now is what is kept.', 'warn');
       return res;
     },
-    strokeCancel(quiet = false) { if (!this.stroke) return; this.stroke = null; this._stroking = null; this.ui.scene.controls.enabled = true; this.brushRing(null); if (!quiet) this.toast('The painted preview was removed. Nothing was placed.'); this.ui.refresh(); },
+    strokeCancel(quiet = false) { if (!this.stroke) return; this.stroke = null; this._stroking = null; this._trailKey = ''; this.ui.scene.controls.enabled = true; this.brushRing(null); if (!quiet) this.toast('The painted preview was removed. Nothing was placed.'); this.ui.refresh(); },
     strokePlants() { const S = this.stroke; if (!S) return []; if (S.rev !== this.P.rev || this.mixId !== S.mixId || this.tool !== 'place') { this.stroke = null; return []; } return S.plants.filter((q) => S.shown.has(q.id)); },
     renderTrial() {
       const S = this.stroke; if (!S || (this.refine && this.refine.preview)) return renderTrial0.call(this);
       const el = this.$('#cmptrial'), m = this.mix(S.mixId), n = S.shown.size, N = S.plants.length; el.hidden = false; el.dataset.cmpTrial = 'stroke';
-      el.innerHTML = `<span class="what" data-cmp-stroke data-shown="${n}" data-total="${N}"><b>${esc(short(m ? m.name : ''))}</b> on ${esc(this.bedName(S.T.bedIds[0]))} · <span data-cmp-strokecount>${n} of ${N} plants</span> shown · keep painting, or complete the bed · <i>nothing is in the design yet</i></span><button type="button" data-act="strokeCancel" data-cmp-strokecancel>Cancel</button><button type="button" class="primary" data-act="strokeComplete" data-cmp-strokecomplete title="Keeps the whole result the engine set out for this bed: the plants already shown stay exactly where they are, the rest appear.">Complete bed</button>`;
+      el.innerHTML = `<span class="what" data-cmp-stroke data-shown="${n}" data-total="${N}"><b>${esc(short(m ? m.name : ''))}</b> on ${esc(this.bedName(S.T.bedIds[0]))} · <span data-cmp-strokecount>${n} of ${N} plants</span> shown · keep painting, or complete the bed · <i>nothing is in the design yet</i></span><button type="button" data-act="strokeCancel" data-cmp-strokecancel title="Takes the painted preview away. Nothing was placed; the other beds are as they were. Esc does the same.">Cancel</button><button type="button" class="primary" data-act="strokeComplete" data-cmp-strokecomplete title="Keeps the whole result the engine set out for this bed: the plants already shown stay exactly where they are, the rest appear.">Complete bed<span data-cmp-strokeleft>${N > n ? ` · ${N - n} more` : ''}</span></button>`;
     },
   });
 }

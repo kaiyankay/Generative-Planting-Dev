@@ -35,7 +35,7 @@ function plantingNodes(ui) {
 
 export function renderLayerTree(ui, host, { readOnly = false, onClose = null } = {}) {
   const h = ui.h, S = ui.S, P = ui.project, L = P.d.layers, step = S.step, stage = step === 'site' ? 1 : step === 'conditions' || step === 'beds' ? 2 : step === 'mix' ? 3 : step === 'compose' ? 4 : 5, V = ui.vis();
-  const fold = (id, title, kids, { count = null, depth = 0 } = {}) => { const open = id in L.folders ? L.folders[id] !== false : id === 'site' ? stage === 1 : !id.startsWith('mix:') || true, d = h('div', { class: 'lt-group' + (open ? ' open' : ''), 'data-lt-group': id, style: depth ? `--lt-d:${depth}` : null });
+  const fold = (id, title, kids, { count = null, depth = 0 } = {}) => { const open = id in L.folders ? L.folders[id] !== false : id === 'site' ? stage === 1 || stage === 4 : !id.startsWith('mix:') || true, d = h('div', { class: 'lt-group' + (open ? ' open' : ''), 'data-lt-group': id, style: depth ? `--lt-d:${depth}` : null });
     d.append(h('button', { class: 'lt-head', 'aria-expanded': String(open), 'data-lt-fold': id, onclick: () => { L.folders[id] = !open; P.save(); ui.refresh(); requestAnimationFrame(() => ui.relayout()); } }, h('i', { class: 'chev', 'aria-hidden': 'true' }, open ? '⌄' : '›'), h('span', {}, title), count != null ? h('small', {}, String(count)) : null));
     if (open) d.append(h('div', { class: 'lt-kids' }, kids)); return d; };
   const row = ({ key, label, vis, onVis, sel = false, onSel = null, lock = null, onLock = null, onMenu = null, tip = null, count = null, attr = 'data-lt-row' }) => h('div', { class: 'lt-row' + (sel ? ' sel' : '') + (vis ? '' : ' off'), [attr]: key, title: tip },
@@ -46,7 +46,7 @@ export function renderLayerTree(ui, host, { readOnly = false, onClose = null } =
 
   const out = [h('header', { class: 'lt-top' }, h('h2', {}, 'Layers'), readOnly ? h('small', {}, 'read only') : null, onClose ? h('button', { class: 'x', 'aria-label': 'Close layers', 'data-lt-close': '', onclick: onClose }, '×') : null)];
   // ---- Site
-  out.push(fold('site', 'Site', SITE_ROWS.map(([k, label, tip]) => row({ key: 'site.' + k, label, tip, vis: !!S.base[k], onVis: () => { S.base[k] = !S.base[k]; if (!S.base[k]) ui.layerHiddenNow(k); ui.applyAll(); }, sel: stage === 1 && ui.siteObj === k, onSel: stage === 1 && !readOnly ? () => { ui.siteObj = ui.siteObj === k ? null : k; S.inspect = null; S.sel = []; ui.applyAll(); } : null }))));
+  out.push(fold('site', 'Site', SITE_ROWS.map(([k, label, tip]) => row({ key: 'site.' + k, label, tip, vis: ui.siteVis(k), onVis: () => { const on = !ui.siteVis(k); ui.setSiteVis(k, on); if (!on) ui.layerHiddenNow(k); ui.applyAll(); }, sel: stage === 1 && ui.siteObj === k, onSel: stage === 1 && !readOnly ? () => { ui.siteObj = ui.siteObj === k ? null : k; S.inspect = null; S.sel = []; ui.applyAll(); } : null }))));
   // ---- Spatial design
   if (stage >= 2) {
     const mode = step === 'conditions' ? 'conditions' : step === 'beds' ? (S.zones ? 'zones' : 'beds') : null, n = ui.ws.beds.length;

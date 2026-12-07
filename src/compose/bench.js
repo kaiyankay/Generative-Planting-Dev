@@ -55,7 +55,7 @@ const BRUSH_KIND = { paint: 'area_fill', fill: 'area_fill', row: 'row', pattern:
 const pc = (v) => Math.round(v * 100);
 
 export function installBench(ComposeUI) {
-  const P0 = ComposeUI.prototype, B = { renderSum: P0.renderSum, sync: P0.sync, pickAssign: P0.pickAssign, renderTrial: P0.renderTrial, strokeCancel: P0.strokeCancel, render: P0.render, renderTools: P0.renderTools, renderInspector: P0.renderInspector, setTool: P0.setTool, pick: P0.pick, onMove: P0.onMove, pickUp: P0.pickUp, enter: P0.enter, brushRun: P0.brushRun, monthPlay: P0.monthPlay, cursorState: P0.cursorState, helpText: P0.helpText, syncScene: P0.syncScene, setView: P0.setView };
+  const P0 = ComposeUI.prototype, B = { renderSum: P0.renderSum, sync: P0.sync, pickAssign: P0.pickAssign, renderTrial: P0.renderTrial, strokeCancel: P0.strokeCancel, render: P0.render, renderTools: P0.renderTools, renderInspector: P0.renderInspector, setTool: P0.setTool, pick: P0.pick, onMove: P0.onMove, pickUp: P0.pickUp, enter: P0.enter, leave: P0.leave, fit: P0.fit, brushRun: P0.brushRun, monthPlay: P0.monthPlay, cursorState: P0.cursorState, helpText: P0.helpText, syncScene: P0.syncScene, setView: P0.setView };
   Object.assign(P0, {
     // ---------------------------------------------------------------- DOM added to the page (once)
     benchDom() {
@@ -71,7 +71,13 @@ export function installBench(ComposeUI) {
     // what is to report is one quiet count in the dock (renderDock); the line over the canvas is there while the checks are shown,
     // or while a placement waits to be re-checked
     renderSum() { B.renderSum.call(this); const el = this.$('#cmpsum'); if (el && !el.hidden && !this.show.diag && !(this.P && this.waiting().length)) el.hidden = true; },
-    enter() { B.enter.call(this); this.focusOn = false; if (this.P && !this.ui.scene._userMoved) setTimeout(() => { if (this.on && !this.ui.scene._userMoved) this.fitSite(false); }, 80); if (this.pendingBrush && this.P && this.mix(this.pendingBrush)) { const id = this.pendingBrush; this.pendingBrush = null; setTimeout(() => this.on && this.pickUp(id), 60); } },
+    // 04 has a camera of its own. It opens on the WORKING SCALE (fitWork: the bed in hand, the scope chosen in 03, or the bed that
+    // is still open with its neighbours) and, coming back from another stage, on the view the designer left it in.
+    enter(from) { B.enter.call(this, from); this.focusOn = false; const ui = this.ui, W = this._camWork, fresh = !W || !!this.pendingBrush; this._opened = false;
+      if (this.P) setTimeout(() => { if (!this.on) return; this._opened = true; if (fresh) return this.fitWork(false); if (W.view === 'axo' && ui.S.view !== 'axo') this.setView('axo'); setTimeout(() => { if (!this.on) return; ui.scene._cancelTween(); ui.cam.target = null; ui.scene.setCamera(W.cam); if (ui.scene._after) ui.scene._after(); ui.scene._userMoved = true; }, W.view === 'axo' ? 60 : 0); }, 80);
+      if (this.pendingBrush && this.P && this.mix(this.pendingBrush)) { const id = this.pendingBrush; this.pendingBrush = null; setTimeout(() => this.on && this.pickUp(id), 60); } },
+
+    leave() { if (this.P && this._opened) this._camWork = { cam: this.ui.scene.getCamera(), view: this.ui.S.view === 'axo' ? 'axo' : 'plan' }; return B.leave.call(this); },
 
     // ---------------------------------------------------------------- the recipe as a brush: can it be run as it stands
     // Phase 03 decides (recipe.js · recipeOf, and the required roles of its system); the engine's own reading says stale.
@@ -117,7 +123,8 @@ export function installBench(ComposeUI) {
     erasePick(x, y) { const a = this.asgAt(x, y); if (!a) { this.toast('Nothing is planted here.'); return true; } this._hoverKey = ''; this.hover = null; this.run('remove', { id: a.id }); return true; },
     pick(hit) {
       if (this.tool === 'erase' && this.P && hit && hit.kind === 'ground' && !this.schedOpen) return this.erasePick(hit.x, hit.y);
-      const had = this.asgId; const r = B.pick.call(this, hit);
+      const had = this.asgId, hadBed = this.bedId; const r = B.pick.call(this, hit);
+      if (this.tool === 'select' && this.bedId && this.bedId !== hadBed) setTimeout(() => this.focusBedSoft(), 120);
       // a planted area was selected by hand: its plants are what the dock shows
       if (this.tool === 'select' && this.asgId && this.asgId !== had && this.dockTab !== 'plants' && !this.edit) { this.dockTab = 'plants'; this.renderDock(); }
       return r;
@@ -167,10 +174,40 @@ export function installBench(ComposeUI) {
     // the camera: the whole design, or what is selected, in the part of the window no panel covers. The direction of view of
     // the 3D drawing is kept (the designer turned it); the plan stays the mall-aligned plan.
     fitDir() { const ui = this.ui; return ui.S.view === 'axo' ? {} : { az: ui.planAz(), el: 90 }; },
-    fitSite(animate = true) { const ui = this.ui, P = this.P; if (!this.on || !P) return; ui.scene._cancelTween(); ui.scene._userMoved = false; ui.cam.fit({ kind: 'site' }, { animate, ...this.fitDir() }); },
+    // the ground of some beds as points, with air about them (pad: a share of their extent along and across the mall, 3 m at least)
+    bedPts(ids, pad = 0) {
+      const ui = this.ui, m = ui.model, sc = ui.scene, pts = []; for (const id of ids) { const b = this.bed(id); if (b) pts.push(...sc.extentPoints(b.geometry)); } if (!pts.length || !pad) return pts;
+      let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity; for (const p of pts) { const [u, v] = m.uv(p[0], p[1]); u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+      const du = Math.max(3, (u1 - u0) * pad), dv = Math.max(3, (v1 - v0) * pad); for (const [u, v] of [[u0 - du, v0 - dv], [u1 + du, v0 - dv], [u1 + du, v1 + dv], [u0 - du, v1 + dv]]) { const q = m.xy(u, v); pts.push([q[0], q[1], sc.zAt(q[0], q[1])]); } return pts;
+    },
+    // the beds 04 opens on: the bed in hand; else the scope carried from 03; else the bed that is still open, or the first
+    // one, with its two nearest neighbours. Never an empty stretch of the site.
+    workBeds() {
+      const P = this.P, beds = P.out.beds; if (!beds.length) return []; if (this.bedId && this.bed(this.bedId)) return [this.bedId];
+      try { const sc = this.ui.mix.s.scope || {}; if (sc.kind === 'bed' && this.bed(sc.bedId)) return [sc.bedId]; if (sc.kind === 'selectedBeds') { const ids = (sc.bedIds || []).filter((id) => this.bed(id)); if (ids.length) return ids; } if (sc.kind === 'zone') { const z = P.out.zones.find((x) => x.zoneId === sc.zoneId); if (z && this.bed(z.bedId)) return [z.bedId]; } } catch { /* no scope to read */ }
+      if (beds.length <= 3) return beds.map((b) => b.bedId);
+      const planted = new Set(P.plan.list.flatMap((a) => a.bedIds)), c = (b) => { const p = this.ui.scene.extentPoints(b.geometry); let x = 0, y = 0; for (const q of p) { x += q[0]; y += q[1]; } return [x / (p.length || 1), y / (p.length || 1)]; }, T = beds.find((b) => !planted.has(b.bedId)) || beds[0], ct = c(T);
+      return [T, ...beds.filter((b) => b !== T).map((b) => ({ b, d: Math.hypot(c(b)[0] - ct[0], c(b)[1] - ct[1]) })).sort((a, b) => a.d - b.d).slice(0, 2).map((x) => x.b)].map((b) => b.bedId);
+    },
+    fitTo(points, animate = true, maxZoom = 44) { const ui = this.ui; if (!points.length) return; ui.scene._cancelTween(); ui.scene._userMoved = false; ui.cam.fit({ kind: 'points', points }, { animate, maxZoom, ...this.fitDir() }); },
+    fitWork(animate = true) { const P = this.P; if (!this.on || !P) return; const ids = this.workBeds(); if (!ids.length) return this.ui.cam.fit({ kind: 'site' }, { animate, ...this.fitDir() }); this.fitTo(this.bedPts(ids, ids.length === 1 ? 0.3 : 0.05), animate); },
+    // the page's own first fit (compose.js · render) is the opening view of the stage
+    fit(animate = true) { if (this.ui.S.view === 'section') return B.fit.call(this, animate); if (this.focusOn && this.bed()) return this.fitSel(animate); if (this._opened) return; this._opened = true; if (this.ui.scene._userMoved || (this._camWork && !this.pendingBrush)) return; /* a camera named by the link, or the view 04 was left in */ return this.fitWork(false); },
+    // ALL BEDS: every planting bed of the design, in the part of the window no panel covers
+    fitSite(animate = true) { const P = this.P; if (!this.on || !P) return; const ids = P.out.beds.map((b) => b.bedId); if (!ids.length) return this.ui.cam.fit({ kind: 'site' }, { animate, ...this.fitDir() }); this.fitTo(this.bedPts(ids, 0.02), animate, 30); },
     fitSel(animate = true) {
-      const ui = this.ui, P = this.P, a = this.asgId ? P.plan.get(this.asgId) : null, b = this.bed(a ? a.bedIds[0] : this.bedId); if (!b) { this.toast('Select a bed or a planted area first.'); return; }
-      ui.scene._cancelTween(); ui.scene._userMoved = false; ui.cam.fit({ kind: 'points', points: ui.scene.extentPoints(b.geometry) }, { animate, ...this.fitDir() });
+      const P = this.P, a = this.asgId ? P.plan.get(this.asgId) : null, b = this.bed(a ? a.bedIds[0] : this.bedId); if (!b) { this.toast('Select a bed or a planted area first.'); return; }
+      this.fitTo(this.bedPts([b.bedId], 0.06), animate, 64);
+    },
+    // another bed was selected: the view goes to it only when it is not already well in sight (off the free part of the window, or
+    // small in it), and keeps its neighbours in the picture. Never while a brush is held or something is being drawn.
+    focusBedSoft(id = this.bedId) {
+      const ui = this.ui, sc = ui.scene, b = this.bed(id); if (!b || !this.on || this.tool !== 'select' || this.stroke || this.moving || ui.busy() || (this.refine && this.refine.drawing) || sc._tween) return false;
+      const pts = sc.extentPoints(b.geometry); let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const p of pts) { const s = sc.project(p[0], p[1], p[2]); x0 = Math.min(x0, s[0]); y0 = Math.min(y0, s[1]); x1 = Math.max(x1, s[0]); y1 = Math.max(y1, s[1]); }
+      const S = ui.cam.safeRect((x1 - x0 || 1) / (y1 - y0 || 1)), sw = S[2] - S[0], sh = S[3] - S[1], big = Math.max((x1 - x0) / sw, (y1 - y0) / sh), ox = Math.max(0, Math.min(x1, S[2]) - Math.max(x0, S[0])), oy = Math.max(0, Math.min(y1, S[3]) - Math.max(y0, S[1])), seen = (ox * oy) / Math.max(1, (x1 - x0) * (y1 - y0));
+      if (big >= 1 && seen > 0.2) return false;                    /* a close view inside the bed: left alone */
+      if (seen >= 0.8 && big >= 0.34) return false;                /* well in sight already */
+      this.fitTo(this.bedPts([b.bedId], 0.3), true); return true;
     },
     syncScene() { const ui = this.ui, ov = ui.overview; if (ui.scene.setLens) ui.scene.setLens(ui.S.view === 'axo' && !!ov && ov.o.lens === 'persp'); return B.syncScene.call(this); },
 
@@ -209,20 +246,24 @@ export function installBench(ComposeUI) {
         S = this.stroke = { spec, T, mixId: m.id, plants: null, hash: null, shown: new Set(), rev: P.rev, ms: 0, passes: 0, path: [], t0: performance.now() }; this.bedId = T.bedIds[0];
         this.solveAsync(spec).then((r) => { if (this.stroke !== S) return; if (r.rev !== this.P.rev || !r.pv.ok || !r.pv.result || !r.pv.result.ok || !r.pv.result.plants.length) { const why = r.pv && !r.pv.ok ? r.pv.message : r.pv && r.pv.result && !r.pv.result.ok ? (r.pv.result.reasons || [])[0] : null; this.strokeCancel(true); this.toast(r.pv && r.pv.code === 'OVERLAP' ? 'This ground is planted already: click it to replace or keep what is there.' : `Nothing could be set out here${why ? ': ' + why : '.'}`, 'warn'); return; }
           S.solved = { pv: r.pv, rev: r.rev }; S.plants = r.pv.result.plants; S.hash = r.pv.result.hash; S.ms = r.ms; S.thread = r.thread; S.wait = Math.round(performance.now() - S.t0);
-          for (let i = 0; i < S.path.length; i++) { const a = S.path[Math.max(0, i - 1)], b = S.path[i]; this.strokeReveal(a[0], a[1], b[0], b[1]); } S.path = [];
+          for (let i = 0; i < S.path.length; i++) { const a = S.path[Math.max(0, i - 1)], b = S.path[i]; this.strokeReveal(a[0], a[1], b[0], b[1]); } if (!S.shown.size && S.path.length) this.strokeNearest(S.path[S.path.length - 1]); S.path = []; this._trailKey = ''; this.ui.paint();
           if (!this._stroking && S.shown.size >= S.plants.length) return this.strokeComplete(); this.strokeDraw(true); this.ui.refresh(); }); }
       S.passes++; this._stroking = { id: e.pointerId, last: [g.x, g.y] }; this.ui.scene.controls.enabled = false; this._hoverKey = ''; this.hover = null;
-      if (S.plants) this.strokeReveal(g.x, g.y, g.x, g.y); else S.path.push([g.x, g.y]); this.brushRing(g); this.strokeDraw(true); if (!S.plants) this.renderTrial();
+      if (S.plants) { if (!this.strokeReveal(g.x, g.y, g.x, g.y) && !S.shown.size) this.strokeNearest([g.x, g.y]); } else { S.path.push([g.x, g.y]); this.strokeTrail(true); } this.brushRing(g); this.strokeDraw(true); if (!S.plants) this.renderTrial();
     },
     strokeMove(e) {
       const K = this._stroking; if (!K) { if (this.on && this._brushBound && e.target === this.ui.canvas && !e.buttons && this.canStroke()) this.brushRing(this.gAt(e)); else if (this._ring) this.brushRing(null); return; }
       if (e.pointerId !== K.id || !this.stroke) return; const g = this.gAt(e); if (!g) return; const S = this.stroke; let n = 0;
-      if (S.plants) n = this.strokeReveal(K.last[0], K.last[1], g.x, g.y); else S.path.push([g.x, g.y]); K.last = [g.x, g.y]; this.brushRing(g); if (n) this.strokeDraw(false);
+      if (S.plants) n = this.strokeReveal(K.last[0], K.last[1], g.x, g.y); else { S.path.push([g.x, g.y]); this.strokeTrail(false); } K.last = [g.x, g.y]; this.brushRing(g); if (n) this.strokeDraw(false);
     },
     strokeUp(e) {
       const K = this._stroking; if (!K || e.pointerId !== K.id) return; this._stroking = null; this.ui.scene.controls.enabled = true; this._strokeAt = performance.now(); clearTimeout(this._sd); this._sd = null; const S = this.stroke; if (!S) return;
       if (S.plants && S.shown.size >= S.plants.length) { this.strokeComplete(); return; } this.ui.refresh();
     },
+    /* the way of the brush while the bed is still being set out: drawn on the ground at once, so the first drag is answered */
+    strokeTrail(now) { const run = () => { this._tt = null; const S = this.stroke; this._trailKey = S && !S.plants ? 't' + S.path.length : ''; if (this.on) this.ui.paint(); }; if (now) { clearTimeout(this._tt); return run(); } if (!this._tt) this._tt = setTimeout(run, 40); },
+    /* a stroke that passed no plant (a short one, a small brush) still shows something: the plants of the result nearest to it */
+    strokeNearest(at) { const S = this.stroke; if (!S || !S.plants || !S.plants.length) return 0; let best = null, bd = Infinity; for (const q of S.plants) { const d = Math.hypot(q.x - at[0], q.y - at[1]) - q.radiusM; if (d < bd) { bd = d; best = q; } } if (!best) return 0; const R = Math.max(this.brushR || BRUSH.start, bd + best.radiusM + 0.01); let n = 0; for (const q of S.plants) if (!S.shown.has(q.id) && Math.hypot(q.x - at[0], q.y - at[1]) <= R + q.radiusM * 0.5) { S.shown.add(q.id); n++; } return n; },
     strokePlants() { const S = this.stroke; if (!S) return []; if (S.rev !== this.P.rev || this.mixId !== S.mixId || this.tool !== 'place') { this.stroke = null; return []; } return S.plants ? S.plants.filter((q) => S.shown.has(q.id)) : []; },
     strokeComplete() {
       const S = this.stroke; if (!S) return null; if (!S.plants) { this.toast('The bed is still being set out: one moment.'); return null; }
@@ -235,7 +276,7 @@ export function installBench(ComposeUI) {
     renderTrial() {
       const S = this.stroke; if (!S || S.plants || (this.refine && this.refine.preview)) return B.renderTrial.call(this);
       const el = this.$('#cmptrial'), m = this.mix(S.mixId); el.hidden = false; el.dataset.cmpTrial = 'stroke';
-      el.innerHTML = `<span class="what" data-cmp-stroke data-shown="0" data-total=""><b>${esc(short(m ? m.name : ''))}</b> on ${esc(this.bedName(S.T.bedIds[0]))} · <span class="solving" data-cmp-solving>setting the bed out…</span> keep painting · <i>nothing is in the design yet</i></span><button type="button" data-act="strokeCancel" data-cmp-strokecancel>Cancel</button>`;
+      el.innerHTML = `<span class="what" data-cmp-stroke data-shown="0" data-total=""><b>${esc(short(m ? m.name : ''))}</b> on ${esc(this.bedName(S.T.bedIds[0]))} · <span class="solving" data-cmp-solving>setting the bed out…</span> your stroke is kept: the plants come up along it · <i>nothing is in the design yet</i></span><button type="button" data-act="strokeCancel" data-cmp-strokecancel>Cancel</button>`;
     },
     // FILL: the same solve, asked for with a click. Values still open, planted ground, a region or a pattern go the page's own way.
     pickAssign(x, y, b) {
@@ -268,7 +309,7 @@ export function installBench(ComposeUI) {
         if (bk) return btn(id, label, tip, { dim: !(k === bk) && !has(bk) });
         if (id === 'move') return btn(id, label, nSel === 1 ? tip : 'Select one plant first, then Move.', { dim: nSel !== 1 });
         if (id === 'trim') return btn(id, label, tip, { dim: !this.trimTargets().length });
-        return btn(id, label, tip, { on: id === 'select' ? T === 'select' && !(R && R.drawing) : T === id }); }).join('') + `<span class="tooldivider" aria-hidden="true"></span><button type="button" class="${this.layersOpen ? 'on' : ''}" aria-pressed="${this.layersOpen}" data-act="btool" data-tool="layers" data-cmp-btool="layers" aria-label="Layers" title="Layers · show, hide, isolate and lock what is planted">${ICON.layers}</button>`;
+        return btn(id, label, tip, { on: id === 'select' ? T === 'select' && !(R && R.drawing) : T === id }); }).join('') + `<span class="tooldivider" aria-hidden="true"></span><button type="button" class="${this.layersOpen ? 'on' : ''}" aria-pressed="${this.layersOpen}" data-act="btool" data-tool="layers" data-cmp-btool="layers" aria-label="Layers" title="Layers · the site (buildings, paths, existing trees, terrain) and what is planted: show, hide, lock">${ICON.layers}</button>`;
     },
     // beside the strip: what the tool in hand needs, and nothing while Select is held
     renderOpts() {
@@ -294,9 +335,9 @@ export function installBench(ComposeUI) {
     renderTools() {
       const ui = this.ui, ov = ui.overview, v = ui.S.view, now = this.repNow(), persp = !!ov && ov.o.lens === 'persp', three = v === 'axo', st = ov ? ov.style : 'B', L = this._live3d;
       const b = (on, act, data, label, tip, extra = '') => `<button type="button" class="${on ? 'on' : ''}" aria-pressed="${on}" data-act="${act}" ${data} title="${esc(tip)}" ${extra}>${label}</button>`;
-      const more = this.viewMore ? `<div class="vb-more" data-cmp-viewmore><div class="vb-sec"><span>3D drawing</span><div class="seg">${b(st === 'B', 'style3d', 'data-value="B" data-cmp-style="B"', 'Tone', 'Plants as volumes in light')}${b(st === 'A', 'style3d', 'data-value="A" data-cmp-style="A"', 'Line', 'Fine-line drawing')}</div></div>${[['layer', 'data-layer="diag" data-cmp-layer="diag"', this.show.diag, 'Diagnostics', 'Empty positions, edge restrictions, plants whose fit is unknown'], ['layer', 'data-layer="areas" data-cmp-layer="areas"', this.show.areas, 'Mix areas', 'Which brush holds which ground'], ['context', 'data-cmp-context', !!ui.S.context, 'Site context', 'Buildings, paving and tree crowns at full strength']].map(([act, data, on, label, tip]) => `<button type="button" class="vb-check" role="menuitemcheckbox" aria-checked="${!!on}" data-act="${act}" ${data} title="${esc(tip)}"><i aria-hidden="true">${on ? '✓' : ''}</i>${label}</button>`).join('')}${L && L.estimated ? `<small class="vb-note">${L.estimated} drawn at an estimated size (no height on record)</small>` : ''}</div>` : '';
+      const more = this.viewMore ? `<div class="vb-more" data-cmp-viewmore><div class="vb-sec"><span>3D drawing</span><div class="seg">${b(st === 'B', 'style3d', 'data-value="B" data-cmp-style="B"', 'Tone', 'Plants as volumes in light')}${b(st === 'A', 'style3d', 'data-value="A" data-cmp-style="A"', 'Line', 'Fine-line drawing')}</div></div>${[['layer', 'data-layer="diag" data-cmp-layer="diag"', this.show.diag, 'Diagnostics', 'Empty positions, edge restrictions, plants whose fit is unknown'], ['layer', 'data-layer="areas" data-cmp-layer="areas"', this.show.areas, 'Mix areas', 'Which brush holds which ground']].map(([act, data, on, label, tip]) => `<button type="button" class="vb-check" role="menuitemcheckbox" aria-checked="${!!on}" data-act="${act}" ${data} title="${esc(tip)}"><i aria-hidden="true">${on ? '✓' : ''}</i>${label}</button>`).join('')}${L && L.estimated ? `<small class="vb-note">${L.estimated} drawn at an estimated size (no height on record)</small>` : ''}</div>` : '';
       const box = this.$('#cmptools'); box.dataset.cmpRep = now; box.setAttribute('role', 'toolbar'); box.setAttribute('aria-label', 'Drawing');
-      box.innerHTML = `<div class="vb-g" role="group" aria-label="Plan"><span class="vb-l">Plan</span>${b(now === 'community', 'rep', 'data-value="community" data-cmp-rep="community" data-cmp-view="plan"', 'Community', 'Community plan: neighbouring plants of one species as one group, with its count')}${b(now === 'individual', 'rep', 'data-value="individual" data-cmp-rep="individual" data-cmp-view="plan"', 'Individual', 'Individual plan: every plant as its symbol, at its position and spread')}</div><div class="vb-g" role="group" aria-label="3D"><span class="vb-l">3D</span>${b(three && !persp, 'lens3d', 'data-value="axo" data-cmp-rep="3d" data-cmp-view="axo"', 'Axo', 'The same plants as standing forms, in a parallel view')}${b(three && persp, 'lens3d', 'data-value="persp" data-cmp-lens="persp"', 'Perspective', 'The same scene through a lens, as it is seen on the ground')}</div><span class="vb-sep" aria-hidden="true"></span><button type="button" data-act="fit" data-cmp-fit title="Fit site · the whole design">${ICON.fit}<span>Site</span></button><button type="button" data-act="fitSel" data-cmp-focus ${this.bedId || this.asgId ? '' : 'disabled'} title="Fit selection · the selected bed or planted area">${ICON.sel}<span>Selection</span></button><span class="vb-sep" aria-hidden="true"></span><button type="button" class="${this.viewMore || this.show.diag || this.show.areas ? 'on' : ''}" aria-expanded="${this.viewMore}" data-act="viewMore" data-cmp-more aria-label="Display options" title="Display options">${ICON.more}</button>${more}`;
+      box.innerHTML = `<div class="vb-g" role="group" aria-label="Plan"><span class="vb-l">Plan</span>${b(now === 'community', 'rep', 'data-value="community" data-cmp-rep="community" data-cmp-view="plan"', 'Community', 'Community plan: neighbouring plants of one species as one group, with its count')}${b(now === 'individual', 'rep', 'data-value="individual" data-cmp-rep="individual" data-cmp-view="plan"', 'Individual', 'Individual plan: every plant as its symbol, at its position and spread')}</div><div class="vb-g" role="group" aria-label="3D"><span class="vb-l">3D</span>${b(three && !persp, 'lens3d', 'data-value="axo" data-cmp-rep="3d" data-cmp-view="axo"', 'Axo', 'The same plants as standing forms, in a parallel view')}${b(three && persp, 'lens3d', 'data-value="persp" data-cmp-lens="persp"', 'Perspective', 'The same scene through a lens, as it is seen on the ground')}</div><span class="vb-sep" aria-hidden="true"></span><button type="button" data-act="fit" data-cmp-fit title="All beds · every planting bed of the design">${ICON.fit}<span>All beds</span></button><button type="button" data-act="fitSel" data-cmp-focus ${this.bedId || this.asgId ? '' : 'disabled'} title="Fit selection · the selected bed or planted area">${ICON.sel}<span>Selection</span></button><span class="vb-sep" aria-hidden="true"></span><button type="button" class="${this.viewMore || this.show.diag || this.show.areas ? 'on' : ''}" aria-expanded="${this.viewMore}" data-act="viewMore" data-cmp-more aria-label="Display options" title="Display options">${ICON.more}</button>${more}`;
     },
     renderInspector() {
       const E = this.edit; if (E && E.dock) { this.edit = null; try { B.renderInspector.call(this); } finally { this.edit = E; } } else B.renderInspector.call(this);

@@ -141,6 +141,6 @@ export class ExampleBuilder {
     this.say('Saving the example…'); pr.d.example = { version: EXAMPLE_VERSION, complete: true, builtAt: new Date().toISOString(), beds, recipes: ids, plants: P.plants().length, seed: EXAMPLE_SEED }; pr.d.overview.month = 5; pr.d.overview.focus = 'site';
     try { sessionStorage.removeItem('gp.example.retry'); } catch { /* nothing kept */ }
     pr.note('example', `Main Mall · Composition Example made here: ${EXAMPLE_BEDS.length} beds, ${P.plan.list.length} placements, ${P.plants().length} plants`); pr.save(); this.done = this.total; cmp._fit = (cmp._fit || 0) + 1;
-    setTimeout(() => { try { if (ui.S.step === 'compose' && cmp.fitSite) cmp.fitSite(false); } catch { /* the camera stays */ } }, 160);      /* the example opens on the whole design */
+    setTimeout(() => { try { if (ui.S.step === 'compose' && cmp.fitWork) { cmp._opened = true; cmp.fitWork(false); } } catch { /* the camera stays */ } }, 160);      /* the example opens at the working scale: the open bed and its planted neighbours */
   }
 }

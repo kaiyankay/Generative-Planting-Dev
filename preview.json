@@ -1,6 +1,6 @@
 {
  "preview": "development preview, not a release",
- "sourceBranch": "feature/phase-04-05-design-in-context",
- "sourceCommit": "cd75301d5fc79a6a6cb14eaad4b3323f609c53f3",
- "deployed": "2026-12-07T05:27:57Z"
+ "sourceBranch": "feature/spatial-refinement",
+ "sourceCommit": "0cfcb74b1109b5ccf3bbb577d82eb0acac4432ff",
+ "deployed": "2026-12-07T07:02:14Z"
 }

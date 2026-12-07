@@ -84,7 +84,14 @@ class DesignUI {
   // ---------------------------------------------------------------- what is shown, what is in focus
   vis() { const p = this.S.step === 'beds' && this.S.zones ? PRESET.zones : PRESET[this.S.step] || PRESET.site, o = this.S.dl || {}, v = {}; for (const k of Object.keys(p)) v[k] = k in o ? !!o[k] : p[k]; if (this.S.view === 'section' || this.S.step === 'site') return { classes: false, grid: false, beds: false, overlay: false }; return v; }      // Site Setup is the existing site: nothing the designer drew is shown there (it stays saved and returns in 02)
   // R3.3: in Beds and in Composition the planting leads and the site is a faint reference, until Site context is asked for
-  focused() { const st = this.S.step; return (st === 'beds' || st === 'compose') && !this.S.context && this.S.view !== 'section'; }
+  // SPATIAL REFINEMENT · 04 is the planting workspace: it keeps a visibility of the site rows of its own
+  // (project.d.layers.compose, every row off until the Layers tree shows it), so the beds and what is planted stand alone on
+  // the canvas at their real positions. 01, 02 and 05 read S.base as before and never see what 04 hid. Display only: the
+  // terrain, the crowns, the conditions and the obstacles are read by the engine exactly as when they are drawn.
+  siteVis(k) { if (this.S.step === 'compose') { const c = this.project.d.layers.compose; return !!(c && c[k]); } return !!this.S.base[k]; }
+  setSiteVis(k, on) { if (this.S.step === 'compose') { const L = this.project.d.layers; (L.compose || (L.compose = {}))[k] = !!on; this.project.save(); } else this.S.base[k] = !!on; }
+  siteShown() { return ['buildings', 'hardscape', 'softscape', 'existingTrees', 'fixedElements', 'candidatePlantable', 'contours'].some((k) => this.siteVis(k)); }
+  focused() { const st = this.S.step; if (this.S.view === 'section') return false; return st === 'compose' ? !this.siteShown() : st === 'beds' && !this.S.context; }
   setContext(on) { this.S.context = !!on; this.applyAll(); }
   theme() { const v = this.vis(); return v.classes || v.overlay ? 'analysis' : this.S.step === 'beds' && this.drawing() ? 'drawing' : this.focused() ? 'focus' : this.S.step === 'overview' ? (this.overview ? this.overview.sceneTheme() : 'design') : this.S.step === 'beds' || this.S.step === 'compose' ? 'design' : null; }
   allIds() { return this.model.candidates.map((c) => c.id); }
