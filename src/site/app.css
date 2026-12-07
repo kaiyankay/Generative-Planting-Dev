@@ -1,6 +1,10 @@
-:root { --ink: #3B3F38; --muted: #868A82; --hair: #DADCD6; --paper: #FFFFFF; --accent: #D4573B; --chip: #F4F5F2; font-size: 13px; }
+/* Instrument Sans (SIL OFL 1.1, Copyright 2022 The Instrument Sans Project Authors), self-hosted from google/fonts ofl/instrumentsans:
+   assets/fonts/instrument-sans/ holds the licence. Paths are relative to this file, so a GitHub Pages sub-path works. */
+@font-face { font-family: 'Instrument Sans'; src: url('../../assets/fonts/instrument-sans/InstrumentSans-wdth-wght.ttf') format('truetype'); font-weight: 400 700; font-stretch: 75% 100%; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Instrument Sans'; src: url('../../assets/fonts/instrument-sans/InstrumentSans-Italic-wdth-wght.ttf') format('truetype'); font-weight: 400 700; font-stretch: 75% 100%; font-style: italic; font-display: swap; }
+:root { --font-ui: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", Arial, sans-serif; --ink: #3B3F38; --muted: #868A82; --hair: #DADCD6; --paper: #FFFFFF; --accent: #D4573B; --chip: #F4F5F2; font-size: 13px; }
 * { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; background: var(--paper); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+html, body { height: 100%; margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-ui); font-feature-settings: "kern"; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
 #app { position: fixed; inset: 0; display: grid; grid-template-rows: 1fr; overflow: hidden; }
 #app[data-view="section"] { grid-template-rows: minmax(0, 46fr) minmax(0, 54fr); }
 #stage { position: relative; min-height: 0; overflow: hidden; }
@@ -19,7 +23,9 @@ html, body { height: 100%; margin: 0; background: var(--paper); color: var(--ink
 #views button { border: 0; background: none; padding: 6px 16px; border-radius: 999px; font: inherit; color: var(--muted); cursor: pointer; }
 #views button[aria-selected="true"] { background: var(--ink); color: #fff; }
 #tools { position: absolute; top: 16px; right: 18px; display: flex; gap: 6px; }
-button { font: inherit; color: var(--ink); }
+button, input, select, textarea { font: inherit; color: var(--ink); }
+.latin, i.latin, em.latin, small.latin { font-style: italic; }
+.num, td.num, .stat, [data-num] { font-variant-numeric: tabular-nums; }
 #tools button, .btn { border: 1px solid var(--hair); background: rgba(255,255,255,.94); padding: 6px 12px; border-radius: 999px; cursor: pointer; }
 #tools button:hover, .btn:hover, #views button:hover { border-color: #B9BCB4; }
 #tools button[aria-expanded="true"] { border-color: var(--ink); }
