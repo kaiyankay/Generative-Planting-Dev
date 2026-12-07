@@ -9,7 +9,8 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 export function plantRef(store, plantId) {
   let p = null; try { p = store && store.plant ? store.plant(plantId) : null; } catch { p = null; }
   if (!p) return { plantId, name: null, common: null, commonLevel: null, cultivar: null, photo: null };
-  const ph = (p.references || []).find((r) => r && r.kind === 'photo' && r.thumbUrl) || null, cv = p.taxonRank === 'cultivar' || !!p.cultivar;
+  // a CC BY / BY-SA file must be shown with its author: one whose Commons page states none is held back (completion rerun D04)
+  const ph = (p.references || []).find((r) => r && r.kind === 'photo' && r.thumbUrl && (r.author || !/^cc by/i.test(String(r.licence || '').trim()))) || null, cv = p.taxonRank === 'cultivar' || !!p.cultivar;
   return { plantId, name: p.name, common: (p.commonNames || [])[0] || null, commonLevel: p.commonNameBasis ? p.commonNameBasis.level : null, cultivar: cv ? p.cultivar || null : null,
     photo: ph ? { thumbUrl: ph.thumbUrl, pageUrl: ph.pageUrl, author: ph.author || 'author not recorded', licence: ph.licence, licenceUrl: ph.licenceUrl || null, level: ph.level || 'species', taxon: ph.taxon || null, cultivarPlant: cv } : null };
 }
