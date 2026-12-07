@@ -25,6 +25,13 @@
    "why": "Knowledge Base round 2, 2026-12-06: mature size, light, moisture, flowering, colour and habit researched plant by plant (extension services, botanic gardens, trial reports, breeders and nurseries, government publications), each claim with its source page and a locator checked against that page; rebuilt by tools/kb/build_research_layer.py"
   },
   {
+   "id": "names-photos-2026-12-07",
+   "path": "names_photos.layer.json",
+   "optional": true,
+   "visibility": "public",
+   "why": "Overnight 2026-12-07: English common names (Wikidata P1843, CC0) for records without one, species level for cultivars and marked so; photo references linked (not copied) from Wikimedia Commons with author and open licence per file; rebuilt by tools/kb/build_names_photos.py"
+  },
+  {
    "id": "regional-supplement-2026-11-29",
    "path": "private/regional_supplement.layer.json",
    "optional": true,
