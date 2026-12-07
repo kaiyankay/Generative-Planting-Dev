@@ -24,3 +24,7 @@ export const legacyKind = (m) => { const p = m && m.placementRules ? m.placement
 // how close the plan is looked at (pixels per metre): the whole site, one bed, single plants
 export const LEVELS = { bed: 11, plant: 26 };
 export const levelOf = (zoom) => (zoom >= LEVELS.plant ? 'plant' : zoom >= LEVELS.bed ? 'bed' : 'site');
+
+// a read-only signature of a set of plant instances: their count and a hash of their sorted ids. Written on the page by the
+// drawings (Individual / 3D layer, Community Plan, Overview) so that one can check, by id, that they draw the same plants.
+export const idSig = (list) => { const ids = list.map((q) => String(q.id)).sort(); let h = 2166136261; for (const id of ids) for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return `${ids.length}:${h.toString(16)}`; };

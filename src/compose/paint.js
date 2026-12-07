@@ -29,7 +29,7 @@ import { plan as mixPlan } from '../mixui/forms.js';
 import { PlantLayer } from './plants3d.js';
 import { hasShare } from '../mix/shape.js';
 import { MixError } from '../mix/util.js';
-import { esc, f1, plural, ringOf, short, ANGLES, SEED0, OPEN_STATES, KINDS, KIND_WORD, KIND_TIP, legacyKind } from './shared.js';
+import { esc, f1, plural, ringOf, short, ANGLES, SEED0, OPEN_STATES, KINDS, KIND_WORD, KIND_TIP, legacyKind, idSig } from './shared.js';
 
 const ringsOf = (mp) => mp.flatMap((p) => p);
 const READY_WORD = { stale: 'ready', concept: 'values to confirm', unsupported: 'cannot be placed', provisional: 'values to confirm', nokind: 'choose a kind', validated_input: 'ready' };
@@ -369,7 +369,7 @@ const paint = {
     // R3.3 · the bed looked at leads: with one bed in focus, what is planted in the others steps back (drawing only)
     const fb = this.focusOn && this.bedId && this.tool !== 'place' && !ui.S.context ? this.bedId : null, inFocus = (q) => { const a = P.plan.get(q.assignmentId); return !a || a.bedIds.includes(fb); };
     this.layer.set(plants, (q) => { const st = this.styleOf(q); return { color: st.color, form: st.form, opacity: stale.has(q.assignmentId) ? 0.3 : pv && q.assignmentId === pv.id && !fresh.has(q.id) ? 0.34 : fb && !inFocus(q) ? 0.28 : 1, flag: diag && q.fit === 'unknown' }; }, { key: [P.rev, diag, pv ? pv.result.hash : '', orig, this.layerKey(), [...stale].join(','), fb || '', this.stroke ? this.stroke.shown.size : '', this.live3dWanted()].join('|'), volumes: ui.S.view === 'axo' && !this.live3dWanted(), selectedId: this.plantId || null, footprints: diag });
-    this.layer.show(true); this._plantsShown = plants; this.syncRep(plants); this.syncLines();
+    this.layer.show(true); this._plantsShown = plants; this.ui.app.dataset.cmpShownIds = idSig(plants); this.ui.app.dataset.cmpCommittedIds = idSig(P.plants({ current: true })); this.syncRep(plants); this.syncLines();
   },
   // everything drawn as lines on the ground (each before the crowns of the existing trees, order < 20)
   syncLines() {

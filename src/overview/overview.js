@@ -463,7 +463,7 @@ class OverviewUI {
     for (const q0 of plants) { let q = q0; if (!(q.heightM > 0)) { if (!estimate) { flat.push(q); continue; } q = { ...q0, heightM: this.habit(q0).hb.trial.height, estimated: true }; est++; }
       const info = this.infoOf(q), look = lookOf(info, month), c = this.colours(info, month, look, style);
       list.push({ id: q.id, plantId: this.habit(q).ref.plantId, form: info.form, x: q.x - sc.cx, y: sc.zAt(q.x, q.y) - sc.z0, z: -(q.y - sc.cy), height: q.heightM, spread: q.radiusM * 2, color: c.leaf, flower: c.flower, state: look.state, dim: dimOf ? dimOf(q0) : 0, trial: !!q.estimated }); }
-    geo.set(list); geo.group.visible = true; this._liveKey = k; this._geoKey = null; this._listKey = null; sc.requestRender();
+    geo.set(list); this._liveList = list; geo.group.visible = true; this._liveKey = k; this._geoKey = null; this._listKey = null; sc.requestRender();
     return (this._liveStats = { drawn: plants.length, standing: list.length, flat, estimated: est, ms: Math.round(performance.now() - t0), stats: geo.stats });
   }
   liveOff() { if (!this._live) return; this._live = false; this._liveKey = null; if (!this.on) this.releaseGeo(); this.ui.scene.requestRender(); }
