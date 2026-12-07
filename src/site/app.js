@@ -78,10 +78,11 @@ function applyAll(first) {
   if (ex) for (const b of $('#views').children) if (!('explode' in b.dataset)) b.setAttribute('aria-selected', 'false');
   const dth = design.theme(), analysis = Object.keys(S.env).length > 0 || dth === 'analysis';      // class fills and overlays are read like an analysis layer: the site steps back
   app.dataset.analysis = analysis ? '1' : '0'; app.dataset.planNorth = S.planNorth ? '1' : '0';
-  for (const k of Object.keys(scene.vis)) if (k in S.base) scene.vis[k] = S.solo ? false : S.base[k];      // show alone = the data and nothing else
+  for (const k of Object.keys(scene.vis)) if (k in S.base) scene.vis[k] = S.solo ? false : design.siteVis(k);      // show alone = the data and nothing else · 04 reads its own visibility of the site (design.siteVis)
   if (S.env.elevation && !S.solo) scene.vis.contours = false;                                               // the elevation drawing brings its own 0.5 m contours
   if (S.step === 'overview') design.overview.contextVis(scene.vis);                                         // 05, one bed looked at: the surroundings step out of this view only (S.base is not touched)
-  if (design.focused() && !S.solo) { scene.vis.contours = false; }                                          // the planting leads: terrain lines step out of this view (S.base is not touched)
+  if (design.focused() && S.step !== 'compose' && !S.solo) { scene.vis.contours = false; }
+  scene.setQuiet(S.step === 'compose' && design.focused() && !S.solo);                                       // 04 with no site layer shown: the beds on a quiet ground with a light measured grid                                          // the planting leads: terrain lines step out of this view (S.base is not touched)
   { const cb = document.getElementById('ctxbtn'); if (cb) { cb.hidden = !(S.step === 'beds' && S.view !== 'section'); cb.setAttribute('aria-pressed', String(!!S.context)); cb.dataset.on = S.context ? '1' : '0'; } }
   scene.restyle(analysis ? THEMES.analysis : dth === 'drawing' ? THEMES.drawing : dth === 'focus' ? THEMES.focus : dth === 'landscape' ? THEMES.landscape : dth === 'design' ? THEMES.design : S.focus === 'site' ? THEMES.site : THEMES.planting);
   scene.vis.baseFills = !S.solo; scene.applyVisibility();
@@ -209,9 +210,9 @@ let labels = [], exLabels = [];
 function explodeLabels(on) { for (const l of exLabels) l.e.remove(); exLabels = on ? scene.explodeLevels().map((l) => { const e = h('button', { class: 'lab exlab', 'data-explode-layer': l.key, onclick: () => { design.siteObj = l.key; applyAll(); } }, l.label); $('#labels').append(e); return { e, pos: l.pos }; }) : []; }
 function afterRender() {
   for (const l of exLabels) { const p = scene.project(...l.pos); l.e.style.left = p[0] + 'px'; l.e.style.top = p[1] + 'px'; }
-  const c = scene.getCamera(), showNames = S.base.labels && app.dataset.ui !== '0' && innerWidth >= 760 && !scene.exploded;
+  const c = scene.getCamera(), showNames = design.siteVis('labels') && app.dataset.ui !== '0' && innerWidth >= 760 && !scene.exploded;
   for (const l of labels) {
-    const vis = l.layer === null ? true : S.solo ? false : l.layer === 'sections*' ? showNames : showNames && S.base[l.layer] && scene.vis[l.layer] !== false;      // a name follows what is drawn: none for a thing a view leaves out
+    const vis = l.layer === null ? true : S.solo ? false : l.layer === 'sections*' ? showNames : showNames && design.siteVis(l.layer) && scene.vis[l.layer] !== false;      // a name follows what is drawn: none for a thing a view leaves out
     if (!vis) { l.e.style.display = 'none'; continue; }
     const p = scene.project(...l.pos); const ok = p[0] > -40 && p[1] > -20 && p[0] < scene.w + 40 && p[1] < scene.h + 20;
     l.e.style.display = ok ? '' : 'none'; if (ok) { l.e.style.left = p[0] + 'px'; l.e.style.top = p[1] + 'px'; }

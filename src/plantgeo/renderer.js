@@ -14,6 +14,9 @@
 //               not submitted at all, so a close view of a bed of thousands costs what is seen.
 //   style       'A' fine-line botanical drawing · 'B' soft illustrated landscape. One geometry, two sets of uniforms.
 //   shadow      style B: the leaf surfaces and stems cast onto the ground plane of each plant, once (stencil), softly.
+//   volume      style B only: a plant also has BODIES of foliage (role 6, toned in leaf clumps, their outline broken into
+//               leaves) and foliage that fills it out (role 7: more blades, leaves over the bodies). Style A draws neither,
+//               so the fine-line drawing is exactly what it was.
 //   dim         a plant may come with `dim` (0..1): it is drawn that much nearer to the paper, so that a picked plant or a
 //               focused bed reads against the rest. A way of drawing only; the default 0 changes nothing.
 import * as THREE from 'three';
@@ -27,19 +30,24 @@ export const STYLES = {
 };
 const STATE = { flower: 'full', season: 'full', none: 'full', leaf: 'leaf', quiet: 'rest', rest: 'rest' };
 const STEP = 1.14, quant = (v) => Math.pow(STEP, Math.round(Math.log(Math.max(v, 0.02)) / Math.log(STEP)));
-const NEUTRAL = new THREE.Color('#d9d8cc'), LOD_PX = [46, 190], VARIANTS = 3;
+const NEUTRAL = new THREE.Color('#d9d8cc'), LOD_PX = [42, 150], VARIANTS = 3;
 
 const COMMON = /* glsl */`
 uniform vec3 uLight; uniform vec3 uPaper; uniform vec3 uInk; uniform vec4 uWash; uniform float uLit, uAO, uVary, uMass, uSat;
 vec3 roleColor(float role, vec3 leaf, vec3 flower) {
-  if (role > 5.5) return leaf * vec3(0.84, 0.88, 0.8);
+  if (role > 6.5) return leaf * vec3(1.07, 1.1, 0.95) + 0.025;
+  if (role > 5.5) return leaf * vec3(0.8, 0.85, 0.76);
   if (role < 0.5) return mix(leaf, leaf * vec3(1.1, 1.12, 0.98) + 0.03, uMass); if (role < 1.5) return mix(leaf, vec3(0.50, 0.53, 0.40), 0.45) * 0.9;
   if (role < 2.5) return vec3(0.62, 0.58, 0.52); if (role < 3.5) return flower;
   if (role < 4.5) return mix(flower * 0.6, vec3(0.50, 0.36, 0.26), 0.62); return vec3(0.82, 0.77, 0.62);
 }
+// the texture of a body of foliage (role 6), in the plant's own space: clumps of leaf at the scale of its leaves
+float h31(vec3 p) { p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float vnoise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(h31(i), h31(i + vec3(1, 0, 0)), f.x), mix(h31(i + vec3(0, 1, 0)), h31(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h31(i + vec3(0, 0, 1)), h31(i + vec3(1, 0, 1)), f.x), mix(h31(i + vec3(0, 1, 1)), h31(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
 float roleWash(float role) { return role < 1.5 ? uWash.x : role < 2.5 ? uWash.y : role < 4.5 ? uWash.z : uWash.w; }
 vec3 toned(float role, vec3 leaf, vec3 flower, float shade, float vary, float lit) {
-  vec3 base = roleColor(role, leaf, flower) * (1.0 + vary * (role > 5.5 ? 0.085 : 0.07) * uVary);
+  vec3 base = roleColor(role, leaf, flower) * (1.0 + (role > 5.5 && role < 6.5 ? 0.0 : vary * (role > 6.5 ? 0.13 : 0.09)) * uVary);
   float lum = dot(base, vec3(0.3, 0.59, 0.11)); base = max(vec3(0.0), mix(vec3(lum), base, uSat)) * mix(1.0, 0.93, uMass);
   base *= mix(1.0, mix(mix(0.72, 0.6, uMass), 1.07, shade), uAO) * mix(1.0, lit, uLit);
   return mix(uPaper * mix(1.0, mix(0.955, 1.0, shade), uAO), base, roleWash(role));
@@ -51,21 +59,35 @@ vec3 turned(vec3 v) { float c = cos(iRS.x), s = sin(iRS.x); return vec3(c * v.x 
 vec3 shadowAt(vec3 p) { float h = max(p.y - iPos.y, 0.0); return vec3(p.x - uLight.x / uLight.y * h, iPos.y + 0.015, p.z - uLight.z / uLight.y * h); }`;
 
 const FILL_V = /* glsl */`
-attribute vec3 a; varying vec3 vN; varying vec3 vA; varying vec3 vLeaf; varying vec3 vFlower; varying float vDim;
+attribute vec3 a; varying vec3 vN; varying vec3 vA; varying vec3 vLeaf; varying vec3 vFlower; varying float vDim; varying vec4 vObj; varying float vRim; uniform float uOrtho;
 ${COMMON}${INSTANCE}
 void main() { if (a.x > 5.5 && uMass < 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } vec3 p = placed(position);
 #ifdef SHADOW
   p = shadowAt(p);
 #endif
-  vN = turned(normal); vA = a; vLeaf = iLeaf; vFlower = iFlower; vDim = iRS.w; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`;
+  vN = turned(normal); vA = a; vLeaf = iLeaf; vFlower = iFlower; vDim = iRS.w; vObj = vec4(position * vec3(iRS.y, iRS.z, iRS.y), iRS.x); vec4 mv = modelViewMatrix * vec4(p, 1.0);
+  // how far a body of foliage turns away from the eye here (0 facing it, 1 at its outline)
+  vec3 nv = normalize((modelViewMatrix * vec4(vN, 0.0)).xyz); vRim = 1.0 - abs(dot(nv, uOrtho > 0.5 ? vec3(0.0, 0.0, 1.0) : normalize(-mv.xyz)));
+  gl_Position = projectionMatrix * mv; }`;
 const FILL_F = /* glsl */`
-varying vec3 vN; varying vec3 vA; varying vec3 vLeaf; varying vec3 vFlower; varying float vDim; uniform vec4 uShadow;
+varying vec3 vN; varying vec3 vA; varying vec3 vLeaf; varying vec3 vFlower; varying float vDim; varying vec4 vObj; varying float vRim; uniform vec4 uShadow;
 ${COMMON}
 void main() {
 #ifdef SHADOW
   gl_FragColor = uShadow;
 #else
-  vec3 n = normalize(vN); float lit; if (vA.x > 5.5) { lit = 0.74 + 0.4 * dot(n, uLight) + 0.06 * n.y; } else { if (n.y < 0.0) n = -n; lit = 0.8 + 0.32 * dot(n, uLight); }
+  vec3 n = normalize(vN); float lit;
+  if (vA.x > 5.5 && vA.x < 6.5) {
+    // A BODY OF FOLIAGE is not a solid: it is toned in clumps the size of the plant's leaves, darker between them, and its
+    // outline is broken into leaves instead of ending on the edge of a hull. vA.z: the size of a clump in metres (negative:
+    // blades, the tone runs along them). Where a clump is smaller than a pixel the texture fades out instead of flickering.
+    float cell = max(abs(vA.z), 0.008); vec3 q = vObj.xyz / cell + vObj.w * 7.31; if (vA.z < 0.0) q.y *= 0.22;
+    float fw = max(fwidth(q.x), max(fwidth(q.y), fwidth(q.z))), sharp = clamp(1.6 - fw * 1.25, 0.0, 1.0);
+    float c = vnoise(q * 0.62 + vec3(1.9 * sin(q.y * 0.9), 1.3 * sin(q.z * 0.8), 1.9 * cos(q.x * 0.85))), fine = vnoise(q * 1.9 + 17.0), m = 0.58 * c + 0.42 * fine;
+    if (sharp > 0.2 && m < smoothstep(0.4, 0.96, vRim) * 0.86) discard;
+    float t = mix(0.5, smoothstep(0.34, 0.66, m), sharp), deep = smoothstep(0.24, 0.4, m);
+    lit = (0.76 + 0.34 * dot(n, uLight) + 0.1 * n.y) * mix(0.82, 1.13, t) * mix(1.0, mix(0.8, 1.0, deep), sharp) * (gl_FrontFacing ? 1.0 : 0.72);
+  } else { if (n.y < 0.0) n = -n; lit = 0.8 + 0.32 * dot(n, uLight); }
   gl_FragColor = vec4(mix(toned(vA.x, vLeaf, vFlower, vA.y, vA.z, lit), uPaper, vDim), 1.0);
   #include <colorspace_fragment>
 #endif
@@ -74,13 +96,13 @@ const STROKE_V = /* glsl */`
 attribute vec3 tangent3; attribute vec4 s; attribute vec3 a; varying vec3 vA; varying vec3 vLeaf; varying vec3 vFlower; varying vec4 vS; varying float vDim;
 uniform float uUpp, uOrtho, uLinePx, uMinPx, uDpr, uWide;
 ${COMMON}${INSTANCE}
-void main() { vec3 p = placed(position), t = turned(tangent3 * vec3(iRS.y, iRS.z, iRS.y));
+void main() { if (a.x > 5.5 && uMass < 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } vec3 p = placed(position), t = turned(tangent3 * vec3(iRS.y, iRS.z, iRS.y));
 #ifdef SHADOW
   vec3 q = shadowAt(p + t * 0.01); p = shadowAt(p); t = q - p;
   if (s.z > 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
 #endif
   vDim = iRS.w; vec4 mv = modelViewMatrix * vec4(p, 1.0); vec2 d = (modelViewMatrix * vec4(t, 0.0)).xy; float dl = length(d); d = dl > 1e-6 ? d / dl : vec2(0.0, 1.0); vec2 perp = vec2(-d.y, d.x);
-  float upp = uOrtho > 0.5 ? uUpp : uUpp * -mv.z, rail = s.x * iRS.y * (s.z < 0.5 && a.x < 1.5 ? uWide : 1.0), hw = 0.0;
+  float upp = uOrtho > 0.5 ? uUpp : uUpp * -mv.z, rail = s.x * iRS.y * (s.z < 0.5 && (a.x < 1.5 || a.x > 6.5) ? uWide : 1.0), hw = 0.0;
   if (s.z < 0.5) { rail = sign(s.x) * max(abs(rail), uMinPx * 0.5 * upp); }
   else { hw = uLinePx * mix(0.62, 1.0, min(1.0, s.w)) * 0.5; mv.z += 0.008 + abs(rail) * 0.5; }
   mv.xy += perp * (rail + s.y * (hw + 1.0 / uDpr) * upp);

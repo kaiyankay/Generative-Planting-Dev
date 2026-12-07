@@ -68,7 +68,7 @@ export class PlantLayer {
   // mode: 'working' (Plan, Composition Axo) | 'landscape' (Overview Axo and Realistic). footprints: draw the helper circles of
   // every standing plant; selectedId: the plant (species) whose helper circles are drawn although footprints is off
   set(plants, styleOf, { key = null, volumes = false, mode = 'working', footprints = false, selectedId = null } = {}) {
-    const k = [key, volumes, mode, footprints, selectedId || ''].join('|'); if (key !== null && k === this.key) return; this.key = k; this.clear(); this.mode = mode; this.circles = 0;
+    const k = [key, volumes, mode, footprints, selectedId || ''].join('|'); if (key !== null && k === this.key) return; this.key = k; this.clear(); this.mode = mode; this.circles = 0; this.plants = plants;
     if (mode === 'landscape' && volumes) return this._landscape(plants, styleOf);
     const sc = this.sc, by = new Map(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), N = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), S = new THREE.Vector3(), T = new THREE.Vector3();
     for (const q of plants) { const st = styleOf(q), known = !st.flag, tall = volumes && typeof q.heightM === 'number' && q.heightM > 0, v = tall ? 0 : Math.floor(hash(q.id + 'v') * 2), op = st.opacity ?? 1, ring = !volumes || footprints || !known || (selectedId && q.plantId === selectedId) ? 1 : 0, kk = [st.color, st.form, known, tall ? 'f' : 't' + v, op, ring].join('|'); let e = by.get(kk); if (!e) by.set(kk, e = { st, known, tall, v, op, ring, list: [] }); e.list.push(q); }

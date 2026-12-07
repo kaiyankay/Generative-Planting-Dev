@@ -208,3 +208,40 @@
 #ovwreal .rcol .eyebrow { margin: 14px 0 6px; }
 #ovwreal .rcol h3 + .eyebrow { margin-top: 4px; }
 @media (max-width: 1080px) { #ovwreal .rcols { grid-template-columns: 1fr; } }
+
+/* SPATIAL REFINEMENT · Overview is the presentation: three entries (Design Tour, Realistic View, Export) and the least a
+   viewer needs (Plan / 3D, Layers, camera, the year). No bed row, no display menu, no standing tour panel. */
+.ov .ovtotal { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ov .ovtotal small { color: var(--mut); font-size: 11.5px; }
+@media (max-width: 1180px) { .ov .ovbar { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; } .ov .viewmenu { justify-content: flex-end; flex-wrap: nowrap; } .ov .ovviews { justify-self: center; } #ovwleft, #ovwright { top: 136px; max-height: calc(100% - 136px - 110px); } #ovwnote { bottom: 18px; max-width: min(300px, calc(50% - 276px)); } }
+@media (max-width: 860px) { .ov .ovtotal { display: none; } .ov .ovbar { grid-template-columns: auto minmax(0, 1fr); } }
+#ovwseason { width: min(520px, calc(100% - 40px)); padding: 8px 14px 6px; }
+#ovwseason .trow:empty, #ovwseason .skey:empty { display: none; }
+.ov .srow .play { width: 30px; height: 30px; }
+#ovwnote { max-width: min(300px, calc(50% - 290px)); }
+/* Realistic View: three short steps on one sheet */
+#ovwreal { padding: 132px 40px 40px; }
+#ovwreal .rwrap { max-width: 1040px; }
+#ovwreal .lead { margin-bottom: 0; }
+#ovwreal .rcols { grid-template-columns: minmax(0, .9fr) minmax(0, 1.5fr) minmax(0, .8fr); margin-top: 20px; }
+#ovwreal .rchips { display: flex; flex-wrap: wrap; gap: 5px; max-height: 236px; overflow: auto; padding: 2px 2px 2px 0; }
+#ovwreal .rchip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px 2px 3px; border-radius: 999px; font-size: 11.5px; background: #fff; color: var(--mut); max-width: 100%; }
+#ovwreal .rchip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ovwreal .rchip .rspec { width: 22px; height: 22px; flex: none; }
+#ovwreal .rchip.on { background: #eef3ea; border-color: #b9c9b1; color: var(--ink); }
+#ovwreal .rchip i { font-style: normal; color: var(--accent); font-size: 11px; }
+@media (max-width: 1080px) { #ovwreal { padding: 132px 24px 32px; } #ovwreal .rcols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); } #ovwreal .rcol[data-ovw-realstep="render"] { grid-column: 1 / -1; border-left: 0; padding: 14px 0 0; border-top: 1px solid var(--line); margin-top: 14px; } #ovwreal .rcol, #ovwreal .rcol + .rcol { padding-top: 18px; padding-bottom: 0; border-top: 0; } #ovwreal .rcol + .rcol { padding-left: 22px; border-left: 1px solid var(--line); } #ovwreal .rcol:first-child { padding-right: 22px; } #ovwreal .rcol[data-ovw-realstep="render"] { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); } }
+/* Export: three kinds of further work */
+.ov .modal.xport { max-width: 820px; }
+.ov .xcols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); margin-top: 14px; }
+.ov .xcol { padding: 16px 18px 6px 0; min-width: 0; }
+.ov .xcol + .xcol { padding-left: 18px; border-left: 1px solid var(--line); }
+.ov .xcol:last-child { padding-right: 0; }
+.ov .xcol h3 { margin: 0 0 3px; font-size: 14px; font-weight: 600; }
+.ov .xcol p { margin: 0 0 11px; color: var(--mut); font-size: 12px; }
+.ov .xcol .btns { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.ov .xcol .btns button { font-size: 12px; text-align: left; }
+.ov .xcol .xnote { display: block; margin-top: 9px; color: #9aa596; font-size: 11px; }
+.ov .modal.xport .actions { align-items: center; justify-content: space-between; gap: 14px; margin-top: 16px; }
+.ov .modal.xport .actions small { color: var(--mut); font-size: 11px; }
+@media (max-width: 720px) { .ov .xcols { grid-template-columns: 1fr; } .ov .xcol, .ov .xcol + .xcol { padding: 14px 0 4px; border-left: 0; } .ov .xcol + .xcol { border-top: 1px solid var(--line); } }
