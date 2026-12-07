@@ -125,3 +125,6 @@
 
 /* Intro: the one large title, set at 500 like the reference */
 #intro h1 { font-size: 40px; font-weight: 500; letter-spacing: -.02em; }
+
+/* dialogs of 04 / 05: the title alone, sentence case at 500, no kicker above it */
+.ov .modal h2, .cx .modal h2 { text-transform: none; letter-spacing: -.01em; font-weight: 500; font-size: 22px; }
