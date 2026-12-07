@@ -86,7 +86,7 @@ export function installBench(ComposeUI) {
       const mx = this.ui.mix, k = legacyKind(m); let R = null, open = [];
       try { R = mx.recipeOf(m); open = (mx.model(m).V.composition.completeness || {}).requiredOpen || []; } catch { R = null; }
       if (!k || !R || !R.arrangement) return { state: 'draft', ok: false, word: 'Draft · no arrangement', why: 'No arrangement is set. Choose Area, Row or Pattern for it in Customize.' };
-      if (R.blockers && R.blockers.length) return { state: 'draft', ok: false, word: 'Draft', why: R.blockers[0] };
+      if (R.blockers && R.blockers.length) return { state: 'draft', ok: false, word: 'Draft', why: `${plural(R.blockers.length, 'value')} to settle in Customize, first: ${String(R.blockers[0]).replace(/^\S+ \(([^)]+)\): /, '$1: ')}.` };
       if (open.length) return { state: 'draft', ok: false, word: 'Draft', why: `${plural(open.length, 'required role')} without a plant: ${open.map((r) => r.name).slice(0, 3).join(', ')}.` };
       const rd = this.readiness(m, k);
       if (rd && rd.state === 'unsupported') return { state: 'draft', ok: false, word: 'Cannot be placed', why: (rd.blockers || [])[0] || 'The engine has no way to set it out.' };
@@ -157,7 +157,7 @@ export function installBench(ComposeUI) {
         case 'benchClose': this.pop = null; this.swap = null; this.edit = null; this.issue = null; this.plantId = null; this.picks = []; this.asgId = null; this.bedId = null; ui.layerSel = null; this.moving = false; this.inspOpen = false; ui.refresh(); return true;
         case 'inspOpen': this.inspOpen = !this.inspOpen; ui.refresh(); return true;
         case 'brushR': if (d.live) { const v = Number(d.value); if (v >= BRUSH.min && v <= BRUSH.max) this.brushR = v; const o = el && el.parentElement.querySelector('output'); if (o) o.textContent = f1(this.brushR) + ' m'; return true; } return B.brushRun.call(this, act, d, el);
-        case 'openDraft': ui.setStage('mix'); if (ui.mix.ready && ui.mix.s.mix(d.id)) ui.mix.open(d.id, 'palette'); return true;
+        case 'openDraft': ui.setStage('mix'); if (ui.mix.ready && ui.mix.s.mix(d.id)) { ui.mix.reviewOpen = true; ui.mix.open(d.id, 'palette'); } return true;
         case 'askOpen': this.cmdOpen = !this.cmdOpen; this.renderDock(); if (this.cmdOpen) { const i = this.$('#cmpcmdin'); if (i) i.focus(); } return true;
         // PLANTS: the Quick Edit of the selected placement, from the dock
         case 'dockShare': case 'dockDensity': case 'dockGrid': this.dockEditSet(act, d); return true;
