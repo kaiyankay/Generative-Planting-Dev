@@ -38,3 +38,12 @@ Status: PASS (verified in the real UI) · PARTIAL · BLOCKED · PENDING · N/A
 ## Log
 
 - start: branch created at 374986a.
+- a79e40b / 383f7ca: shared name rule (`src/mix/plantref.js`: sciHtml / nameLinesHtml / commonOf / refFigureHtml) wired into Database rows + Inspector, Customize table + detail, 04 plant inspector + species table, 05 cards; photo references with provenance in Database Inspector, Customize, 04 inspector, 05 Plant References (confirm / own photo / remove / system off-on).
+- e10363a (W05): an area fill that stops early on recorded conditions is held before commit. Fresh project at 127.0.0.1:8813, Bed D 234 m², Low matrix (6 members):
+  - Fill → dialog "Low matrix ended early on Bed D", 98 plants, Autumn moor grass due next (known not to fit 94 %); header still 0 plants · 0 of 4 beds planted, Undo unchanged → nothing committed.
+  - Continue with the others… → Now 98 vs Continued 424 per member (Autumn moor grass 82 %→19 %, Yarrow 5 %→21 % …), drawn on the bed; ← Back returns to 98; Apply continued → 424 placed, Undo "apply Low matrix".
+  - Esc / Discard → "Discarded · nothing was added to the design", bed empty, Undo grey.
+  - Keep partial → 98 placed, Undo "accept the fill as it ended" (decision recorded).
+  - Replace it here… → swap panel (scientific name first, common under it) → "Choose from the Plant Database…" opens the shared Database in Replace mode ("Replacing Sesleria autumnalis · Autumn moor grass · role Long-lived matrix · read on Bed D"), chose Carex testacea → "Try in this placement" → Original | Trial (80 → 11, −69 plants, not in the design) → Discard.
+  - Paint stroke → "45 of 118 plants shown … nothing is in the design yet" → Complete bed → the same held dialog (118 plants, not committed).
+- cf08192 (W04 parity, honest counts): from one state, Fill held seed 20261135 · 99 plants · hash 7f7d77ea; Esc; Paint stroke (13 of 99 shown) → Complete → held seed 20261135 · 99 · 7f7d77ea; Keep partial → committed placement hash 7f7d77ea · 99. Dock now reads "98 plants · 6 species · 1 of 4 beds planted" (was "0 plants · 8 species · 2 of 4 beds" counting out-of-date starters); the tooltip names the out-of-date beds.
