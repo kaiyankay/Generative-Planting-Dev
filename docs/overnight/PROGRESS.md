@@ -11,8 +11,8 @@ Status keys: pending · in progress · verified · partial · blocked · not run
 
 | # | Item | Status | Notes |
 |---|------|--------|-------|
-| P0·1 | 03→04 Recipe/Brush handoff (blockers listed at save, Save Brush / Save draft, 04 Draft feedback on drag) | pending | |
-| P0·2 | Painting & partial result (`strokeNearest` fallback removed, partial decision before commit) | pending | |
+| P0·1 | 03→04 Recipe/Brush handoff (blockers listed at save, Save Brush / Save draft, 04 Draft feedback on drag) | verified (Method path) | Example · Matrix Based → Low matrix → Customize: Review lists 5 spacings (P-S1) + Kinnikinnick sources differ (1.37 / 1.37 / 0.3 m, designer picks); Save draft → choose NC State 1.37 m → Accept 6 proposed → Brush ready, same palette entry; 04 Paint on Open Bed works. Draft drag in 04: see log |
+| P0·2 | Painting & partial result (`strokeNearest` fallback removed, partial decision before commit) | verified (Area) | Flower-rich Fill on Open Bed (Example): ended early, 597 plants, Blanketflower known not to fit 14 % → dialog Continue / Replace / Discard / Keep partial. Continue → 646, Undo → 597; Discard → 4,908 (bed empty). Paint Cancel leaves nothing. Same seed: Paint and Fill gave 602 for Low matrix |
 | P1·3 | Shared design consistency, Example load, 05 views, export PNG | pending | |
 | P1·5a | Instrument Sans self-hosted, `--font-ui` everywhere | pending | |
 | P1·5b | Apple Minimal + Editorial nav, de-pill, header no truncation | pending | |
@@ -21,3 +21,6 @@ Status keys: pending · in progress · verified · partial · blocked · not run
 | 6 | Regression, deploy Dev Preview, HANDOFF_CODEX.md | pending | |
 
 ## Log
+
+- 02:xx P0·1 commit: recipe review in Customize (`recipe.js` recipeNeeds/recipeReview/acceptRecipeValues/chooseSpread/saveRecipe), Save Brush / Save draft (`mixui.js`), 04 `strokeDown` opens the settle step on the first press when the brush is not ready, `strokeNearest` no longer reveals plants away from the stroke.
+- P0·2 commit: `paint.js partialDialog` opened when a Fill / Paint Complete ends early for environment reasons (engine `stopped.policy === 'stop'` with environment as main cause); reuses continueAsk / swapFill / fillAccept and a Discard (= Undo of that placement). Ordinary end (no room left) stays a short info line. Limit: the placement is applied, then the dialog asks (Discard undoes it); "Continue" shows the existing deviation warning, not a numerical preview of the new shares.

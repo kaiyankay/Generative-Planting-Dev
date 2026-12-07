@@ -250,6 +250,7 @@ class ComposeUI {
       case 'trialAsk': { const a = P.plan.get(d.id); return a ? this.paramsDialog(a.mixId, d.id) : null; }
       case 'trialYes': return this.trialYes(d.id);
       case 'continueAsk': return this.continueDialog(d.id);
+      case 'partialDiscard': { this.closeModal(); const a = P.plan.get(d.id); if (!a) return; return this.act(() => { const u = P.undo(); if (!u) throw new PlaceError('NO_CHANGE', 'Nothing to undo.'); this.afterHistory(); return u; }, 'Discarded · the bed is as it was before this fill'); }
       case 'continueYes': this.closeModal(); return this.act(() => P.setOptions(d.id, { onExhausted: 'continue' }, 'continue past the plant that ran out'), 'The other plants went on · the shares moved');
       case 'recheck': return this.recheck([d.id]);
       case 'recheckAsk': return this.recheckDialog();
