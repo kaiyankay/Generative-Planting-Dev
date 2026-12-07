@@ -92,11 +92,11 @@ const paint = {
     if (!m) { if (b) { this.bedId = b.bedId; this.asgId = P.at(x, y)[0] || (P.inBed(b.bedId)[0] || {}).id || null; ui.refresh(); } return true; }      // no mix in hand: a click only selects
     const pattern = this.kind; if (!pattern) { this.toast(`${short(m.name)} has no arrangement yet: choose Area, Row or Pattern for it in Customize.`, 'warn'); if (b) this.bedId = b.bedId; ui.refresh(); return true; }
     if (pattern === 'row') { if (ui.S.view !== 'plan') { this.toast('Draw a centreline in Plan view.', 'warn'); return true; }
-      if (d.line.length !== 1) { if (!b) return true; this.bedId = b.bedId; this.asgId = null; d.line = [[r4(x), r4(y)]]; this.cand = null; this._hoverKey = ''; this.hover = null; ui.refresh(); return true; }
+      if (d.line.length !== 1) { if (!b) { this.toast('Not on a bed: click the start of the line inside a bed. Nothing was placed.', 'warn'); return true; } this.bedId = b.bedId; this.asgId = null; d.line = [[r4(x), r4(y)]]; this.cand = null; this._hoverKey = ''; this.hover = null; ui.refresh(); return true; }
       const line = [d.line[0], [r4(x), r4(y)]], bed = this.bed(), chk = bed ? checkLine(toMP(bed.geometry), line) : { ok: false }; if (!chk.ok) { this.toast('The centreline must stay inside one connected part of the bed. Click its end inside that part, or press Esc.', 'warn'); return true; }
       this.paint({ line: { bedId: bed.bedId, coordinates: line } }); return true; }
     if (this.scope === 'region') { if (ui.S.view !== 'plan') { this.toast('Draw a region in Plan view.', 'warn'); return true; } const r = d.region; if (r.length >= 3 && Math.hypot(r[0][0] - x, r[0][1] - y) * ui.scene.camera.zoom < 10) { this.closeRegion(); return true; } r.push([r4(x), r4(y)]); this._hoverKey = ''; this.hover = null; ui.refresh(); return true; }
-    const T = this.targetAt(x, y); if (!T) return true;      // not on a bed: nothing is planted outside a bed, and nothing changes
+    const T = this.targetAt(x, y); if (!T) { this.toast(`Not on a bed: click inside a bed to place ${short(m.name)}. Nothing was placed.`, 'warn'); return true; }      // not on a bed: nothing is planted outside a bed, and nothing changes
     this.paint({ target: T.target, ...(pattern === 'points' && d.pickOrigin ? { origin: [x, y] } : {}) }); return true;
   },
   // PLACE the mix in hand on real ground, now, AS THE KIND IN HAND. req: { target } | { line }, optionally { mixId, kind, origin }.
