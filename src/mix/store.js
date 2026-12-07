@@ -21,6 +21,7 @@ export const DELTA_FORMAT = 'planting-intelligence/knowledge-delta';
 export const DELTA_VERSION = '1.0.0';
 export const LAYER_FORMAT = 'planting-intelligence/knowledge-layer';
 const ANNOTATION = new Set(['commonNames', 'commonNameBasis', 'references']);
+const annotationOnly = (L) => !(L.claims || []).length && (L.plants || []).every((p) => Object.keys(p).every((k) => k === 'id' || ANNOTATION.has(k)));
 export const LAYERS_FORMAT = 'planting-intelligence/knowledge-layers';
 export const EVENT_TYPES = ['add_plant', 'add_claim', 'add_observation', 'add_preference', 'add_source', 'add_recipe', 'add_relation', 'accept_claim', 'exclude', 'include', 'batch'];
 // Who a claim of the delta comes from, and what that allows (R1). Nothing here is ever "verified" by being typed in.
@@ -62,7 +63,7 @@ export function composeKnowledge(seed, layers = []) {
   for (const c of base.claims) { if (alias[c.subject]) c.legacySubject = c.subject; c.subject = fix(c.subject); c.subjects = (c.subjects || [c.subject]).map(fix); c.objects = (c.objects || []).map(fix); }
   for (const r of base.relations) { r.a = fix(r.a); r.b = fix(r.b); } for (const r of base.recipes) for (const m of r.members) m.plantId = fix(m.plantId);
   base.plants = [...plants.values()].sort((a, b) => a.id.localeCompare(b.id)); base.sources = [...sources.values()].sort((a, b) => a.id.localeCompare(b.id)); base.claims.sort((a, b) => a.id.localeCompare(b.id)); base.idAliases = alias;
-  base.meta = { ...base.meta, publicRevision: seed.meta.knowledgeRevision, layers: layers.map((L) => ({ id: L.id, title: L.title || L.id, revision: L.revision, visibility: L.visibility || 'public', plants: (L.plants || []).length, claims: (L.claims || []).length })), knowledgeRevision: seed.meta.knowledgeRevision + layers.map((L) => '+' + L.revision).join('') };
+  base.meta = { ...base.meta, publicRevision: seed.meta.knowledgeRevision, layers: layers.map((L) => ({ id: L.id, title: L.title || L.id, revision: L.revision, visibility: L.visibility || 'public', plants: (L.plants || []).length, claims: (L.claims || []).length })), knowledgeRevision: seed.meta.knowledgeRevision + layers.filter((L) => !annotationOnly(L)).map((L) => '+' + L.revision).join('') };      // names and photo links change no fact a design was checked against
   return base;
 }
 // Read the layer list and every layer file that is there. A layer marked optional that cannot be read is reported, not an error.

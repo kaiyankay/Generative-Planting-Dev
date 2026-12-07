@@ -20,6 +20,7 @@
 // enabled" and never answers. Two honest routes exist without a model: composing and editing by hand, and STARTING POINTS (src/mixui/starters.json): a sentence, a hand-written reading of it and whole mixes written offline
 // from plants the public seed holds, fed through the same engine path as any proposal and labelled as examples, not AI.
 // With ?demo=fixtures the test inputs of the development harness are listed as well.
+import { plantRef, refFigureHtml } from '../mix/plantref.js';
 import { storageFor } from '../project/space.js';
 import { createMixEngine, fixtureAdapter, plantFacts, regionalEvidence, coverageOf, MONTHS, MixError, buildReview, previewPart, applyPart, reviewStale, deriveViews, completeness, slug } from '../mix/index.js';
 import * as MIX from '../mix/index.js';
@@ -694,7 +695,7 @@ class MixUI {
             FIELD_FORMS[n.field] ? h('button', { class: 'link', 'data-gap-enter': n.field, title: 'Your own value, kept as your statement and never marked verified', onclick: () => { this.know = { field: n.field, neededFor: n.neededFor, statement: '', src: '', url: '', v: {} }; this.folds.ev = true; this.ui.refresh(); } }, 'Enter my value') : null), this.know && this.know.field === n.field ? this.knowForm(m, x) : null);
         const req = gapList.filter((n) => n.required), opt = gapList.filter((n) => !n.required);
         return h('div', { class: 'gaps', 'data-member-gaps': String(gapList.length) }, h('div', { class: 'cap' }, req.length ? `Missing for this plant · ${req.length} needed` : `Not on record · ${opt.length} optional`), req.map(row), opt.length && req.length ? this.det('gapopt', `${opt.length} more, not needed to go on`, opt.map(row)) : opt.map(row)); })() : null;
-    return h('div', { 'data-plant-detail': id }, h('div', { class: 'plant' }, h('div', { class: 'pic' }, html(specimen(p))), h('div', {}, h('h2', { 'data-member-name': id }, p.name), cx.commonName ? h('div', { class: 'latin' }, h('small', {}, shortName(cx.name))) : null, p.typical ? h('small', {}, 'Height not on record: drawn as a typical form.') : null)),
+    return h('div', { 'data-plant-detail': id }, html(refFigureHtml(plantRef(this.store, x.plantId), { compact: true })), h('div', { class: 'plant' }, h('div', { class: 'pic' }, html(specimen(p))), h('div', {}, h('h2', { 'data-member-name': id }, p.name), cx.commonName ? h('div', { class: 'latin' }, h('small', {}, shortName(cx.name))) : null, p.typical ? h('small', {}, 'Height not on record: drawn as a typical form.') : null)),
       // the plant itself, in the order it is asked for: role, size, form, season, what it needs; then what is known of it here
       h('table', { class: 'kv', 'data-member-facts': '' }, h('tbody', {}, kv('Role', roleCell),
         // the sizes on record; what this mix draws and counts with is said apart, and never stands in for a record
