@@ -394,7 +394,7 @@ class MixUI {
   renderInspector(el) { el.hidden = true; el.replaceChildren(); }
   renderChrome() {
     const ui = this.ui, h = this.h, on = ui.S.step === 'mix'; this.chrome.hidden = !on; if (!on) { this.emptyEl.hidden = true; ui.app.dataset.mixempty = ''; return; }
-    const s = this.s, ready = this.ready, ctx = ready ? s.context() : null, ok = !!(ctx && ctx.ok), nP = ready ? s.palette.length : 0, openId = ready ? (s.openMixId || (this.lastOpen && s.mix(this.lastOpen) ? this.lastOpen : null)) : null;
+    const s = this.s, ready = this.ready, ctx = ready ? s.context() : null, ok = !!(ctx && ctx.ok), nP = ready ? s.palette.filter((id) => { const m = s.mix(id); return !(m && m.copiedFrom && LOCAL_RE.test(m.name)); }).length : 0      /* a local variant made in Composition is kept, not counted as a brush */, openId = ready ? (s.openMixId || (this.lastOpen && s.mix(this.lastOpen) ? this.lastOpen : null)) : null;
     const step = (id, n, label, enabled) => h('button', { class: this.view === id ? 'on' : '', 'data-mix-step': id, 'aria-current': this.view === id ? 'step' : null, disabled: !enabled, onclick: () => { if (id === 'site') this.sub = 'landing'; this.go(id); } }, h('b', {}, '0' + n), label);
     this.chrome.replaceChildren(topBar(ui, 'mix'), h('div', { class: 'subbar' }, h('nav', { class: 'steps', 'aria-label': 'Steps of Intention & Mix' }, step('site', 1, 'Intention', ok), step('board', 2, 'Discover', ok), step('focus', 3, 'Customize', ok && !!openId), step('palette', 4, nP ? `My Palette · ${nP}` : 'My Palette', ok)), ok ? this.scopeButtons(ctx) : null), h('div', { class: 'barstrip', 'aria-hidden': 'true' }));
     const empty = !ok; this.emptyEl.hidden = !empty; ui.app.dataset.mixempty = empty ? '1' : '';
