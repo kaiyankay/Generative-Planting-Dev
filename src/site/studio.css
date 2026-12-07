@@ -92,3 +92,36 @@
 #cmpdock .dk-card .swatch { border-radius: 5px; }
 #cmpdock .dk-new { border-radius: 7px; }
 #cmpdock .dk-ml button.on { font-weight: 600; }
+
+/* 03 scope: a choice among beds reads as one quiet segmented row, the chosen bed in pale green */
+.mx .scopebuttons { gap: 2px; }
+.mx .scopebuttons button { border-color: transparent; background: none; border-radius: 4px; font-size: 12px; color: var(--st-quiet); padding: 4px 9px; }
+.mx .scopebuttons button:hover { background: #f4f6f1; border-color: transparent; }
+.mx .scopebuttons button.on { background: var(--st-sel); color: var(--st-green); border-color: transparent; font-weight: 600; }
+
+/* 05: the three outputs and the Plan | 3D choice as quiet segmented rows; small radius, chosen in pale green */
+.ov .ovviews, .ov .zoomset, .ov .disppop .dseg { border-radius: 6px; border-color: var(--st-line); }
+.ov .ovviews button, .ov .focusnav button, .ov .viewmenu button, .ov .trow button, #ovwreal .rpick button { border-radius: 4px; }
+.ov .ovviews button.on, .ov .ovviews button[aria-pressed="true"] { background: var(--st-sel); color: var(--st-green); font-weight: 600; }
+.ov .viewmenu button.fp { border-radius: 4px; }
+#ovwreal .rchip { border-radius: 4px; }
+
+/* 01 / 02: the same language. Header actions as text; Conditions / Beds / Zones and Axo / Plan as quiet segmented rows;
+   the bed tool bar keeps its icons, the chosen tool pale green */
+.pitop .side #tools button, .pitop .side .btn, #app .pitop .side button.btn { border: 0; background: none; border-radius: 4px; padding: 6px 2px; }
+#modes, #views { border-radius: 7px; border-color: var(--st-line); padding: 3px; }
+#modes button[role="tab"], #views button, #modes .dr { border-radius: 4px; padding: 5px 14px; }
+#modes button[aria-selected="true"], #views button[aria-selected="true"] { background: var(--st-sel); color: var(--st-green) !important; font-weight: 600; }
+#modes button[role="tab"][aria-selected="true"]:hover { color: var(--st-green); }
+#modes button b, #flow button b { border-radius: 3px; background: none; color: var(--st-index); font-variant-numeric: tabular-nums; }
+#bedbar { border-radius: 8px; }
+#bedbar button, #bedbar .filebtn { border-radius: 4px; }
+#bedbar button[aria-pressed="true"] { background: var(--st-sel); color: var(--st-green); font-weight: 600; }
+#bedbar .bedpop .acts .btn, .chips .chipbtn2, .chips button { border-radius: 5px; }
+.seg { border-radius: 6px; } .seg button { border-radius: 4px; }
+#tools button, .btn { border-radius: 6px; }
+#extent { border-radius: 8px; } #extent button { border-radius: 4px; }
+.st { border-radius: 3px; }
+
+/* Intro: the one large title, set at 500 like the reference */
+#intro h1 { font-size: 40px; font-weight: 500; letter-spacing: -.02em; }
