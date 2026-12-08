@@ -5,6 +5,18 @@ Branch `feature/pi-final-implementation`, from `6f2da52` (feature/fable-final-re
 Start: `python3 -I tools/serve.py --port 8815` → http://127.0.0.1:8815/
 Preview (independent, not the official site): https://kaiyankay.github.io/Generative-Planting-Dev/preview/pi-final-implementation/
 
+## Gate B · Unified Trial Interaction Fix (64d66a7)
+
+Only the Phase 04 trial interaction was changed. The solver, clearance, L-1 and Undo were not touched, and neither were F03, F09 or the backend.
+
+| Item | Result | Real browser, Composition Example (4,908 plants), offline |
+|---|---|---|
+| Unified Trial UI | **Resolved.** New, edit and replace trials share one non-blocking state with no modal. The Inspector shows the placements changed, Out / Anew / Plants and the one Apply / Discard, which stays pinned when the panel scrolls. The trial bar keeps Original / Trial. The camera focuses on the changed plants beside the Inspector, and Fit selection returns to them. Pan, zoom, All beds, Fit selection, Original / Trial and display layers keep working. Any other change is refused with one message until Apply or Discard. | All changed plants on screen, none under a panel: **1440** new Row in Sunny Matrix 49 / 231 and 65 / 247; local Pattern 43 / 201; whole-bed Pattern 123 / 741; Area replace 27 / 741; Row edit 29 / 120; Pattern edit 95 / 144. **1024**: Row 34 / 161, local Pattern 48 / 213, whole-bed Pattern 123 / 741. Each held after drag, wheel zoom, All beds and Fit selection (drawn = trial). Mix card, Select tool and canvas click were refused during a trial. |
+| Unified Placement Confirmation | **Resolved.** Area, Row and Pattern (whole bed, a zone, or a drawn area) show a full trial whenever they would remove, move or replace placed plants. Edits and local replacements already did. The whole-bed replace that used to commit 741 → 123 at once is now a trial. Replace assignment / Keep existing remain the conflict choice. Free ground keeps the direct click. Apply commits the held preview (`commitApply` / `commitRefine`, no new solve). Discard writes nothing. | Apply = trial plant by plant, verify ok, one Undo back to 4,908 in every case above. Discard / Esc: design unchanged, no history step. Open Bed quick Row is committed on the second click with no trial (+2 / +3). |
+
+Tests: placement 55/55, designer-bias 13/13, site 45/45. No JS errors (only the expected 404s for `/api/ai/health` and the git-ignored private layers). Ledger unchanged: 51 requests / US$ 1.273931, and 0 AI requests.
+Limits: after Apply, an Area that stopped early for environmental reasons still opens its existing partial-fill review. At All beds zoom the changes are on screen but small, so Fit selection is the way back to them. The red crosses at the left edge of Rhythm Bed are in the committed design too; they were not caused by this round.
+
 ## Final targeted fix after the Gate B regression (cb8be76, 0b642ce, d86d0ad)
 
 Only F01/F08, F03 and F09 were changed. Out of scope: F02 Export, further 3D work for F06, and a new Planting Bed import. The clearance algorithm and rule L-1 are unchanged.
