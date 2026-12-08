@@ -1,6 +1,6 @@
 {
  "preview": "development preview, not a release",
- "sourceBranch": "feature/completion-rerun",
- "sourceCommit": "fd90af165d9f6702fa8ae3cb7028a50490526809",
- "deployed": "2026-12-08T00:58:50Z"
+ "sourceBranch": "feature/fable-final-refinement",
+ "sourceCommit": "6f2da52101c2267937ba93b129b701a24da2f420",
+ "deployed": "2026-12-08T04:40:32Z"
 }

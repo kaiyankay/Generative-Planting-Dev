@@ -220,14 +220,35 @@ ${R.other.length ? `<div class="callout warn" data-cmp-settleother><strong>Not s
     this.ask(`Re-check ${plural(W.length, 'assignment')}`, `<p class="minor">These were made against an earlier state of the design or of a mix. Their last plants stay on the plan, faint, and are in no total until they are checked again.</p><table class="ptable" data-cmp-rechecklist><thead><tr><th>Mix</th><th>Where</th><th>Why</th><th class="num">Last result</th></tr></thead><tbody>${W.map(({ a, st }) => `<tr data-asg="${a.id}"><td><b>${esc(short(a.mixName))}</b></td><td>${esc(P.targetLabel(a))}</td><td>${esc(st.state === 'stale' ? this.staleWhy(st.reasons) : 'Its mix is ready now.')}</td><td class="num">${st.plants ? plural(st.plants, 'plant') : '—'}</td></tr>`).join('')}</tbody></table><div class="callout"><strong>What re-checking does</strong><p>Each mix is checked against the beds as they are now (nothing of the mix changes), and each assignment is placed again on the current outline. Plants you kept by hand stay where they still pass. Undo takes each step back.</p></div>`,
       [{ label: `Re-check and place again (${W.length})`, act: 'recheckYes', data: { ids: W.map((w) => w.a.id).join(',') }, primary: true }], { wide: true });
   },
-  // the re-check itself: the stale mixes involved are validated again by the mix session, then each assignment is placed again
-  recheck(ids) {
+  // the re-check itself: the stale mixes involved are validated again by the mix session, then each assignment is placed again.
+  // FINAL REFINEMENT (audit C3): where that would change plants already on the plan, nothing is replaced before the designer has
+  // seen the difference. The new result is solved, taken back at once (the engine's own undo), and shown beside the last result:
+  // plants and species before → after. "Apply the re-check" brings exactly that result (redo); "Keep the last result" leaves the
+  // plan as it was, still marked out of date. An assignment with no plants yet has nothing to compare and is placed directly.
+  recheckCounts(ids) { const P = this.P, out = new Map(); for (const id of ids) { const r = P.result(id), by = new Map(); if (r && r.ok) for (const q of r.plants) { const e = by.get(q.plantId) || by.set(q.plantId, { name: q.name, n: 0 }).get(q.plantId); e.n++; } out.set(id, { plants: r && r.ok ? r.plants.length : 0, by }); } return out; },
+  recheck(ids, { confirmed = false } = {}) {
     this.closeModal(); const P = this.P, s = this.s, list = ids.map((id) => P.plan.get(id)).filter(Boolean); let re = 0;
     for (const id of new Set(list.map((a) => a.mixId))) { const x = s.mixes.find((k) => k.id === id); if (x && x.validation && x.validation.readiness === 'stale') { try { s.revalidate(id); re++; } catch (e) { if (!(e instanceof MixError)) throw e; } } }
     if (re) { this.ui.mix.save(); this.sync(); }
+    const before = this.recheckCounts(list.map((a) => a.id)), depth = P.undoStack.length;
     const r = this.placeAll(list.map((a) => a.id)), open = r.done.filter((id) => OPEN_STATES.includes(P.stateOf(id).state)), plants = r.done.reduce((k, id) => k + (P.stateOf(id).plants || 0), 0);
+    const after = this.recheckCounts(r.done), rows = r.done.map((id) => { const a = P.plan.get(id), b = before.get(id) || { plants: 0, by: new Map() }, c = after.get(id), ids2 = new Set([...b.by.keys(), ...c.by.keys()]);
+      const sp = [...ids2].map((k) => ({ name: (c.by.get(k) || b.by.get(k)).name, was: (b.by.get(k) || { n: 0 }).n, now: (c.by.get(k) || { n: 0 }).n })).filter((x) => x.was !== x.now).sort((x, y) => Math.abs(y.now - y.was) - Math.abs(x.now - x.was));
+      return { id, mix: a ? a.mixName : id, where: a ? P.targetLabel(a) : '', was: b.plants, now: c.plants, state: P.stateOf(id).state, sp }; });
+    const changes = rows.filter((x) => x.was > 0 && (x.was !== x.now || x.sp.length)), steps = P.undoStack.length - depth;
+    if (!confirmed && changes.length && steps > 0 && steps === r.done.length) {
+      for (let i = 0; i < steps; i++) P.undo(); this.save(); this._recheck = { ids: list.map((a) => a.id), steps, rev: P.rev };
+      const d = (n) => (n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '±0'), was = changes.reduce((k, x) => k + x.was, 0), now = changes.reduce((k, x) => k + x.now, 0), same = rows.length - changes.length;
+      this.ask('Re-check changes the planting', `<p class="minor">Checked against the design as it is now, ${plural(changes.length, 'placement')} would not come back the same. Nothing has been replaced yet: the plan still shows the last result.</p><table class="ptable" data-cmp-recheckdiff><thead><tr><th>Mix</th><th>Where</th><th class="num">Last result</th><th class="num">Re-checked</th><th class="num">Change</th></tr></thead><tbody>${changes.map((x) => `<tr data-asg="${x.id}"><td><b>${esc(short(x.mix))}</b>${x.sp.length ? `<small class="spdiff">${x.sp.slice(0, 5).map((q) => `${esc(short(q.name))} ${q.was} → ${q.now}`).join(' · ')}${x.sp.length > 5 ? ` · ${x.sp.length - 5} more` : ''}</small>` : ''}</td><td>${esc(x.where)}</td><td class="num">${x.was}</td><td class="num">${x.state === 'placed' || x.state === 'empty' || x.state === 'trial' ? x.now : '—'}</td><td class="num"><b>${x.state === 'placed' || x.state === 'empty' || x.state === 'trial' ? d(x.now - x.was) : 'needs values'}</b></td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">In all</td><td class="num">${was}</td><td class="num">${now}</td><td class="num"><b>${d(now - was)}</b></td></tr></tfoot></table>${same ? `<p class="minor">${plural(same, 'other placement')} ${same === 1 ? 'comes' : 'come'} back with the same plants, or had none yet.</p>` : ''}<div class="callout"><strong>Your choice</strong><p>Apply places the re-checked result (one Undo step each). Keep leaves the last result on the plan, faint and out of any total, until you re-check.</p></div>`,
+        [{ label: 'Apply the re-check', act: 'recheckApply', primary: true }], { wide: true, cancel: 'Keep the last result' });
+      this.ui.refresh(); return { ...r, pending: true, changes };
+    }
     if (r.failed.length) this.toast(`${r.failed[0].mix} could not be re-checked: ${r.failed[0].why}`, 'warn'); else if (open.length) this.toast(`Re-checked. ${plural(open.length, 'assignment')} still ${open.length === 1 ? 'needs' : 'need'} parameters: see the inspector.`, 'warn'); else this.toast(`Re-checked on the current design · ${plural(r.done.length, 'assignment')} · ${plural(plants, 'plant')}`);
     this.ui.refresh(); return r;
   },
+  // the designer has seen the difference and takes the re-checked result: the very result that was solved (redo), or a fresh run if the plan moved on meanwhile
+  recheckApply() { const K = this._recheck, P = this.P; this._recheck = null; this.closeModal(); if (!K) return null;
+    if (P.rev === K.rev && P.redoStack.length >= K.steps) { for (let i = 0; i < K.steps; i++) P.redo(); this.save(); const n = K.ids.reduce((k, id) => k + (P.stateOf(id).plants || 0), 0); this.toast(`Re-checked on the current design · ${plural(K.ids.length, 'assignment')} · ${plural(n, 'plant')}`); this.ui.refresh(); return { done: K.ids, failed: [] }; }
+    return this.recheck(K.ids, { confirmed: true }); },
 };
 export function installReadiness(C) { for (const [k, fn] of Object.entries(readiness)) C.prototype[k] = fn; }

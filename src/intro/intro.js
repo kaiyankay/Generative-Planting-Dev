@@ -43,7 +43,7 @@ class Intro {
     const P = this.P, text = (P.d.intro.text || '').trim(), n = P.d.attachments.filter((a) => a.kind !== 'plant-photo').length;
     if (!text && !n) { this.msg = { kind: 'warn', text: 'Write a sentence or attach a file first.' }; this.render(true); return; }
     P.d.intro.kept = text || null; P.note('intro', text ? `Goal: ${text.slice(0, 140)}` : `${n} file${n === 1 ? '' : 's'} attached`);
-    this.msg = { kind: 'ok', text: `Saved as the project context${n ? `, with ${n} file${n === 1 ? '' : 's'}` : ''}. No model is connected, so nothing was interpreted and nothing was sent. Choose a site below: this context travels with the project.` }; this.render(true);
+    this.msg = { kind: 'ok', text: `Saved as the project brief${n ? `, with ${n} file${n === 1 ? '' : 's'}` : ''}. It travels with the project. Choose a way to start below.` }; this.render(true);
   }
   start(entry) {
     const P = this.P, ui = this.ui;
@@ -89,13 +89,13 @@ class Intro {
     this.el.hidden = !this.open; ui.app.dataset.intro = this.open ? '1' : '0'; if (!this.open) { this.el.replaceChildren(); return; }
     // THE CONFIRMED PAGE: one centred column. A title, the composer with its three attachments and Interpret, then the three
     // ways in as rows. Nothing else stands here by default; what a way in cannot do is said when it is chosen.
-    const started = P.started;
+    const started = P.started; let live = false; try { live = !!ui.provider.describe().live; } catch { live = false; }
     const ta = h('textarea', { id: 'introText', rows: 3, 'aria-label': 'Describe the landscape you want to design', placeholder: 'Describe the landscape you want to design…', oninput: (e) => { d.intro.text = e.target.value; P.save(); } }, d.intro.text || '');
     const atts = d.attachments.filter((a) => a.kind !== 'demo-photo' && a.kind !== 'plant-photo');
     const composer = h('div', { class: 'composer' }, ta,
-      h('div', { class: 'row' }, this.pick('＋ Site photo', 'site-photo', 'image/*'), this.pick('＋ Reference image', 'reference', 'image/*'), this.pick('＋ Drawing / file', 'drawing', '.dwg,.dxf,.3dm,.vwx,.skp,.ifc,.pdf,.geojson,.json'), h('span', { class: 'sp' }), h('button', { class: 'btn pri', 'data-interpret': '', title: 'No model is connected: your words and files are saved as the project context.', onclick: () => this.interpret() }, 'Interpret →')),
+      h('div', { class: 'row' }, this.pick('＋ Site photo', 'site-photo', 'image/*'), this.pick('＋ Reference image', 'reference', 'image/*'), this.pick('＋ Drawing / file', 'drawing', '.dwg,.dxf,.3dm,.vwx,.skp,.ifc,.pdf,.geojson,.json'), h('span', { class: 'sp' }), h('button', { class: 'btn', 'data-interpret': '', title: live ? 'Reads your words and files into the project brief' : 'Keeps your words and files as the project brief. Optional: a site can be opened without it.', onclick: () => this.interpret() }, live ? 'Interpret →' : 'Save brief')),
       atts.length ? h('div', { class: 'atts', 'data-attachments': '' }, atts.map((a) => this.thumb(a))) : null);
-    const note = this.msg ? h('p', { class: 'msg ' + this.msg.kind, 'data-intro-msg': this.msg.kind, role: 'status' }, this.msg.text) : d.intro.kept ? h('p', { class: 'msg context', 'data-intro-context': '' }, 'Project context: ' + d.intro.kept, ' ', h('button', { class: 'link', onclick: () => { d.intro.kept = null; P.touch('intro'); this.render(true); } }, 'Edit')) : null;
+    const note = this.msg ? h('p', { class: 'msg ' + this.msg.kind, 'data-intro-msg': this.msg.kind, role: 'status' }, this.msg.text) : d.intro.kept ? h('p', { class: 'msg context', 'data-intro-context': '' }, 'Project brief: ' + d.intro.kept, ' ', h('button', { class: 'link', onclick: () => { d.intro.kept = null; P.touch('intro'); this.render(true); } }, 'Edit')) : null;
     const entry = (id, icon, title, text) => h('button', { class: 'way', type: 'button', 'data-start': id, 'data-start-card': id, onclick: () => this.start(id) }, icon, h('div', { class: 'et' }, h('h2', {}, title), h('p', {}, text)), h('span', { class: 'sp' }), h('span', { class: 'go', 'aria-hidden': 'true' }, '→'));
     const stack = h('div', { class: 'ways', 'data-intro-entries': '' },
       entry('demo', h('span', { class: 'icon', 'aria-hidden': 'true' }, '◎'), 'Main Mall', started ? 'Start a new project on UBC Sections 3–5' : 'Explore an existing site · UBC Sections 3–5'),
@@ -109,7 +109,7 @@ class Intro {
     const ask = this.confirmNew ? h('div', { class: 'msg warn confirm', 'data-intro-confirm': this.confirmNew, role: 'alertdialog', 'aria-label': 'Start a new project' }, h('p', {}, 'A project is saved in this browser. A new project removes its beds, condition records, mixes and placements here. Your own plant knowledge is kept. Save the design to a file first (02 Spatial Design, Files) if you need it again.'),
       h('div', { class: 'row' }, h('button', { class: 'btn', 'data-intro-confirm-continue': '', onclick: () => this.continueProject() }, 'Continue the saved project'), h('button', { class: 'btn', 'data-intro-confirm-new': '', onclick: () => this.startNew(this.confirmNew) }, 'Start a new project'), h('button', { class: 'link', 'data-intro-confirm-cancel': '', onclick: () => { this.confirmNew = null; this.render(true); } }, 'Cancel'))) : null;
     const credit = null;
-    this.el.replaceChildren(topBar(ui, 'intro'), h('main', {}, h('div', { class: 'introbox' }, h('h1', {}, 'What are you working on?'), h('p', { class: 'lead' }, 'Start with a site, a drawing, a photograph, or an idea.'), composer, note, again, ask, stack, credit)));
+    this.el.replaceChildren(topBar(ui, 'intro'), h('main', {}, h('div', { class: 'introbox' }, h('h1', {}, 'What are you working on?'), h('p', { class: 'lead' }, 'Open a site and start designing, or note a brief first: words, a photograph, a drawing.'), again, ask, h('h2', { class: 'newhead', 'data-intro-ways': '' }, started ? 'Start another way' : 'Start with a site'), stack, h('h2', { class: 'newhead' }, 'Project brief', h('small', {}, ' · optional')), composer, note, credit)));
   }
   renderDialog() {
     const ui = this.ui, h = ui.h, P = this.P, el = this.dlg; el.hidden = !this.dialog; if (!this.dialog) { el.replaceChildren(); return; }

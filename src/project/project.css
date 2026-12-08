@@ -17,7 +17,6 @@
 .pitop .side { flex: 1 0 auto; }
 .pitop .brand { overflow: hidden; text-overflow: ellipsis; }
 .pitop .brand small { overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 1240px) { .pitop .topacts .link[data-act="redo"], .pitop .topacts .link[data-act="history"] { display: none; } .pitop .side { gap: 6px; } }
 .pitop .aistate { font-size: 10px; color: var(--muted); white-space: nowrap; letter-spacing: .04em; }
 .pitop .side button { font: inherit; font-size: 12px; cursor: pointer; background: #fff; border: 1px solid var(--hair); border-radius: 999px; padding: 6px 12px; color: var(--ink); white-space: nowrap; }
 .pitop .side button:hover { border-color: #aeb5a9; background: var(--chip); }

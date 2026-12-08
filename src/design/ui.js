@@ -70,7 +70,7 @@ class DesignUI {
     this.compose = initComposeUI(this);
     this.overview = initOverviewUI(this);                  // R3.1 · the fifth stage: the committed design through the year, read only (src/overview)
     this.intro = initIntro(this); this.site = initSiteSetup(this);      // R3.1 · the project's start, and the object Inspector of 01                    // Phase 04 · the fourth stage: saved mixes placed on the real beds (src/place, src/compose)
-    initAiBar(this); this.provider.probe().then(() => renderAiBar(this));      // the local server's configuration status only (loopback pages; no provider is contacted)
+    initAiBar(this); this.provider.probe().then(() => { renderAiBar(this); if (!this.provider.live) return; if (this.intro && this.intro.open) this.intro.render(true); for (const e of document.querySelectorAll('.pitop .aistate')) { e.dataset.aiState = 'live'; e.textContent = 'AI connected'; e.title = this.provider.describe().label || ''; } });      /* the Intro is drawn before the answer comes: its AI state and its Interpret button follow it */      // the local server's configuration status only (loopback pages; no provider is contacted)
     this.ws.setSun(this.S.day, this.S.variant);
     this.ws.on((type, d) => this._changed(type, d));
     this.api = this._api();

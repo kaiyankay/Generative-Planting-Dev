@@ -124,7 +124,7 @@ export function installBench(ComposeUI) {
     pick(hit) {
       if (this.tool === 'erase' && this.P && hit && hit.kind === 'ground' && !this.schedOpen) return this.erasePick(hit.x, hit.y);
       const had = this.asgId, hadBed = this.bedId; const r = B.pick.call(this, hit);
-      if (this.tool === 'select' && this.bedId && this.bedId !== hadBed) setTimeout(() => this.focusBedSoft(), 120);
+      if (this.tool === 'select' && this.bedId && this.bedId !== hadBed && !this.plantId) setTimeout(() => this.focusBedSoft(), 120);      /* a plant picked on the plan is under the pointer already: the view is left alone */
       // a planted area was selected by hand: its plants are what the dock shows
       if (this.tool === 'select' && this.asgId && this.asgId !== had && this.dockTab !== 'plants' && !this.edit) { this.dockTab = 'plants'; this.renderDock(); }
       return r;

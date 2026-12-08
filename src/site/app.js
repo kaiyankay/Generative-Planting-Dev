@@ -4,6 +4,7 @@ import { SiteScene, VIEW_PRESETS } from './scene.js';
 import { renderSection, wind } from './sectionview.js';
 import { RAMPS, cssRgb, ENV_LAYERS, BASE_LAYERS, SUN_DAYS, SUN_VARIANTS, PROX_TARGETS, THEMES, SCOPES } from './style.js';
 import { initDesign } from '../design/ui.js';
+import '../lib/select.js';   // one dropdown for every <select> of the product
 import { restoreAssembly } from '../project/assembly.js';
 import { legendBox, inspectRows, layerRows, renderSelectionBar } from '../design/panels.js';
 import { classesFor, displayLattice, latticeAt, isolines, clipSegments, simplifySegments, classShares, PROXIMITY, LINE_COLOR, NODATA_FILL } from './analysis.js';
