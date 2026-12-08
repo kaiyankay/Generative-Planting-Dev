@@ -1,25 +1,44 @@
 # PI Final Implementation · candidate handoff
 
-Branch `feature/pi-final-implementation`, from `6f2da52` (feature/fable-final-refinement). Stage A only: offline, live AI off, no paid request, ledger not touched (51 requests, US$ 1.27, as before), not deployed.
+Branch `feature/pi-final-implementation`, from `6f2da52` (feature/fable-final-refinement). Offline only: live AI off, no paid request, ledger not touched (51 requests, US$ 1.273931, checked before and after Gate B).
 
 Start: `python3 -I tools/serve.py --port 8815` → http://127.0.0.1:8815/
+Preview (independent, not the official site): https://kaiyankay.github.io/Generative-Planting-Dev/preview/pi-final-implementation/
 
-## Tests run on the final commit
+## Gate B targeted refinement (commits 96aa17e … Gate B handoff)
 
-| Suite | Result | Note |
-|---|---|---|
-| tests/site-tests.html | 45/45 | |
-| tests/site-tests-data-1.1.html | 44/45 | inherited: "two different regions" 647.5 vs 651.01, same as baseline |
-| tests/design-tests.html | 42/42 | |
-| tests/placement-tests.html | 49/50 | inherited: [A] obstacles and neighbours, same as baseline |
-| tests/names-tests.html | 15/15 | |
-| tests/workspace21-tests.html | 23/23 | |
-| tests/workspace22-tests.html | 20/20 | |
-| tools/ai_backend/run_tests.py | 85/85 | fake transport; 0 network attempts, 0 vendor requests |
+F02 Export: **OUT OF SCOPE** for Gate B, unchanged.
 
-Browser smoke at 1440, 1280 and 1024: every stage, no overlapping or clipped control in the header or tool row. Provider requests during the journey: 0 (only localhost; `/api/ai/health` 404 = AI offline).
+| ID | Result | Test evidence | Unresolved / unverified |
+|---|---|---|---|
+| F01 constraints | Resolved. Trial, Apply and the check use one standard: `previewReplace` settles later placements exactly as Apply does, and the trial lists the placements it moves. A refused trial or move names the conflicting placement and distance ("Row B: 0.42 m where 0.60 m is needed"). Layer rule L-1 is unchanged: groundcover under the outer half of a shrub, lower plants under a tree crown and clear of the trunk. Same-layer discs are never allowed to overlap. | placement 53/53 (new: Row→Area, Area→Row, Row from scratch, row spacing edit, named conflicts, legal move commit + undo). Browser: Example trial Apply 4908→4817 + Undo; Row drawn by clicks on empty Bed B (1804→1813, verify ok); legal Move by clicks (Moved, kept there, lock 1, verify ok, Undo/Redo restore) | none known |
+| F03 Designer Bias | Resolved. One source (`src/mix/prefs.js`, rules DB-1) feeds the rule path and the AI context. Favourite = preference, Must include = reported if missing, Exclude = an AI proposal that contains it is refused (`EXCLUDED_PLANT`), Manual = kept. The live note says which choices were met. | designer-bias 8/8 (mock provider, fetch guard: 0 network) | live model not exercised (by rule) |
+| F04 Database | Resolved. Caption = count only; 02 origin as tooltip; ground in the Site column header; scope-back line only after a temporary change; footer hint removed. | browser | — |
+| F05 Open exploration / Under Trees | Resolved. Open exploration uses the Start composer (+ Reference, send). The Under Trees sample is drawn under one crown, with the Form crown, and the recorded crown area per bed (e.g. Bed C 99.8 of 532.1 m²). | browser: Discover 22 candidates, Evergreen floor detail | Form crown is a diagram, not measured |
+| F06 05 Fit / 3D / site↔bed | Resolved. Whole-site Fit frames the planted beds: 5.2→6.7 px/m, planted extent 22 %→36 % of the frame. Bed labels are clickable. Whole site / bed / Close-up switch. | browser at 1440 | building colours not changed (shared renderer); improvement is framing only |
+| F07 Realistic View | Resolved. One header row (Plant references · progress · Confirm all); Render line + site photo in the footer. | browser | Render stays disabled (no render API) |
+| F08 trial / Inspector | Resolved. A failing trial shows the conflict list with Show (discards the trial, selects the placement); canvas bar says why in one line; Apply/Discard only in the panel. | browser with an injected failing preview (1804 plants unchanged) | the Example has no real failing trial left, so the failure UI was driven by injection |
+| F09 consistency / AI state | Resolved. AI state is in the header only when live; "AI offline" sits beside the Start send button; 04 view group centred like 03/05. | browser 1440 | 05 keeps its outputs as left stage tabs |
+| F10 Import panel | Resolved. Terrain is the main path, other drawings/references folded (open when they hold files), one footer line; Assemble note shortened. | browser: dialog fits without scrolling | Assemble not clicked in this round |
+| F11 647.50 vs 651.01 m² | Explained, test fixed against data, not loosened. Data 1.1 keeps 43.755 m² of lawn that 1.0 dropped outside the section limits; the build report gives section 3 = 651.01 (1.1) vs 647.529 (1.0). The site test now reads the build report of the data it loads (±0.05); the 1.0 literal stays. | site 1.0 45/45, site 1.1 45/45 | — |
 
-## Issues
+## Tests on the Gate B head
+
+| Suite | Result |
+|---|---|
+| tests/placement-tests.html | 53/53 |
+| tests/designer-bias-tests.html | 8/8 (new) |
+| tests/site-tests.html | 45/45 |
+| tests/site-tests-data-1.1.html | 45/45 |
+| tests/design-tests.html | 42/42 |
+| tests/names-tests.html | 15/15 |
+| tests/workspace21-tests.html | 23/23 |
+| tests/workspace22-tests.html | 20/20 |
+| tools/ai_backend/run_tests.py | 85/85 (fake transport, 0 vendor requests) |
+
+Network during the browser checks: localhost only, plus the existing plant photo from upload.wikimedia.org; 0 AI provider requests. `tools/r3_1/smoke.py` is outdated and was not run.
+
+## Stage A issues (kept, not re-audited)
 
 | ID | State | Where |
 |---|---|---|
@@ -48,5 +67,4 @@ Browser smoke at 1440, 1280 and 1024: every stage, no overlapping or clipped con
 - The .svg keeps every committed plant even when a layer is hidden, so its legend still adds up to the schedule.
 - No integrated PDF and no render: .pdf opens the printable page; Render stays disabled, no example image is shown.
 - Local XY / model / mix specification JSON, bloom calendar CSV, current view PNG and the Design Tour moved from Export to the Project menu at 05.
-- 05 Fit was left as it was (whole site in the free part of the window).
 - The AI-assisted Add plant path was only exercised offline.
