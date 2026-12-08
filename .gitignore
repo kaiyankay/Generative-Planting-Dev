@@ -1,0 +1,10 @@
+node_modules/
+product/
+assets/captures/raw/
+assets/captures/round01/
+assets/data/
+renders/
+review/
+.hyperframes/
+*.log
+.DS_Store

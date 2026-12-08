@@ -1,0 +1,51 @@
+{
+ "capturedAt": "2026-12-08T22:11:43.127Z",
+ "product": "snapshot 6cab752",
+ "events": [
+  {
+   "kind": "click",
+   "t": 10.295,
+   "label": "Main Mall",
+   "x": 671,
+   "y": 387,
+   "box": [
+    535,
+    321.5,
+    272.7,
+    130
+   ]
+  },
+  {
+   "kind": "state",
+   "t": 28.898,
+   "label": "assembled",
+   "status": "Assembling the site model · Names"
+  },
+  {
+   "kind": "click",
+   "t": 29.751,
+   "label": "Exploded",
+   "x": 1033,
+   "y": 90,
+   "box": [
+    968.5,
+    64.5,
+    78.8,
+    32
+   ]
+  },
+  {
+   "kind": "click",
+   "t": 86.634,
+   "label": "3D",
+   "x": 956,
+   "y": 90,
+   "box": [
+    925.1,
+    64.5,
+    39.3,
+    32
+   ]
+  }
+ ]
+}

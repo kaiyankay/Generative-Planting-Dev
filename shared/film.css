@@ -1,0 +1,38 @@
+/* Planting Intelligence · film design system (Round 02B; shared by every shot and every later chapter).
+   Tokens are the product's own (product/src/site/app.css, studio.css, style.js). White ground, Instrument Sans, quiet ink. */
+@font-face { font-family: 'Instrument Sans'; src: url('../assets/fonts/instrument-sans/InstrumentSans-wdth-wght.ttf') format('truetype'); font-weight: 400 700; font-stretch: 75% 100%; font-style: normal; font-display: block; }
+
+:root {
+  --paper: #FFFFFF; --ink: #3B3F38; --ink-deep: #30392e; --muted: #868A82; --hair: #DADCD6;
+  --green: #354a32; --quiet: #677062; --index: #8f998a;
+  --font: "Instrument Sans", -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); }
+body { font-family: var(--font); color: var(--ink); -webkit-font-smoothing: antialiased; font-feature-settings: "kern"; }
+[data-composition-id] { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); }
+
+.layer { position: absolute; inset: 0; }
+.wrap { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.wrap video, .plate { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; display: block; object-fit: fill; }
+.still { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; display: block; }
+.frame { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+
+/* a veil over panels that are not part of the action: they step back, nothing is cropped or hidden */
+.veil { position: absolute; background: #FFFFFF; opacity: 0; border-radius: 6px; }
+
+/* the white ground between tests and at their edges */
+.edge { position: absolute; inset: 0; background: var(--paper); opacity: 0; }
+
+/* Shot B: the one typographic line of the diagram (Conditions × Beds → Zones), bottom-left inside the safe area */
+.formula { position: absolute; left: 120px; bottom: 92px; display: flex; align-items: baseline; gap: 18px; font-size: 32px; line-height: 1.2; letter-spacing: -0.01em; color: var(--ink-deep); }
+.formula .term { font-weight: 550; }
+.formula .op { color: var(--index); font-weight: 400; }
+.formula-note { position: absolute; left: 120px; bottom: 54px; font-size: 22px; color: var(--muted); letter-spacing: 0.005em; white-space: nowrap; }
+.formula-note span { position: absolute; left: 0; bottom: 0; }
+/* a quiet paper ground under the words, so they never mix with the drawing beneath */
+.formula-plate { position: absolute; left: 96px; bottom: 44px; height: 108px; background: rgba(255, 255, 255, 0.92); border-radius: 4px; }
+
+/* the cursor: one style for the whole film (arrow), a press you can see */
+.cursor { position: absolute; left: 0; top: 0; width: 30px; height: 30px; z-index: 50; opacity: 0; }
+.cursor svg { position: absolute; left: -3px; top: -2px; width: 30px; height: 30px; filter: drop-shadow(0 1px 1.5px rgba(30, 35, 28, 0.28)); }
+.press { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 1.5px solid var(--green); opacity: 0; z-index: 49; }

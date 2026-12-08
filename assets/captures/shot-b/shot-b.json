@@ -1,0 +1,456 @@
+{
+ "capturedAt": "2026-12-08T22:58:27.667Z",
+ "product": "snapshot 6cab752",
+ "events": [
+  {
+   "kind": "click",
+   "t": 14.087,
+   "label": "Main Mall",
+   "selector": "[data-start-card=demo]",
+   "x": 671,
+   "y": 387,
+   "box": [
+    535,
+    322,
+    273,
+    130
+   ]
+  },
+  {
+   "kind": "click",
+   "t": 40.491,
+   "label": "02 Spatial Planning",
+   "selector": "button[data-stage=spatial]:visible",
+   "x": 460,
+   "y": 29,
+   "box": [
+    401,
+    0,
+    117,
+    57
+   ]
+  },
+  {
+   "kind": "click",
+   "t": 58.4,
+   "label": "Beds",
+   "selector": "button[data-step=beds]",
+   "x": 131,
+   "y": 81,
+   "box": [
+    116,
+    57,
+    30,
+    47
+   ]
+  },
+  {
+   "kind": "click",
+   "t": 65.217,
+   "label": "Import shape",
+   "selector": "[data-bedtool=import]",
+   "x": 1002,
+   "y": 140,
+   "box": [
+    950,
+    128,
+    104,
+    24
+   ]
+  },
+  {
+   "kind": "click",
+   "t": 69.293,
+   "label": "Add 11 beds",
+   "selector": "[data-shape-add]",
+   "x": 1055,
+   "y": 443,
+   "box": [
+    1012,
+    430,
+    87,
+    26
+   ]
+  },
+  {
+   "kind": "frame",
+   "t": 81.487,
+   "name": "sheet_beds",
+   "note": "clean, ui=0, the 11 imported beds"
+  },
+  {
+   "kind": "click",
+   "t": 83.244,
+   "label": "Zones",
+   "selector": "button[data-step=zones]",
+   "x": 212,
+   "y": 81,
+   "box": [
+    194,
+    57,
+    37,
+    47
+   ]
+  },
+  {
+   "kind": "frame",
+   "t": 96.665,
+   "name": "sheet_zones",
+   "note": "clean, ui=0, Zones · Global Habitat"
+  },
+  {
+   "kind": "frame",
+   "t": 112.594,
+   "name": "sheet_conditions_check",
+   "note": "clean, conditions step after import (registration check only)"
+  },
+  {
+   "kind": "frame",
+   "t": 130.852,
+   "name": "ui_zones",
+   "note": "Zones · UI · Global Habitat, at the sheet camera"
+  },
+  {
+   "kind": "frame",
+   "t": 134.373,
+   "name": "ui_zones_rest",
+   "note": "Zones · UI · cursor at rest"
+  },
+  {
+   "kind": "frame",
+   "t": 136.6,
+   "name": "ui_zones_hover_b04",
+   "note": "pointer on B04, before the press"
+  },
+  {
+   "kind": "click",
+   "t": 136.678,
+   "label": "B04 Cairn Embrace (on the plan)",
+   "x": 596,
+   "y": 561,
+   "local": [
+    -15.547066666666666,
+    37.5347724
+   ]
+  },
+  {
+   "kind": "frame",
+   "t": 139.089,
+   "name": "fly_000",
+   "note": "B04 selected · product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 146.749,
+   "name": "fly_001",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 149.974,
+   "name": "fly_002",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 151.268,
+   "name": "fly_003",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 154.451,
+   "name": "fly_004",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 157.49,
+   "name": "fly_005",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 161,
+   "name": "fly_006",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 169.235,
+   "name": "fly_007",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 171.08,
+   "name": "fly_008",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 178.668,
+   "name": "fly_009",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 185.853,
+   "name": "fly_010",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 192.8,
+   "name": "fly_011",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 199.549,
+   "name": "fly_012",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 207.248,
+   "name": "fly_013",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 209.539,
+   "name": "fly_014",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 216.85,
+   "name": "fly_015",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 223.966,
+   "name": "fly_016",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 230.583,
+   "name": "fly_017",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 237.373,
+   "name": "fly_018",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 239.351,
+   "name": "fly_019",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 246.133,
+   "name": "fly_020",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 252.03,
+   "name": "fly_021",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 256.875,
+   "name": "fly_022",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 263.885,
+   "name": "fly_023",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 266.663,
+   "name": "fly_024",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 272.93,
+   "name": "fly_025",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 278.296,
+   "name": "fly_026",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 281.602,
+   "name": "fly_027",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 284.918,
+   "name": "fly_028",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 293.132,
+   "name": "fly_029",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 296.379,
+   "name": "fly_030",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 312.841,
+   "name": "fly_031",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 322.883,
+   "name": "fly_032",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 335.268,
+   "name": "fly_033",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 346.36,
+   "name": "fly_034",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 348.208,
+   "name": "fly_035",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 355.925,
+   "name": "fly_036",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 362.741,
+   "name": "fly_037",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 368.791,
+   "name": "fly_038",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 373.059,
+   "name": "fly_039",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 374.34,
+   "name": "fly_040",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 377.935,
+   "name": "fly_041",
+   "note": "product camera move"
+  },
+  {
+   "kind": "frame",
+   "t": 381.259,
+   "name": "fly_042",
+   "note": "move ended"
+  },
+  {
+   "kind": "frame",
+   "t": 382.558,
+   "name": "fly_043",
+   "note": "move ended"
+  },
+  {
+   "kind": "frame",
+   "t": 383.82,
+   "name": "fly_044",
+   "note": "move ended"
+  },
+  {
+   "kind": "frame",
+   "t": 385.122,
+   "name": "fly_045",
+   "note": "move ended"
+  },
+  {
+   "kind": "frame",
+   "t": 386.488,
+   "name": "ui_b04_habitat_cursor",
+   "note": "B04 selected · follows Global Habitat (pointer still on the bed)"
+  },
+  {
+   "kind": "frame",
+   "t": 387.922,
+   "name": "ui_b04_habitat",
+   "note": "B04 selected · follows Global Habitat"
+  },
+  {
+   "kind": "frame",
+   "t": 389.507,
+   "name": "ui_b04_hover_spatial",
+   "note": "hover on Spatial"
+  },
+  {
+   "kind": "click",
+   "t": 389.752,
+   "label": "Spatial (B04 priority)",
+   "x": 1833,
+   "y": 324,
+   "box": [
+    1787,
+    307,
+    58,
+    22
+   ]
+  },
+  {
+   "kind": "frame",
+   "t": 406.632,
+   "name": "ui_b04_spatial",
+   "note": "B04 · its own priority: Spatial (cursor still on the chip)"
+  },
+  {
+   "kind": "frame",
+   "t": 408.219,
+   "name": "ui_b04_spatial_rest",
+   "note": "B04 · Spatial, cursor at rest"
+  }
+ ]
+}

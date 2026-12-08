@@ -1,0 +1,110 @@
+{
+ "capturedAt": "2026-12-08T22:51:38.074Z",
+ "product": "snapshot 6cab752",
+ "events": [
+  {
+   "kind": "click",
+   "t": 16.394,
+   "label": "Main Mall",
+   "selector": "[data-start-card=demo]",
+   "x": 671,
+   "y": 387,
+   "box": [
+    535,
+    322,
+    273,
+    130
+   ]
+  },
+  {
+   "kind": "click",
+   "t": 46.789,
+   "label": "02 Spatial Planning",
+   "selector": "button[data-stage=spatial]:visible",
+   "x": 460,
+   "y": 29,
+   "box": [
+    401,
+    0,
+    117,
+    57
+   ]
+  },
+  {
+   "kind": "click",
+   "t": 57.403,
+   "label": "Beds",
+   "selector": "button[data-step=beds]",
+   "x": 131,
+   "y": 81,
+   "box": [
+    116,
+    57,
+    30,
+    47
+   ]
+  },
+  {
+   "kind": "click",
+   "t": 62.716,
+   "label": "Import shape",
+   "selector": "[data-bedtool=import]",
+   "x": 1002,
+   "y": 140,
+   "box": [
+    950,
+    128,
+    104,
+    24
+   ]
+  },
+  {
+   "kind": "click",
+   "t": 66.976,
+   "label": "Add 11 beds",
+   "selector": "[data-shape-add]",
+   "x": 1055,
+   "y": 443,
+   "box": [
+    1012,
+    430,
+    87,
+    26
+   ]
+  },
+  {
+   "kind": "click",
+   "t": 73.391,
+   "label": "Zones",
+   "selector": "button[data-step=zones]",
+   "x": 212,
+   "y": 81,
+   "box": [
+    194,
+    57,
+    37,
+    47
+   ]
+  },
+  {
+   "kind": "state",
+   "t": 79.584,
+   "zonesCamera": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 9.899325283975935,
+    "x": 11.631983235045565,
+    "y": 28.028693229821172,
+    "z": 89.81
+   },
+   "sheetCamera": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   }
+  }
+ ]
+}

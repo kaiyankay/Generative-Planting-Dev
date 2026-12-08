@@ -1,0 +1,30 @@
+{
+ "id": "a", "title": "A · Site assembly", "duration": 13.0, "fps": 30,
+ "note": "Real frames of 01 Site Setup (capture/shot_a.mjs). The real 0.9 s Exploded move and the real reassembly are each sampled every 12.5 ms of product time and shown one per film frame (2.67x slow motion of real frames). Times are film seconds.",
+ "plates": [{
+  "id": "shot-a", "raw": "assets/captures/raw/shot-a", "out": "assets/plates/shot-a.mp4", "size": [1920, 1080], "dpr": 1, "end": 13.0,
+  "segments": [
+   {"at": 0.0, "file": "home.png"},
+   {"at": 1.4, "file": "hover_exploded.png"},
+   {"at": 1.8667, "seq": "ex_%03d.png", "from": 0, "to": 70},
+   {"at": 4.25, "file": "exploded.png"},
+   {"at": 7.1, "file": "hover_3d.png"},
+   {"at": 7.5667, "seq": "as_%03d.png", "from": 0, "to": 71},
+   {"at": 10.0, "file": "assembled.png"},
+   {"at": 10.6, "file": "assembled_rest.png"}
+  ]
+ }],
+ "cursor": {
+  "show": 0.3, "hide": 13.0,
+  "points": [
+   {"t": 0.3, "x": 1300, "y": 1010},
+   {"t": 1.4, "x": 1033.1, "y": 90.1, "label": "Exploded"},
+   {"t": 7.1, "x": 955.7, "y": 90.1, "label": "3D"},
+   {"t": 11.25, "x": 1180, "y": 1010, "dur": 0.65}
+  ],
+  "presses": [1.8, 7.5]
+ },
+ "veil": {"rects": [[16, 122, 256, 256], [1612, 122, 292, 639]], "opacity": 0.62, "in": [2.0, 0.6], "out": [9.3, 0.8]},
+ "sfx": [{"src": "click.wav", "at": 1.8, "dur": 0.12, "vol": 0.5}, {"src": "click.wav", "at": 7.5, "dur": 0.12, "vol": 0.5}],
+ "edges": {"in": 0.4, "out": 0.4}
+}

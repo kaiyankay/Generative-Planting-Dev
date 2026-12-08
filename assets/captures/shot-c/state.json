@@ -1,0 +1,1713 @@
+{
+ "product": "6cab752",
+ "project": "Composition Example (?project=example)",
+ "viewport": [
+  1920,
+  1080
+ ],
+ "dpr": 2,
+ "focus": {
+  "x": 400,
+  "y": 136,
+  "w": 1280,
+  "h": 720
+ },
+ "path": [
+  [
+   1440,
+   330
+  ],
+  [
+   1432,
+   380
+  ],
+  [
+   1424,
+   430
+  ],
+  [
+   1416,
+   480
+  ],
+  [
+   1408,
+   530
+  ],
+  [
+   1404,
+   580
+  ],
+  [
+   1412,
+   630
+  ],
+  [
+   1428,
+   680
+  ],
+  [
+   1448,
+   720
+  ],
+  [
+   1470,
+   752
+  ],
+  [
+   1484,
+   772
+  ]
+ ],
+ "steps": 60,
+ "pts": [
+  [
+   1440,
+   330
+  ],
+  [
+   1438.8,
+   337.6
+  ],
+  [
+   1437.6,
+   345.3
+  ],
+  [
+   1436.3,
+   352.9
+  ],
+  [
+   1435.1,
+   360.5
+  ],
+  [
+   1433.9,
+   368.2
+  ],
+  [
+   1432.7,
+   375.8
+  ],
+  [
+   1431.5,
+   383.4
+  ],
+  [
+   1430.2,
+   391.1
+  ],
+  [
+   1429,
+   398.7
+  ],
+  [
+   1427.8,
+   406.3
+  ],
+  [
+   1426.6,
+   414
+  ],
+  [
+   1425.3,
+   421.6
+  ],
+  [
+   1424.1,
+   429.2
+  ],
+  [
+   1422.9,
+   436.9
+  ],
+  [
+   1421.7,
+   444.5
+  ],
+  [
+   1420.5,
+   452.1
+  ],
+  [
+   1419.2,
+   459.8
+  ],
+  [
+   1418,
+   467.4
+  ],
+  [
+   1416.8,
+   475
+  ],
+  [
+   1415.6,
+   482.7
+  ],
+  [
+   1414.4,
+   490.3
+  ],
+  [
+   1413.1,
+   497.9
+  ],
+  [
+   1411.9,
+   505.6
+  ],
+  [
+   1410.7,
+   513.2
+  ],
+  [
+   1409.5,
+   520.8
+  ],
+  [
+   1408.2,
+   528.5
+  ],
+  [
+   1407.5,
+   536.1
+  ],
+  [
+   1406.9,
+   543.9
+  ],
+  [
+   1406.3,
+   551.6
+  ],
+  [
+   1405.7,
+   559.3
+  ],
+  [
+   1405,
+   567
+  ],
+  [
+   1404.4,
+   574.7
+  ],
+  [
+   1404.4,
+   582.4
+  ],
+  [
+   1405.6,
+   590
+  ],
+  [
+   1406.8,
+   597.6
+  ],
+  [
+   1408,
+   605.3
+  ],
+  [
+   1409.3,
+   612.9
+  ],
+  [
+   1410.5,
+   620.5
+  ],
+  [
+   1411.7,
+   628.2
+  ],
+  [
+   1413.8,
+   635.6
+  ],
+  [
+   1416.1,
+   642.9
+  ],
+  [
+   1418.5,
+   650.3
+  ],
+  [
+   1420.9,
+   657.7
+  ],
+  [
+   1423.2,
+   665
+  ],
+  [
+   1425.6,
+   672.4
+  ],
+  [
+   1427.9,
+   679.8
+  ],
+  [
+   1431.3,
+   686.7
+  ],
+  [
+   1434.8,
+   693.6
+  ],
+  [
+   1438.3,
+   700.5
+  ],
+  [
+   1441.7,
+   707.4
+  ],
+  [
+   1445.2,
+   714.3
+  ],
+  [
+   1448.8,
+   721.2
+  ],
+  [
+   1453.2,
+   727.5
+  ],
+  [
+   1457.6,
+   733.9
+  ],
+  [
+   1461.9,
+   740.3
+  ],
+  [
+   1466.3,
+   746.6
+  ],
+  [
+   1470.7,
+   753
+  ],
+  [
+   1475.1,
+   759.3
+  ],
+  [
+   1479.6,
+   765.7
+  ],
+  [
+   1484,
+   772
+  ]
+ ],
+ "summerPeak": {
+  "x": 1514,
+  "y": 1044,
+  "box": [
+   1397,
+   994,
+   188,
+   64
+  ]
+ },
+ "brushUi": {
+  "brushPanel": null,
+  "range": [
+   143,
+   172,
+   96,
+   16
+  ],
+  "tools": null
+ },
+ "ui": {
+  "banner": [
+   539,
+   176,
+   613,
+   17
+  ],
+  "complete": [
+   1227,
+   170,
+   153,
+   29
+  ],
+  "dockTotals": [
+   "4,908 current",
+   "4,908 current",
+   "4,908 plants28 species9 of 10 beds planted4 checks"
+  ]
+ },
+ "edges": {
+  "c3d": [
+   0,
+   106,
+   1920,
+   1080
+  ],
+  "labels": [
+   0,
+   106,
+   1920,
+   1080
+  ],
+  "handles": [
+   0,
+   106,
+   1920,
+   1080
+  ],
+  "draw": [
+   0,
+   106,
+   1920,
+   1080
+  ],
+  "cmpchrome": [
+   0,
+   0,
+   1920,
+   58
+  ],
+  "wbar has-center": [
+   0,
+   57,
+   1920,
+   105
+  ],
+  "cmpwork": [
+   0,
+   106,
+   1920,
+   1080
+  ],
+  "cmpleft": [
+   66,
+   118,
+   282,
+   255
+  ],
+  "cmptrial": [
+   533,
+   164,
+   1387,
+   205
+  ],
+  "cmpdock": [
+   14,
+   942,
+   1906,
+   1068
+  ]
+ },
+ "before": {
+  "busy": false,
+  "plants": 4908,
+  "drawn": 4908,
+  "mode": "inspect",
+  "bedId": null,
+  "note": null
+ },
+ "after": {
+  "busy": false,
+  "plants": 4908,
+  "drawn": 5151,
+  "mode": "paint",
+  "bedId": "bed.010",
+  "note": "Summer peak on Open Bed · 243 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet"
+ },
+ "rest": {
+  "busy": false,
+  "plants": 4908,
+  "drawn": 5151,
+  "mode": "paint",
+  "bedId": "bed.010",
+  "note": "Summer peak on Open Bed · 243 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet"
+ },
+ "committed": false,
+ "frames": [
+  {
+   "name": "ui_example",
+   "note": null,
+   "clip": null,
+   "busy": false,
+   "plants": 4908,
+   "drawn": 4908,
+   "mode": "inspect",
+   "bedId": null,
+   "ms": 16278
+  },
+  {
+   "name": "ui_hover_summer",
+   "note": null,
+   "clip": null,
+   "busy": false,
+   "plants": 4908,
+   "drawn": 4908,
+   "mode": "inspect",
+   "bedId": null,
+   "ms": 14651
+  },
+  {
+   "name": "ui_brush",
+   "note": null,
+   "clip": null,
+   "busy": false,
+   "plants": 4908,
+   "drawn": 4908,
+   "mode": "paint",
+   "bedId": null,
+   "ms": 3034
+  },
+  {
+   "name": "ui_brush_rest",
+   "note": null,
+   "clip": null,
+   "busy": false,
+   "plants": 4908,
+   "drawn": 4908,
+   "mode": "paint",
+   "bedId": null,
+   "ms": 3994
+  },
+  {
+   "name": "ui_hover_bed",
+   "note": null,
+   "clip": null,
+   "busy": false,
+   "plants": 4908,
+   "drawn": 4908,
+   "mode": "paint",
+   "bedId": null,
+   "ms": 4050
+  },
+  {
+   "name": "stroke_001",
+   "note": "Summer peak on Open Bed · 51 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1438.8,
+    337.6
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 4959,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 9814
+  },
+  {
+   "name": "stroke_002",
+   "note": "Summer peak on Open Bed · 56 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1437.6,
+    345.3
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 4964,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3416
+  },
+  {
+   "name": "stroke_003",
+   "note": "Summer peak on Open Bed · 57 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1436.3,
+    352.9
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 4965,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 4002
+  },
+  {
+   "name": "stroke_004",
+   "note": "Summer peak on Open Bed · 60 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1435.1,
+    360.5
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 4968,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3449
+  },
+  {
+   "name": "stroke_005",
+   "note": "Summer peak on Open Bed · 65 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1433.9,
+    368.2
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 4973,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3354
+  },
+  {
+   "name": "stroke_006",
+   "note": "Summer peak on Open Bed · 68 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1432.7,
+    375.8
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 4976,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3621
+  },
+  {
+   "name": "stroke_007",
+   "note": "Summer peak on Open Bed · 73 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1431.5,
+    383.4
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 4981,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3648
+  },
+  {
+   "name": "stroke_008",
+   "note": "Summer peak on Open Bed · 75 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1430.2,
+    391.1
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 4983,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3756
+  },
+  {
+   "name": "stroke_009",
+   "note": "Summer peak on Open Bed · 77 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1429,
+    398.7
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 4985,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 4246
+  },
+  {
+   "name": "stroke_010",
+   "note": "Summer peak on Open Bed · 83 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1427.8,
+    406.3
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 4991,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3416
+  },
+  {
+   "name": "stroke_011",
+   "note": "Summer peak on Open Bed · 84 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1426.6,
+    414
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 4992,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3583
+  },
+  {
+   "name": "stroke_012",
+   "note": "Summer peak on Open Bed · 89 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1425.3,
+    421.6
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 4997,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3355
+  },
+  {
+   "name": "stroke_013",
+   "note": "Summer peak on Open Bed · 90 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1424.1,
+    429.2
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 4998,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3390
+  },
+  {
+   "name": "stroke_014",
+   "note": "Summer peak on Open Bed · 95 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1422.9,
+    436.9
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5003,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3145
+  },
+  {
+   "name": "stroke_015",
+   "note": "Summer peak on Open Bed · 98 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1421.7,
+    444.5
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5006,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3513
+  },
+  {
+   "name": "stroke_016",
+   "note": "Summer peak on Open Bed · 101 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1420.5,
+    452.1
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5009,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3367
+  },
+  {
+   "name": "stroke_017",
+   "note": "Summer peak on Open Bed · 105 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1419.2,
+    459.8
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5013,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3289
+  },
+  {
+   "name": "stroke_018",
+   "note": "Summer peak on Open Bed · 106 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1418,
+    467.4
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5014,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3099
+  },
+  {
+   "name": "stroke_019",
+   "note": "Summer peak on Open Bed · 109 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1416.8,
+    475
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5017,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3154
+  },
+  {
+   "name": "stroke_020",
+   "note": "Summer peak on Open Bed · 114 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1415.6,
+    482.7
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5022,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 4032
+  },
+  {
+   "name": "stroke_021",
+   "note": "Summer peak on Open Bed · 117 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1414.4,
+    490.3
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5025,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3518
+  },
+  {
+   "name": "stroke_022",
+   "note": "Summer peak on Open Bed · 121 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1413.1,
+    497.9
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5029,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3207
+  },
+  {
+   "name": "stroke_023",
+   "note": "Summer peak on Open Bed · 126 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1411.9,
+    505.6
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5034,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3715
+  },
+  {
+   "name": "stroke_024",
+   "note": "Summer peak on Open Bed · 127 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1410.7,
+    513.2
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5035,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3173
+  },
+  {
+   "name": "stroke_025",
+   "note": "Summer peak on Open Bed · 132 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1409.5,
+    520.8
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5040,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3364
+  },
+  {
+   "name": "stroke_026",
+   "note": "Summer peak on Open Bed · 137 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1408.2,
+    528.5
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5045,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3425
+  },
+  {
+   "name": "stroke_027",
+   "note": "Summer peak on Open Bed · 141 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1407.5,
+    536.1
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5049,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3300
+  },
+  {
+   "name": "stroke_028",
+   "note": "Summer peak on Open Bed · 145 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1406.9,
+    543.9
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5053,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3461
+  },
+  {
+   "name": "stroke_029",
+   "note": "Summer peak on Open Bed · 148 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1406.3,
+    551.6
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5056,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 4025
+  },
+  {
+   "name": "stroke_030",
+   "note": "Summer peak on Open Bed · 151 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1405.7,
+    559.3
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5059,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3124
+  },
+  {
+   "name": "stroke_031",
+   "note": "Summer peak on Open Bed · 154 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1405,
+    567
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5062,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3478
+  },
+  {
+   "name": "stroke_032",
+   "note": "Summer peak on Open Bed · 159 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1404.4,
+    574.7
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5067,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3307
+  },
+  {
+   "name": "stroke_033",
+   "note": "Summer peak on Open Bed · 162 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1404.4,
+    582.4
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5070,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3178
+  },
+  {
+   "name": "stroke_034",
+   "note": "Summer peak on Open Bed · 165 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1405.6,
+    590
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5073,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3515
+  },
+  {
+   "name": "stroke_035",
+   "note": "Summer peak on Open Bed · 167 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1406.8,
+    597.6
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5075,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3396
+  },
+  {
+   "name": "stroke_036",
+   "note": "Summer peak on Open Bed · 173 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1408,
+    605.3
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5081,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3385
+  },
+  {
+   "name": "stroke_037",
+   "note": "Summer peak on Open Bed · 178 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1409.3,
+    612.9
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5086,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3353
+  },
+  {
+   "name": "stroke_038",
+   "note": "Summer peak on Open Bed · 183 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1410.5,
+    620.5
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5091,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3438
+  },
+  {
+   "name": "stroke_039",
+   "note": "Summer peak on Open Bed · 186 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1411.7,
+    628.2
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5094,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3217
+  },
+  {
+   "name": "stroke_040",
+   "note": "Summer peak on Open Bed · 190 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1413.8,
+    635.6
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5098,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3522
+  },
+  {
+   "name": "stroke_041",
+   "note": "Summer peak on Open Bed · 195 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1416.1,
+    642.9
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5103,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3522
+  },
+  {
+   "name": "stroke_042",
+   "note": "Summer peak on Open Bed · 198 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1418.5,
+    650.3
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5106,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3471
+  },
+  {
+   "name": "stroke_043",
+   "note": "Summer peak on Open Bed · 203 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1420.9,
+    657.7
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5111,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 4181
+  },
+  {
+   "name": "stroke_044",
+   "note": "Summer peak on Open Bed · 204 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1423.2,
+    665
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5112,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3446
+  },
+  {
+   "name": "stroke_045",
+   "note": "Summer peak on Open Bed · 205 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1425.6,
+    672.4
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5113,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3720
+  },
+  {
+   "name": "stroke_046",
+   "note": "Summer peak on Open Bed · 210 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1427.9,
+    679.8
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5118,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3423
+  },
+  {
+   "name": "stroke_047",
+   "note": "Summer peak on Open Bed · 212 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1431.3,
+    686.7
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5120,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3441
+  },
+  {
+   "name": "stroke_048",
+   "note": "Summer peak on Open Bed · 216 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1434.8,
+    693.6
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5124,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3260
+  },
+  {
+   "name": "stroke_049",
+   "note": "Summer peak on Open Bed · 218 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1438.3,
+    700.5
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5126,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3448
+  },
+  {
+   "name": "stroke_050",
+   "note": "Summer peak on Open Bed · 222 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1441.7,
+    707.4
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5130,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3338
+  },
+  {
+   "name": "stroke_051",
+   "note": "Summer peak on Open Bed · 225 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1445.2,
+    714.3
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5133,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3394
+  },
+  {
+   "name": "stroke_052",
+   "note": "Summer peak on Open Bed · 226 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1448.8,
+    721.2
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5134,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3262
+  },
+  {
+   "name": "stroke_053",
+   "note": "Summer peak on Open Bed · 229 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1453.2,
+    727.5
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5137,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3556
+  },
+  {
+   "name": "stroke_054",
+   "note": "Summer peak on Open Bed · 232 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1457.6,
+    733.9
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5140,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3559
+  },
+  {
+   "name": "stroke_055",
+   "note": "Summer peak on Open Bed · 233 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1461.9,
+    740.3
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5141,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 4195
+  },
+  {
+   "name": "stroke_056",
+   "note": "Summer peak on Open Bed · 238 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1466.3,
+    746.6
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5146,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3458
+  },
+  {
+   "name": "stroke_057",
+   "note": "Summer peak on Open Bed · 240 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1470.7,
+    753
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5148,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 4138
+  },
+  {
+   "name": "stroke_058",
+   "note": "Summer peak on Open Bed · 240 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1475.1,
+    759.3
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5148,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 5200
+  },
+  {
+   "name": "stroke_059",
+   "note": "Summer peak on Open Bed · 242 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1479.6,
+    765.7
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5150,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3537
+  },
+  {
+   "name": "stroke_060",
+   "note": "Summer peak on Open Bed · 243 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": {
+    "x": 400,
+    "y": 136,
+    "w": 1280,
+    "h": 720
+   },
+   "mouse": [
+    1484,
+    772
+   ],
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5151,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3716
+  },
+  {
+   "name": "ui_stroke_done",
+   "note": "Summer peak on Open Bed · 243 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": null,
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5151,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 2957
+  },
+  {
+   "name": "ui_preview_rest",
+   "note": "Summer peak on Open Bed · 243 of 522 plants shown · keep painting, or complete the bed · nothing is in the design yet",
+   "clip": null,
+   "busy": false,
+   "plants": 4908,
+   "drawn": 5151,
+   "mode": "paint",
+   "bedId": "bed.010",
+   "ms": 3082
+  }
+ ]
+}

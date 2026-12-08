@@ -1,0 +1,12 @@
+{
+  "name": "pi-animation-round02b",
+  "private": true,
+  "type": "module",
+  "description": "Planting Intelligence \u00b7 Animation Round 02B: three independent action tests (A site assembly, B conditions \u00d7 beds \u2192 zones, C palette + brush stroke). Real tool frames as video plates, HyperFrames compositions, GSAP, Playwright capture.",
+  "scripts": {},
+  "dependencies": {
+    "gsap": "3.15.1",
+    "hyperframes": "0.10.23",
+    "playwright-core": "1.65.2"
+  }
+}
