@@ -57,6 +57,6 @@ export class Project {
   attachmentsOf(...kinds) { return this.d.attachments.filter((a) => kinds.includes(a.kind)); }
   note(stage, text) { this.d.log.push({ at: new Date().toISOString(), stage, text }); if (this.d.log.length > 60) this.d.log.shift(); this.touch('log'); }
   // one line that says where the conversation stands: carried into the command bar of the later stages
-  contextLine() { const t = (this.d.intro.kept || '').trim(), n = this.d.attachments.filter((a) => a.kind !== 'demo-photo').length; return [t ? `“${t.length > 90 ? t.slice(0, 88) + '…' : t}”` : null, n ? `${n} attachment${n === 1 ? '' : 's'}` : null].filter(Boolean).join(' · '); }
+  contextLine() { const t = (this.d.intro.kept || '').trim(), n = this.d.attachments.filter((a) => a.kind !== 'demo-photo' && a.kind !== 'plant-photo').length; return [t ? `“${t.length > 90 ? t.slice(0, 88) + '…' : t}”` : null, n ? `${n} attachment${n === 1 ? '' : 's'}` : null].filter(Boolean).join(' · '); }
 }
 export function openProject(Q) { return new Project(storageFor(Q)); }

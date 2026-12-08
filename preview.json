@@ -1,6 +1,6 @@
 {
  "preview": "development preview, not a release",
- "sourceBranch": "feature/overnight-completion",
- "sourceCommit": "6a52925d3e28d7708b3e326c514132eab915c252",
- "deployed": "2026-12-07T10:29:50Z"
+ "sourceBranch": "feature/completion-rerun",
+ "sourceCommit": "fd90af165d9f6702fa8ae3cb7028a50490526809",
+ "deployed": "2026-12-08T00:58:50Z"
 }

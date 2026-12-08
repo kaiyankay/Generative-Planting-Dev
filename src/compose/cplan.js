@@ -14,6 +14,7 @@
 //   crowns                      shrubs and trees are not cut at the outline of the bed: a crown may reach over its edge.
 import { plantingDrawing } from '../community/drawing.js';
 import { PlanPalette } from '../community/palette.js';
+import { idSig } from './shared.js';
 
 const PPM = 36, NS = 'http://www.w3.org/2000/svg';
 
@@ -88,7 +89,7 @@ export function installCplan(ComposeUI) {
           catch (e) { console.warn('community plan', part.id, e); part.g.innerHTML = ''; part.groups = 0; }
           part.dirty = false; part.zb = zb; part.th = null; }
         groups += part.groups || 0; plants += part.arr.length; }
-      el.dataset.groups = String(groups); el.dataset.plants = String(plants); if (made) { this._cpMs = Math.round(performance.now() - t0); this._cpTh = null; this.cplanFrame(); }
+      el.dataset.groups = String(groups); el.dataset.plants = String(plants); el.dataset.ids = idSig([...this._cpParts.values()].flatMap((p) => p.arr || [])); if (made) { this._cpMs = Math.round(performance.now() - t0); this._cpTh = null; this.cplanFrame(); }
     },
     // THE MARKS OF THE STAGE ON THE DRAWING. The brush ring, a drawn line, the ring of a selected plant, a position the engine
     // left empty (the red ×), the plants of a trial: the stage draws them as lines of the scene (scene.designLines 'cmp…'),

@@ -15,7 +15,7 @@
 // Representation Lab, src/plantgeo, through the one renderer Overview also uses) all draw the plants this stage holds: the
 // committed design, a trial, or the plants a stroke has shown so far.
 import { groupInstances, communityMarkup } from '../community/plan.js';
-import { esc, f1, short, ringOf, KIND_WORD, legacyKind } from './shared.js';
+import { esc, f1, short, ringOf, KIND_WORD, legacyKind, idSig } from './shared.js';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const BRUSH = { min: 0.5, max: 6, step: 0.25, start: 1.5 };
@@ -73,8 +73,8 @@ export function installBrush(ComposeUI) {
     syncRep(plants) {
       this.brushBind(); const ui = this.ui, ov = ui.overview, view = ui.S.view, pv = this.refine && this.refine.preview && this.refine.preview.ok ? this.refine.preview.result.hash : '';
       const key = [this.P.rev, this.layerKey(), this.stroke ? this.stroke.shown.size : '', pv, this.trialView, plants.length].join('|');
-      if (this.live3dWanted()) { try { this._live3d = ov.liveSet(plants, { key }); this.layer.show(!!this.show.diag); } catch (e) { this._live3d = null; console.warn('3D drawing', e); } }
-      else { if (ov && ov.liveOff) ov.liveOff(); this._live3d = null; }
+      if (this.live3dWanted()) { try { this._live3d = ov.liveSet(plants, { key }); ui.app.dataset.cmp3dIds = ov._liveList ? idSig(ov._liveList) : ''; this.layer.show(!!this.show.diag); } catch (e) { this._live3d = null; console.warn('3D drawing', e); } }
+      else { if (ov && ov.liveOff) ov.liveOff(); this._live3d = null; delete ui.app.dataset.cmp3dIds; }
       if (view === 'plan' && this.rep === 'community') { this.layer.show(!!this.show.diag); this.cplanSet(plants, key); } else this.cplanOff();
       this.hookFrame();
     },

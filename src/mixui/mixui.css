@@ -155,7 +155,7 @@
 .mx .calendar i { height: 13px; border-radius: 2px; background: #eff1ec; }
 .mx .calendar i.unk { background: repeating-linear-gradient(135deg, #f6f7f4 0 3px, #e6e9e2 3px 4px); }
 .mx .calendar .month { text-align: center; color: var(--mut); }
-.mx .calendar .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; background: none; padding: 0; border-radius: 0; text-align: left; font-size: 10.5px; }
+.mx .calendar .name { white-space: normal; overflow-wrap: break-word; line-height: 1.2; border: 0; background: none; padding: 0; border-radius: 0; text-align: left; font-size: 10.5px; }
 .mx .calendar .name.on { color: var(--accent); font-weight: 600; }
 .mx .a3 { display: flex; height: 8px; border-radius: 3px; overflow: hidden; background: #edf0e9; margin: 4px 0; }
 .mx .a3 i { display: block; } .mx .a3 .ok { background: #a8bd9c; } .mx .a3 .no { background: #d9a393; } .mx .a3 .un { background: repeating-linear-gradient(135deg, #f3f5f0 0 3px, #cfd6ca 3px 4px); }
@@ -169,7 +169,7 @@
 .mx .study .large svg [data-member] { cursor: pointer; }
 .mx .study .large svg.dim [data-member] { opacity: .35; } .mx .study .large svg.dim [data-member].on { opacity: 1; }
 .mx table.table { width: 100%; border-collapse: collapse; font-size: 12px; }
-.mx .table th { text-align: left; font-size: 10px; color: var(--mut); font-weight: 500; padding: 7px 5px; border-bottom: 1px solid var(--hair); }
+.mx .table th { text-align: left; font-size: 11px; color: var(--mut); font-weight: 500; padding: 7px 5px; border-bottom: 1px solid var(--hair); }
 .mx .table td { padding: 7px 5px; border-bottom: 1px solid #eeefeb; vertical-align: middle; }
 .mx .table tr.selectable { cursor: pointer; }
 .mx .table tr.selectable:hover, .mx .table tr.selected { background: var(--wash); }
@@ -543,3 +543,13 @@
 /* a hidden command bar stays hidden: the collapsed-bar rule of the workspace is more specific than [hidden], and showed the
    bar of this stage on 01, 04 and 05 after a visit here */
 #aibar[hidden] { display: none !important; }
+/* plant names (completion rerun): scientific first, common second, one rule with the Database */
+.mx .table td .pn .pn-sci { font-size: 12.5px; }
+.mx .table td .pn .pn-com { font-size: 11px; }
+.mx .know h2.pn { margin: 0; font-size: inherit; }
+.mx .know h2.pn .pn-sci { font-size: 15px; }
+.mx .know h2.pn .pn-com { font-size: 12px; margin-top: 1px; }
+.mx .know .pn-basis { display: block; color: var(--mut, #687365); font-size: 11px; margin-top: 3px; }
+.mx .know h2.pn { display: block; }
+.mx [data-plant-detail] { display: flex; flex-direction: column; }
+.mx [data-plant-detail] > .plant { order: -1; margin-bottom: 8px; }

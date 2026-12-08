@@ -87,10 +87,19 @@
 .pdb tbody tr.related-2:hover td { background: #e1ecd9; }
 .pdb tbody tr.chosen td { background: #e2eadc; }
 .pdb tbody tr.chosen:hover td { background: #dce6d5; }
-.pdb tbody tr.chosen td:first-child { box-shadow: inset 3px 0 #819c74; }
 .pdb tbody tr.focus td { box-shadow: inset 0 1px #aebda5, inset 0 -1px #aebda5; }
-.pdb tbody tr.focus td:first-child { box-shadow: inset 3px 0 #819c74, inset 0 1px #aebda5, inset 0 -1px #aebda5; }
-.pdb .plantname { display: flex; align-items: center; gap: 9px; cursor: pointer; min-width: 225px; max-width: 320px; }
+.pdb tbody tr.focus td:first-child { box-shadow: inset 1px 0 #aebda5, inset 0 1px #aebda5, inset 0 -1px #aebda5; }
+.pdb .plantname { display: flex; align-items: center; gap: 10px; cursor: pointer; min-width: 240px; max-width: 340px; }
+.pdb .plantname .pn-sci { font-size: 13px; }
+.pdb .plantname .pn-com { font-size: 11.5px; }
+.pdb .plantname:hover .pn-sci { text-decoration: underline; text-underline-offset: 3px; }
+.pdb .pn-tags { display: block; margin-top: 2px; }
+.pdb .pn-tags .tag { margin-left: 0; margin-right: 5px; }
+.pdb .pn-head h2 { margin: 0; }
+.pdb .pn-head h2 .pn-sci { font-size: 16px; }
+.pdb .pn-head h2 .pn-com { font-size: 12.5px; margin-top: 2px; }
+.pdb .pn-basis { margin: 4px 0 0; }
+.pdb .plantphoto { margin: 10px 0 4px; }
 .pdb .plantname > div:last-child { min-width: 0; }
 .pdb .plantname strong { display: block; font-weight: 550; font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
 .pdb .plantname strong.sci { font-style: italic; font-weight: 500; }
@@ -101,7 +110,7 @@
 .pdb .tag.warn { border-color: #e3d2c2; color: var(--amber); background: #fbf8f4; }
 .pdb .thumb { width: 37px; height: 37px; flex: none; }
 .pdb .thumb svg, .pdb .spec svg { width: 100%; height: 100%; display: block; }
-.pdb .value { border: 0; background: none; padding: 2px 0; text-align: left; border-radius: 0; cursor: pointer; max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pdb .value { border: 0; background: none; padding: 2px 0; text-align: left; border-radius: 0; cursor: pointer; min-width: 13ch; max-width: 230px; white-space: normal; overflow-wrap: break-word; line-height: 1.35; }
 .pdb .value:hover { text-decoration: underline; background: none; }
 .pdb .unknown { color: #9a9f96; }
 .pdb .heart { border: 0; background: none; padding: 3px 8px; font-size: 18px; line-height: 1; color: #9ca79a; }
@@ -253,3 +262,6 @@
   .pdb .customsave, .pdb .customhead { flex-wrap: wrap; }
   .pdb .filterpanel { left: auto; right: 0; }
 }
+/* long names wrap inside the name column (the table itself keeps its cells on one line) */
+.pdb .plantname .pn { white-space: normal; flex: 1 1 auto; }
+.pdb td.namecol { max-width: 340px; }

@@ -17,8 +17,9 @@
 // position, a count or a colour. Examples, not AI and not a planting recommendation.
 import { SPACES, spaceOf } from './space.js';
 
-export const EXAMPLE_VERSION = 7;
+export const EXAMPLE_VERSION = 8;
 export const EXAMPLE_SEED = 20261206;
+const SNAPSHOT_URL = 'data/examples/main-mall-example.json';      // made by ?project=example&snapshot=make from a live build (see fromSnapshot)
 // a flowing edge across the mall: u = u0 + slope·v + amp·sin(2πv / len). The lawns of Main Mall end on diagonal paths, so the
 // edges between two beds lean the way the paths do.
 const wave = (u0, amp, len, slope = 0, v0 = -9, v1 = 9, step = 0.7) => { const out = []; for (let v = v0; v <= v1 + 1e-6; v += step) out.push([u0 + slope * v + amp * Math.sin((v / len) * Math.PI * 2), v]); return out; };
@@ -93,10 +94,51 @@ export class ExampleBuilder {
   async whenReady() { const ui = this.ui; for (let i = 0; i < 400; i++) { if (ui.mix && ui.mix.ready && ui.mix.s && ui.compose) return true; if (ui.mix && ui.mix.error) throw new Error('the plant knowledge could not be loaded: ' + ui.mix.error); await new Promise((r) => setTimeout(r, 100)); } throw new Error('the plant knowledge did not load'); }
   // run once per space; a build that was interrupted starts again from an empty space
   async ensure() {
-    if (this.space !== 'example' || this.state === 'building') return false; const ui = this.ui; if (this.built) return false;
+    if (this.space !== 'example' || this.state === 'building') return false; const ui = this.ui;
+    if (this.built) { this.checkSnapshot(); this.offerSnapshot(); return false; }
+    if (await this.fromSnapshot()) return true;
     this.state = 'building'; this.total = EXAMPLE_BEDS.length + EXAMPLE_RECIPES.length + EXAMPLE_PLACEMENTS.length + 1; this.done = 0; this.say('Reading the site model and the plant knowledge…');
     try { await this.whenReady(); await this.build(); this.state = 'done'; this.render(); ui.refresh(); return true; }
     catch (e) { console.error('example', e); this.state = 'failed'; this.error = (e && e.message) || String(e); this.render(); return false; }
+  }
+  // ---- the SNAPSHOT (completion rerun · S04). The first opening made the example live, about 40–60 s. A snapshot is that same
+  // project as the engine made and saved it here (beds, recipes, assignments with their seeds and fingerprints, every plant
+  // with its id and position), written by the build itself (?snapshot=make, a developer step), never edited by hand. It is
+  // used only when it was made for THIS example version, THIS knowledge revision and THIS placement engine; it is written
+  // into the example space alone (the designer's project is another space), and after it opens every placement is checked
+  // against the design as it is now: one that is out of date sends the example back to the live build. Nothing is invented.
+  async fromSnapshot() {
+    const ui = this.ui, st = ui.project.storage; let no = false; try { no = sessionStorage.getItem('gp.example.nosnap') === '1' || (ui.Q && ui.Q.get && ui.Q.get('snapshot') === '0'); } catch { no = false; }
+    if (no || !st || st.space !== 'example' || !st.setItem) return false;
+    this.state = 'building'; this.total = 3; this.done = 0; this.say('Opening the example made by the engine…');
+    try { const res = await fetch(SNAPSHOT_URL, { cache: 'no-cache' }); if (!res.ok) throw new Error('no snapshot'); const S = await res.json(); this.done = 1; this.say('Checking it against this build…');
+      await this.whenReady(); const place = await import('../place/index.js'), M = S.meta || {}, why = [];
+      if (M.exampleVersion !== EXAMPLE_VERSION) why.push('example version'); if (M.knowledgeRevision !== ui.mix.store.revision) why.push('plant knowledge'); if (M.engine !== place.PLACEMENT_ENGINE.version) why.push('placement engine');
+      if (!S.keys || !S.keys['gp.project.r31.v1']) why.push('incomplete');
+      if (why.length) { this.log.push('snapshot not used: ' + why.join(', ')); this.state = 'idle'; return false; }
+      const proj = JSON.parse(S.keys['gp.project.r31.v1']); proj.example = { ...(proj.example || {}), from: 'snapshot', snapshotMadeAt: M.madeAt || null, openedAt: new Date().toISOString() };
+      if (st.clear) st.clear(); for (const [k, v] of Object.entries(S.keys)) st.setItem(k, k === 'gp.project.r31.v1' ? JSON.stringify(proj) : v);
+      try { sessionStorage.setItem('gp.example.snapcheck', '1'); } catch { /* checked anyway on the next opening */ }
+      this.done = 2; this.say('Opening…'); location.replace(ExampleBuilder.href()); return true; }
+    catch (e) { this.log.push('snapshot not used: ' + ((e && e.message) || e)); this.state = 'idle'; return false; }
+  }
+  // after a snapshot opened: every placement must be current on the design as it is now, else the live build makes it again
+  async checkSnapshot() {
+    const ui = this.ui, e = ui.project.d.example; let due = false; try { due = sessionStorage.getItem('gp.example.snapcheck') === '1'; } catch { due = false; } if (!e || e.from !== 'snapshot' || !due) return;
+    try { await this.whenReady(); const cmp = ui.compose; for (let i = 0; i < 100 && !(cmp && cmp.P); i++) await new Promise((r) => setTimeout(r, 100)); cmp.sync(); const P = cmp.P, stale = P.plan.list.filter((a) => cmp.state(a.id).state === 'stale');
+      try { sessionStorage.removeItem('gp.example.snapcheck'); } catch { /* nothing kept */ }
+      if (stale.length) { console.warn('example snapshot out of date:', stale.length, 'placements'); try { sessionStorage.setItem('gp.example.nosnap', '1'); } catch { /* the live build runs anyway */ } this.rebuild(); return; }
+      ui.project.d.example = { ...e, checked: { at: new Date().toISOString(), placements: P.plan.list.length, plants: P.plants().length } }; ui.project.save(); }
+    catch (err) { console.warn('example snapshot check', err); }
+  }
+  // developer step: ?project=example&snapshot=make on a LIVE-built example offers its saved project as the snapshot file
+  offerSnapshot() {
+    const ui = this.ui, e = ui.project.d.example; if (!(ui.Q && ui.Q.get && ui.Q.get('snapshot') === 'make')) return;
+    const st = ui.project.storage; if (!st || !e || e.from === 'snapshot') { console.warn('a snapshot is made from a live-built example only'); return; }
+    const run = async () => { await this.whenReady(); const place = await import('../place/index.js'), keys = {}; for (let i = 0; i < st.length; i++) { const k = st.key(i); if (k) keys[k] = st.getItem(k); }
+      const S = { format: 'planting-intelligence/example-snapshot', meta: { exampleVersion: EXAMPLE_VERSION, knowledgeRevision: ui.mix.store.revision, engine: place.PLACEMENT_ENGINE.version, seed: EXAMPLE_SEED, builtAt: e.builtAt || null, madeAt: new Date().toISOString(), plants: e.plants || null }, keys };
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.download = 'main-mall-example.json'; a.textContent = 'Download the example snapshot'; a.id = 'examplesnapshot'; a.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:50;background:#fff;padding:8px 12px;border:1px solid #ccc;border-radius:6px;font:13px var(--font, sans-serif)'; document.body.append(a); };
+    run().catch((err) => console.warn('snapshot', err));
   }
   rebuild() { const ui = this.ui, st = ui.project.storage; try { if (st && st.space === 'example' && st.clear) st.clear(); } catch { /* nothing kept */ } location.replace(ExampleBuilder.href()); }
 
@@ -126,7 +168,12 @@ export class ExampleBuilder {
       this.say(`Recipe · ${p.name}`); await tick(); let m = s.keep(p.id);
       if (R.draft) { run(() => ({ label: 'kept as a draft: the arrangement is left open', mixId: m.id, expectRevision: s.mix(m.id).revision, edit: { type: 'set_placement', patch: { pattern: null } } })); this.done++; return (ids[R.key] = m.id); }
       const k = R.kind || (m.placementRules || {}).pattern || 'area_fill';
-      run(() => mx.arrangementTurn(s.mix(m.id), k)); run(() => mx.proposeValuesTurn(s.mix(m.id))); run(() => s.planProvisionalParameters(m.id)); run(() => s.planConfirm(m.id));
+      run(() => mx.arrangementTurn(s.mix(m.id), k)); run(() => mx.proposeValuesTurn(s.mix(m.id)));
+      // sources apart on a spread (two records disagree): the example takes the regional record, else the first one listed, as a
+      // designer choosing among recorded values would, and says so in the mix; nothing is invented and no record is changed
+      for (const id of mx.spreadConflicts ? mx.spreadConflicts(s.mix(m.id)) : []) { const x = s.mix(m.id).members.find((y) => y.id === id), O = (x && x.sizeOptions && x.sizeOptions.radiusM) || [], o = O.find((q) => q.tier === 'regional') || O[0]; if (!o) continue;
+        run(() => ({ label: `spread ${r4(2 * o.radiusM)} m taken for the example`, mixId: m.id, expectRevision: s.mix(m.id).revision, edit: { type: 'set_parameter', memberId: id, field: 'radiusM', value: o.radiusM, basis: 'user_selected', note: `taken for the worked example among recorded values that are apart (${o.sourceId || 'source'}${o.tier ? ', ' + o.tier : ''}): the regional record, else the first listed` } })); }
+      run(() => s.planProvisionalParameters(m.id)); run(() => s.planConfirm(m.id));
       m = s.mix(m.id); const RO = mx.recipeOf(m); if (!RO.executable) fail(`${m.name} is not executable: ${(RO.blockers || [])[0] || RO.state}`); mx.save(); this.done++; return (ids[R.key] = m.id); };
     for (const A of EXAMPLE_PLACEMENTS) { const R = EXAMPLE_RECIPES.find((x) => x.key === A.recipe), fresh = ids[A.recipe] === undefined, mixId = await recipe(R), bedId = beds[A.bed], m = s.mix(mixId), bn = bedName(A.bed);
       if (fresh) { cmp.sync(); P = cmp.P; } this.say(`Planting · ${m.name.split(' · ')[0]} on ${bn}`); await tick();
@@ -139,7 +186,7 @@ export class ExampleBuilder {
     s.refresh(); try { s.setScope({ kind: 'allBeds' }); } catch { /* the scope stays */ } mx.system = null; mx.view = 'palette'; mx.save(); cmp.sync(); P = cmp.P;
     P.undoStack.length = 0; P.redoStack.length = 0; cmp.save();
     this.say('Saving the example…'); pr.d.example = { version: EXAMPLE_VERSION, complete: true, builtAt: new Date().toISOString(), beds, recipes: ids, plants: P.plants().length, seed: EXAMPLE_SEED }; pr.d.overview.month = 5; pr.d.overview.focus = 'site';
-    try { sessionStorage.removeItem('gp.example.retry'); } catch { /* nothing kept */ }
+    try { sessionStorage.removeItem('gp.example.retry'); sessionStorage.removeItem('gp.example.nosnap'); } catch { /* nothing kept */ }
     pr.note('example', `Main Mall · Composition Example made here: ${EXAMPLE_BEDS.length} beds, ${P.plan.list.length} placements, ${P.plants().length} plants`); pr.save(); this.done = this.total; cmp._fit = (cmp._fit || 0) + 1;
     setTimeout(() => { try { if (ui.S.step === 'compose' && cmp.fitWork) { cmp._opened = true; cmp.fitWork(false); } } catch { /* the camera stays */ } }, 160);      /* the example opens at the working scale: the open bed and its planted neighbours */
   }

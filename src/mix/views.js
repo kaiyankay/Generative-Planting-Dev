@@ -18,6 +18,7 @@ import { completeness, rolesOf, roleKey, spatialInputOf, SPATIAL_INPUT_NOTE } fr
 import { basisOf, footprintM2 } from './member.js';
 import { tierOf } from './region.js';
 import { isNum, r4, sum, uniq, MONTHS, areaState } from './util.js';
+import { cap1 } from './plantref.js';
 
 const CAUTION = { co_listed: 'listed together by one survey respondent: a co-mention, not co-planting and not compatibility', companion: 'named as companions by the source, in the source\'s context', competes: 'the source describes one spreading into or over the other, in its context', layered_under: 'the source describes one planted beneath the other', same_recipe: 'both appear in one recorded plan; evidence of how that plan was organised in its place, not that the two suit this site or each other' };
 const overlapRanges = (A, B) => { const out = []; for (const a of A) for (const b of B) { const lo = Math.max(a.min, b.min), hi = Math.min(a.max ?? Infinity, b.max ?? Infinity); if (lo < hi) out.push({ min: lo, max: hi === Infinity ? null : hi }); } return out; };
@@ -64,7 +65,7 @@ export function deriveViews(mix, ctx, store, { cache = null } = {}) {
   const facts = new Map(M.map((m) => [m.id, store.plant(m.plantId) ? plantFacts(store, m.plantId, region) : null]));
   // ---- composition ---------------------------------------------------------------------------------------------------------
   const radii = M.every((m) => footprintM2(m) !== null), ground = radii ? sum(M, (m) => m.weight * footprintM2(m)) : null;
-  const members = M.map((m) => { const F = facts.get(m.id); return { id: m.id, plantId: m.plantId, name: F ? F.plant.name : m.plantId + ' (not in the knowledge base)', commonName: F && F.plant.commonNames[0] ? F.plant.commonNames[0] : null, status: F ? F.plant.status : 'missing', growthForm: F ? F.plant.growthForm : null, role: m.role, roleId: m.roleId || null,
+  const members = M.map((m) => { const F = facts.get(m.id); return { id: m.id, plantId: m.plantId, name: F ? F.plant.name : m.plantId + ' (not in the knowledge base)', commonName: F && F.plant.commonNames[0] ? cap1(F.plant.commonNames[0]) : null, status: F ? F.plant.status : 'missing', growthForm: F ? F.plant.growthForm : null, role: m.role, roleId: m.roleId || null,
     weight: m.weight, proportion: m.proportion || null, requested: m.requested || null, rationale: m.rationale || null, sizeOptions: m.sizeOptions || null, cited: m.knowledgeRefs || [], countShare: total > 0 && isNum(m.weight) ? r4(m.weight / total) : null, groundShare: radii && ground > 0 ? r4((m.weight * footprintM2(m)) / ground) : null, radiusM: m.radiusM, heightM: m.heightM, spacing: m.spacing, clusterRadiusM: m.clusterRadiusM,
     basis: Object.fromEntries(['weight', 'radiusM', 'heightM', 'spacing', 'clusterRadiusM'].map((k) => [k, basisOf(m, k)])), why: m.why || null, regional: F ? (({ level, supports, note }) => ({ level, supports, note }))(regionalEvidence(F)) : null, observations: F ? F.observations : [] }; });
   const roleMap = new Map(); for (const m of members) { const k = m.roleId || m.role, r = roleMap.get(k) || roleMap.set(k, { roleId: m.roleId, role: m.role, members: [], countShare: 0, groundShare: radii ? 0 : null }).get(k); r.members.push(m.id); r.countShare += m.countShare || 0; if (radii) r.groundShare += m.groundShare || 0; }

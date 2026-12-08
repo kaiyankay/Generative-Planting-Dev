@@ -249,8 +249,11 @@ export class CompositionProject {
     if (f.a.pattern === 'points') return { ok: false, reason: 'pattern', note: 'Its position is a point of the pattern. Moving it would break the pattern the mix asks for.' }; if (f.a.pattern === 'row') return { ok: false, reason: 'row', note: 'Its position follows the order and spacing of the row. Moving it would break the row.' }; return { ok: true, ...f }; }
   setLock(plantId, on) { const e = this.editable(plantId); if (!e.ok) throw new PlaceError('NOT_EDITABLE', e.note || e.reason); const { a, r } = e; if (this.locks.has(plantId) === !!on) return { locked: !!on };
     return this._do(on ? 'keep a plant' : 'release a plant', () => { if (on) this.locks.add(plantId); else this.locks.delete(plantId); this.results.set(a.id, { ...r, plants: r.plants.map((q) => (q.id === plantId ? { ...q, locked: !!on } : q)) }); return { locked: !!on }; }); }
+  // the ground a plant of this assignment stands on: its region; a row has none of its own, it runs inside the bed part of
+  // its line, as the engine solves it (src/place/index.js)
+  _regionOf(a) { if (a.region && a.region.length) return a.region; if (a.pattern === 'row' && a.line) { const b = this.out.beds.find((x) => x.bedId === a.line.bedId), mp = b ? toMP(b.geometry) : []; return mp[a.line.part] ? [mp[a.line.part]] : null; } return a.region; }
   _ctx(a, all = false) { const rd = this.E.read(a); if (!rd.ready) throw new PlaceError('NOT_READY', 'the mix of this assignment cannot be placed as it is now'); const plants = plantsOf(rd.input, { all }), rules = rulesFor(a, rd.input).values;
-    return { plants, rules, widen: 1 / Math.sqrt(rules.packingRatio), C: makeContext({ region: a.region, physical: this.E.physicalOf(a), env: { fragAt: this.E.fragAt, fit: fitChecker() }, obstacles: this.E.obstacles(), rules, plants }) }; }
+    return { plants, rules, widen: 1 / Math.sqrt(rules.packingRatio), C: makeContext({ region: this._regionOf(a), physical: this.E.physicalOf(a), env: { fragAt: this.E.fragAt, fit: fitChecker() }, obstacles: this.E.obstacles(), rules, plants }) }; }
   // would this plant pass at (x, y)? The solver's own tests on one point. Nothing is changed.
   checkMove(plantId, x, y) {
     const e = this.editable(plantId); if (!e.ok) return e; const { a, q } = e, { C, plants, widen } = this._ctx(a), plant = plants.find((p) => p.memberId === q.memberId); if (!plant) return { ok: false, reason: 'member', note: 'its member is no longer in the mix' };
