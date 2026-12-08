@@ -5,6 +5,18 @@ Branch `feature/pi-final-implementation`, from `6f2da52` (feature/fable-final-re
 Start: `python3 -I tools/serve.py --port 8815` → http://127.0.0.1:8815/
 Preview (independent, not the official site): https://kaiyankay.github.io/Generative-Planting-Dev/preview/pi-final-implementation/
 
+## Final targeted fix after the Gate B regression (cb8be76, 0b642ce, d86d0ad)
+
+Only F01/F08, F03 and F09 were changed. Out of scope: F02 Export, further 3D work for F06, and a new Planting Bed import. The clearance algorithm and rule L-1 are unchanged.
+
+| ID | Result | Evidence (tests and real browser, offline) | Open |
+|---|---|---|---|
+| F01 / F08 trial = Apply | **Resolved.** An edit trial (`previewReplace`) keeps what it settles in the other placements: plants taken out, placed anew or moved, with their results, ids and locks. The plan draws them before Apply (green = placed anew, red crossed = taken out, Original / Trial as before). Apply (`commitRefine`) commits those exact results and does not solve again. A **new** Row or Pattern runs once as a trial (`previewApply`). If it changes another placement, the trial stays on the plan with Apply / Show original / Discard, and nothing is committed until Apply (`commitApply`: one Undo step; an outdated trial is refused). If it changes nothing else, it is committed on the click, as before. | placement **55/55** (new: an edit trial reports every plant, and Apply = trial plant by plant; a new Row is a trial first, trial = direct apply = Apply, Discard is free, outdated trial refused, empty ground reports nothing). Browser, Composition Example at 1440:<br>• Dogwood row spacing 3.50 m → the trial **draws** Evergreen floor **489** (Codex saw 579): 119 out, 29 anew, total 4,817. Original shows 579 / 4,908. Apply equals the trial plant by plant; one Undo returns 6 / 579 / 4,908.<br>• New Row in Sunny Matrix → the second click opens the trial, nothing committed: Flower-rich 741 → 609 drawn (174 out, 42 anew). Show original / Show trial switch; Discard leaves 10 placements / 4,908 and no history step. Apply equals the trial (4,779) in one step, and one Undo restores it.<br>• New Row on empty Open Bed still commits on the second click (+3, no dialog).<br>• A real conflict, Move onto a dogwood, is refused: "Dogwood row · Dogwood Walk: 0.0211 m where 1.65 m is needed". A legal Move is committed and locked, verify ok, and one Undo restores it. | The trial dialog sits beside the plan and may cover part of a neighbouring bed. A new Row's hover note before the second click still gives only the row ("N plants … click to place"); the full trial comes on the click. The Show branch of a *failing* trial still has no natural case on the Example; it was driven by injection in Gate B. |
+| F03 by resolved id | **Resolved.** Each member is resolved first: id, id alias, botanical name, common name or alias (as `checkMixProposals` does). Exclude, Must include and Favorite are then read on the canonical id, with the choices also made canonical. A model's edit of a palette mix (`previewMixEdit`, `previewReplaceByName`) that *brings in* an excluded plant is refused the same way. The designer's own edits stay theirs (Manual). An ambiguous name gets no invented verdict and is refused whole (AMBIGUOUS_PLANT, board unchanged). An unknown name counts as a new name, not as an excluded one. | designer-bias **13/13**, mock provider, fetch guard, 0 network. Katsura excluded and handed in as id, "Cercidiphyllum japonicum", "Katsura", "Katsura tree", "katsuratree" and "连香树": all EXCLUDED_PLANT. Id alias `stewartia-pseudocamellia` ↔ `taxon:stewartia-pseudocamellia` gives one answer both ways. The **same tests fail on f489915**: five name forms and the alias are taken, as Codex reported. | Live model not exercised (by rule). |
+| F09 1024 px | **Resolved.** The shared tool row is unchanged. In 04 the right track keeps at least its content width, so the view stays centred while there is room and moves left when there is not. Nothing is hidden. | Measured: 1024 Plan / 3D / brush held → no overlap, nothing outside the row (view 24 px left of centre; was Individual over All beds by 16 px). 1280 and 1440 → no overlap, exactly centred. | — |
+
+Other suites on the final head: site 45/45, site 1.1 45/45, design 42/42, names 15/15, workspace21 23/23, workspace22 20/20, backend 85/85. One run of five ended with 1 failure that was not captured and did not recur in four reruns; the Python backend has no file changed this round. Ledger 51 requests / US$ 1.273931, unchanged; 0 AI provider requests.
+
 ## Gate B targeted refinement (commits 96aa17e … Gate B handoff)
 
 F02 Export: **OUT OF SCOPE** for Gate B, unchanged.
@@ -22,12 +34,12 @@ F02 Export: **OUT OF SCOPE** for Gate B, unchanged.
 | F10 Import panel | Resolved. Terrain is the main path, other drawings/references folded (open when they hold files), one footer line; Assemble note shortened. | browser: dialog fits without scrolling | Assemble not clicked in this round |
 | F11 647.50 vs 651.01 m² | Explained, test fixed against data, not loosened. Data 1.1 keeps 43.755 m² of lawn that 1.0 dropped outside the section limits; the build report gives section 3 = 651.01 (1.1) vs 647.529 (1.0). The site test now reads the build report of the data it loads (±0.05); the 1.0 literal stays. | site 1.0 45/45, site 1.1 45/45 | — |
 
-## Tests on the Gate B head
+## Tests on the Gate B head (f489915)
 
 | Suite | Result |
 |---|---|
-| tests/placement-tests.html | 53/53 |
-| tests/designer-bias-tests.html | 8/8 (new) |
+| tests/placement-tests.html | 53/53 (55/55 after the final fix) |
+| tests/designer-bias-tests.html | 8/8 (13/13 after the final fix) |
 | tests/site-tests.html | 45/45 |
 | tests/site-tests-data-1.1.html | 45/45 |
 | tests/design-tests.html | 42/42 |
