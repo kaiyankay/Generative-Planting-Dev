@@ -18,24 +18,32 @@
 //   openDatabase(mx, opts) -> { close(), state(), el }          (see the task contract in mixui.js: openDb)
 import { storageFor } from '../project/space.js';
 import { plantFacts, regionalEvidence, factField, nicheRules, coverage, operational, NICHE_FIELDS, FIELD_LABEL, LIGHT_CLASSES, MONTHS } from '../mix/index.js';
+import { evalFragment } from '../mix/niche.js';
 import { FORM_GROUP, GROUP_WORD } from '../mix/assist.js';
 import { layerOf, LAYER_WORD } from '../place/geometry.js';
 import { specimen, sceneModel, formOf, FORMS } from './forms.js';
 import { nameLinesHtml, commonOf, normName, plantRef, refFigureHtml, commonBasisText } from '../mix/plantref.js';
 
 export const PREFS_KEY = 'planting-intelligence.db.prefs.v1';
-// Site compatibility in three words. A plant is a Conflict where it is known not to fit more than half of the ground (the same
-// line the Knowledge Assist draws), or where it is known to fit nowhere and known not to fit somewhere. The share is always said.
+// Site compatibility, read fragment by fragment (FINAL REFINEMENT, audit C1 / C2). Four kinds of ground are kept apart and never
+// folded into one another: where every compared need is known to fit, where the plant fits what is known and the rest of the
+// comparison is not known, where it is known not to fit, and where nothing is known. Unknown is neither a fit nor a conflict.
+//   conflict   known not to fit more than half of the ground (the same line the Knowledge Assist draws); a hard reading
+//   partial    fits somewhere, known not to fit somewhere else: the bar and the beds say where
+//   match      every compared need is known to fit, nowhere known not to
+//   known      fits what the site knows (for example light); something the comparison needs is not known there
+//   unknown    nothing to compare, or nothing known where it could fit. A small known mismatch is said, not turned into a conflict.
 export const FIT_RULE = { most: 0.5, eps: 0.005 };
 
 const FIELDS = { form: 'Form', height: 'Height (m)', spread: 'Spread (m)', light: 'Light', moisture: 'Moisture', soil: 'Soil', fit: 'Site compatibility', flowering: 'Flowering', colour: 'Flower colour', evergreen: 'Evergreen', origin: 'Origin', regional: 'Regional record', status: 'Record status', favorite: 'Favorite', project: 'Project use', notes: 'My observations' };
-const DEFAULTS = { General: ['form', 'height', 'spread', 'flowering', 'fit', 'favorite', 'project'], Habitat: ['light', 'moisture', 'soil', 'origin', 'regional', 'fit', 'favorite', 'project'], Light: ['light', 'fit', 'form', 'height', 'favorite', 'project'], Spatial: ['form', 'height', 'spread', 'fit', 'favorite', 'project'], Custom: ['form', 'height', 'light', 'favorite', 'project'] };
+// the site reading stands next to the name in every view, so the plant and what the ground says of it are compared in one glance (1024 too)
+const DEFAULTS = { General: ['fit', 'form', 'height', 'spread', 'flowering', 'favorite', 'project'], Habitat: ['fit', 'light', 'moisture', 'soil', 'origin', 'regional', 'favorite', 'project'], Light: ['fit', 'light', 'form', 'height', 'favorite', 'project'], Spatial: ['fit', 'form', 'height', 'spread', 'favorite', 'project'], Custom: ['form', 'height', 'light', 'favorite', 'project'] };
 const VIEWS = Object.keys(DEFAULTS), RESERVED = [...VIEWS, '__proto__', 'constructor', 'prototype'];
 const SCHEME_VIEW = { habitat: 'Habitat', light: 'Light', phase02: 'Light', spatial: 'Spatial', custom: 'Custom' };
 const AXIS_FIELD = [[/^sun|^underCrown/, 'light'], [/^soilMoisture/, 'moisture'], [/^soil/, 'soil'], [/^proximity/, 'spread']];
 const FILTER_GROUPS = [
   { key: 'form', title: 'Growth form', items: FORMS.map((f) => [f, f]) },
-  { key: 'fit', title: 'Site compatibility', items: [['match', 'Match'], ['conflict', 'Conflict'], ['unknown', 'Not assessed']] },
+  { key: 'fit', title: 'Site compatibility', items: [['match', 'Match'], ['known', 'Fits what is known'], ['partial', 'Fits in part'], ['conflict', 'Conflict'], ['unknown', 'Not assessed']] },
   { key: 'pref', title: 'Designer preference', items: [['fav', 'Favorites'], ['required', 'Must include'], ['excluded', 'Excluded']] }];
 const USE_WORD = { available: 'Available', required: 'Must include', excluded: 'Exclude' };
 const LIGHT_WORD = { full_sun: 'full sun', part_shade: 'part shade', shade: 'shade', filtered_shade: 'filtered shade', deep_shade: 'deep shade' };
@@ -140,14 +148,24 @@ class PlantDb {
     if (!c || !c.ok) return NA(c && c.empty ? 'No planting bed has been drawn yet, so there is no ground to compare with.' : 'This scope has no ground to compare with.', 'no_ground');
     let rules = []; try { rules = r.F ? nicheRules(r.F) : []; } catch { rules = []; }
     if (!rules.length) return NA('No light or soil-moisture record of this plant can be compared with the ground. Not assessed is not unsuitable.', 'no_record');
-    const cov = coverage(rules, c, { byBed: false, byClass: false }), t = cov.areaM2 || 1, sup = cov.combined.supported / t, no = cov.combined.notSupported / t, unk = cov.combined.unknown / t, e = FIT_RULE.eps;
+    const cov = coverage(rules, c, { byBed: false, byClass: false }), t = cov.areaM2 || 1, e = FIT_RULE.eps;
+    const tot = { sup: 0, part: 0, no: 0, unk: 0 }, per = new Map(), knownBy = new Set();
+    for (const f of c.fragments) { const ev = evalFragment(rules, f.conditions); let k = ev.combined === 'supported' ? 'sup' : ev.combined === 'not_supported' ? 'no' : 'unk';
+      if (k === 'unk') { const ok = NICHE_FIELDS.filter((x) => ev[x] === 'supported'); if (ok.length) { k = 'part'; ok.forEach((x) => knownBy.add(x)); } }
+      tot[k] += f.areaM2; const b = per.get(f.bedId) || per.set(f.bedId, { bedId: f.bedId, sup: 0, part: 0, no: 0, unk: 0, area: 0 }).get(f.bedId); b[k] += f.areaM2; b.area += f.areaM2; }
+    const sup = tot.sup / t, part = tot.part / t, no = tot.no / t, unk = tot.unk / t, fits = sup + part;
     const say = (rule) => (rule.check === 'light' ? (rule.from || []).map((k) => LIGHT_WORD[k] || words(k)) : (rule.from || []).map(words)).join(', ');
     const lines = NICHE_FIELDS.filter((k) => cov.fields[k].applies).map((k) => { const f = cov.fields[k], rule = rules.find((x) => x.check === k), a = f.area; return { label: FIELD_LABEL[k], record: rule ? say(rule) : null, sup: a.supported / t, no: a.notSupported / t, unk: a.unknown / t, because: Object.keys(f.unknownBecause || {}) }; });
-    const ground = `${c.label || 'this scope'} (${fmt(Math.round(c.areaM2 * 10) / 10)} m²)`, shares = `fits ${pc(sup)} % · known not to fit ${pc(no)} % · not known ${pc(unk)} %`, refs = [...new Set(rules.flatMap((x) => x.claimRefs || []))];
-    const out = { sup, no, unk, lines, refs, ground, failing: cov.failing.map((k) => FIELD_LABEL[k]) }, Shares = 'F' + shares.slice(1);
-    if (no > FIT_RULE.most || (sup <= e && no > e)) return { ...out, key: 'conflict', label: `Conflict · ${pc(no)} %`, why: `Known not to fit ${pc(no)} % of ${ground}${out.failing.length ? ' by ' + out.failing.join(' and ').toLowerCase() : ''}. ${Shares}.` };
-    if (sup > e) return { ...out, key: 'match', label: no > e ? `Match · not on ${pc(no)} %` : 'Match', why: `On ${ground}: ${shares}.` };
-    return { ...out, key: 'unknown', label: 'Not assessed', reason: 'site_unknown', why: `The plant has a record, but what the comparison needs is not known on ${ground}. ${Shares}.` };
+    const bedName = (id) => { try { return (this.mx.s.out.beds.find((b) => b.bedId === id) || {}).name || id; } catch { return id; } }, prOf = (id) => ((c.priorities || []).find((p) => (p.bedIds || []).includes(id)) || {}).schemeLabel || null;
+    const beds = [...per.values()].map((b) => ({ bedId: b.bedId, name: bedName(b.bedId), priority: prOf(b.bedId), areaM2: b.area, sup: b.sup / (b.area || 1), part: b.part / (b.area || 1), no: b.no / (b.area || 1), unk: b.unk / (b.area || 1) })).sort((x, y) => (y.sup + y.part) - (x.sup + x.part) || x.no - y.no);
+    const ground = `${c.label || 'this scope'} (${fmt(Math.round(c.areaM2 * 10) / 10)} m²)`, by = [...knownBy].map((k) => FIELD_LABEL[k].toLowerCase()).join(' and '), open = lines.filter((l) => l.unk > e).map((l) => l.label.toLowerCase()).join(' and ');
+    const shares = [sup > e ? `known to fit ${pc(sup)} %` : null, part > e ? `fits by ${by} ${pc(part)} % (${open || 'the rest'} not known there)` : null, `known not to fit ${pc(no)} %`, `nothing known ${pc(unk)} %`].filter(Boolean).join(' · '), refs = [...new Set(rules.flatMap((x) => x.claimRefs || []))];
+    const out = { sup, part, fits, no, unk, lines, refs, ground, beds, failing: cov.failing.map((k) => FIELD_LABEL[k]) }, Shares = shares.charAt(0).toUpperCase() + shares.slice(1), where = beds.length > 1 && no > e ? ` Mostly on ${[...beds].sort((x, y) => y.no - x.no).filter((b) => b.no > e).slice(0, 2).map((b) => b.name).join(' and ')}.` : '';
+    if (no > FIT_RULE.most) return { ...out, key: 'conflict', label: `Conflict · ${pc(no)} %`, why: `Known not to fit ${pc(no)} % of ${ground}${out.failing.length ? ' by ' + out.failing.join(' and ').toLowerCase() : ''}.${where} ${Shares}.` };
+    if (fits > e && no > e) return { ...out, key: 'partial', label: `Fits ${pc(fits)} % · not ${pc(no)} %`, why: `On ${ground} it fits in part.${where} ${Shares}.` };
+    if (sup > e && part <= e) return { ...out, key: 'match', label: unk > e ? `Match · ${pc(sup)} %` : 'Match', why: `On ${ground}: ${shares}.` };
+    if (fits > e) return { ...out, key: 'known', label: sup > e ? `Fits · ${open || 'part'} not known` : `Fits by ${by}`, why: `On ${ground} it fits what is known${open ? `; ${open} is not known on part of the ground, so that part is not confirmed` : ''}. ${Shares}.` };
+    return { ...out, key: 'unknown', label: no > e ? `Not known · not on ${pc(no)} %` : 'Not assessed', reason: 'site_unknown', why: `The plant has a record, but what the comparison needs is not known on most of ${ground}. Not known is not unsuitable.${where} ${Shares}.` };
   }
   // the opening of one position against the spread the engine would plant it at (the midpoint of the recorded range)
   opening(r) { if (!this.roomM) return null; const W = 2 * this.roomM, wide = (v) => ({ k: 'wide', rank: 3, label: `too wide for the opening (${fmt(v)} m)` }), fits = { k: 'fits', rank: 0, label: 'fits the opening' };
@@ -157,7 +175,7 @@ class PlantDb {
   // relevant first, nothing hidden: a known site conflict last (as the Knowledge Assist orders) · same form group or layer ·
   // fits the opening · Match before Not assessed · a regional record · the name
   sameKind(r) { const ref = this.refId ? this.row(this.refId) : null; if (this.pos && this.pos.layer) return r.layer === this.pos.layer; if (ref && ref.group) return r.group === ref.group; return true; }
-  relKey(r) { if (!r._rel || r._rel.at !== this._relAt) { const o = this.opening(r), f = this.fit(r).key; r._rel = { at: this._relAt, k: [f === 'conflict' ? 1 : 0, this.sameKind(r) ? 0 : 1, o ? o.rank : 0, f === 'match' ? 0 : 1, r.regional ? 0 : 1] }; } return r._rel.k; }
+  relKey(r) { if (!r._rel || r._rel.at !== this._relAt) { const o = this.opening(r), f = this.fit(r).key; r._rel = { at: this._relAt, k: [f === 'conflict' ? 1 : 0, this.sameKind(r) ? 0 : 1, o ? o.rank : 0, f === 'match' || f === 'known' ? 0 : f === 'partial' ? 0.5 : 1, r.regional ? 0 : 1] }; } return r._rel.k; }
 
   // ---------------------------------------------------------------- related highlights: recorded relations, recorded recipes, own palette
   anchors() { return new Set([...this.sel, ...this.have, ...this.near]); }
@@ -228,7 +246,7 @@ class PlantDb {
       case 'spread': return r.W ? r.W.max * 1000 + r.W.min : null;
       case 'light': return r.light.length ? LIGHT_CLASSES.findIndex((c) => r.light.includes(c)) * 10 + r.light.length : null;
       case 'moisture': return r.water.length ? WATER_ORDER.findIndex((c) => r.water.includes(c)) * 10 + r.water.length : null;
-      case 'fit': { const f = this.fit(r); return (f.key === 'match' ? 0 : f.key === 'unknown' ? 1 : 2) * 10 + (f.key === 'match' ? 1 - f.sup : f.no); }
+      case 'fit': { const f = this.fit(r); return ({ match: 0, known: 1, partial: 2, unknown: 3, conflict: 4 }[f.key]) * 10 + (f.key === 'conflict' || f.key === 'unknown' ? f.no : 1 - f.fits); }
       case 'flowering': return r.months.length ? Math.min(...r.months) : r.seasons.length ? Math.min(...r.seasons.map((x) => SEASON_AT[x] || 13)) + 0.5 : null;
       case 'evergreen': return r.evergreen === null ? null : r.evergreen ? 0 : 1;
       case 'regional': return r.level === 'none' ? null : LEVEL_RANK.indexOf(r.level);
@@ -310,13 +328,14 @@ class PlantDb {
   focusKey(t) { const d = t.dataset || {}; for (const k of ['select', 'inspect', 'sort', 'fav', 'project', 'favcheck', 'addsel', 'review']) if (d[k] !== undefined) return `[data-${k}="${CSS.escape(d[k])}"]`; if (d.evidence) return `[data-evidence="${CSS.escape(d.evidence)}"][data-plant="${CSS.escape(d.plant)}"]`; return d.pdb ? `[data-pdb="${d.pdb}"]` : null; }
   renderHead() {
     const n = this.rows().length, pr = this.priority(), inh = this.inherited(), c = this.ctx, nm = (id) => { const r = this.row(id); return r ? esc(r.title) : esc(id); }, parts = [];
-    this.$('subtitle').textContent = this.o.subtitle || `${plural(n, 'plant')} · Open library · ${pr.first ? `${inh === 'General' ? pr.first.schemeLabel || inh : inh} priority inherited from 02${pr.n > 1 ? ` (the first of ${pr.n} in this scope)` : ''}` : 'no priority set in 02 yet'}`;
+    this.$('subtitle').textContent = this.o.subtitle || `${plural(n, 'plant')} · Open library · ${pr.first ? (pr.n > 1 ? `priorities from 02: ${(c.priorities || []).map((p) => `${p.schemeLabel} (${(p.bedNames || []).join(', ')})`).join(' · ')}` : `${inh === 'General' ? pr.first.schemeLabel || inh : inh} priority inherited from 02`) : 'no priority set in 02 yet'}`;
     const ground = c && c.ok ? `${esc(c.label || 'this scope')} · ${fmt(Math.round(c.areaM2))} m²` : null;
     if (this.mode === 'replace' && this.refId) { const r = this.row(this.refId); parts.push(`Replacing <b>${nm(this.refId)}</b>${r && r.common ? ` · ${esc(r.common)}` : ''}`); if (this.cx.role || (this.member && this.member.role)) parts.push(`role <b>${esc(this.cx.role || this.member.role)}</b>`); if (this.mix) parts.push(`in ${esc(this.mix.name)}`); if (r && r.group) parts.push(`other ${GROUP_WORD[r.group]}s first`); }
     if (this.mode === 'add') { if (this.cx.role) parts.push(`role <b>${esc(this.cx.role)}</b>`); if (this.cx.system) { const sy = this.st.structure(this.cx.system); if (sy) parts.push(esc(sy.name)); } if (this.have.size) parts.push(`${plural(this.have.size, 'plant')} in this community`); }
     if (this.mode === 'position') { const P = this.pos || {}, bed = P.bedId && c && c.ok ? (this.mx.s.out.beds.find((b) => b.bedId === P.bedId) || {}).name : null; parts.push(`Open position${bed ? ` in <b>${esc(bed)}</b>` : ''}`);
       if (this.roomM) parts.push(`opening of about <b>${fmt(2 * this.roomM)} m</b> across`); if (P.layer) parts.push(`${esc(LAYER_WORD[P.layer] || P.layer)} first`); if (P.reason) parts.push(`“${esc(clip(P.reason, 140))}”`); if (this.near.size) parts.push(`next to ${[...this.near].slice(0, 4).map(nm).join(', ')}`); if (this.refId) parts.push(`instead of ${nm(this.refId)}`); if (this.cx.role) parts.push(`role <b>${esc(this.cx.role)}</b>`); }
-    if (ground) parts.push(`Site compatibility read on ${ground}`);
+    if (ground) parts.push(`Site compatibility read on ${ground}${this._scope0 ? ' <button class="text" data-pdb="fitscopeback">Back to ' + esc(this._scope0.label) + '</button>' : ''}`);
+    if (pr.n > 1) parts.push('Beds read by different priorities: the table opens on the first; each bed keeps its own.');
     if (this.contextual && this.sort.key !== 'rel') parts.push('<button class="text" data-pdb="relsort">Suggested order</button>');
     const C = this.$('context'); C.hidden = !parts.length; C.innerHTML = parts.map((p) => `<span>${p}</span>`).join('');
   }
@@ -331,14 +350,14 @@ class PlantDb {
     const F = this.V.filters, count = F.form.length + F.fit.length + F.pref.length + Number(this.onlySel), btn = this.$('filterbtn'), P = this.$('filterpanel');
     btn.textContent = 'Filter' + (count ? ` (${count})` : '') + ' ▾'; btn.classList.toggle('on', count > 0); btn.setAttribute('aria-expanded', String(this.filterOpen)); P.hidden = !this.filterOpen;
     this.$('filterchips').innerHTML = FILTER_GROUPS.flatMap((g) => g.items.filter(([k]) => F[g.key].includes(k)).map(([k, label]) => `<button data-chip="${g.key}" data-key="${esc(k)}" aria-label="Remove the filter ${esc(label)}">${esc(label)} <span>×</span></button>`)).join('') + (this.onlySel ? '<button data-chip="selected" aria-label="Remove the filter Selected only">Selected only <span>×</span></button>' : '') + (count ? '<button class="text" data-pdb="clearfilters">Clear filters</button>' : '');
-    if (!this.filterOpen) return; const n = { match: 0, conflict: 0, unknown: 0 }; for (const r of this.rows()) n[this.fit(r).key]++;
+    if (!this.filterOpen) return; const n = { match: 0, known: 0, partial: 0, conflict: 0, unknown: 0 }; for (const r of this.rows()) n[this.fit(r).key]++;
     P.innerHTML = `<div class="row between filtertitle"><strong>Filter plants</strong><button class="text" data-pdb="closefilter" aria-label="Close filters">×</button></div><div class="filtergroups">${FILTER_GROUPS.map((g) => `<section><h3>${g.title}</h3><div class="filteropts">${g.items.map(([k, label]) => `<label><input type="checkbox" data-filter="${g.key}" data-key="${esc(k)}" ${F[g.key].includes(k) ? 'checked' : ''}>${esc(label)}${g.key === 'fit' ? `<small>${n[k]}</small>` : ''}</label>`).join('')}</div></section>`).join('')}<label class="onlyselected"><input type="checkbox" data-filter="selected" ${this.onlySel ? 'checked' : ''}>Selected plants only</label></div><div class="row between filterfoot"><small>Matches any option within a group, and every group.</small><button data-pdb="donefilter">Done</button></div>`;
   }
   useSelect(r) { const u = this.useOf(r.id); return `<select class="status ${u}" aria-label="Project use of ${esc(r.title)}" data-project="${esc(r.id)}" title="Saved with this project">${Object.entries(USE_WORD).map(([v, t]) => `<option value="${v}" ${u === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`; }
   heart(r) { const on = this.fav.has(r.id); return `<button class="heart ${on ? 'liked' : ''}" data-fav="${esc(r.id)}" aria-pressed="${on}" aria-label="Favorite ${esc(r.title)}" title="Favorite: your own, kept in this browser">${on ? '♥' : '♡'}</button>`; }
   cell(r, k) {
     if (k === 'favorite') return this.heart(r); if (k === 'project') return this.useSelect(r);
-    if (k === 'fit') { const f = this.fit(r); return `<button class="value ${f.key}" data-evidence="fit" data-plant="${esc(r.id)}" title="${esc(f.why)}"><i class="fitdot"></i>${esc(f.label)}</button>`; }
+    if (k === 'fit') { const f = this.fit(r); return `<button class="value ${f.key}" data-evidence="fit" data-plant="${esc(r.id)}" title="${esc(f.why)}">${this.fitBar(f)}<span>${esc(f.label)}</span></button>`; }
     if (k === 'conn') return this.connCell(r);
     if (k === 'opening') { const o = this.opening(r); return `<button class="value ${o.k === 'wide' ? 'conflict' : o.k === 'fits' ? '' : 'unknown'}" data-evidence="opening" data-plant="${esc(r.id)}">${esc(o.label)}</button>`; }
     const v = this.val(r, k); return `<button class="value ${v === '—' ? 'unknown' : ''}" data-evidence="${k}" data-plant="${esc(r.id)}" title="${v === '—' ? 'Not on record' : 'Where this comes from'}">${esc(v)}</button>`;
@@ -362,7 +381,7 @@ class PlantDb {
     else if (k === 'origin') { how = r.origin ? `${r.p.originStatusBasis ? esc(r.p.originStatusBasis) + '. ' : ''}An origin is not a suitability.` : none; claims = F ? this.claimList(F.regional.filter((e) => e.kind === 'origin_status').map((e) => e.claimId), 3) : ''; }
     else if (k === 'regional') { how = r.ev ? esc(r.ev.note.charAt(0).toUpperCase() + r.ev.note.slice(1)) + '.' + (r.ev.supports ? '' : ' No regional record is not a finding against the plant.') : none; claims = r.ev ? this.claimList(r.ev.refs, 4) : ''; }
     else if (k === 'status') { how = r.status === 'established' ? 'An entity of the knowledge base with its own records.' : r.status === 'provisional' ? 'Your own record.' : r.status === 'candidate' ? 'Known as a candidate name: little or nothing is recorded about it.' : r.status === 'placeholder' ? 'A placeholder name; its identity is not settled.' : none; if (r.p.note) how += ' ' + esc(r.p.note.charAt(0).toUpperCase() + r.p.note.slice(1)) + '.'; }
-    else if (k === 'fit') { const f = this.fit(r); how = esc(f.why); claims = (f.lines.length ? `<ul class="fitlines">${f.lines.map((l) => `<li><b>${esc(l.label)}</b>${l.record ? ` · record: ${esc(l.record)}` : ' · the plant states nothing'} → fits ${pc(l.sup)} %, not ${pc(l.no)} %, not known ${pc(l.unk)} %${l.because.length ? ` (${esc(l.because.join('; '))})` : ''}</li>`).join('')}</ul>` : '') + this.claimList(f.refs, 4); }
+    else if (k === 'fit') { const f = this.fit(r); how = esc(f.why); claims = this.fitBeds(f) + (f.lines.length ? `<ul class="fitlines">${f.lines.map((l) => `<li><b>${esc(l.label)}</b>${l.record ? ` · record: ${esc(l.record)}` : ' · the plant states nothing'} → fits ${pc(l.sup)} %, not ${pc(l.no)} %, not known ${pc(l.unk)} %${l.because.length ? ` (${esc(l.because.join('; '))})` : ''}</li>`).join('')}</ul>` : '') + this.claimList(f.refs, 4); }
     else if (k === 'opening') { how = r.spreadOp !== null ? `Compared with ${fmt(r.spreadOp)} m: the middle of the recorded spread, which is what a placement would use. The opening is about ${fmt(2 * this.roomM)} m across.` : r.spreadOpts.length ? `The sources are apart on its spread (${r.spreadOpts.map(fmt).join(' / ')} m); one has to be chosen in Customize before it can be placed.` : 'No spread is on record, so it cannot be compared with the opening.'; claims = F && F.used.spreadM ? this.claimList(F.used.spreadM.claimIds, 3) : ''; }
     else if (k === 'favorite') how = 'Your own preference, kept in this browser across projects. It does not change any plant record.';
     else if (k === 'project') how = 'A constraint of this project, saved with it. Must include and Exclude are passed on with your selection; nothing is swapped for you.';
@@ -407,6 +426,7 @@ ${this.whyHtml(r)}<div class="facts">${facts.map((k) => `<div class="fact"><labe
     const t = e.target.closest('button,[data-inspect]'); if (!t || t.disabled) return; const d = t.dataset, S = this.S;
     if (d.fav) { this.toggleFav(d.fav); return this.render(); } if (d.addsel) { this.toggleSel(d.addsel); return this.render(); } if (d.remove) { this.sel.delete(d.remove); return this.render(); }
     if (d.evidence === 'conn') return this.inspect(d.plant);
+    if (d.fitbed) { if (!this._scope0) { const c0 = this.ctx; this._scope0 = { scope: this.scope, label: (c0 && c0.label) || 'the whole scope' }; } this.scope = { kind: 'bed', bedId: d.fitbed }; return this.render(); }
     if (d.evidence) return this.inspect(d.plant, d.evidence); if (d.review) return this.review(this.row(d.review));
     if (d.sort) { this.setSort({ key: d.sort, dir: this.sort.key === d.sort ? -this.sort.dir : 1 }); return this.render(); }
     if (d.inspect) { if (e.target.closest('input,select')) return; return this.inspect(d.inspect); }
@@ -428,6 +448,7 @@ ${this.whyHtml(r)}<div class="facts">${facts.map((k) => `<div class="fact"><labe
       case 'hideev': this.evidence = null; return this.renderSide();
       case 'selectiontoggle': this.tray = !this.tray; return this.renderTray();
       case 'closetray': this.tray = false; return this.renderTray();
+      case 'fitscopeback': if (this._scope0) { this.scope = this._scope0.scope; this._scope0 = null; } return this.render();
       case 'relsort': this.setSort({ key: 'rel', dir: 1 }); this.page = 1; return this.render();
       case 'mclose': return this.closeModal();
       default:
@@ -447,8 +468,12 @@ ${this.whyHtml(r)}<div class="facts">${facts.map((k) => `<div class="fact"><labe
   // ---------------------------------------------------------------- dialogs
   modal(kind, title, html, cls = '') { this.dlg = kind; this.filterOpen = false; this.renderFilters(); const D = this.el.querySelector('.dialog'); D.className = 'dialog ' + cls; D.setAttribute('aria-label', title); this.$('mtitle').textContent = title; this.$('mbody').innerHTML = html; this.$('modal').hidden = false; this._dlgBack = document.activeElement; this.$('mclose').focus(); }
   closeModal() { this.dlg = null; this.draft = null; this.$('modal').hidden = true; this.$('mbody').innerHTML = ''; try { if (this._dlgBack && this.el.contains(this._dlgBack)) this._dlgBack.focus(); } catch { /* the opener was redrawn */ } }
+  // the four kinds of ground as one small bar: known to fit · fits what is known · known not to fit · (the rest) nothing known
+  fitBar(f) { if (f.fits === undefined) return '<i class="fitdot"></i>'; const w = (v) => `width:${Math.round(v * 1000) / 10}%`; return `<span class="fitbar" aria-hidden="true"><i class="s" style="${w(f.sup)}"></i><i class="p" style="${w(f.part)}"></i><i class="n" style="${w(f.no)}"></i></span>`; }
+  // bed by bed, with each bed's own priority: where it fits, where it is known not to, where nothing is known. One bed can be read alone.
+  fitBeds(f) { const B = f.beds || []; if (B.length < 2) return ''; return `<table class="fitbeds" data-pdb="fitbeds"><caption>Bed by bed</caption>${B.map((b) => `<tr><th><button class="text" data-fitbed="${esc(b.bedId)}" title="Read site compatibility on this bed alone">${esc(b.name)}</button>${b.priority ? `<small>${esc(b.priority)} · ${fmt(Math.round(b.areaM2))} m²</small>` : `<small>${fmt(Math.round(b.areaM2))} m²</small>`}</th><td>${this.fitBar(b)}</td><td>${[b.sup + b.part > 0.005 ? `fits ${pc(b.sup + b.part)} %` : null, b.no > 0.005 ? `not ${pc(b.no)} %` : null, b.unk > 0.005 ? `not known ${pc(b.unk)} %` : null].filter(Boolean).join(' · ') || 'not known'}</td></tr>`).join('')}</table>`; }
   review(r) { if (!r) return; const f = this.fit(r);
-    this.modal('review', 'Review the site conflict', `<p><b>${esc(r.title)}</b> · ${esc(f.why)}</p><div class="options"><button data-opt="match">Show matching plants<small>Sets the Site compatibility filter to Match; your selection and the view stay.</small></button><button data-opt="keep" data-id="${esc(r.id)}">Keep my selection<small>${esc(r.title)} stays selected and the conflict is passed on with it.</small></button></div><p class="muted tiny">Nothing is swapped for you.</p>`); }
+    this.modal('review', 'Review the site conflict', `<p><b>${esc(r.title)}</b> · ${esc(f.why)}</p><div class="options"><button data-opt="match">Show plants that fit<small>Sets the Site compatibility filter to Match and Fits what is known; your selection and the view stay.</small></button><button data-opt="keep" data-id="${esc(r.id)}">Keep my selection<small>${esc(r.title)} stays selected and the conflict is passed on with it.</small></button></div><p class="muted tiny">Nothing is swapped for you.</p>`); }
   openAdd() { this.modal('add', 'Add plant', `<form data-pdb="newform"><label class="field">Plant name<input data-pdb="newname" required maxlength="120" placeholder="Botanical name, or the name you work with"></label><label class="field">Common name (optional)<input data-pdb="newcommon" maxlength="100"></label><label class="field">Growth form<select data-pdb="newform-gf"><option value="">Not stated</option><option value="tree">Tree</option><option value="shrub">Shrub</option><option value="forb">Herbaceous perennial</option><option value="grass">Grass</option><option value="sedge">Sedge</option><option value="fern">Fern</option><option value="bulb">Bulb</option></select></label><p class="muted tiny">It becomes your own record in the knowledge base. Every attribute stays unknown until a record is supplied.</p><p class="tiny formmsg" data-pdb="newmsg" role="status"></p><button class="primary" type="submit">Add to library</button></form>`);
     this.$('newform').addEventListener('submit', (e) => { e.preventDefault(); this.addPlant(); }); this.$('newname').focus(); }
   // a new plant enters by the store's own event (add_plant), as one undoable turn of the mix session
@@ -474,7 +499,7 @@ ${this.whyHtml(r)}<div class="facts">${facts.map((k) => `<div class="fact"><labe
   }
   onDialog(e) {
     const b = e.target.closest('button'); if (!b || b.disabled) return; const x = b.dataset, S = this.S;
-    if (this.dlg === 'review') { if (x.opt === 'match') { this.closeModal(); this.V.filters.fit = ['match']; this.page = 1; return this.render(); } if (x.opt === 'keep') { this.toggleSel(x.id, true); this.closeModal(); return this.render(); } return; }
+    if (this.dlg === 'review') { if (x.opt === 'match') { this.closeModal(); this.V.filters.fit = ['match', 'known']; this.page = 1; return this.render(); } if (x.opt === 'keep') { this.toggleSel(x.id, true); this.closeModal(); return this.render(); } return; }
     if (this.dlg !== 'custom') return; this.captureDraft(); const D = this.draft;
     if (x.addfield) { D.cols.push(x.addfield); return this.renderCustom(); } if (x.del) { D.cols = D.cols.filter((k) => k !== x.del); return this.renderCustom(); }
     if (x.move) { const i = D.cols.indexOf(x.k), j = i + Number(x.move); if (j >= 0 && j < D.cols.length) { [D.cols[i], D.cols[j]] = [D.cols[j], D.cols[i]]; this.renderCustom(); } return; }

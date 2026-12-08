@@ -221,3 +221,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 #intro .composer { border-color: var(--st-line); border-radius: 10px; }
 #intro .composer textarea { min-height: 52px; }
 #intro main { align-items: start; padding-top: clamp(28px, 7vh, 84px); overflow: auto; }
+/* 01 Inspector: what the model is made of, one line a part; the next step pinned under the panel */
+#siteinsp .asmrow.one { grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 10px; padding: 7px 0; align-items: baseline; }
+#siteinsp .asmrow.one .for { text-align: right; color: var(--muted); }
+#siteinsp .asmrow.one .st { min-width: 62px; justify-self: end; }
+#siteinsp > footer.acts { flex: none; margin: 0; padding: 10px 14px 12px; border-top: 1px solid var(--st-line); justify-content: space-between; background: #fff; }
+#siteinsp .btn.pri, #dinspect .btn.pri { background: var(--st-green); border-color: var(--st-green); }
