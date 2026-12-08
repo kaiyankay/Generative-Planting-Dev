@@ -259,6 +259,8 @@ class ComposeUI {
       case 'heldContinueApply': return this.heldContinueApply();
       case 'heldReturn': return this.heldReturn();
       case 'heldReplace': return this.heldReplace();
+      case 'heldApply': return this.heldApply();
+      case 'heldOriginal': return this.heldOriginal();
       case 'partialDiscard': { this.closeModal(); const a = P.plan.get(d.id); if (!a) return; return this.act(() => { const u = P.undo(); if (!u) throw new PlaceError('NO_CHANGE', 'Nothing to undo.'); this.afterHistory(); return u; }, 'Discarded · the bed is as it was before this fill'); }
       case 'continueYes': this.closeModal(); return this.act(() => P.setOptions(d.id, { onExhausted: 'continue' }, 'continue past the plant that ran out'), 'The other plants went on · the shares moved');
       case 'recheck': return this.recheck([d.id]);
@@ -315,6 +317,7 @@ class ComposeUI {
   //   PLANTING  the click selects a plant, else the assignment and the bed there. It never places anything.
   pick(hit) {
     if (!this.P || !hit || hit.kind !== 'ground' || this.schedOpen || this.dragging) return true; this.closeMenu(); const P = this.P, ui = this.ui, x = hit.x, y = hit.y, b = ui.ws.bedAt(x, y);
+    if (this.held && this.held.kind === 'trial' && this.modal) { this.toast('Apply or discard the trial first.', 'warn'); return true; }      // FINAL · F01: a held trial is decided before anything else is drawn
     if (this.moving && this.plantId) { const c = P.checkMove(this.plantId, x, y); if (!c.ok) { this.moveNote = { x, y, why: String(c.note || c.reason || 'it does not pass the tests there').replace(/^outside the target$/, 'that position is outside the ground this placement covers') }; this.ui.refresh(); return true; } this.moveNote = null; this.moving = false; this.act(() => P.move(this.plantId, x, y), 'Moved, and kept there'); return true; }
     if (this.refine && this.refine.drawing) { this.refine.pts.push([r4(x), r4(y)]); ui.refresh(); return true; }
     if (this.tool === 'trim') return this.trimPick(x, y);
@@ -358,7 +361,7 @@ class ComposeUI {
 
   // ---------------------------------------------------------------- dialogs
   ask(title, body, actions = [], { cancel = 'Cancel', wide = false, side = false } = {}) { this.modal = { title, body, actions, cancel, wide, side }; this.renderModal(); }
-  closeModal() { const H = this.held && this.modal; this.modal = null; this.renderModal(); if (H) { this.held = null; this.toast('Discarded · nothing was added to the design.'); this.ui.refresh(); } }
+  closeModal() { const H = this.held && this.modal; this.modal = null; this.renderModal(); if (H) { if (this.held.kind === 'trial') this.trialView = 'trial'; this.held = null; this.toast('Discarded · nothing was added to the design.'); this.ui.refresh(); } }
   renderModal() { const M = this.modal, el = this.modalEl; el.hidden = !M || !this.on; if (!M) { el.innerHTML = ''; return; }
     el.innerHTML = `<div class="modal-back${M.side ? ' side' : ''}"><div class="modal${M.wide ? ' wide' : ''}${M.side ? ' side' : ''}" role="dialog" aria-modal="true" aria-label="${esc(M.title)}"><h2>${esc(M.title)}</h2>${M.body}<div class="actions">${M.cancel ? `<button data-act="close">${esc(M.cancel)}</button>` : ''}${M.actions.map((a) => `<button class="${a.primary ? 'primary' : ''}" data-act="${a.act}" ${Object.entries(a.data || {}).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')}>${esc(a.label)}</button>`).join('')}</div></div></div>`; }
   continueDialog(id) { const a = this.P.plan.get(id), r = this.P.result(id); if (!a || !r || !r.stopped) return; this.ask('Continue with the other plants?', `<p class="minor">${esc(a.mixName)} stopped because ${esc(this.memberName(a.mixId, r.stopped.memberId) || 'one plant')} has no position left. Going on places more of the other plants on the ground that is still open.</p><div class="callout warn">The proportions of the mix will no longer be met: the shares move away from what the mix asks for, and the result reports by how much. The plants that stand stay where they are. Undo takes it back.</div>`, [{ label: 'Continue, accept the deviation', act: 'continueYes', data: { id }, primary: true }]); }

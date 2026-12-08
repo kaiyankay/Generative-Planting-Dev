@@ -459,6 +459,33 @@ await run('E', 'GATE B F01 · a row spacing edit beside a fill: the trial sets t
   P.commitRefine(pv); const V = P.verify(); eq([V.ok, P.result(r.assignment.id).hash, P.result(f.assignment.id).plants.length], [true, pv.result.hash, o.after], 'Apply gives what the trial showed'); sameLayerOk(P.result(r.assignment.id).plants, P.result(f.assignment.id).plants, 'after the edit');
   P.undo(); eq(JSON.stringify(coords(P)), snap, 'one Undo: the row and the fill as they were'); return { row: [r.result.plants.length, pv.result.plants.length], fill: [o.before, o.after], takenOut: o.takenOut };
 });
+// ================================================================================================= FINAL TARGETED FIX · F01/F08
+// One set of plant positions for a trial and its Apply: the trial keeps every plant of every placement it changes, and Apply commits
+// exactly those. Read here from the outside: the trial's positions are rebuilt from what it reports (kept, taken out, placed anew).
+const coordsOf = (plants) => plants.map((q) => [q.id, q.x, q.y, !!q.locked]).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+const asgCoords = (P, id) => coordsOf(P.result(id).plants);
+await run('E', 'FINAL F01/F08 · a row edit beside a fill: the trial reports every plant of the fill it takes out and places anew; Apply commits exactly those positions; one Undo restores all', () => {
+  const doc = JSON.parse(PAL_TEXT), src = doc.mixes.find((m) => m.id === C.ids.row), wide = JSON.parse(JSON.stringify(src)); wide.id = src.id + '.final-wide'; wide.name = src.name + ' (wider)'; for (const m of wide.members) if (m.spacing && typeof m.spacing.valueM === 'number') m.spacing = { ...m.spacing, valueM: m.spacing.kind === 'edge_gap_m' ? 1 : PL.r4(m.spacing.valueM + 1) }; doc.mixes.push(wide); doc.palette.push(wide.id);
+  const P = projectOn(doc), f = fillB2(P), r = rowB2(P), snap = JSON.stringify(coords(P)), U = P.undoStack.length, fillBefore = P.result(f.assignment.id).plants, pv = P.previewReplace(r.assignment.id, wide.id, [], { label: 'wider row' });
+  eq(JSON.stringify(coords(P)), snap, 'a trial is not a change'); const o = pv.others.find((x) => x.assignmentId === f.assignment.id); yes(o && pv.settled && pv.settled.results[f.assignment.id], 'the trial keeps the fill it sets out again');
+  eq([o.removedPlants.length, o.takenOut, o.before - o.removedPlants.length + o.addedPlants.length, o.movedPlants.length], [o.takenOut, o.takenOut, o.after, 0], 'every plant taken out and placed anew is reported; kept plants do not move');
+  const gone = new Set(o.removedPlants.map((q) => q.id)), shown = coordsOf(fillBefore.filter((q) => !gone.has(q.id)).concat(o.addedPlants)), shownRow = coordsOf(pv.result.plants);
+  P.commitRefine(pv); eq(asgCoords(P, f.assignment.id), shown, 'the fill after Apply = the fill the trial drew, plant by plant'); eq(asgCoords(P, r.assignment.id), shownRow, 'the row after Apply = the trial'); eq([P.verify().ok, P.undoStack.length], [true, U + 1], 'checked, one step');
+  P.undo(); eq(JSON.stringify(coords(P)), snap, 'one Undo: the row and the fill as they were');
+  return { fill: [o.before, o.after], takenOut: o.takenOut, placedAnew: o.addedPlants.length, row: [r.result.plants.length, pv.result.plants.length] };
+});
+await run('E', 'FINAL F01 · a NEW row over a fill is a trial first: nothing changes until Apply; the trial reports the fill it changes; Apply commits the trial as it is (= what a direct apply gives); Discard is free; an outdated trial is refused; a row that touches nothing reports nothing', () => {
+  const spec = { mixId: C.ids.row, line: axisLine(OUT, 'bed.002'), seed: 2 }, P = project(), f = fillB2(P), snap = JSON.stringify(coords(P)), rev = P.rev, U = P.undoStack.length, n0 = P.plan.list.length, pv = P.previewApply(spec);
+  eq([JSON.stringify(coords(P)), P.rev, P.undoStack.length, P.plan.list.length], [snap, rev, U, n0], 'the trial changed nothing');
+  yes(pv.ok && pv.verification.ok, 'the trial passes the independent check'); const o = pv.others.find((x) => x.assignmentId === f.assignment.id); yes(o && o.takenOut > 0 && o.removedPlants.length === o.takenOut, 'the fill it changes is named with every plant: ' + JSON.stringify(o && [o.takenOut, o.placedAnew]));
+  const trial = coordsOf([...pv.after.results.values()].filter((x) => x && x.ok).flatMap((x) => x.plants));
+  const D = project(); fillB2(D); rowB2(D); eq(JSON.stringify(coordsOf(D.plants())), JSON.stringify(trial), 'the trial is what a direct apply gives');
+  P.commitApply(pv); eq(JSON.stringify(coordsOf(P.plants())), JSON.stringify(trial), 'Apply = the trial, plant by plant'); eq([P.verify().ok, P.undoStack.length, P.plan.list.length], [true, U + 1, n0 + 1], 'checked, one step, one new placement');
+  P.undo(); eq(JSON.stringify(coords(P)), snap, 'one Undo: the fill as it was'); P.redo(); eq(JSON.stringify(coordsOf(P.plants())), JSON.stringify(trial), 'Redo: the trial again');
+  const Q = project(); fillB2(Q); const q = Q.previewApply(spec); Q.undo(); Q.redo(); let err = null; const qs = JSON.stringify(coords(Q)); try { Q.commitApply(q); } catch (e) { err = e; } eq([err && err.code, JSON.stringify(coords(Q))], ['OUTDATED_PREVIEW', qs], 'an outdated trial is refused and changes nothing');
+  const E = project(), e = E.previewApply(spec); eq([e.ok, e.others.length], [true, 0], 'a row on empty ground changes no other placement');
+  return { fill: [o.before, o.after], takenOut: o.takenOut, placedAnew: o.placedAnew, row: pv.result.plants.length };
+});
 await run('E', 'GATE B F01/F08 · conflicts are named by placement: a move onto a plant of another placement is refused with that placement and the distances, nothing changes; a legal move is committed and kept; a failed check names the placements and the pairs, and the layout stays', () => {
   const P = project(), R = reviewed(P), f = fillB2(P, 3), rp = P.result(R.row.assignment.id).plants, fp = P.result(f.assignment.id).plants, snap = JSON.stringify(coords(P));
   const q = fp.find((x) => layerQ(x) !== 3) || fp[0], s0 = rp[0], c = P.checkMove(q.id, s0.x + 0.02, s0.y); eq(c.reason, 'neighbour'); yes(c.blocker && c.blocker.assignmentId === R.row.assignment.id && c.blocker.neededM > c.blocker.distanceM, 'the row is named as what stands there'); yes(c.note.includes(R.row.assignment.mixName), 'and its name is in the note: ' + c.note);
