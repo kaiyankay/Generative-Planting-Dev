@@ -1,6 +1,6 @@
 {
  "preview": "independent preview for acceptance, not a release",
  "sourceBranch": "feature/pi-final-implementation",
- "sourceCommit": "d58f5951f8ab76d015eac191c767b563992c6033",
- "deployed": "2026-12-08T09:45:48Z"
+ "sourceCommit": "03748fa045573bbbd92648eefac1a1bdfbb34ba1",
+ "deployed": "2026-12-08T10:45:18Z"
 }

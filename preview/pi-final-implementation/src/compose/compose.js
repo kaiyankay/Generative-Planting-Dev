@@ -42,6 +42,10 @@ import { installBench } from './bench.js';
 import { topBar } from '../project/flow.js';
 import { nameLinesHtml, plantRef, refFigureHtml, cap1 } from '../mix/plantref.js';
 import { esc, f1, f2, int, pct, plural, short, WHY, FALLBACK, STORE_KEY, OPEN_STATES, KINDS, KIND_WORD, levelOf } from './shared.js';
+// GATE B · what may be done while a trial is on the plan (trialBlocks): looking at the plan, and deciding the trial
+const TRIAL_VIEW = new Set(['trialView', 'heldApply', 'heldDiscard', 'heldOriginal', 'heldFocus', 'fit', 'fitSel', 'zoom', 'layer', 'view', 'rep', 'style3d', 'lens3d', 'viewMore', 'dockTab', 'month3d', 'playMonths', 'context']);
+// what would change the design under an edit trial that is not decided yet
+const TRIAL_EDITS = new Set(['tool', 'mix', 'undo', 'redo', 'historyTo', 'historyRedo', 'remove', 'clear', 'clearYes', 'deletePlants', 'editAsg', 'redistribute', 'refineLocal', 'trimAsg', 'trimClose', 'change', 'applyAs', 'dockReplace', 'dockRemove', 'swapMember', 'demoYes', 'import', 'move', 'lock']);
 
 export function initComposeUI(ui) { return new ComposeUI(ui); }
 
@@ -91,9 +95,9 @@ class ComposeUI {
     this.work.addEventListener('pointerdown', (e) => this.dragDown(e)); this.work.addEventListener('dragstart', (e) => e.preventDefault());
     window.addEventListener('pointermove', (e) => this.dragMove(e)); window.addEventListener('pointerup', (e) => this.dragUp(e)); window.addEventListener('pointercancel', (e) => this.dragUp(e));
     window.addEventListener('keydown', (e) => { if (!this.on) return; const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
-      if (e.key === 'Escape') { if (this.menu) this.closeMenu(); else if (this.modal) this.closeModal(); else if (this.schedOpen) this.run('tab', { tab: 'planting' }); else if (this.moving) { this.moving = false; this.ui.refresh(); } else if (this.pop && !this.refine) { this.popClose(); this.ui.refresh(); } else if (this.trim && this.trim.pts.length) { this.trim.pts = []; this.cursor = null; this.ui.refresh(); } else if (this.refine) this.run('refineDiscard'); else if (this._drag && this._drag.on) this.dragUp({ type: 'pointercancel' }); else if (this.draft.line.length || this.draft.region.length) { this.resetDraft(); this.cand = null; this.ui.refresh(); } else if (this.tool !== 'select' && !typing) this.setTool('select'); }
-      if ((e.key === 'Delete' || e.key === 'Backspace') && !typing && !this.modal && !this.refine && this.tool === 'select' && this.picked().length) { e.preventDefault(); this.run('deletePlants'); }
-      if (e.key === 'Enter' && !this.modal && !/INPUT|SELECT|TEXTAREA|BUTTON/.test(document.activeElement.tagName)) { if (this.tool === 'trim' && this.trim && this.trim.pts.length >= 3) this.trimClose(); else if (this.tab === 'assign' && this.scope === 'region' && this.draft.region.length >= 3) this.closeRegion(); } });
+      if (e.key === 'Escape') { if (this.menu) this.closeMenu(); else if (this.modal) this.closeModal(); else if (this.heldTrial()) this.heldDiscard(); else if (this.schedOpen) this.run('tab', { tab: 'planting' }); else if (this.moving) { this.moving = false; this.ui.refresh(); } else if (this.pop && !this.refine) { this.popClose(); this.ui.refresh(); } else if (this.trim && this.trim.pts.length) { this.trim.pts = []; this.cursor = null; this.ui.refresh(); } else if (this.refine) this.run('refineDiscard'); else if (this._drag && this._drag.on) this.dragUp({ type: 'pointercancel' }); else if (this.draft.line.length || this.draft.region.length) { this.resetDraft(); this.cand = null; this.ui.refresh(); } else if (this.tool !== 'select' && !typing) this.setTool('select'); }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && !typing && !this.modal && !this.refine && !this.heldTrial() && this.tool === 'select' && this.picked().length) { e.preventDefault(); this.run('deletePlants'); }
+      if (e.key === 'Enter' && !this.modal && !this.heldTrial() && !/INPUT|SELECT|TEXTAREA|BUTTON/.test(document.activeElement.tagName)) { if (this.tool === 'trim' && this.trim && this.trim.pts.length >= 3) this.trimClose(); else if (this.tab === 'assign' && this.scope === 'region' && this.draft.region.length >= 3) this.closeRegion(); } });
   }
   // the scene canvas stands exactly in the map frame of the page
   place() {
@@ -188,6 +192,7 @@ class ComposeUI {
   // ---------------------------------------------------------------- actions (buttons carry data-act; selects carry data-change)
   run(act, d = {}, el = null) {
     const P = this.P, ui = this.ui; if (act !== 'layerDo') this.closeMenu();
+    if (this.trialBlocks(act, d)) { this.toast('Apply or discard the trial first. Meanwhile the plan can be moved, zoomed and fitted, and Original / Trial compared.', 'warn'); return; }
     if (this.brushRun(act, d, el)) return;
     if (this.popRun(act, d, el)) return;
     if (this.assistRun(act, d, el)) return;
@@ -261,6 +266,8 @@ class ComposeUI {
       case 'heldReplace': return this.heldReplace();
       case 'heldApply': return this.heldApply();
       case 'heldOriginal': return this.heldOriginal();
+      case 'heldDiscard': return this.heldDiscard();
+      case 'heldFocus': return this.heldFocus();
       case 'partialDiscard': { this.closeModal(); const a = P.plan.get(d.id); if (!a) return; return this.act(() => { const u = P.undo(); if (!u) throw new PlaceError('NO_CHANGE', 'Nothing to undo.'); this.afterHistory(); return u; }, 'Discarded · the bed is as it was before this fill'); }
       case 'continueYes': this.closeModal(); return this.act(() => P.setOptions(d.id, { onExhausted: 'continue' }, 'continue past the plant that ran out'), 'The other plants went on · the shares moved');
       case 'recheck': return this.recheck([d.id]);
@@ -301,6 +308,15 @@ class ComposeUI {
       default: return undefined;
     }
   }
+  // GATE B · UNIFIED TRIAL: while a trial is on the plan (a new placement held, or an edit / replace previewed) the plan can be
+  // looked at (pan, zoom, Fit, Original / Trial, Plan / 3D, display layers, the month), and nothing else changes the design until
+  // the trial is applied or discarded. A held trial admits only those; an edit trial keeps its own controls (Change values,
+  // Another plant, Show) and refuses the actions that would change the design under it.
+  trialBlocks(act, d = {}) {
+    if (this.heldTrial()) return !TRIAL_VIEW.has(act) && !(act === 'layerDo' && ['hide', 'show', 'isolate'].includes(d.do)) && !(act === 'btool' && d.tool === 'layers');
+    if (this.refine && this.refine.preview) return TRIAL_EDITS.has(act) || (act === 'btool' && d.tool !== 'layers') || (act === 'layerDo' && !['hide', 'show', 'isolate', 'unselect'].includes(d.do));
+    return false;
+  }
   afterHistory() { this.popClose(); if (this.asgId && !this.P.plan.get(this.asgId)) this.asgId = null; if (this.plantId && !this.P.find(this.plantId)) this.plantId = null; this.refine = null; this.swap = null; this.moving = false; this.trialView = 'trial'; if (this.trim) this.trim.pts = []; this.syncLayerState(); }
   setTab(tab) { if (!['assign', 'planting', 'schedule'].includes(tab)) return; const was = this.tab; this.tab = tab; this.plantId = tab === 'planting' ? this.plantId : null; this.moving = false; this.refine = null; this.cand = null; this._hoverKey = ''; this.hover = null; if (tab !== 'assign') this.resetDraft(); if (this.ui.S.view === 'section') { this.ui.S.view = 'plan'; this.ui.applyAll(); this._fit++; return; } if ((was === 'schedule') !== (tab === 'schedule')) this._fit++; this.ui.refresh(); }
   // Plan and Axo. (The section is no view of this stage any more; its drawing stays in the code for the pages that use it.)
@@ -317,7 +333,7 @@ class ComposeUI {
   //   PLANTING  the click selects a plant, else the assignment and the bed there. It never places anything.
   pick(hit) {
     if (!this.P || !hit || hit.kind !== 'ground' || this.schedOpen || this.dragging) return true; this.closeMenu(); const P = this.P, ui = this.ui, x = hit.x, y = hit.y, b = ui.ws.bedAt(x, y);
-    if (this.held && this.held.kind === 'trial' && this.modal) { this.toast('Apply or discard the trial first.', 'warn'); return true; }      // FINAL · F01: a held trial is decided before anything else is drawn
+    if (this.heldTrial()) { this.toast('Apply or discard the trial first. The plan can be moved, zoomed and fitted meanwhile.', 'warn'); return true; }      // GATE B: a held trial is decided before anything else is drawn
     if (this.moving && this.plantId) { const c = P.checkMove(this.plantId, x, y); if (!c.ok) { this.moveNote = { x, y, why: String(c.note || c.reason || 'it does not pass the tests there').replace(/^outside the target$/, 'that position is outside the ground this placement covers') }; this.ui.refresh(); return true; } this.moveNote = null; this.moving = false; this.act(() => P.move(this.plantId, x, y), 'Moved, and kept there'); return true; }
     if (this.refine && this.refine.drawing) { this.refine.pts.push([r4(x), r4(y)]); ui.refresh(); return true; }
     if (this.tool === 'trim') return this.trimPick(x, y);
@@ -361,7 +377,7 @@ class ComposeUI {
 
   // ---------------------------------------------------------------- dialogs
   ask(title, body, actions = [], { cancel = 'Cancel', wide = false, side = false } = {}) { this.modal = { title, body, actions, cancel, wide, side }; this.renderModal(); }
-  closeModal() { const H = this.held && this.modal; this.modal = null; this.renderModal(); if (H) { if (this.held.kind === 'trial') this.trialView = 'trial'; this.held = null; this.toast('Discarded · nothing was added to the design.'); this.ui.refresh(); } }
+  closeModal() { const H = this.held && !this.heldTrial() && this.modal; this.modal = null; this.renderModal(); if (H) { if (this.held.kind === 'trial') this.trialView = 'trial'; this.held = null; this.toast('Discarded · nothing was added to the design.'); this.ui.refresh(); } }
   renderModal() { const M = this.modal, el = this.modalEl; el.hidden = !M || !this.on; if (!M) { el.innerHTML = ''; return; }
     el.innerHTML = `<div class="modal-back${M.side ? ' side' : ''}"><div class="modal${M.wide ? ' wide' : ''}${M.side ? ' side' : ''}" role="dialog" aria-modal="true" aria-label="${esc(M.title)}"><h2>${esc(M.title)}</h2>${M.body}<div class="actions">${M.cancel ? `<button data-act="close">${esc(M.cancel)}</button>` : ''}${M.actions.map((a) => `<button class="${a.primary ? 'primary' : ''}" data-act="${a.act}" ${Object.entries(a.data || {}).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')}>${esc(a.label)}</button>`).join('')}</div></div></div>`; }
   continueDialog(id) { const a = this.P.plan.get(id), r = this.P.result(id); if (!a || !r || !r.stopped) return; this.ask('Continue with the other plants?', `<p class="minor">${esc(a.mixName)} stopped because ${esc(this.memberName(a.mixId, r.stopped.memberId) || 'one plant')} has no position left. Going on places more of the other plants on the ground that is still open.</p><div class="callout warn">The proportions of the mix will no longer be met: the shares move away from what the mix asks for, and the result reports by how much. The plants that stand stay where they are. Undo takes it back.</div>`, [{ label: 'Continue, accept the deviation', act: 'continueYes', data: { id }, primary: true }]); }
@@ -404,7 +420,7 @@ class ComposeUI {
     this.chrome.hidden = false; const sched = this.tab === 'schedule'; this.work.hidden = sched; this.sched.hidden = !sched; this.renderChrome();
     if (!this.P) { this.work.hidden = true; this.sched.hidden = false; this.sched.innerHTML = `<div class="schedule"><p class="minor" data-cmp-loading>${ui.mix.error || this.loadError ? 'The design could not be read: ' + esc(ui.mix.error || this.loadError) : 'Reading the design and the saved mixes…'}</p></div>`; return; }
     if (sched) { this.renderSchedule(); if (this.layer) this.layer.show(false); this.repOff(); this.clearLines(); }
-    else { this.syncScene(); this.renderLeft(); this.renderBar(); this.renderTrial(); this.renderEmpty(); this.renderTools(); this.renderFoot(); this.renderInspector(); this.renderPop(); this.renderDock(); this.cursorState(); this.place(); const k = this._fit; if (k !== this._fitDone) { this._fitDone = k; setTimeout(() => { this.place(); ui.scene.resize(); this.fit(false); }, 60); } }
+    else { this.syncScene(); this.renderLeft(); this.renderBar(); this.renderTrial(); this.renderEmpty(); this.renderTools(); this.renderFoot(); this.renderInspector(); this.renderPop(); this.renderDock(); this.cursorState(); this.place(); const tp = this.trialPv(); if (tp !== this._focusPv) { this._focusPv = tp; if (tp) setTimeout(() => { if (this.trialPv() === tp) this.heldFocus(); }, 40); } const k = this._fit; if (k !== this._fitDone) { this._fitDone = k; setTimeout(() => { this.place(); ui.scene.resize(); this.fit(false); }, 60); } }
     this.renderModal(); ui.app.dataset.cmpmove = this.moving ? '1' : '0';
   }
   renderChrome() {

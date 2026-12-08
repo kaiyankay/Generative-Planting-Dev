@@ -125,6 +125,7 @@ export function installBench(ComposeUI) {
     // ERASE: the planting under the pointer goes (the engine's own remove; Undo brings it back). A locked layer is kept.
     erasePick(x, y) { const a = this.asgAt(x, y); if (!a) { this.toast('Nothing is planted here.'); return true; } this._hoverKey = ''; this.hover = null; this.run('remove', { id: a.id }); return true; },
     pick(hit) {
+      if (this.heldTrial() && hit && hit.kind === 'ground') { this.toast('Apply or discard the trial first. The plan can be moved, zoomed and fitted meanwhile.', 'warn'); return true; }
       if (this.tool === 'erase' && this.P && hit && hit.kind === 'ground' && !this.schedOpen) return this.erasePick(hit.x, hit.y);
       const had = this.asgId, hadBed = this.bedId; const r = B.pick.call(this, hit);
       if (this.tool === 'select' && this.bedId && this.bedId !== hadBed && !this.plantId) setTimeout(() => this.focusBedSoft(), 120);      /* a plant picked on the plan is under the pointer already: the view is left alone */
@@ -133,11 +134,13 @@ export function installBench(ComposeUI) {
       return r;
     },
     onMove(e) {
+      if (this.heldTrial()) { this.setHover(null); return; }
       if (this.tool === 'erase' && this.on && this.P && !e.buttons) { const r = this.ui.canvas.getBoundingClientRect(), g = this.ui.scene.groundAt(e.clientX - r.left, e.clientY - r.top), a = g ? this.asgAt(g.x, g.y) : null; this.setHover(a ? this.asgHover(a) : null); return; }
       return B.onMove.call(this, e);
     },
     cursorState() { B.cursorState.call(this); if (this.tool === 'erase') this.ui.app.dataset.cmpcur = 'erase'; },
     helpText() {
+      if (this.heldTrial()) return 'Trial on the plan, not in the design: Apply or Discard it in the panel. Meanwhile drag, zoom, Fit and Original / Trial look at it; nothing else changes.';
       if (this.tool === 'erase') return 'Click a planted area to take its planting away. Undo brings it back. Esc returns to Select.';
       const t = this.benchTool(), m = this.mix(this.mixId), nm = m ? short(m.name) : '';
       if (t === 'paint' && !this.stroke && this.scope !== 'region') return `${nm}: drag over a bed to paint it. Dragging elsewhere, or with the right button, moves the view.`;
@@ -155,7 +158,8 @@ export function installBench(ComposeUI) {
         case 'viewMore': this.viewMore = !this.viewMore; this.renderTools(); return true;
         case 'lens3d': { if (ov) { ov.o.lens = d.value === 'persp' ? 'persp' : 'ortho'; ui.project.save(); } if (ui.S.view !== 'axo') this.setView('axo'); else ui.refresh(); return true; }
         case 'fit': this.focusOn = false; this.fitSite(); this.renderTools(); return true;
-        case 'focus': case 'fitSel': if (d.id && this.bed(d.id)) { this.bedId = d.id; this.asgId = (this.P.inBed(d.id)[0] || {}).id || null; this.plantId = null; ui.layerSel = null; } this.fitSel(); if (d.id) ui.refresh(); return true;
+        case 'fitSel': if (this.trialPv()) { this.heldFocus(); return true; } // falls through
+        case 'focus': if (d.id && this.bed(d.id)) { this.bedId = d.id; this.asgId = (this.P.inBed(d.id)[0] || {}).id || null; this.plantId = null; ui.layerSel = null; } this.fitSel(); if (d.id) ui.refresh(); return true;
         case 'month3d': if (d.live) { if (ov) ov.setMonth(Number(d.value)); this.syncScene(); this.dockMonth(); return true; } return B.brushRun.call(this, act, d, el);
         case 'benchClose': this.pop = null; this.swap = null; this.edit = null; this.issue = null; this.plantId = null; this.picks = []; this.asgId = null; this.bedId = null; ui.layerSel = null; this.moving = false; this.inspOpen = false; ui.refresh(); return true;
         case 'inspOpen': this.inspOpen = !this.inspOpen; ui.refresh(); return true;
@@ -304,7 +308,7 @@ export function installBench(ComposeUI) {
       app.dataset.bench = '1'; if (!this.P || this.schedOpen) return;
       if (this._benchFit !== this._fit) { this._benchFit = this._fit; for (const ms of [140, 420]) setTimeout(() => this.on && this.ui.scene.requestRender(), ms); }
       const L = this.ui.layerSel || null, sel = !!(this.plantId || L || this.bedId || this.asgId || this.edit && !this.edit.dock || this.swap && !this.swap.pop || (this.issue && !this.issue.quiet && !this.pop)), placing = this.tool === 'place';
-      const showInsp = placing ? !!this.inspOpen : sel && this.tool !== 'erase'; this.$('#cmpright').hidden = !showInsp; this.work.dataset.insp = showInsp ? '1' : '0';
+      const showInsp = this.heldTrial() || (placing ? !!this.inspOpen : sel && this.tool !== 'erase'); this.$('#cmpright').hidden = !showInsp; this.work.dataset.insp = showInsp ? '1' : '0';
       this.renderOpts();
     },
     // LEFT: the strip of tools
@@ -348,11 +352,11 @@ export function installBench(ComposeUI) {
       // FINAL IMPLEMENTATION (U07): Plan and 3D are the two views; under Plan, Community | Individual. 3D is one entry: it opens the
       // projection last used (ortho by default); the lens stays a property of the 3D camera, not a second choice in the bar.
       box.innerHTML = `<div class="vb-g vb-main" role="group" aria-label="View">${b(!three, 'rep', `data-value="${now === '3d' ? (this.rep || 'community') : now}" data-cmp-view="plan"`, 'Plan', 'Plan: the planting as a drawing seen from above')}${b(three, 'rep', 'data-value="3d" data-cmp-rep="3d" data-cmp-view="axo"', '3D', 'The same plants as standing forms')}</div>${!three ? `<span class="vb-sep" aria-hidden="true"></span><div class="vb-g vb-sec2" role="group" aria-label="Plan drawing">${b(now === 'community', 'rep', 'data-value="community" data-cmp-rep="community"', 'Community', 'Community plan: neighbouring plants of one species as one group, with its count')}${b(now === 'individual', 'rep', 'data-value="individual" data-cmp-rep="individual"', 'Individual', 'Individual plan: every plant as its symbol, at its position and spread')}</div>` : ''}`;
-      const fx = this.$('#cmpfit'); if (fx) fx.innerHTML = `<button type="button" data-act="fit" data-cmp-fit title="All beds · every planting bed of the design">${ICON.fit}<span>All beds</span></button><button type="button" data-act="fitSel" data-cmp-focus ${this.bedId || this.asgId ? '' : 'disabled'} title="Fit selection · the selected bed or planted area">${ICON.sel}<span>Selection</span></button><span class="vb-sep" aria-hidden="true"></span><button type="button" class="${this.viewMore || this.show.diag || this.show.areas ? 'on' : ''}" aria-expanded="${this.viewMore}" data-act="viewMore" data-cmp-more aria-label="Display options" title="Display options">${ICON.more}</button>${more}`;
+      const fx = this.$('#cmpfit'); if (fx) fx.innerHTML = `<button type="button" data-act="fit" data-cmp-fit title="All beds · every planting bed of the design">${ICON.fit}<span>All beds</span></button><button type="button" data-act="fitSel" data-cmp-focus ${this.bedId || this.asgId || this.trialPv() ? '' : 'disabled'} title="Fit selection · the selected bed or planted area">${ICON.sel}<span>Selection</span></button><span class="vb-sep" aria-hidden="true"></span><button type="button" class="${this.viewMore || this.show.diag || this.show.areas ? 'on' : ''}" aria-expanded="${this.viewMore}" data-act="viewMore" data-cmp-more aria-label="Display options" title="Display options">${ICON.more}</button>${more}`;
     },
     renderInspector() {
       const E = this.edit; if (E && E.dock) { this.edit = null; try { B.renderInspector.call(this); } finally { this.edit = E; } } else B.renderInspector.call(this);
-      const el = this.$('#cmpinsp'); if (el && !el.querySelector('.insp-x')) el.insertAdjacentHTML('afterbegin', `<button type="button" class="insp-x" data-act="${this.tool === 'place' ? 'inspOpen' : 'benchClose'}" aria-label="Close the inspector" title="Close">×</button>`);
+      const el = this.$('#cmpinsp'); if (el && !this.heldTrial() && !el.querySelector('.insp-x')) el.insertAdjacentHTML('afterbegin', `<button type="button" class="insp-x" data-act="${this.tool === 'place' ? 'inspOpen' : 'benchClose'}" aria-label="Close the inspector" title="Close">×</button>`);
     },
 
     // ---------------------------------------------------------------- BOTTOM: the dock
