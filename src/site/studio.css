@@ -49,7 +49,6 @@
 .pitop .wtools .wsep { flex: none; width: 1px; height: 18px; margin: 0 4px; background: var(--st-line); }
 #app .pitop .wtools [hidden], #app .pitop .wtools #views button[data-v="section"], #app:not([data-step="site"]) .pitop .wtools #views button[data-explode] { display: none !important; }
 /* the panels of the right side begin under the tool row (04 Inspector; 01 / 02 already do) */
-#app[data-bench="1"] #cmpright { top: calc(var(--wb-top) + 48px); max-height: calc(100% - var(--dock-h) - 2 * var(--wb-top) - 64px); }
 .pitop .wtools .w-i { display: none; font-size: 15px; line-height: 1; }
 @media (max-width: 1180px) { .pitop .wtools .w-t { display: none; } .pitop .wtools .w-i { display: inline; } }
 /* narrower: the words "AI offline" give way first (the dot stays), then the gaps tighten; the product name, the six stages and
@@ -398,3 +397,34 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .mx button.entry3 .go { display: none; }
 .mx .fullpage.subpage { padding-top: 28px; }
 @media (max-width: 1100px) { .mx .subbar { padding: 0 16px; } .mx .steps { gap: 14px; } .mx .intention.landing { padding: 30px 22px 40px; } }
+
+/* ---------------------------------------------------------------- FINAL IMPLEMENTATION · 04 in the shared tool row (U07, X01)
+   The view stands in the centre of the row (Plan | 3D, then Community | Individual under Plan), Fit and display options and the
+   history on its right. The work area starts under the row, so no panel or tool floats over the stage names or the row. */
+#app[data-bench="1"] { --dock-h: 124px; }
+#app[data-bench="1"] #cmpwork, #app[data-bench="1"] #cmpsched { top: 106px; }
+#app .pitop .wbar #cmptools { position: static !important; transform: none !important; left: auto; top: auto; max-width: none; display: flex; align-items: center; gap: 4px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; pointer-events: auto; }
+#app .pitop .wbar #cmptools .vb-g { display: inline-flex; gap: 4px; }
+#app .pitop .wbar #cmptools button, #app .pitop .wbar #cmpfit button { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 5px 11px; border-radius: 4px; font-size: 13px; color: var(--st-quiet); white-space: nowrap; }
+#app .pitop .wbar #cmptools button:hover, #app .pitop .wbar #cmpfit button:hover:not(:disabled) { background: #f3f5ef; color: var(--st-green); }
+#app .pitop .wbar #cmptools button.on { background: var(--st-sel); color: var(--st-green); font-weight: 600; }
+#app .pitop .wbar #cmptools .vb-sec2 button.on { background: var(--st-sel); }
+#app .pitop .wbar #cmptools .vb-sep, #app .pitop .wbar #cmpfit .vb-sep { display: inline-block; width: 1px; height: 20px; margin: 0 6px; background: var(--st-line); }
+#app .pitop .wbar #cmpfit { position: relative; display: inline-flex; align-items: center; gap: 2px; }
+#app .pitop .wbar #cmpfit button { color: var(--ink); font-weight: 500; }
+#app .pitop .wbar #cmpfit button:disabled { color: #b4b9b0; cursor: default; }
+#app .pitop .wbar #cmpfit button[aria-expanded="true"] { background: #f3f5ef; }
+#app .pitop .wbar #cmpfit svg { width: 15px; height: 15px; }
+#app .pitop .wbar #cmpfit .vb-more { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; }
+#app .pitop .wbar .topacts { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; padding-left: 8px; border-left: 1px solid var(--st-line); }
+#app .pitop .wbar .topacts button { all: unset; box-sizing: border-box; cursor: pointer; min-height: 32px; padding: 5px 9px; border-radius: 4px; font-size: 13px; color: var(--st-quiet); white-space: nowrap; }
+#app .pitop .wbar .topacts button:hover:not(:disabled) { background: #f3f5ef; color: var(--ink); }
+#app .pitop .wbar .topacts button:disabled { color: #b4b9b0; cursor: default; }
+#app .pitop .wbar .topacts button[aria-pressed="true"] { background: var(--st-sel); color: var(--st-green); font-weight: 600; }
+#app .pitop .wbar .topacts .wsep { display: inline-block; width: 1px; height: 18px; margin: 0 4px; background: var(--st-line); }
+/* the brush's word stays in the work area, above the dock: never over the header or the tool row */
+#app[data-bench="1"] .cx.toast, #app[data-bench="1"] #cmptoast { top: auto !important; bottom: calc(var(--dock-h, 124px) + 64px) !important; }
+#app .pitop .wbar #cmpfit button span { display: none; }
+#app .pitop .wbar .topacts .w-i { display: none; }
+@media (max-width: 1200px) { #app .pitop .wbar .topacts .w-t { display: none; } #app .pitop .wbar .topacts .w-i { display: inline; } }
+@media (max-width: 1100px) { #app .pitop .wbar #cmptools button, #app .pitop .wbar #cmpfit button { padding: 5px 8px; } }
