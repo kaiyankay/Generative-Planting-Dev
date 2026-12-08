@@ -264,6 +264,7 @@ class ComposeUI {
       case 'recheck': return this.recheck([d.id]);
       case 'recheckAsk': return this.recheckDialog();
       case 'recheckYes': return this.recheck(String(d.ids || '').split(',').filter(Boolean));
+      case 'recheckApply': return this.recheckApply();
       case 'issuesDialog': return this.issuesDialog(d.id);
       case 'issue': return this.issueShow(d.id, Number(d.i) || 0);
       case 'issueStep': { const I = this.issueNow(); if (!I) return; return this.issueShow(I.a.id, (I.i + (Number(d.step) || 1) + I.list.length) % I.list.length); }
