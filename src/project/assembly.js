@@ -92,10 +92,10 @@ export class AssemblyDesk {
         row(h, 'Covers', `${Math.round(this.check.stats.coverageOfSite * 100)} % of the site`, this.check.stats.coverageOfSite < 0.98 ? 'the rest keeps the surface the model holds' : null),
         row(h, 'Ground', `${fmt(this.check.stats.minM)}–${fmt(this.check.stats.maxM)} m`, `mean ${fmt(this.check.stats.meanM)} m`),
         row(h, 'Against the model', `${fmt(this.check.stats.rmsVsPreviousM, 3)} m apart (RMS)`, `${fmt(this.check.stats.maxVsPreviousM)} m at most`),
-        row(h, 'Built by', this.check.stats.method === 'mesh' ? 'Reading the mesh' : 'Interpolating between contours', this.check.stats.detail))
+        row(h, 'Built by', h('span', { title: this.check.stats.detail || '' }, this.check.stats.method === 'mesh' ? 'Reading the mesh' : 'Interpolating between contours')))   // GATE B · F10: how, on demand
         : h('p', { class: 'asm-refused', 'data-assembly-check': 'no' }, this.check ? this.check.text : ''),
-      h('div', { class: 'row end' }, h('small', {}, 'Slope, elevation and every stage after 01 then read this surface. Sun exposure stays as computed for the surveyed ground.'), h('span', { class: 'sp' }),
-        h('button', { class: 'btn pri', 'data-assembly-commit': '', disabled: this.built ? null : true, onclick: () => this.assemble() }, 'Assemble site model'))));
+      h('div', { class: 'row end' }, h('small', {}, 'Sun exposure stays as computed for the surveyed ground.'), h('span', { class: 'sp' }),
+        h('button', { class: 'btn pri', 'data-assembly-commit': '', title: 'Slope, elevation and every stage after 01 then read this surface', disabled: this.built ? null : true, onclick: () => this.assemble() }, 'Assemble site model'))));
     return out;
   }
 }

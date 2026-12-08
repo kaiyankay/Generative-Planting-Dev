@@ -411,7 +411,7 @@ class ComposeUI {
     // FINAL IMPLEMENTATION (v2 shell): the view (Plan | 3D, and Community | Individual under Plan) at the left of the shared tool row, as in 05,
     // Fit and the display options, then Undo / Redo / History / Schedule on its right. The same nodes are kept between renders.
     if (!this.viewEl) this.viewEl = this.work.querySelector('#cmptools') || null; if (!this.fitEl) { this.fitEl = document.createElement('div'); this.fitEl.id = 'cmpfit'; this.fitEl.className = 'cx'; }
-    this.chrome.replaceChildren(topBar(this.ui, 'composition', { slots: { left: [this.viewEl], center: [], right: [this.fitEl, acts] } }));
+    this.chrome.replaceChildren(topBar(this.ui, 'composition', { slots: { left: [], center: [this.viewEl], right: [this.fitEl, acts] }   /* GATE B · F09: the view in the centre slot, as on 01 and 02 */ }));
   }
 
   inspPlanting() {

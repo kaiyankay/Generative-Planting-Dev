@@ -33,7 +33,9 @@ export function topBar(ui, current = stageOf(ui), ...right) {
   const st = document.createElement('span'); st.className = 'aistate'; st.dataset.aiState = pv && pv.live ? 'live' : 'offline'; st.textContent = pv && pv.live ? 'AI connected' : 'AI offline'; st.title = (pv && (pv.detail || pv.label)) || 'No model is connected. Nothing is sent anywhere.';
   if (space) { const back = document.createElement('a'); back.className = 'spaceback'; back.href = location.pathname; back.dataset.spaceBack = ''; back.title = 'Leave the example. Your own project is as you left it: the example is kept apart from it.'; back.textContent = 'My project'; side.append(back); }
   brand.title = `Planting Intelligence · ${sm.textContent} · Start`; const pm = projectMenu(ui, current); if (pm) pm.querySelector('.pmbtn').title = sm.textContent;
-  side.append(...[st, pm].filter(Boolean)); el.append(brand, flowNav(ui, current), side);
+  // GATE B · F09: "AI offline" is said where a request would be sent (the composer of Start, the bars of 02 and 03, Ask AI in 04),
+  // not in the header of every stage. A connected model stays marked here: requests may then cost.
+  side.append(...[pv && pv.live ? st : null, pm].filter(Boolean)); el.append(brand, flowNav(ui, current), side);
   // FINAL REFINEMENT: what a stage adds (Display / Fit / Reset, Undo / History / Schedule, the view of 01 and 02) is no longer in the
   // header, where it pushed the six stages sideways. It stands in one workspace tool row under the header, top right, on every stage.
   // FINAL IMPLEMENTATION (v2 shell): a stage may hand over its tools as three slots; they stand in one full-width tool row under
