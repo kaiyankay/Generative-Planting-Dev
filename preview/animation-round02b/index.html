@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planting Intelligence · Animation Round 02B · preview</title>
+<!-- Review page. The film plays inside <hyperframes-player> (the HyperFrames runtime, same version as the renders) at full speed,
+     driven by the composition's own seekable timeline. The controls sit outside the 1920×1080 frame and are not part of the film. -->
+<style>
+  @font-face { font-family: 'Instrument Sans'; src: url('assets/fonts/instrument-sans/InstrumentSans-wdth-wght.ttf') format('truetype'); font-weight: 400 700; font-stretch: 75% 100%; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f4f5f2; color: #30392e; font: 15px/1.5 "Instrument Sans", system-ui, sans-serif; }
+  main { max-width: 1400px; margin: 0 auto; padding: 28px 32px 56px; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 18px; }
+  h1 { font-size: 26px; font-weight: 550; letter-spacing: -0.02em; margin: 0; }
+  .sub { color: #677062; font-size: 14px; margin: 4px 0 0; }
+  nav { display: flex; gap: 6px; }
+  nav button, .ctl button { font: inherit; font-size: 14px; padding: 7px 14px; border: 1px solid #cfd7ca; background: #fff; color: #354a32; border-radius: 4px; cursor: pointer; }
+  nav button[aria-pressed=true] { background: #354a32; color: #fff; border-color: #354a32; }
+  .stage { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #fff; border: 1px solid #dce1d7; }
+  hyperframes-player { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .ctl { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+  .ctl input[type=range] { flex: 1; accent-color: #354a32; }
+  .time { font-variant-numeric: tabular-nums; color: #62705d; font-size: 13px; min-width: 120px; text-align: right; }
+  .notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 28px; border-top: 1px solid #d9ded4; padding-top: 18px; }
+  .notes h2 { font-size: 15px; font-weight: 600; margin: 0 0 6px; }
+  .notes p { margin: 0 0 6px; font-size: 13.5px; color: #5c6957; }
+  footer { margin-top: 24px; font-size: 12.5px; color: #5c6957; }
+  footer a { color: #354a32; }
+  @media (max-width: 800px) { .notes { grid-template-columns: 1fr; } header { display: block; } nav { margin-top: 10px; flex-wrap: wrap; } }
+</style>
+<script src="assets/vendor/hyperframes/hyperframes-player.global.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Animation Round 02B · three action tests</h1>
+      <p class="sub">1920 × 1080 · 30 fps · real Planting Intelligence tool, product <span id="sha">6cab752</span> · not the 7-minute film</p>
+    </div>
+    <nav id="pick">
+      <button data-src="film.html" aria-pressed="true">All three</button>
+      <button data-src="compositions/shot-a.html">A · Site assembly</button>
+      <button data-src="compositions/shot-b.html">B · Conditions to zones</button>
+      <button data-src="compositions/shot-c.html">C · Palette + brush</button>
+    </nav>
+  </header>
+  <div class="stage"><hyperframes-player id="player" src="film.html"></hyperframes-player></div>
+  <div class="ctl">
+    <button id="play">Play</button>
+    <button id="restart">Restart</button>
+    <input id="scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek">
+    <span class="time" id="time">0.00 / 0.00 s</span>
+  </div>
+  <section class="notes">
+    <div><h2>A · Site assembly · 13 s</h2><p>01 Site Setup on the merged product. A real click on Exploded lifts the layers; a real click on 3D reassembles them. Every frame is a screenshot of the tool; the 0.9 s move is sampled every 12.5 ms and shown one sample per film frame (slow motion of real frames). The camera is the product's own. The film adds the cursor on the recorded click points and a veil over the side panels.</p></div>
+    <div><h2>B · Conditions × Beds → Zones · 12 s</h2><p>Three clean sheets from the product's own clean display mode at one camera, centred on the planting strip: the conditions before any bed exists, the 11 imported beds, the zones. Then the real UI at the same camera: a click on B04 on the plan, and the product's own camera move onto it (sampled every 12.5 ms, slow motion of real frames). Then the real Design priority control for that bed: Habitat → Spatial. The zones change from sun classes to path-distance classes; before and after share one camera.</p></div>
+    <div><h2>C · Palette + Brush stroke · 13.6 s</h2><p>The tool's Composition Example (not the Main Mall design). A real pick of the Summer peak brush, then one stroke on Open Bed along the Round 01 logged path, captured as 60 real states with the mouse held down. The film's one camera move is a 1.5× push in and out while the cursor is still. It stops at the real preview: the tool says nothing is in the design yet, and the plant count stays 4,908.</p></div>
+  </section>
+  <footer>Round 02B review build · <a href="https://kaiyankay.github.io/Generative-Planting-Dev/preview/pi-final-implementation/">product preview (6cab752)</a> · HyperFrames 0.10.23 player and runtime (Apache-2.0) · GSAP (standard no-charge licence)</footer>
+</main>
+<script>
+  const P = document.getElementById('player'), play = document.getElementById('play'), scrub = document.getElementById('scrub'), time = document.getElementById('time');
+  let dragging = false;
+  const fmt = (v) => (v || 0).toFixed(2);
+  const show = () => { const d = P.duration || 0, t = P.currentTime || 0; time.textContent = `${fmt(t)} / ${fmt(d)} s`; if (!dragging && d) scrub.value = Math.round((t / d) * 1000); play.textContent = P.paused ? 'Play' : 'Pause'; };
+  P.addEventListener('timeupdate', show); P.addEventListener('play', show); P.addEventListener('pause', show); P.addEventListener('ended', show); P.addEventListener('ready', show);
+  setInterval(show, 250);
+  play.onclick = () => { if (P.paused) { if (P.duration && P.currentTime >= P.duration - 0.05) P.seek(0); P.play(); } else P.pause(); };
+  document.getElementById('restart').onclick = () => { P.seek(0); P.play(); };
+  scrub.addEventListener('input', () => { dragging = true; if (P.duration) P.seek((scrub.value / 1000) * P.duration); });
+  scrub.addEventListener('change', () => { dragging = false; });
+  for (const b of document.querySelectorAll('#pick button')) b.onclick = () => { for (const x of document.querySelectorAll('#pick button')) x.setAttribute('aria-pressed', String(x === b)); P.pause(); P.setAttribute('src', b.dataset.src); };
+  const q = new URLSearchParams(location.search).get('shot'); if (q) { const b = document.querySelector(`#pick button[data-src*="shot-${q}"]`); if (b) b.click(); }
+</script>
+</body>
+</html>

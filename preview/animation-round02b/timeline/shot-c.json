@@ -1,0 +1,36 @@
+{
+ "id": "c", "title": "C · Palette + Brush stroke", "duration": 13.6, "fps": 30,
+ "note": "Real frames of 04 Planting Layout on the Composition Example (?project=example), capture/shot_c.mjs. The stroke is one real press and 60 real mouse moves along Round 01's logged path; each move is one real frame, held about 1.8 film frames (no frame is drawn). The push in and out is one 1.5x zoom of the full real frame about a fixed point; during the stroke a 2x frame of the same region is shown (identical framing, so the hand-over is seamless). It ends on the real uncommitted preview: 243 of 522 plants shown, the design total still 4,908. Times are film seconds.",
+ "plates": [
+  {
+   "id": "full", "raw": "assets/captures/raw/shot-c", "out": "assets/plates/shot-c-full.mp4", "size": [3840, 2160], "dpr": 2, "end": 13.6, "gop": 60,
+   "segments": [
+    {"at": 0.0, "file": "ui_example.png"},
+    {"at": 1.6, "file": "ui_hover_summer.png"},
+    {"at": 2.0, "file": "ui_brush.png"},
+    {"at": 3.9, "file": "ui_hover_bed.png"},
+    {"at": 10.3, "file": "ui_stroke_done.png"}
+   ]
+  },
+  {
+   "id": "focus", "raw": "assets/captures/raw/shot-c", "out": "assets/plates/shot-c-focus.mp4", "size": [2560, 1440], "dpr": 2, "start": 5.3, "end": 10.3,
+   "segments": [
+    {"at": 5.3, "file": "ui_hover_bed.png", "crop": {"x": 400, "y": 136, "w": 1280, "h": 720}},
+    {"at": 5.6, "seq": "stroke_%03d.png", "from": 1, "to": 60, "dur": 3.6}
+   ]
+  }
+ ],
+ "focus": {"rect": {"x": 400, "y": 136, "w": 1280, "h": 720}, "in": [4.3, 1.0], "out": [10.3, 1.0]},
+ "cursor": {
+  "show": 0.3, "hide": 13.6,
+  "points": [
+   {"t": 0.3, "x": 1700, "y": 760},
+   {"t": 1.6, "x": 1514, "y": 1044, "label": "Summer peak", "dur": 0.7},
+   {"t": 3.9, "x": 1440, "y": 330, "label": "Open Bed: the brush ring takes over", "dur": 0.75}
+  ],
+  "presses": [1.95],
+  "fades": [{"t": 3.85, "d": 0.15, "to": 0}]
+ },
+ "sfx": [{"src": "click.wav", "at": 1.95, "dur": 0.12, "vol": 0.5}, {"src": "stroke.wav", "at": 5.6, "dur": 2.3, "vol": 0.35}],
+ "edges": {"in": 0.4, "out": 0.4}
+}
