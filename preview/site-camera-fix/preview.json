@@ -1,6 +1,6 @@
 {
  "preview": "independent preview for acceptance, not a release",
  "sourceBranch": "fix/site-setup-camera-framing",
- "sourceCommit": "234aba9f1c0561ea6c9fa2f4cc5e605dcae9ee36",
- "deployed": "2026-12-08T20:44:10Z"
+ "sourceCommit": "4a8ea14a2ab58db55c53c4a8785e44ec2c132197",
+ "deployed": "2026-12-08T21:34:44Z"
 }

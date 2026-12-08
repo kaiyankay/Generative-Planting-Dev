@@ -41,12 +41,13 @@ async function main() {
   if (Q.get('ui') === '0') app.dataset.ui = '0';
   scene = new SiteScene($('#c3d'), model, { noMotion: Q.get('motion') === '0', preserve: Q.has('preserve') });
   S.cut = model.sectionPresets().find((p) => p.id === S.cutPreset).cut;
-  design = initDesign({ model, scene, S, app, h, fmt, Q, legacyNav, applyAll: () => applyAll(), setView: (v) => setView(v), fit: () => fit(), homeCamera: (v) => homeCamera(v), planAz: () => planAz(), writeUrl: () => writeUrl() });
+  design = initDesign({ model, scene, S, app, h, fmt, Q, legacyNav, applyAll: () => applyAll(), setView: (v) => setView(v), fit: () => fit(), homeCamera: (v) => homeCamera(v), siteRefit: () => siteRefit(), planAz: () => planAz(), writeUrl: () => writeUrl() });
   buildChrome(); readUrl();
   if (!Q.has('base') && design.project.started && design.project.d.layers.base) for (const k of Object.keys(S.base)) if (k in design.project.d.layers.base) S.base[k] = !!design.project.d.layers.base[k];      // R3.1: the layer visibility of the project, unless the address states one
   scene.onRender = afterRender;
   // a new window size: an automatic fit is fitted again into what the panels now leave free; a view the user set by hand is left alone
-  new ResizeObserver(() => { scene.resize(); if (S.step === 'compose') { design.compose.resized(); drawSection(); return; } if (S.step === 'overview') { design.overview.resized(); return; } if (S.step !== 'site' && S.view !== 'section') design.relayout(); else if (!scene._userMoved && !Q.has('zoom')) scene.setCamera(homeCamera()); drawSection(); }).observe($('#stage'));
+  new ResizeObserver(() => { if (measureTop()) requestAnimationFrame(() => siteRefit()); }).observe($('#sitetop')); measureTop();
+  new ResizeObserver(() => { scene.resize(); if (S.step === 'compose') { design.compose.resized(); drawSection(); return; } if (S.step === 'overview') { design.overview.resized(); return; } if (S.step !== 'site' && S.view !== 'section') design.relayout(); else { if (S.step === 'site' && design.site && design.site.autoMin()) design.refresh(); if (!scene._userMoved && !Q.has('zoom')) scene.setCamera(homeCamera()); } drawSection(); }).observe($('#stage'));
   bindPointer(); bindKeys();
   applyAll(true);
   if (Q.get('step') === 'compose' || Q.get('step') === 'overview') design.setStep(Q.get('step'));      // R3.1: a reload inside 04 or 05 comes back to that stage (the design is read from what was saved)
@@ -68,34 +69,55 @@ function homeCamera(view = S.view) {
 }
 // SITE SETUP FRAMING. The whole site model (every object, whatever layer is shown: the frame does not jump while the model assembles)
 // is fitted into the part of the canvas the stage leaves free, measured on screen now: below the top bar, between the Layers column
-// and the Inspector. The canvas keeps the whole window, so picking is untouched. When the panels leave too narrow a gap (a tall,
-// narrow window) the largest free rectangle among them is used (src/design/camera.js).
+// and the right panel (Inspector or Display). A right panel that is only a title strip (the Inspector minimised) is a band at the
+// top instead of a column, when that shows the model larger. The model gets the same air on all four sides, so its projected
+// bounds are centred in that area. The canvas keeps the whole window, so picking is untouched. When the panels leave too narrow a
+// gap the largest free rectangle among them is used (src/design/camera.js).
 const EXPLODE_EL = 30;
-function siteRect() {
+function siteRects() {
   const cr = $('#c3d').getBoundingClientRect(), W = scene.w, H = scene.h;
   const box = (e) => { if (!e || e.closest('[hidden]')) return null; const st = getComputedStyle(e); if (st.display === 'none' || st.visibility === 'hidden') return null; const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 ? [r.left - cr.left, r.top - cr.top, r.right - cr.left, r.bottom - cr.top] : null; };
-  let x0 = 0, y0 = 0, x1 = W, y1 = H;
-  for (const e of [$('#sitetop'), $('#views'), $('#tools'), ...document.querySelectorAll('.wbar')]) { const b = box(e); if (b && b[1] < H * 0.3) y0 = Math.max(y0, b[3]); }      // the top bar and its tool row
-  const L = box($('#leftcol')), R = box($('#siteinsp'));
-  if (L && L[2] < W * 0.5) x0 = L[2];
-  if (R && R[0] > W * 0.5) x1 = R[0];
-  return x1 - x0 >= Math.max(360, W * 0.4) && y1 - y0 >= 240 ? [x0, y0, x1, y1] : null;
+  let y0 = 0; for (const e of [$('#sitetop'), $('#views'), $('#tools'), ...document.querySelectorAll('.wbar')]) { const b = box(e); if (b && b[1] < H * 0.3) y0 = Math.max(y0, b[3]); }      // the top bar and its tool row
+  const L = box($('#leftcol')), R = box($('#layers')) || box($('#siteinsp')), x0 = L && L[2] < W * 0.5 ? L[2] : 0, out = [];
+  const ok = (r) => r[2] - r[0] >= Math.max(320, W * 0.36) && r[3] - r[1] >= 240;
+  if (!R || (R[0] <= W * 0.5 && R[2] - R[0] < W * 0.6)) out.push([x0, y0, W, H]);
+  else if (R[0] <= W * 0.5) { const by = Math.max(y0, R[3]), band = [L && L[3] > by ? x0 : 0, by, W, H]; out.push(ok(band) ? band : [x0, y0, W, H]); }      // a drawer across the canvas (small windows): the model in the band it leaves
+  else { out.push([x0, y0, R[0], H]); if (R[3] - R[1] < (H - y0) * 0.25) out.push([x0, Math.max(y0, R[3]), W, H]); }      // a title strip: a column beside it, or a band under it
+  return out.filter(ok);
 }
-// the Site Setup camera of a view; k = lift of the exploded stack (0 assembled … 1 apart)
-function siteCamera(view = S.view, k = scene.exploded ? scene.liftK ?? 1 : 0, az, el) {
+const LSIZE = new WeakMap();      // half width and height of a label as drawn (fixed type sizes: measured once)
+function labelSize(e) { let z = LSIZE.get(e); if (z) return z; const was = e.style.display; if (was === 'none') e.style.display = ''; const w = e.offsetWidth, hh = e.offsetHeight; e.style.display = was; if (w > 0) { z = [w / 2 + 2, hh / 2 + 2]; LSIZE.set(e, z); } return z || null; }
+const siteAir = (r) => Math.round(Math.max(24, Math.min(64, 0.06 * Math.min(r[2] - r[0], r[3] - r[1]))));
+// the Site Setup camera of a view; k = lift of the exploded stack (0 assembled … 1 apart); rect: keep this free area (a movement)
+function siteCamera(view = S.view, k = scene.exploded ? scene.liftK ?? 1 : 0, az, el, rect) {
   const plan = view === 'plan', A = az ?? (plan ? planAz() : VIEW_PRESETS.axo.az), E = el ?? (plan ? 90 : VIEW_PRESETS.axo.el + (EXPLODE_EL - VIEW_PRESETS.axo.el) * k);
-  const pts = plan ? scene.sitePoints(true).flatMap((q) => (q[3] === 'crown' ? [[q[0], q[1], scene.zAt(q[0], q[1])]] : q[2] < scene.z0 + 6 ? [q] : [])) : k > 0 ? scene.explodePoints(k) : scene.sitePoints(true);      // the plan: the ground and the crowns laid on it
-  return design.cam.cameraFor({ kind: 'points', points: pts }, { az: A, el: E, rect: siteRect, maxZoom: 240 });
+  const pts = k > 0 ? scene.explodePoints(k) : scene.sitePoints(true);      // seen from above a roof or a crown lands on its own ground, so one set serves every direction (and every step of a turn)
+  // the words drawn on the model are part of the picture: the scale always, the names where the view shows them (not while the
+  // stack is apart). Each is fitted at its drawn size around its anchor, so a name at the edge keeps the same air as the drawing.
+  const names = k === 0 && innerWidth >= 760 && (design.siteVis('labels') || !!(design.intro && design.intro.assembling));
+  for (const l of labels) if (l.layer === null || names) { const z = labelSize(l.e); if (z) pts.push([l.pos[0], l.pos[1], l.pos[2], 'label', z[0], z[1]]); }
+  const rs = rect ? [rect] : siteRects(); if (!rs.length) return design.cam.cameraFor({ kind: 'points', points: pts }, { az: A, el: E, maxZoom: 240 });
+  let best = null; for (const r of rs) { const a = siteAir(r), c = scene.frame(pts, A, E, { l: r[0] + a, r: scene.w - r[2] + a, t: r[1] + a, b: scene.h - r[3] + a }); c.rect = r; if (!best || c.zoom > best.zoom * 1.04) best = c; }      // the column first, the band only when it shows the model clearly larger
+  return best;
 }
+// a panel opened, closed or minimised on the Site step: an automatic frame follows what the panels now leave free; a view the user set is left alone
+function siteRefit() { if (S.step !== 'site' || S.view === 'section' || scene._userMoved || scene._tween || Q.has('zoom') || (design.intro && design.intro.open)) return false; scene.flyTo(homeCamera()); return true; }
+// the stage's panels begin under the top bar as it is laid out now (it wraps to two rows in a narrow window)
+function measureTop() { const w = [...document.querySelectorAll('#sitetop .wbar, .pitop .wbar')].map((e) => e.getBoundingClientRect()).filter((r) => r.height > 2); if (!w.length) return false; const v = Math.round(Math.max(...w.map((r) => r.bottom)) + 19) + 'px'; if (app.style.getPropertyValue('--site-top') === v) return false; app.style.setProperty('--site-top', v); return true; }
 // Exploded and back: the lift and the camera move together, so the stack stays whole in the free canvas while it opens and closes
 let explodeGoal = false, introWas = false;
 function explodeTo(on, first) {
-  explodeGoal = on; const anim = !first && S.step === 'site' && S.view === 'axo';
+  explodeGoal = on; const anim = !first && S.step === 'site' && S.view !== 'section';
   if (anim) scene._tweenEnd = null;      // a movement under way is turned around from where it is, not snapped to its end first
   scene._cancelTween(); if (on) explodeLabels(true);
   const off = () => { if (!on) explodeLabels(false); };
   if (!anim) { scene.setExplode(on); off(); if (!first) scene.flyTo(homeCamera()); return; }
-  scene.explodeFly(on, (k, az, el) => siteCamera('axo', k, az, el), { el1: on ? EXPLODE_EL : VIEW_PRESETS.axo.el, onEnd: off });
+  siteFly(S.view, on ? 1 : 0, { ms: 900, onEnd: off });
+}
+// a fitted move to a view of the Site step (and a lift): one free area for the whole move, so the frame never switches area half-way
+function siteFly(view, k1, { ms = 640, onEnd } = {}) {
+  const plan = view === 'plan', az1 = plan ? planAz() : VIEW_PRESETS.axo.az, el1 = plan ? 90 : k1 > 0 ? EXPLODE_EL : VIEW_PRESETS.axo.el, rect = siteCamera(view, k1, az1, el1).rect;
+  scene.fitFly(k1, (k, az, el) => siteCamera(view, k, az, el, rect), { az1, el1, ms, onEnd });
 }
 
 // ---------------------------------------------------------------- state -> everything
@@ -126,7 +148,7 @@ function applyAll(first) {
   design.apply(); if (S.step === 'compose') design.compose.afterApply(); $('#title p').textContent = S.step === 'site' ? 'UBC Main Mall · Existing site' : 'UBC Main Mall · Working design';
   renderLayers(); renderExtent(); renderInspector(); renderLegend(); drawSection(); writeUrl();
   // the Start page closed onto Site Setup: the stage's panels are now on screen, so the site is fitted into what they leave free
-  { const io = !!(design.intro && design.intro.open); if (introWas && !io && S.step === 'site' && !scene._userMoved && !scene._tween && !Q.has('zoom')) scene.setCamera(homeCamera()); introWas = io; }
+  { const io = !!(design.intro && design.intro.open); if (introWas && !io) measureTop(); if (introWas && !io && S.step === 'site' && !scene._userMoved && !scene._tween && !Q.has('zoom')) scene.setCamera(homeCamera()); introWas = io; }
   // a page opened inside a design step: now that the panels are laid out, fit the selection (or the framework) into what they leave free
   if (first && !urlCam && S.step !== 'site' && S.view !== 'section') design.cam.fit(S.sel.length ? { kind: 'ids', ids: S.sel.slice() } : { kind: 'site' }, { animate: false });
 }
@@ -137,7 +159,10 @@ function setView(v, byUser) {
   S.view = v; applyAll();
   // while designing, Axo and Plan are two looks at the same place: the position and the scale stay
   if (S.step !== 'site' && v !== 'section' && prev !== 'section') { design.cam.target = null; scene.flyTo(design.cam.sameSpot(v, planAz())); return; }
-  scene.flyTo(cams[v] && cams[v].moved ? cams[v] : homeCamera(v)); if (cams[S.view]) cams[S.view].moved = false;
+  if (S.step === 'site' && scene._tweenEnd) { /* the explode move started by applyAll carries the camera to this view */ }
+  else if (S.step === 'site' && v !== 'section' && prev !== 'section' && !(cams[v] && cams[v].moved)) siteFly(v, scene.exploded ? 1 : 0);
+  else scene.flyTo(cams[v] && cams[v].moved ? cams[v] : homeCamera(v));
+  if (cams[S.view]) cams[S.view].moved = false;
   cams[Object.keys(cams).find((k) => k !== v) || v].moved = moved;
 }
 function resetAll() { design.cancelDraft(); if (design.proposal) design.cancelProposal(); design.mode = 'idle'; design.area = 'off'; design.selBed = null; design.session = null; design.msg = null; design.cam.target = null; design.cam.pending = null; S.viewUser = false; S.step = 'site'; S.zones = false; S.dl = {}; S.base = { ...BASE_DEFAULT }; S.env = {}; S.solo = null; S.trees = 'veil'; S.sel = []; S.inspect = null; S.day = 'summer-solstice'; S.variant = 'seasonal'; S.target = 'path'; S.ve = 1; S.planNorth = false; S.focus = 'planting'; S.scope = 'plantable'; cams = {}; applyAll(); scene.flyTo(homeCamera()); }
@@ -243,7 +268,8 @@ let labels = [], exLabels = [];
 // the names of the lifted layers, at the corner of each plate
 function explodeLabels(on) { for (const l of exLabels) l.e.remove(); exLabels = on ? scene.explodeLevels().map((l) => { const e = h('button', { class: 'lab exlab', 'data-explode-layer': l.key, onclick: () => { design.siteObj = l.key; applyAll(); } }, l.label); $('#labels').append(e); return { e, pos: l.pos, dy: l.dy }; }) : []; }
 function afterRender() {
-  for (const l of exLabels) { const p = scene.project(l.pos[0], l.pos[1], l.pos[2] - l.dy * (1 - (scene.liftK ?? 1))); l.e.style.left = p[0] + 'px'; l.e.style.top = p[1] + 'px'; }
+  if (exLabels.length) { const k = scene.liftK ?? 1, el = scene.getCamera().el, o = Math.max(0, Math.min(1, (k - 0.45) / 0.4)) * Math.max(0, Math.min(1, (72 - el) / 14));      // the layer names come in as the layers part and leave as they close (or as the view turns to the plan), never piled on each other
+    for (const l of exLabels) { const p = scene.project(l.pos[0], l.pos[1], l.pos[2] - l.dy * (1 - k)); l.e.style.left = p[0] + 'px'; l.e.style.top = p[1] + 'px'; l.e.style.opacity = o.toFixed(3); l.e.style.visibility = o < 0.02 ? 'hidden' : ''; } }
   const c = scene.getCamera(), showNames = design.siteVis('labels') && app.dataset.ui !== '0' && innerWidth >= 760 && !scene.exploded;
   for (const l of labels) {
     const vis = l.layer === null ? true : S.solo ? false : l.layer === 'sections*' ? showNames : showNames && design.siteVis(l.layer) && scene.vis[l.layer] !== false;      // a name follows what is drawn: none for a thing a view leaves out
