@@ -168,6 +168,19 @@ export class CompositionProject {
   // is this assignment a trial: the designer asked for one, and its mix still has numbers that are not confirmed
   _isTrial(a) { if (!a || !a.options || a.options.trial !== true) return false; const r = this.results.get(a.id); if (staleness(a, this.E).stale) return !!(r && r.ok && r.trial); try { return this.E.read(a).state === 'provisional'; } catch (e) { if (!(e instanceof PlaceError)) throw e; return false; } }
   trials() { return this.plan.list.filter((a) => this._isTrial(a)).map((a) => a.id); }
+  // GATE B · F01/F08: what did not pass, named by PLACEMENT, so the designer can find it on the plan. The spacing checks (V04 in one
+  // placement, V05 between two) list plant pairs; a plant id begins with its assignment id. -> { conflicts: [...], note }
+  _cf(V, label) { const C = this.conflictsOf(V, label); return { conflicts: C.conflicts, note: C.note }; }
+  conflictsOf(V, label = 'the change') {
+    if (!V || V.ok) return { conflicts: [], note: null }; const asgOf = (pid) => String(pid || '').split(':')[0], by = new Map();
+    for (const c of V.checks.filter((x) => !x.ok && (x.id === 'V04' || x.id === 'V05'))) for (const f of c.failures) { const A = asgOf(f.a), B = asgOf(f.b), k = [A, B].sort().join('|'); const e = by.get(k) || { assignmentIds: [...new Set([A, B])], check: c.id, pairs: 0, plantIds: new Set(), tightestM: Infinity }; e.pairs++; e.plantIds.add(f.a); e.plantIds.add(f.b); e.tightestM = Math.min(e.tightestM, (f.distanceM ?? 0) - (f.neededM ?? 0)); by.set(k, e); }
+    // the checks list at most a dozen failures each: the full count is the check's own
+    const total = (id) => (V.checks.find((x) => x.id === id) || { failureCount: 0 }).failureCount;
+    const conflicts = [...by.values()].map((e) => ({ ...e, plantIds: [...e.plantIds], tightestM: r4(e.tightestM), names: e.assignmentIds.map((id) => { const a = this.plan.get(id); return a ? `${a.mixName} · ${this.targetLabel(a)}` : id; }) }));
+    const other = V.checks.filter((c) => !c.ok && c.id !== 'V04' && c.id !== 'V05').map((c) => c.title);
+    const spacing = conflicts.length ? `plants stand closer than their spacing allows between ${conflicts.map((c) => c.names.join(' and ')).join('; ')} (${[total('V05') ? `${total('V05')} pair${total('V05') === 1 ? '' : 's'} between placements` : '', total('V04') ? `${total('V04')} inside one` : ''].filter(Boolean).join(', ')})` : '';
+    return { conflicts, note: `${label} did not pass the independent check: ${[spacing, ...other].filter(Boolean).join('; ')}. Nothing was changed.` };
+  }
   // the plants an edit or a check of assignment `a` has to respect: a committed assignment does not see the trials
   _worldPlants(a) { const tr = this._isTrial(a), out = []; for (const x of this.plan.list) { if (!tr && x.id !== a.id && this._isTrial(x)) continue; const r = this.results.get(x.id); if (r && r.ok) out.push(...r.plants); } return out; }
   // What committing this trial would take out of the committed design: the plants of assignments solved AFTER it that stand
@@ -259,14 +272,17 @@ export class CompositionProject {
     const e = this.editable(plantId); if (!e.ok) return e; const { a, q } = e, { C, plants, widen } = this._ctx(a), plant = plants.find((p) => p.memberId === q.memberId); if (!plant) return { ok: false, reason: 'member', note: 'its member is no longer in the mix' };
     x = r4(x); y = r4(y); const idx = new DiscIndex(1); for (const o of this._worldPlants(a)) if (o.id !== plantId) idx.add(o);
     const chk = checkPosition(plant, x, y, C, { index: idx, req: (p, d) => requiredDistance(p, d) * (d.assignmentId === a.id ? widen : 1) });
-    return chk.ok ? { ok: true, x, y, fit: chk.J.fit.state, a, q, plant, chk } : { ok: false, reason: chk.reason, detail: chk.detail, note: REASONS[chk.reason] || chk.reason };
+    if (chk.ok) return { ok: true, x, y, fit: chk.J.fit.state, a, q, plant, chk };
+    // GATE B · F08: a refused position names the plant and the placement it would stand on, so the designer can find it
+    const hit = chk.reason === 'neighbour' && chk.detail ? chk.detail : null, ha = hit ? this.plan.get(hit.assignmentId || String(hit.id).split(':')[0]) : null, blocker = hit ? { plantId: hit.id, assignmentId: ha ? ha.id : hit.assignmentId, name: ha ? `${ha.mixName} · ${this.targetLabel(ha)}` : null, distanceM: hit.distanceM, neededM: hit.neededM } : null;
+    return { ok: false, reason: chk.reason, detail: chk.detail, blocker, note: (REASONS[chk.reason] || chk.reason) + (blocker && blocker.name ? ` (${blocker.name}${blocker.assignmentId === a.id ? ', this placement' : ''}: ${blocker.distanceM} m where ${blocker.neededM} m is needed)` : '') };
   }
   // move one plant of an area fill. It keeps its identity and is kept (locked) where it was put.
   move(plantId, x, y) {
     const m = this.checkMove(plantId, x, y); if (!m.ok) throw new PlaceError('BAD_MOVE', m.note || m.reason, m);
     return this._do('move a plant', () => { const { a, q, plant, chk } = m, r = this.results.get(a.id), moved = { ...plantOut(a, plant, m.x, m.y, chk.P, chk.J, 0), id: q.id, locked: true, moved: { from: (q.moved && q.moved.from) || [q.x, q.y], times: ((q.moved && q.moved.times) || 0) + 1 }, ...(q.cluster ? { cluster: q.cluster } : {}) };
       this.locks.add(plantId); this.results.set(a.id, this._recount({ ...r, plants: r.plants.map((p) => (p.id === plantId ? moved : p)), edited: { moves: ((r.edited && r.edited.moves) || 0) + 1, at: this.now() } })); if (this.trials().length) this._settle();
-      const V = this.verify(); if (!V.ok) throw new PlaceError('VERIFY_FAILED', 'the move did not pass the independent check: ' + V.checks.filter((c) => !c.ok).map((c) => c.title).join(', '), V); return { plant: moved, verification: V }; });
+      const V = this.verify(); if (!V.ok) throw new PlaceError('VERIFY_FAILED', this.conflictsOf(V, 'the move').note, V); return { plant: moved, verification: V }; });
   }
   // ERASE plants by hand (R3.3). They leave the result and the counts follow; nothing else of the placement moves, and the
   // bed and the ground of the assignment stay as they are. Each position is recorded as an opening the designer made, so the
@@ -299,7 +315,7 @@ export class CompositionProject {
     const refused = res.locked.refused; if (refused.length) return { ok: false, id, reason: 'KEPT_PLANT_REFUSED', reasons: refused.map((b) => `${b.id}: ${REASONS[b.reason] || b.reason}`), refused, note: 'a plant that was to stay where it is no longer passes there. Nothing was changed.' };
     res.refined = { withinM2: r4(areaMP(W)), whole: !withinMP, kept: keep.length, removed: prev.plants.length - keep.length, added: res.plants.length - keep.length, seed: a2.seed };
     const V = verifyPlacement({ results: { ...this._currentResults({ trials: this._isTrial(a) }), [id]: res } }, { out: this.out, palette: this.palette, plan: this.plan, obstacles: this.E.obstacles() });
-    return { ok: V.ok, id, rev: this.rev, result: res, within: W, kept: keep.length, removed: prev.plants.filter((q) => !keepIds.has(q.id)), added: res.plants.filter((q) => !keepIds.has(q.id)), verification: V, ...(V.ok ? {} : { reason: 'VERIFY_FAILED', reasons: V.checks.filter((c) => !c.ok).map((c) => c.title) }) };
+    return { ok: V.ok, id, rev: this.rev, result: res, within: W, kept: keep.length, removed: prev.plants.filter((q) => !keepIds.has(q.id)), added: res.plants.filter((q) => !keepIds.has(q.id)), verification: V, ...(V.ok ? {} : { reason: 'VERIFY_FAILED', reasons: V.checks.filter((c) => !c.ok).map((c) => c.title), ...this._cf(V, 'the preview') }) };
   }
   commitRefine(P) { if (!P || !P.ok) throw new PlaceError('BAD_PREVIEW', 'this preview did not pass and cannot be applied'); if (P.rev !== this.rev) throw new PlaceError('OUTDATED_PREVIEW', 'the design changed since this preview was made: preview again');
     if (P.replace) return this._do(P.replace.label || 'replace a plant', () => { const a = this.plan.get(P.id), R = P.replace; Object.assign(a, clone(R.assignment)); a.idSeq = Math.max(a.idSeq || 0, P.result.idSeq || 0); for (const id of R.locksReleased) this.locks.delete(id); this.results.set(P.id, P.result);
@@ -331,11 +347,16 @@ export class CompositionProject {
       const refused = (res.locked && res.locked.refused) || []; if (refused.length) return { ok: false, id, reason: 'KEPT_PLANT_REFUSED', reasons: refused.map((b) => `${b.id}: ${REASONS[b.reason] || b.reason}`), refused, note: `${refused.length} plant(s) of the other members no longer pass beside the new plant. Nothing was changed.` };
       const keepIds = new Set(keep.map((q) => q.id)), locksReleased = prev.plants.filter((q) => this.locks.has(q.id) && !res.plants.some((n) => n.id === q.id)).map((q) => q.id); for (const q of res.plants) q.locked = this.locks.has(q.id) && keepIds.has(q.id);
       res.replacedFrom = { mixId: fromMixId, memberIds: [...changed], kept: keep.length, at: this.now() };
-      const V = verifyPlacement({ results: { ...this._currentResults({ trials: tr }), [id]: res } }, { out: this.out, palette: this.palette, plan: this.plan, obstacles: this.E.obstacles() });
+      // GATE B · F01: THE TRIAL IS CHECKED AS IT WOULD BE APPLIED. A row or a pattern is solved before the fills; on Apply
+      // (commitRefine) the plants of a later fill that now stand in its way are taken out and that fill is set out again around
+      // it, every other plant staying where it was (_settle). The trial runs the same step on this copy of the state, so that the
+      // trial and the Apply use one rule, and says which placement it touches. The state is restored in `finally`.
+      const others = []; if (a.pattern !== 'area_fill') { this.results.set(id, res); for (const n of this._settle()) if (n.kind === 'resettled' && n.assignmentId !== id) { const x = this.plan.get(n.assignmentId), was = before.results.get(n.assignmentId), now = this.results.get(n.assignmentId); others.push({ assignmentId: n.assignmentId, name: x ? `${x.mixName} · ${this.targetLabel(x)}` : n.assignmentId, takenOut: n.removed, before: was && was.ok ? was.plants.length : 0, after: now && now.ok ? now.plants.length : 0 }); } }
+      const V = verifyPlacement({ results: { ...this._currentResults({ trials: tr }), [id]: res } }, { out: this.out, palette: this.palette, plan: this.plan, obstacles: this.E.obstacles() }), CF = this.conflictsOf(V, 'the trial');
       const cnt = (r) => new Map(r.counts.byMember.map((b) => [b.memberId, b])), B = cnt(prev), N = cnt(res), cover = (r) => (r.area && r.area.targetM2 > 0 ? r4(r.area.discsM2 / r.area.targetM2) : null);
       const byMember = [...new Set([...B.keys(), ...N.keys()])].map((k) => { const b = B.get(k) || null, n = N.get(k) || null; return { memberId: k, changed: changed.has(k), before: b ? { plantId: b.plantId, name: b.name, count: b.count, radiusM: b.radiusM ?? null } : null, after: n ? { plantId: n.plantId, name: n.name, count: n.count, radiusM: n.radiusM ?? null } : null }; });
       const unknownOf = (r) => r.plants.filter((q) => q.fit === 'unknown').length, emptyOf = (r) => (r.points ? r.points.unfilled.length : r.row ? r.row.gaps.length : null);
-      return { ok: V.ok, id, rev, result: res, within: null, kept: keep.length, removed: prev.plants.filter((q) => !keepIds.has(q.id)), added: res.plants.filter((q) => !keepIds.has(q.id)), verification: V, ...(V.ok ? {} : { reason: 'VERIFY_FAILED', reasons: V.checks.filter((c) => !c.ok).map((c) => c.title) }),
+      return { ok: V.ok, id, rev, result: res, within: null, kept: keep.length, removed: prev.plants.filter((q) => !keepIds.has(q.id)), added: res.plants.filter((q) => !keepIds.has(q.id)), verification: V, others, ...(V.ok ? {} : { reason: 'VERIFY_FAILED', reasons: V.checks.filter((c) => !c.ok).map((c) => c.title), conflicts: CF.conflicts, note: CF.note }),
         replace: { mixId: mix.id, mixName: mix.name, fromMixId, fromMixName: a0.mixName, memberIds: [...changed], assignment: clone(a), locksReleased, label,
           delta: { plants: { before: prev.plants.length, after: res.plants.length }, cover: { before: cover(prev), after: cover(res) }, fitUnknown: { before: unknownOf(prev), after: unknownOf(res) }, empty: { before: emptyOf(prev), after: emptyOf(res) }, byMember },
           scope: 'this placement only: the plants of the other members stay where they are; no other placement and no other bed is read or changed' } }; }
@@ -366,7 +387,7 @@ export class CompositionProject {
     const cnt = (r) => new Map(r.counts.byMember.map((b) => [b.memberId, b])), B = cnt(prev), N = cnt(res), cover = (r) => (r.area && r.area.targetM2 > 0 ? r4(r.area.discsM2 / r.area.targetM2) : null), touched = new Set([memberId, ...old.map((q) => q.memberId)]);
     const byMember = [...new Set([...B.keys(), ...N.keys()])].map((k) => { const b = B.get(k) || null, n = N.get(k) || null; return { memberId: k, changed: touched.has(k), before: b ? { plantId: b.plantId, name: b.name, count: b.count, radiusM: b.radiusM ?? null } : null, after: n ? { plantId: n.plantId, name: n.name, count: n.count, radiusM: n.radiusM ?? null } : null }; });
     const unknownOf = (r) => r.plants.filter((q) => q.fit === 'unknown').length;
-    return { ok: V.ok, id, rev: this.rev, result: res, within: null, kept: prev.plants.length - old.length, removed: old, added: [...made.values()], verification: V, ...(V.ok ? {} : { reason: 'VERIFY_FAILED', reasons: V.checks.filter((c) => !c.ok).map((c) => c.title), note: 'the change did not pass the independent check: ' + V.checks.filter((c) => !c.ok).map((c) => c.title).join(', ') }),
+    return { ok: V.ok, id, rev: this.rev, result: res, within: null, kept: prev.plants.length - old.length, removed: old, added: [...made.values()], verification: V, ...(V.ok ? {} : { reason: 'VERIFY_FAILED', reasons: V.checks.filter((c) => !c.ok).map((c) => c.title), ...this._cf(V, 'the change') }),
       replace: { mixId: a.mixId, mixName: a.mixName, fromMixId: a.mixId, fromMixName: a.mixName, memberIds: [memberId], picked: old.map((q) => q.id), assignment: clone(a), locksReleased: [], label: old.length === 1 ? 'replace a plant where it stands' : `replace ${old.length} plants where they stand`,
         delta: { plants: { before: prev.plants.length, after: res.plants.length }, cover: { before: cover(prev), after: cover(res) }, fitUnknown: { before: unknownOf(prev), after: unknownOf(res) }, empty: { before: null, after: null }, byMember },
         scope: 'the picked plants only: every other plant of this placement stays where it is; no other placement and no bed is read or changed' } };
@@ -402,7 +423,7 @@ export class CompositionProject {
       const V = verifyPlacement({ results: { ...nearBy, [id]: res } }, { out: this.out, palette: this.palette, plan: this.plan, obstacles: this.E.obstacles() });
       const cnt = (r) => new Map(r.counts.byMember.map((b) => [b.memberId, b])), B = cnt(prev), N = cnt(res), emptyOf = (r) => (r.points ? r.points.unfilled.length : r.row && r.row.gaps ? r.row.gaps.length : null), unknownOf = (r) => r.plants.filter((p) => p.fit === 'unknown').length;
       const byMember = [...new Set([...B.keys(), ...N.keys()])].map((k) => { const b = B.get(k) || null, n = N.get(k) || null; return { memberId: k, changed: k === memberId, before: b ? { plantId: b.plantId, name: b.name, count: b.count, radiusM: b.radiusM ?? null } : null, after: n ? { plantId: n.plantId, name: n.name, count: n.count, radiusM: n.radiusM ?? null } : null }; });
-      return { ok: V.ok, id, rev, result: res, within: null, kept: prev.plants.length, removed: [], added: [q], verification: V, ...(V.ok ? {} : { reason: 'VERIFY_FAILED', reasons: V.checks.filter((c) => !c.ok).map((c) => c.title), note: 'the plant did not pass the independent check there: ' + V.checks.filter((c) => !c.ok).map((c) => c.title).join(', ') }),
+      return { ok: V.ok, id, rev, result: res, within: null, kept: prev.plants.length, removed: [], added: [q], verification: V, ...(V.ok ? {} : { reason: 'VERIFY_FAILED', reasons: V.checks.filter((c) => !c.ok).map((c) => c.title), ...this._cf(V, 'the plant there') }),
         replace: { mixId: mix.id, mixName: mix.name, fromMixId, fromMixName: a0.mixName, memberIds: [memberId], picked: [q.id], position: { x, y }, assignment: clone(a), locksReleased: [], label: `set ${plant.name} at one empty position`,
           delta: { plants: { before: prev.plants.length, after: res.plants.length }, cover: { before: null, after: null }, fitUnknown: { before: unknownOf(prev), after: unknownOf(res) }, empty: { before: emptyOf(prev), after: emptyOf(res) }, byMember },
           scope: 'this position only: every plant of this placement stays where it is; no other position, no other placement and no bed is read or changed' } }; }
