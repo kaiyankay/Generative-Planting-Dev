@@ -199,7 +199,7 @@ export class SiteScene {
       const L = treeLobes(t); if (!L) continue;
       const gz = t.groundZ, h = t.heightM.value;
       let o = trunk.length; trunk.length += 6; this.w3(c[0], c[1], gz, trunk, o); this.w3(c[0], c[1], gz + L.cb + (t.form === 'conifer' ? 0 : L.ch * 0.3), trunk, o + 3);
-      this.treeHead.set(t.id, { x: c[0], y: c[1], z: gz + h });
+      this.treeHead.set(t.id, { x: c[0], y: c[1], z: gz + h, r: t.crownRadiusM.value, zm: gz + L.cb + L.ch / 2 });
       const R = rng(t.id + 'v');
       for (const [i, l] of L.lobes.entries()) {
         if (l.cone) { cone.push(l); this.treeOf.cone.push(t.id); continue; }
@@ -275,19 +275,61 @@ export class SiteScene {
     const lv = [['contours', 'Terrain', 0, ['ground', 'contours']], ['hardscape', 'Paths, lawns and planting', g, ['hardscape', 'softscape']], ['candidatePlantable', 'Plantable areas', g * 2, ['candidatePlantable', 'fixedElements']], ['buildings', 'Buildings', g * 3, ['buildings']], ['existingTrees', 'Existing trees', g * 3 + Math.min(34, top) + 10, ['existingTrees']]];
     const c = m.xy(b[0], b[3]); return lv.map(([key, label, dy, groups]) => ({ key, label, dy, groups, pos: [c[0], c[1], this.z0 + dy] }));
   }
-  setExplode(on) {
-    on = !!on; if (!!this.exploded === on) return; this.exploded = on; const L = this.explodeLevels();
-    for (const l of L) for (const n of l.groups) if (this.layers[n]) this.layers[n].position.y = on ? l.dy : 0;
-    if (this.plateG) { this.scene.remove(this.plateG); this.plateG.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); this.plateG = null; }
-    if (on) { const m = this.m, b = this.uvBox, g = new THREE.Group(); g.name = 'plates'; this.plateG = g; this.scene.add(g);
+  // lift: 0 = assembled, 1 = fully apart. setExplode(on) is the end state at once; fitFly moves to it.
+  setExplode(on, lift) {
+    on = !!on; const k = lift ?? (on ? 1 : 0); if (!!this.exploded === on && k === (this.liftK || 0)) return; const was = !!this.exploded; this.exploded = on;
+    if (on && !this.plateG) { const m = this.m, b = this.uvBox, g = new THREE.Group(); g.name = 'plates'; this.plateG = g; this.scene.add(g);
       const ring = [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]].map(([u, v]) => m.xy(u, v));
-      for (const l of L.slice(1)) { const seg = [], pos = []; for (let i = 0; i < 4; i++) { const a = ring[i], q = ring[(i + 1) % 4], o = seg.length; seg.length += 6; this.w3(a[0], a[1], this.z0 + l.dy - 0.6, seg, o); this.w3(q[0], q[1], this.z0 + l.dy - 0.6, seg, o + 3); const t = [0, 0, 0]; this.w3(a[0], a[1], this.z0 + l.dy - 0.7, t, 0); pos.push(...t); }
+      for (const l of this.explodeLevels().slice(1)) { const lg = new THREE.Group(); lg.userData.dy = l.dy; g.add(lg); const seg = [], pos = [];      // each plate is drawn at its level's ground and lifted with it
+        for (let i = 0; i < 4; i++) { const a = ring[i], q = ring[(i + 1) % 4], o = seg.length; seg.length += 6; this.w3(a[0], a[1], this.z0 - 0.6, seg, o); this.w3(q[0], q[1], this.z0 - 0.6, seg, o + 3); const t = [0, 0, 0]; this.w3(a[0], a[1], this.z0 - 0.7, t, 0); pos.push(...t); }
         const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex([0, 1, 2, 0, 2, 3]);
-        const plate = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#FDFDFB', transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide })); plate.renderOrder = 1; g.add(plate); this._lines(g, 'contextThin', seg, { order: 6 }); }
+        const plate = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#FDFDFB', transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide })); plate.renderOrder = 1; lg.add(plate); this._lines(lg, 'contextThin', seg, { order: 6 }); }
       this._res(); }
-    this.paintGround(); this.requestRender();
+    if (!on && this.plateG) { this.scene.remove(this.plateG); this.plateG.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); this.plateG = null; }
+    this.setLift(on ? k : 0); if (was !== on) this.paintGround(); this.requestRender();
   }
-  explodePoints() { const pts = this.sitePoints(), L = this.explodeLevels(), top = L[L.length - 1]; for (const p of this.sitePoints()) pts.push([p[0], p[1], p[2] + top.dy]); return pts; }
+  setLift(k) {
+    this.liftK = k; for (const l of this.explodeLevels()) for (const n of l.groups) if (this.layers[n]) this.layers[n].position.y = l.dy * k;
+    if (this.plateG) for (const c of this.plateG.children) c.position.y = c.userData.dy * k;
+    this.requestRender();
+  }
+  // A FITTED MOVE of the Site Setup camera (a view change, Exploded and back): the lift goes k0 → k1 while the direction of view
+  // turns to az1 / el1, and every frame is the camera camAt(k, az, el) that frames the model as it is then, so it stays whole in
+  // the free canvas all the way. The scale follows one steady curve from start to end; where the fit needs less (a turn shows the
+  // long site across the diagonal) the curve takes one smooth dip, measured on the path beforehand, instead of following every
+  // wobble of the fit. A camera the user moved by hand is left gradually.
+  fitFly(k1, camAt, { az1, el1, ms = 900, onEnd } = {}) {
+    this._cancelTween(); if (k1 > 0) this.setExplode(true, this.liftK || 0);
+    const k0 = this.exploded ? this.liftK || 0 : 0, from = this.getCamera(), moved = !!this._userMoved, daz = ((az1 - from.az + 540) % 360) - 180, el0 = from.el;
+    const z0 = from.zoom, z1 = camAt(k1, az1, el1).zoom, base = (e) => Math.exp(Math.log(z0) + (Math.log(z1) - Math.log(z0)) * e);
+    let dip = 0; for (let i = 1; i < 24; i++) { const e = i / 24, f = camAt(k0 + (k1 - k0) * e, from.az + daz * e, el0 + (el1 - el0) * e).zoom / base(e); if (f < 1) dip = Math.max(dip, (1 - f) / Math.sqrt(Math.sin(Math.PI * e))); }
+    dip = Math.min(0.8, dip * 1.02);
+    const done = () => { this._tweenEnd = null; if (k1 > 0) this.setLift(k1); else this.setExplode(false); this.setCamera(camAt(k1, from.az + daz, el1)); this._after(); if (onEnd) onEnd(); };
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || ms <= 0 || this.opts.noMotion) { done(); return; }
+    const t0 = performance.now(); this._tweenEnd = done;
+    const step = (now) => {
+      const t = Math.max(0, Math.min(1, (now - t0) / ms)), e = ease(t), k = k0 + (k1 - k0) * e; if (this.exploded) this.setLift(k);
+      const c = camAt(k, from.az + daz * e, el0 + (el1 - el0) * e);
+      c.zoom = Math.min(c.zoom, base(e) * (1 - dip * Math.sqrt(Math.sin(Math.PI * e))));
+      if (moved) { const w = (1 - e) * (1 - e); for (const q of ['x', 'y', 'z']) c[q] = c[q] + (from[q] - c[q]) * w; }
+      this.setCamera(c); this._render(); if (t < 1) this._tween = requestAnimationFrame(step); else { this._tween = null; done(); }
+    };
+    this._tween = requestAnimationFrame(step);
+  }
+  // The stack at lift k, each object at its own level: the block and the scale stay on the ground, the surface corners stand at
+  // every plate, buildings rise with the buildings, roofs and crowns with the trees (no object lifted further than its layer).
+  explodePoints(k = 1) {
+    const L = this.explodeLevels(), lift = (key) => { const l = L.find((x) => x.groups.includes(key)); return (l ? l.dy : 0) * k; }, out = [];
+    for (const q of this.sitePoints(true)) {
+      const kind = q[3];
+      if (kind === 'surf') { out.push(q); for (const l of L.slice(1)) out.push([q[0], q[1], Math.max(q[2], this.z0) + l.dy * k]); }
+      else if (kind === 'bld') out.push([q[0], q[1], q[2] + lift('buildings')]);
+      else if (kind === 'tree' || kind === 'crown') out.push([q[0], q[1], q[2] + lift('existingTrees')]);
+      else out.push(q);
+    }
+    return out;
+  }
   setLayer(id, on) { if (this.vis[id] === !!on) return; this.vis[id] = !!on; this.applyVisibility(); }
   // A QUIET GROUND (04 with no site layer shown): the terrain surface stays where it is and carries the beds; its edge lines and
   // skirt step out and a light 5 m grid, square to the mall, gives the scale. A way of drawing: no geometry changes.
@@ -438,9 +480,16 @@ export class SiteScene {
     const back = new THREE.Vector3(Math.sin(ph) * Math.sin(th), Math.cos(ph), Math.sin(ph) * Math.cos(th));
     const right = new THREE.Vector3(0, 1, 0).cross(back).normalize(); if (right.lengthSq() < 0.5) right.set(Math.cos(th), 0, -Math.sin(th));
     const up = back.clone().cross(right).normalize();
-    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    for (const p of points) { const w = this.W(p[0], p[1], p[2]), a = w.dot(right), b = w.dot(up); if (a < x0) x0 = a; if (a > x1) x1 = a; if (b < y0) y0 = b; if (b > y1) y1 = b; }
-    const aw = Math.max(40, this.w - inset.l - inset.r), ah = Math.max(40, this.h - inset.t - inset.b), zoom = Math.min(aw / (x1 - x0 || 1), ah / (y1 - y0 || 1));
+    // a point may carry a screen-space half size [x, y, z, kind, halfWidthPx, halfHeightPx] (a label drawn at it): it is fitted
+    // with that size, which needs the scale, so the fit is repeated twice from the scale without it
+    const proj = points.map((p) => { const w = this.W(p[0], p[1], p[2]); return [w.dot(right), w.dot(up), p[4] || 0, p[5] || 0]; }), padded = proj.some((q) => q[2] || q[3]);
+    const aw = Math.max(40, this.w - inset.l - inset.r), ah = Math.max(40, this.h - inset.t - inset.b);
+    let x0, x1, y0, y1, zoom = 0;
+    for (let it = 0; it < (padded ? 3 : 1); it++) {
+      x0 = Infinity; x1 = -Infinity; y0 = Infinity; y1 = -Infinity;
+      for (const [a, b, hw, hh] of proj) { const dx = zoom ? hw / zoom : 0, dy = zoom ? hh / zoom : 0; if (a - dx < x0) x0 = a - dx; if (a + dx > x1) x1 = a + dx; if (b - dy < y0) y0 = b - dy; if (b + dy > y1) y1 = b + dy; }
+      zoom = Math.min(aw / (x1 - x0 || 1), ah / (y1 - y0 || 1));
+    }
     const cxp = (x0 + x1) / 2 + (inset.r - inset.l) / 2 / zoom, cyp = (y0 + y1) / 2 + (inset.t - inset.b) / 2 / zoom;
     const ctr = right.clone().multiplyScalar(cxp).add(up.clone().multiplyScalar(cyp));
     // slide along the view direction onto the mean ground plane so orbiting pivots on the site
@@ -448,11 +497,13 @@ export class SiteScene {
     return { az, el, zoom, x: ctr.x + this.cx, y: -ctr.z + this.cy, z: ctr.y + this.z0 };
   }
   extentPoints(geometry) { const pts = []; if (geometry) for (const r of this._ringsOf(geometry)) for (const q of r) pts.push([q[0], q[1], this.zAt(q[0], q[1])]); return pts; }
-  sitePoints() {
+  // all: every object of the site, whatever is shown now (a frame that does not jump while layers are switched or assembled)
+  sitePoints(all = false) {
     const m = this.m, b = this.uvBox, pts = [];
-    for (const [u, v] of [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]]) { const p = m.xy(u, v); pts.push([p[0], p[1], this.zBase]); pts.push([p[0], p[1], this.zAt(p[0], p[1])]); }
-    if (this.vis.buildings) for (const bld of m.buildings) for (const p of bld.displayParts || bld.parts) for (const ring of this._ringsOf(p.geometry)) for (const q of ring) if (this.inBox(q[0], q[1], 1)) pts.push([q[0], q[1], bld.baseZ + p.heightM]);
-    if (this.vis.existingTrees) for (const [, h] of this.treeHead) pts.push([h.x, h.y, h.z]);
+    for (const [u, v] of [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]]) { const p = m.xy(u, v); pts.push([p[0], p[1], this.zBase, 'base']); pts.push([p[0], p[1], this.zAt(p[0], p[1]), 'surf']); }
+    if (all || this.vis.buildings) for (const bld of m.buildings) for (const p of bld.displayParts || bld.parts) for (const ring of this._ringsOf(p.geometry)) for (const q of ring) if (this.inBox(q[0], q[1], 1)) pts.push([q[0], q[1], bld.baseZ + p.heightM, 'bld']);
+    if (all || this.vis.existingTrees) for (const [, h] of this.treeHead) pts.push([h.x, h.y, h.z, 'tree']);
+    if (all) for (const [, h] of this.treeHead) for (const [dx, dy] of [[-h.r, 0], [h.r, 0], [0, -h.r], [0, h.r]]) pts.push([h.x + dx, h.y + dy, h.zm, 'crown']);      // the crowns' reach, not only their tops
     pts.push(this.scaleBar.a, this.scaleBar.b);
     return pts;
   }
@@ -469,7 +520,7 @@ export class SiteScene {
     this._tween = requestAnimationFrame(step);
   }
   _after() { this.controls.update(); this._userMoved = false; this.requestRender(); }
-  _cancelTween() { if (this._tween) { cancelAnimationFrame(this._tween); this._tween = null; } }
+  _cancelTween() { if (this._tween) { cancelAnimationFrame(this._tween); this._tween = null; } if (this._tweenEnd) { const f = this._tweenEnd; this._tweenEnd = null; f(); } }      // a movement that is cut short still ends in its own state (an explode never stays half lifted)
   setView(view) { // axo | plan: same scene, same camera object
     this.view = view; const plan = view === 'plan';
     this.controls.enableRotate = !plan; this.controls.minPolarAngle = 0; this.controls.maxPolarAngle = plan ? 0.0006 : 86 * DEG;

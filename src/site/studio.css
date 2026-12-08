@@ -489,3 +489,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 #ovwreal .rfoot { margin-top: 14px; }
 #ovwreal .rfoot .rsite { display: inline-flex; gap: 6px; align-items: center; margin-left: 4px; }
 #ovwreal .rfoot .rsite img { width: 22px; height: 22px; object-fit: cover; border-radius: 3px; }
+
+/* ---------------------------------------------------------------- SITE SETUP · FINAL VISUAL REFINEMENT (01 only)
+   The stage's panels begin under the top bar as it is laid out now (--site-top is measured: the bar wraps to two rows in a
+   narrow window). In a narrower window the Layers column takes the width its names need. Display and the Inspector share the
+   right column: while Display is open it is the column, opaque, and the Inspector waits under it and comes back as it was.
+   The model assembles layer by layer and the Layers list shows each one arriving, so the status line over the model is kept
+   for screen readers only. */
+#app[data-step="site"][data-top="1"] { --col-top: var(--site-top, 124px); }
+@media (max-width: 1179px) { #app[data-step="site"] { --left-w: 208px; } }
+#app[data-step="site"][data-layers="1"] #siteinsp { visibility: hidden; }
+#app[data-step="site"] #layers { background: #fff; }
+@media (min-width: 900px) { #app[data-step="site"] #layers { width: var(--right-w, 288px); } }      /* the same column as the Inspector: opening Display does not move the frame (under 900 px it stays the full-width drawer) */
+#assemble { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
