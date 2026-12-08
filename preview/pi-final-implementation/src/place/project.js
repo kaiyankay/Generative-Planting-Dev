@@ -220,6 +220,30 @@ export class CompositionProject {
       const same = !!(pv && pv.ok && pv.result && pv.result.ok && pv.assignment && baseRev === rev0 && !r.replaced.length && pv.assignment.id === a.id && JSON.stringify(pv.assignment.fingerprint) === JSON.stringify(a.fingerprint) && pv.result.assignmentId === a.id && JSON.stringify(pv.assignment.region || pv.assignment.line || null) === JSON.stringify(a.region || a.line || null));
       const notes = this._settle(dirty, same ? new Map([[a.id, clone(pv.result)]]) : null); return { ...r, result: this.results.get(a.id), notes, reused: same }; });
   }
+  // ---- FINAL TARGETED FIX · F01/F08: one set of plant positions for a trial and its Apply ----------------------------------------
+  // the placements other than `id` whose plants a step changed: every plant taken out, placed anew or moved, by placement
+  _changedOthers(before, id, notes = []) { const out = [], took = new Map(notes.filter((n) => n.kind === 'resettled').map((n) => [n.assignmentId, n.removed]));
+    for (const x of this.plan.list) { if (x.id === id) continue; const was = before.results.get(x.id), now = this.results.get(x.id); if (was === now) continue; const W = was && was.ok ? was.plants : [], N = now && now.ok ? now.plants : [], wi = new Map(W.map((q) => [q.id, q])), ni = new Map(N.map((q) => [q.id, q]));
+      const removed = W.filter((q) => !ni.has(q.id)), added = N.filter((q) => !wi.has(q.id)), moved = N.filter((q) => { const o = wi.get(q.id); return o && (Math.abs(o.x - q.x) > 1e-9 || Math.abs(o.y - q.y) > 1e-9); }); if (!removed.length && !added.length && !moved.length) continue;
+      out.push({ assignmentId: x.id, mix: x.mixName, name: `${x.mixName} · ${this.targetLabel(x)}`, takenOut: took.get(x.id) ?? removed.length, placedAnew: added.length, before: W.length, after: N.length, removedPlants: removed, addedPlants: added, movedPlants: moved }); }
+    return out; }
+  // what a step left in every placement other than `id` that it changed: results, id counters and locks, to be committed as they are
+  _settledOf(before, id) { const results = {}, idSeq = {}; for (const x of this.plan.list) { if (x.id === id) continue; const now = this.results.get(x.id); if (now !== before.results.get(x.id)) { results[x.id] = now; idSeq[x.id] = x.idSeq || 0; } } return { results, idSeq, locks: [...this.locks] }; }
+  _takeSettled(S) { for (const [k, r] of Object.entries(S.results)) { if (!this.plan.get(k)) continue; this.results.set(k, clone(r)); this.plan.get(k).idSeq = Math.max(this.plan.get(k).idSeq || 0, S.idSeq[k] || 0); } this.locks = new Set(S.locks); }
+  // TRIAL of a NEW application, run exactly as apply runs it (the same plan.add, the same settle) on a copy of the state, and kept
+  // whole: the new placement and every plant of every placement it changes. Nothing of the project changes. commitApply puts the
+  // kept state in place as it is, so what was shown is what is committed. -> { ok, rev, assignment, result, others, notes,
+  // verification } | { ok: false, code, message, detail }
+  previewApply(spec, { overlap = 'reject' } = {}) {
+    const before = this._snap(), nu = this.undoStack.length, redo = this.redoStack.slice(), rev = this.rev, pu = this.plan.undoStack.slice(), pr = this.plan.redoStack.slice();
+    try { const r = this.apply(spec, { overlap }), a = r.assignment, others = this._changedOthers(before, a.id, r.notes), V = this.verify(), after = { plan: this.plan._snap(), results: new Map(this.results), locks: [...this.locks], decisions: new Map(this.decisions) };
+      return { ok: true, rev, label: `apply ${a.mixName}`, assignment: clone(a), result: r.result, replaced: r.replaced, clipped: r.clipped, notes: r.notes, others, verification: { ok: V.ok }, after }; }
+    catch (e) { if (!(e instanceof PlaceError)) throw e; return { ok: false, code: e.code, message: e.message, detail: e.detail || null }; }
+    finally { this._restore(before); this.undoStack.length = nu; this.redoStack = redo; this.rev = rev; this.plan.undoStack = pu; this.plan.redoStack = pr; }
+  }
+  commitApply(pv) { if (!pv || !pv.ok || !pv.after) throw new PlaceError('BAD_PREVIEW', 'this trial did not pass and cannot be applied'); if (pv.rev !== this.rev) throw new PlaceError('OUTDATED_PREVIEW', 'the design changed since this trial was made: draw it again');
+    return this._do(pv.label, () => { const S = pv.after; this.plan._restore(S.plan); this.results = new Map(S.results); this.locks = new Set(S.locks); this.decisions = new Map(S.decisions); const a = this.plan.get(pv.assignment.id);
+      return { assignment: a, replaced: pv.replaced || [], clipped: pv.clipped, result: this.results.get(a.id), notes: pv.notes || [], fromTrial: true }; }); }
   // PREVIEW of one application: what the engine would place for this spec on what stands now. Nothing of the project changes
   // (assignments, results, locks, undo and revision are put back). Only the new assignment is solved, against the plants that
   // would be solved before it and the kept plants of the others; what a real apply re-settles around it is not previewed.
@@ -319,8 +343,11 @@ export class CompositionProject {
   }
   commitRefine(P) { if (!P || !P.ok) throw new PlaceError('BAD_PREVIEW', 'this preview did not pass and cannot be applied'); if (P.rev !== this.rev) throw new PlaceError('OUTDATED_PREVIEW', 'the design changed since this preview was made: preview again');
     if (P.replace) return this._do(P.replace.label || 'replace a plant', () => { const a = this.plan.get(P.id), R = P.replace; Object.assign(a, clone(R.assignment)); a.idSeq = Math.max(a.idSeq || 0, P.result.idSeq || 0); for (const id of R.locksReleased) this.locks.delete(id); this.results.set(P.id, P.result);
-      // a pattern or a row placed again may now stand where a later fill has plants: those are settled as after any apply
-      const notes = P.result.pattern !== 'area_fill' || this.trials().length ? this._settle() : []; return { result: this.results.get(P.id), notes, replaced: { from: R.fromMixId, to: R.mixId, memberIds: R.memberIds } }; });
+      // a pattern or a row placed again may now stand where a later fill has plants. FINAL TARGETED FIX · F01: the trial already
+      // settled them on a copy of this very state (P.rev === this.rev); its results are committed as they were shown, and the
+      // settle that follows finds nothing left to do. A trial without them (older callers) is settled as after any apply.
+      if (P.settled) this._takeSettled(P.settled);
+      const notes = P.result.pattern !== 'area_fill' || this.trials().length ? this._settle() : []; if (P.settled) notes.push(...(P.others || []).map((o) => ({ kind: 'resettled', assignmentId: o.assignmentId, mix: o.mix, removed: o.takenOut, fromTrial: true, note: `${o.mix}: ${o.takenOut} plant(s) stood in the way and were taken out, ${o.placedAnew} placed anew around it, as the trial showed; the others stay where they were` }))); return { result: this.results.get(P.id), notes, replaced: { from: R.fromMixId, to: R.mixId, memberIds: R.memberIds } }; });
     return this._do('refine placement', () => { const a = this.plan.get(P.id); a.idSeq = Math.max(a.idSeq || 0, P.result.idSeq || 0); this.results.set(P.id, P.result); const notes = this.trials().length ? this._settle() : []; return { result: P.result, notes }; }); }
 
   // ---- R3.2 · another plant for a member, in THIS placement only ---------------------------------------------------------------
@@ -351,12 +378,14 @@ export class CompositionProject {
       // (commitRefine) the plants of a later fill that now stand in its way are taken out and that fill is set out again around
       // it, every other plant staying where it was (_settle). The trial runs the same step on this copy of the state, so that the
       // trial and the Apply use one rule, and says which placement it touches. The state is restored in `finally`.
-      const others = []; if (a.pattern !== 'area_fill') { this.results.set(id, res); for (const n of this._settle()) if (n.kind === 'resettled' && n.assignmentId !== id) { const x = this.plan.get(n.assignmentId), was = before.results.get(n.assignmentId), now = this.results.get(n.assignmentId); others.push({ assignmentId: n.assignmentId, name: x ? `${x.mixName} · ${this.targetLabel(x)}` : n.assignmentId, takenOut: n.removed, before: was && was.ok ? was.plants.length : 0, after: now && now.ok ? now.plants.length : 0 }); } }
+      // FINAL TARGETED FIX · F01/F08: what that step computed is KEPT with the trial (every plant of every placement it changes,
+      // `settled`), drawn on the plan before Apply, and Apply commits exactly these results (commitRefine): one set of positions.
+      let others = [], settled = null; if (a.pattern !== 'area_fill') { for (const k of locksReleased) this.locks.delete(k); this.results.set(id, res); const notes = this._settle(); others = this._changedOthers(before, id, notes); settled = this._settledOf(before, id); }
       const V = verifyPlacement({ results: { ...this._currentResults({ trials: tr }), [id]: res } }, { out: this.out, palette: this.palette, plan: this.plan, obstacles: this.E.obstacles() }), CF = this.conflictsOf(V, 'the trial');
       const cnt = (r) => new Map(r.counts.byMember.map((b) => [b.memberId, b])), B = cnt(prev), N = cnt(res), cover = (r) => (r.area && r.area.targetM2 > 0 ? r4(r.area.discsM2 / r.area.targetM2) : null);
       const byMember = [...new Set([...B.keys(), ...N.keys()])].map((k) => { const b = B.get(k) || null, n = N.get(k) || null; return { memberId: k, changed: changed.has(k), before: b ? { plantId: b.plantId, name: b.name, count: b.count, radiusM: b.radiusM ?? null } : null, after: n ? { plantId: n.plantId, name: n.name, count: n.count, radiusM: n.radiusM ?? null } : null }; });
       const unknownOf = (r) => r.plants.filter((q) => q.fit === 'unknown').length, emptyOf = (r) => (r.points ? r.points.unfilled.length : r.row ? r.row.gaps.length : null);
-      return { ok: V.ok, id, rev, result: res, within: null, kept: keep.length, removed: prev.plants.filter((q) => !keepIds.has(q.id)), added: res.plants.filter((q) => !keepIds.has(q.id)), verification: V, others, ...(V.ok ? {} : { reason: 'VERIFY_FAILED', reasons: V.checks.filter((c) => !c.ok).map((c) => c.title), conflicts: CF.conflicts, note: CF.note }),
+      return { ok: V.ok, id, rev, result: res, within: null, kept: keep.length, removed: prev.plants.filter((q) => !keepIds.has(q.id)), added: res.plants.filter((q) => !keepIds.has(q.id)), verification: V, others, settled, ...(V.ok ? {} : { reason: 'VERIFY_FAILED', reasons: V.checks.filter((c) => !c.ok).map((c) => c.title), conflicts: CF.conflicts, note: CF.note }),
         replace: { mixId: mix.id, mixName: mix.name, fromMixId, fromMixName: a0.mixName, memberIds: [...changed], assignment: clone(a), locksReleased, label,
           delta: { plants: { before: prev.plants.length, after: res.plants.length }, cover: { before: cover(prev), after: cover(res) }, fitUnknown: { before: unknownOf(prev), after: unknownOf(res) }, empty: { before: emptyOf(prev), after: emptyOf(res) }, byMember },
           scope: 'this placement only: the plants of the other members stay where they are; no other placement and no other bed is read or changed' } }; }

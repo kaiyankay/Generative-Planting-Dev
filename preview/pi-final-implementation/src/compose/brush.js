@@ -71,7 +71,7 @@ export function installBrush(ComposeUI) {
 
     // ---------------------------------------------------------------- the same plants, drawn three ways
     syncRep(plants) {
-      this.brushBind(); const ui = this.ui, ov = ui.overview, view = ui.S.view, pv = this.refine && this.refine.preview && this.refine.preview.ok ? this.refine.preview.result.hash : '';
+      this.brushBind(); const ui = this.ui, ov = ui.overview, view = ui.S.view, pv = this.refine && this.refine.preview && this.refine.preview.ok ? this.refine.preview.result.hash : this.held && this.held.kind === 'trial' ? 'held:' + this.held.pv.result.hash : '';
       const key = [this.P.rev, this.layerKey(), this.stroke ? this.stroke.shown.size : '', pv, this.trialView, plants.length].join('|');
       if (this.live3dWanted()) { try { this._live3d = ov.liveSet(plants, { key }); ui.app.dataset.cmp3dIds = ov._liveList ? idSig(ov._liveList) : ''; this.layer.show(!!this.show.diag); } catch (e) { this._live3d = null; console.warn('3D drawing', e); } }
       else { if (ov && ov.liveOff) ov.liveOff(); this._live3d = null; delete ui.app.dataset.cmp3dIds; }

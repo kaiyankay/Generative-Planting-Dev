@@ -22,7 +22,7 @@ import { EDIT_TYPES } from './edit.js';
 import { MIX_PROPOSAL_SCHEMA, checkMixProposals } from './proposal.js';
 import { CLAIM_SHAPES } from './enrich.js';
 import { MixError, slug } from './util.js';
-import { checkPlantChoices, proposalPlantIds, PLANT_CHOICE_RULES } from './prefs.js';
+import { checkPlantChoices, checkProposalChoices, canonicalChoices, PLANT_CHOICE_RULES } from './prefs.js';
 import { normalizeModelEdit } from './review.js';
 import { enrichmentEvents } from './enrich.js';
 import { basisOf } from './member.js';
@@ -64,6 +64,12 @@ export async function runMixTool(session, name, args = {}, opts = {}) {
   for (const k of t.input_schema.required || []) if (!(k in args)) throw new MixError('BAD_ARGS', `${name}: missing "${k}"`);
   const plantId = (p) => { if (session.store.plant(p)) return p; const r = session.store.resolve(p); if (r.matches.length !== 1) throw new MixError('UNKNOWN_PLANT', `"${p}": ${r.note || r.status}`); return r.matches[0]; };
   if (byModel && ['previewMixEdit', 'previewReplaceByName', 'previewRefreshMember', 'previewProvisionalParameters'].includes(name)) { const m0 = session._need(args.mixId); if (!session.palette.includes(m0.id)) throw new MixError('KEEP_FIRST', `${m0.name} is a draft proposal, not a mix of the designer's palette. A draft is not edited: hand in a corrected submission (submitMixProposal replaces the draft), or tell the designer to add it to their palette first.`); }
+  // FINAL TARGETED FIX · F03: a model's edit of a palette mix that would BRING IN an excluded plant (under any id or name: the edit is
+  // resolved by the session before it is previewed) is refused as a submission is. A plant the designer put in the mix by hand
+  // stays theirs: only what the model adds is checked.
+  const excludedByModel = (m0, p) => { if (!byModel || !p || !p.ok || !p.mix || !p.mix.after) return; const C = canonicalChoices(session.plantChoices(), session.store); if (!C || !C.excluded.length) return;
+    const had = new Set(m0.members.map((x) => session.store.plantId(x.plantId) || x.plantId)), ids = checkPlantChoices(p.mix.after.members.map((x) => session.store.plantId(x.plantId) || x.plantId), C).excluded.filter((id) => !had.has(id));
+    if (ids.length) throw new MixError('EXCLUDED_PLANT', `${ids.map((id) => (session.store.plant(id) || {}).name || id).join(', ')} — the designer excluded ${ids.length === 1 ? 'this plant' : 'these plants'} for this project. ${PLANT_CHOICE_RULES.exclude} Prepare the edit without ${ids.length === 1 ? 'it' : 'them'}.`); };
   switch (name) {
     case 'readMixContext': return small(summaryForModel(session.context()));
     case 'searchKnowledge': { const s = session.store.search(args.text, { limit: 30 }); return small({ words: s.words, hits: s.hits.map((h) => ({ plantId: h.plantId, name: session.store.plant(h.plantId).name, words: h.words, claimIds: h.claimIds.slice(0, 8), where: h.where })) }); }
@@ -85,8 +91,10 @@ export async function runMixTool(session, name, args = {}, opts = {}) {
     case 'submitMixProposal': { const d = session.provider ? session.provider.describe() : null, method = d && d.live && d.backend === 'local' ? 'live_model' : 'test_fixture';   /* Phase 03.2: a harness fixture transport also reports live; only the local server is a model */
       // GATE B · F03: the designer's plant choices, the same check as the candidates built by rule. An excluded plant refuses the
       // submission (the model can hand it in again without it); a Must include left out is said with each mix, never added for it.
-      const choices = session.plantChoices(), props = (args && args.proposals) || [];
-      if (choices) { const bad = props.map((p, i) => ({ i, name: p.name, ids: checkPlantChoices(proposalPlantIds(p), choices).excluded })).filter((x) => x.ids.length);
+      // FINAL TARGETED FIX · F03: each member is resolved first (id, id alias, botanical or common name, as checkMixProposals does)
+      // and the choices are checked on that canonical id, so the form a plant is handed in under cannot change the answer.
+      const choices = canonicalChoices(session.plantChoices(), session.store), props = (args && args.proposals) || [];
+      if (choices) { const bad = props.map((p, i) => ({ i, name: p.name, ids: checkProposalChoices(p, choices, session.store).excluded })).filter((x) => x.ids.length);
         if (bad.length) { const nm = (id) => (session.store.plant(id) || {}).name || id; throw new MixError('EXCLUDED_PLANT', `${bad.map((x) => `${x.name || 'proposal ' + (x.i + 1)}: ${x.ids.map(nm).join(', ')}`).join('; ')} — the designer excluded ${bad.flatMap((x) => x.ids).length === 1 ? 'this plant' : 'these plants'} for this project. ${PLANT_CHOICE_RULES.exclude} Hand the mixes in again without ${bad.flatMap((x) => x.ids).length === 1 ? 'it' : 'them'}.`); } }
       const choicesOf = (m) => { if (!choices) return null; const c = checkPlantChoices(m.members.map((x) => x.plantId), choices); return { mustIncludeMissing: c.missing.map((x) => x.plantId), mustIncludePlaced: c.required, favoritesUsed: c.favorite }; };
       // plants the base does not hold: the submission is held whole until the designer confirms adding them
@@ -125,8 +133,8 @@ export async function runMixTool(session, name, args = {}, opts = {}) {
       const m0 = session._need(args.mixId); if (byModel && !session.palette.includes(m0.id)) throw new MixError('KEEP_FIRST', `${m0.name} is a draft proposal, not a mix of the designer's palette. A draft is not edited: hand in a corrected submission (submitMixProposal replaces the draft), or tell the designer to add it to their palette first.`);
       const N = byModel ? normalizeModelEdit(session, args.edit) : { edit: args.edit, knowledge: [], added: [] }; for (const a of N.added) T.newPlants.set(a.id, a.name);
       const turn = { label: N.edit.type === 'batch' ? `${N.edit.ops.length} changes to ${m0.name}` : `${N.edit.type.replace(/_/g, ' ')} in ${m0.name}`, mixId: args.mixId, edit: N.edit, expectRevision: args.expectRevision ?? m0.revision, ...(N.knowledge.length ? { knowledge: N.knowledge, needs: ['what the mix needs to know about ' + N.added.map((a) => a.name).join(', ') + ': hand it in with previewKnowledge'] } : {}), ...(byModel ? { by: 'model' } : {}) };
-      const p = session.preview(turn); return small({ ok: p.ok, errors: p.errors, added: N.added, knowledge: p.knowledge, mix: p.mix ? { ...p.mix, after: undefined, validated: mixForModel(session, p.mix.after) } : null, turn, applied: false, note: p.ok ? 'prepared for the designer to confirm; nothing was changed' : 'not valid: correct it and prepare it again' }, 40000); }
-    case 'previewReplaceByName': { const turn = session.planReplace(args.mixId, args.memberId, args.name); if (byModel) { turn.edit.by = 'model'; turn.by = 'model'; if (turn.knowledge) T.newPlants.set('my:' + slug(args.name), String(args.name).trim()); } const p = session.preview(turn); return small({ ok: p.ok, errors: p.errors, resolution: turn.resolution, needs: turn.needs || [], knowledge: p.knowledge, mix: p.mix ? { ...p.mix, after: undefined } : null, turn, applied: false }); }
+      const p = session.preview(turn); excludedByModel(m0, p); return small({ ok: p.ok, errors: p.errors, added: N.added, knowledge: p.knowledge, mix: p.mix ? { ...p.mix, after: undefined, validated: mixForModel(session, p.mix.after) } : null, turn, applied: false, note: p.ok ? 'prepared for the designer to confirm; nothing was changed' : 'not valid: correct it and prepare it again' }, 40000); }
+    case 'previewReplaceByName': { const turn = session.planReplace(args.mixId, args.memberId, args.name); if (byModel) { turn.edit.by = 'model'; turn.by = 'model'; if (turn.knowledge) T.newPlants.set('my:' + slug(args.name), String(args.name).trim()); } const p = session.preview(turn); excludedByModel(session._need(args.mixId), p); return small({ ok: p.ok, errors: p.errors, resolution: turn.resolution, needs: turn.needs || [], knowledge: p.knowledge, mix: p.mix ? { ...p.mix, after: undefined } : null, turn, applied: false }); }
     case 'previewObservation': {
       let id = session.store.plantId(args.plant) || null, fresh = null;
       if (!id) { const r = session.store.resolve(args.plant); if (r.matches.length === 1) id = r.matches[0]; else if (r.status === 'ambiguous' && !byModel) throw new MixError('UNKNOWN_PLANT', `"${args.plant}": ${r.note || r.status}`); else if (r.status === 'ambiguous') throw new MixError('AMBIGUOUS_PLANT', `"${args.plant}" stands for several entities (${r.matches.join(', ')}). Record the observation against the name the designer used only if they meant all of them; otherwise ask which one.`, { choices: r.matches }); else if (!byModel) throw new MixError('UNKNOWN_PLANT', `"${args.plant}": ${r.note || r.status}`); else { fresh = String(args.plant).trim(); id = 'my:' + slug(fresh); } }

@@ -365,6 +365,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 #app .pitop .wbar #modes button b { font-size: 11px; font-weight: 500; }
 #app .pitop .wbar #modes .drsep, #app .pitop .wbar #modes .dr { display: none; }
 @media (max-width: 1023px) { #app .pitop .wbar #modes .drsep, #app .pitop .wbar #modes .dr { display: inline-flex; } }
+/* FINAL TARGETED FIX · F09: 04 keeps the view centred while there is room; where the right slot (Fit, Display, Undo / Redo /
+   History, Schedule, Quantities, File) needs more than half of what is left (1024 px), its track keeps its full width and the
+   view moves left instead of lying under it. 04 has no left slot, so nothing else is pushed. */
+#app[data-step="compose"] .pitop .wbar { grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr); }
 #app[data-top="1"] { --col-top: 124px; }
 @media (max-width: 1200px) { .pitop .wbar { padding: 0 22px; } #app .pitop .wbar #tools button, #app .pitop .wbar #views button { padding: 5px 8px; } }
 @media (max-width: 1100px) { .pitop .wbar { padding: 0 16px; gap: 8px; } #app .pitop .wbar #modes .mtabs { gap: 14px; } }
