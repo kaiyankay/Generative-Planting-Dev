@@ -244,3 +244,76 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .cx .ptable .spdiff { display: block; margin-top: 3px; color: var(--st-quiet); font-size: 11px; line-height: 1.45; }
 .cx .ptable tfoot td { padding: 8px 8px 0 0; font-weight: 600; }
 .cx .ptable td.num, .cx .ptable th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ───────── 05 OVERVIEW · final refinement (reference: Phase 05 Overview v3) ─────────
+   Left: the three outputs as text tabs with a rule under the current one. Right: Layers, zoom / Fit, Export. The figures of the
+   design sit between them as one quiet line. Nothing here is a pill or a card. */
+.ov .ovbar { grid-template-columns: auto minmax(0, 1fr) auto !important; gap: 18px !important; padding: 0 20px !important; min-height: 46px; }
+.ov .ovtabs { display: flex; align-items: stretch; gap: 22px; align-self: stretch; }
+.ov .ovtabs button { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; font: inherit; font-size: 13.5px; color: var(--st-mut, #6e7b6a); padding: 0 1px; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; white-space: nowrap; }
+.ov .ovtabs button:hover { color: var(--st-ink, #26362d); }
+.ov .ovtabs button.on { color: var(--st-ink, #26362d); font-weight: 600; border-bottom-color: var(--st-green, #354a32); }
+.ov .ovtabs button[disabled] { opacity: .45; cursor: default; }
+.ov .ovtabs button:focus-visible { outline: 2px solid #6f8f60; outline-offset: -2px; border-radius: 3px; }
+.ov .ovtotal { text-align: right; }
+.ov .viewmenu { gap: 8px; }
+.ov .viewmenu button { border-radius: 5px !important; padding: 5px 11px; font-size: 12.5px; }
+.ov .viewmenu .zoomset { border-radius: 5px; }
+.ov .viewmenu .zoomset button { border-radius: 0 !important; padding: 5px 10px; }
+.ov .viewmenu .xbtn { background: var(--st-green, #354a32); border-color: var(--st-green, #354a32); color: #fff; font-weight: 600; padding: 5px 13px; }
+.ov .viewmenu .xbtn[disabled] { opacity: .45; }
+@media (max-width: 1100px) { .ov .ovtotal { display: none; } .ov .ovbar { grid-template-columns: auto minmax(0, 1fr) !important; } .ov .viewmenu { justify-content: flex-end; } .ov .ovtabs { gap: 16px; } }
+
+/* Export: four rows, a name and a line on the left, what it writes on the right */
+.ov .modal.xport { max-width: 760px; }
+.ov .xrows { border-top: 1px solid var(--line); margin-top: 14px; }
+.ov .xrow { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--line); align-items: start; }
+.ov .xrow h3 { margin: 0 0 3px; font-size: 13.5px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.ov .xrow p { margin: 0; font-size: 12px; line-height: 1.45; color: var(--mut); }
+.ov .xrow .xnote { display: block; margin-top: 6px; font-size: 11.5px; color: var(--mut); }
+.ov .xrow .btns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-start; }
+.ov .xrow .btns button { border-radius: 5px; padding: 6px 11px; font-size: 12.5px; background: #fff; }
+.ov .xrow .btns button:hover { background: #f1f4ee; }
+@media (max-width: 720px) { .ov .xrow { grid-template-columns: 1fr; gap: 8px; } }
+
+/* Realistic View: one list of plant references, one row a species */
+#ovwreal { padding: 118px 40px 0 !important; display: flex; flex-direction: column; }
+#ovwreal .rwrap { max-width: 900px !important; width: 100%; margin: 0 auto; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+#ovwreal header { max-width: none; }
+#ovwreal h2 { font-size: 20px; font-weight: 600; margin: 0 0 6px; }
+#ovwreal .lead { font-size: 13px; margin: 0 0 6px; max-width: 700px; }
+#ovwreal .rsite { color: var(--st-mut, #6e7b6a); margin: 0 0 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#ovwreal .rsite .rphoto { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
+#ovwreal .rsite .rphoto img { width: 44px; height: 30px; }
+#ovwreal .rsite .rphoto b { display: inline; }
+#ovwreal .rsite .rpick { margin: 0; }
+#ovwreal .rhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+#ovwreal .rhead p { margin: 0; }
+#ovwreal .rhead button { border-radius: 5px; padding: 5px 11px; font-size: 12.5px; }
+#ovwreal .rmiss { color: #8a5a2b; }
+#ovwreal .rrows { list-style: none; margin: 0; padding: 0; }
+#ovwreal .rrow { display: grid; grid-template-columns: 142px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+#ovwreal .rthumb { width: 142px; height: 104px; border-radius: 4px; overflow: hidden; background: #f1f3ee; position: relative; }
+#ovwreal .rthumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#ovwreal .rthumb .noimg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1px dashed #c9b79a; border-radius: 4px; background: #fbf7f0; color: #8a5a2b; font-size: 11px; text-align: center; padding: 6px; }
+#ovwreal .rthumb .noimg em { font-style: normal; }
+#ovwreal .rthumb .noimg .rspec { width: 42px; height: 42px; }
+#ovwreal .rthumb .noimg.fail { display: none; }
+#ovwreal .rthumb.failed a { display: none; }
+#ovwreal .rthumb.failed .noimg.fail { display: flex; }
+#ovwreal .rname { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#ovwreal .rname i { font-size: 14px; font-weight: 600; color: var(--ink); }
+#ovwreal .rname span { font-size: 12.5px; color: var(--ink); }
+#ovwreal .rname small { font-size: 11.5px; color: var(--st-mut, #6e7b6a); overflow-wrap: anywhere; }
+#ovwreal .rname small a { color: inherit; }
+#ovwreal .racts { display: flex; gap: 6px; align-items: center; }
+#ovwreal .racts button { border-radius: 5px; padding: 5px 11px; font-size: 12.5px; white-space: nowrap; background: #fff; }
+#ovwreal .racts button.on { background: var(--st-sel, #e7eee1); border-color: #aabca3; color: var(--st-green, #354a32); font-weight: 600; }
+#ovwreal .racts button.quiet { border-color: transparent; background: none; color: var(--st-mut, #6e7b6a); }
+#ovwreal .racts button.quiet:hover { color: #8a3b2b; }
+#ovwreal .rfoot { position: sticky; bottom: 0; margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 12px 0 14px; background: #fbfaf6; border-top: 1px solid var(--line); }
+#ovwreal .rfoot p { flex: 1; margin: 0; font-size: 12px; color: var(--st-mut, #6e7b6a); }
+#ovwreal .rfoot p b { color: var(--ink); font-weight: 600; }
+#ovwreal .rfoot button { border-radius: 5px; padding: 6px 14px; font-size: 12.5px; }
+#ovwreal .rfoot [data-ovw-generate]:disabled { opacity: 1; background: #e9ece5; border-color: #d9e0d5; color: #7c8878; cursor: not-allowed; }
+@media (max-width: 1080px) { #ovwreal { padding: 112px 20px 0 !important; } #ovwreal .rrow { grid-template-columns: 112px minmax(0, 1fr); } #ovwreal .rthumb { width: 112px; height: 82px; } #ovwreal .racts { grid-column: 2; } }
