@@ -36,5 +36,32 @@ export function checkPlantChoices(plantIds, choices) {
   return { excluded: (C.excluded || []).filter((id) => has.has(id)), required: (C.required || []).filter((id) => has.has(id)), missing: (C.required || []).filter((id) => !has.has(id)).map((plantId) => ({ plantId, reason: 'the proposal does not include it' })), favorite: (C.favorite || []).filter((id) => has.has(id)) };
 }
 
-// the member plant ids of a submission (submitMixProposal arguments)
-export const proposalPlantIds = (p) => ((p && p.members) || []).map((m) => m.plantId || (m.plant && m.plant.id) || null).filter(Boolean);
+
+// FINAL TARGETED FIX · F03 — the check runs on the RESOLVED plant, never on the form it was handed in under. One member of a
+// submission is resolved the way checkMixProposals resolves it (proposal.js): an id of the base or one of its id aliases, else
+// a name through store.resolve (own name, botanical name, common name or alias). -> { plantId, status, how, matches, given }
+//   status 'resolved'  one plant of the base: plantId is its canonical id
+//   status 'unknown'   not in the base: it would be added as a new provisional name (plantId 'my:…' as the builder names it)
+//   status 'ambiguous' several plants: no id is chosen here (the submission is refused for it by checkMixProposals)
+//   status 'none'      the member names no plant
+export function resolveMemberPlant(store, m) {
+  const id = (m && (m.plantId || (m.plant && m.plant.id))) || null, name = (m && (m.plantName || (m.plant && m.plant.name))) || null;
+  if (id) { const c = store.plantId(id); return c ? { plantId: c, status: 'resolved', how: c === id ? 'id' : 'id_alias', matches: [c], given: id } : { plantId: null, status: 'unknown', how: 'id', matches: [], given: id }; }
+  if (name) { const r = store.resolve(name); if (r.status === 'ambiguous') return { plantId: null, status: 'ambiguous', how: 'name', matches: r.matches || [], given: name };
+    if (r.status === 'unknown' || !r.matches || !r.matches.length) return { plantId: null, status: 'unknown', how: 'name', matches: [], given: name };
+    return { plantId: r.matches[0], status: 'resolved', how: r.how || 'name', matches: r.matches, given: name }; }
+  return { plantId: null, status: 'none', how: null, matches: [], given: null };
+}
+// the designer's choices on canonical ids (a choice recorded under an id alias means the same plant)
+export function canonicalChoices(choices, store) {
+  if (!choices) return null; const c = (ids) => [...new Set((ids || []).map((id) => (store && store.plantId(id)) || id))];
+  return { ...choices, excluded: c(choices.excluded), required: c(choices.required), favorite: c(choices.favorite) };
+}
+// one proposal of a submission against the choices, after resolution. Exclude is decided on the resolved id only, so the same
+// plant gives the same answer under its id, its alias, its botanical or its common name. A name that does not resolve to one
+// plant is listed apart: no verdict is invented for it. -> checkPlantChoices' shape + { members, ambiguous, unknown }
+export function checkProposalChoices(p, choices, store) {
+  const C = canonicalChoices(choices, store) || { excluded: [], required: [], favorite: [] }, members = ((p && p.members) || []).map((m) => ({ ref: m.ref || null, ...resolveMemberPlant(store, m) }));
+  const out = checkPlantChoices(members.map((x) => x.plantId), C);
+  return { ...out, members, ambiguous: members.filter((x) => x.status === 'ambiguous').map((x) => ({ given: x.given, matches: x.matches, excludedAmong: x.matches.filter((id) => C.excluded.includes(id)) })), unknown: members.filter((x) => x.status === 'unknown').map((x) => x.given) };
+}

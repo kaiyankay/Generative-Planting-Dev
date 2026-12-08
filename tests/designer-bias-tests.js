@@ -6,7 +6,7 @@
 //   Exclude       an exclusion: the rule path leaves it out of every candidate; a model's submission naming it is refused
 // The designer's own choices are never changed by either path.
 import { mainMallCase, CLOCK, X } from '../lab/place/main-mall-case.js';
-import { readPlantChoices, plantChoicesForModel, checkPlantChoices, PLANT_CHOICE_RULES, FAVOURITES_KEY } from '../src/mix/prefs.js';
+import { readPlantChoices, plantChoicesForModel, checkPlantChoices, checkProposalChoices, resolveMemberPlant, PLANT_CHOICE_RULES, FAVOURITES_KEY } from '../src/mix/prefs.js';
 import { buildCandidates } from '../src/mix/candidates.js';
 import { runMixTool } from '../src/mix/tools.js';
 import { mixContextForModel, runMixTurn } from '../src/mixui/live.js';
@@ -65,6 +65,52 @@ await T('a whole mix turn with a MOCK provider: the context it sends carries the
   const f0 = fetches, out = await runMixTurn({ provider, session: s, text: 'a calm row', sessionId: 'mock', turnId: 't1' });
   eq(sent[0].context.designerNotes.plantChoices.exclude.map((x) => x.plantId), [KAT], 'sent with the first round'); eq(out.rejected.map((x) => [x.name, x.code, x.by]), [['submitMixProposal', 'EXCLUDED_PLANT', 'page']], 'refused by the page');
   yes(sent[1].toolResults[0].ok === false && /excluded/.test(sent[1].toolResults[0].content.error.message), 'the model is told why'); eq([out.proposalsTaken, fetches - f0], [false, 0], 'nothing taken, no network');
+});
+// ---- FINAL TARGETED FIX · F03: one plant, one answer, whatever form it is handed in under ----------------------------------------
+const P0 = s.store.plant(KAT), aliasId = Object.keys(s.store.idAliases || {}).find((k) => s.store.idAliases[k] === KAT) || null;
+const commonOf = (id) => { const p = s.store.plant(id); return [...(p.commonNames || []), ...(p.aliases || [])].find((n) => { const r = s.store.resolve(n); return r.matches.length === 1 && r.matches[0] === id && r.status !== 'ambiguous'; }) || null; };
+const sciOf = (id) => { const p = s.store.plant(id), n = p.scientificName || p.name, r = s.store.resolve(n); return r.matches.length === 1 && r.matches[0] === id ? n : p.name; };
+// the Katsura submission with its one member handed in another way (only the member's identity differs)
+const as = (sub, from, ident) => { const x = JSON.parse(JSON.stringify(sub)); for (const p of x.proposals) for (const m of p.members) if (m.plantId === from) { delete m.plantId; delete m.plantName; Object.assign(m, ident); m.knowledgeRefs = []; } for (const p of x.proposals) for (const pm of (p.placement && p.placement.members) || []) pm.knowledgeRefs = []; return x; };
+const forms = [['id', { plantId: KAT }], ['botanical name', { plantName: sciOf(KAT) }], ['common name', { plantName: commonOf(KAT) }], ...(P0.aliases || []).filter((n) => n !== commonOf(KAT)).map((n) => ['alias', { plantName: n }]), ...(aliasId ? [['id alias', { plantId: aliasId }]] : [])];
+const submit = async (sub) => { try { return { r: await runMixTool(s, 'submitMixProposal', sub, { by: 'model', turn: { newPlants: new Map() }, userTexts: [] }) }; } catch (e) { return { e }; } };
+
+await T('Exclude holds under every form of the same plant: id, botanical name, common name, every alias → EXCLUDED_PLANT, board unchanged', async () => {
+  yes(forms.length >= 5, 'id + botanical + common + at least two aliases: ' + JSON.stringify(forms));
+  yes(commonOf(KAT), 'a common name of Katsura that resolves to it alone: ' + JSON.stringify(P0.commonNames)); s.setPlantChoices(() => readPlantChoices(plantUse, storage)); const before = s.proposals.map((m) => m.id), seen = [];
+  for (const [how, ident] of forms) { const sub = as(katsura, KAT, ident), R = resolveMemberPlant(s.store, sub.proposals[0].members[0]); eq([R.status, R.plantId], ['resolved', KAT], `${how} resolves to the canonical id`);
+    const { e } = await submit(sub); seen.push([how, Object.values(ident)[0], e ? e.code : 'TAKEN']); }
+  eq(seen.map((x) => x[2]), forms.map(() => 'EXCLUDED_PLANT'), 'every form refused: ' + JSON.stringify(seen)); eq(s.proposals.map((m) => m.id), before, 'board unchanged');
+});
+await T('an id alias is the same plant: excluded under its canonical id, refused when handed in under the alias, and the other way round', async () => {
+  const [alias, canon] = Object.entries(s.store.idAliases || {}).find(([k, v]) => k !== v && s.store.plant(v)) || []; yes(alias, 'the base holds an id alias');
+  const one = (ex, id) => checkProposalChoices({ members: [{ plantId: id }] }, { excluded: [ex], required: [ex], favorite: [ex] }, s.store);
+  for (const [ex, id] of [[canon, alias], [alias, canon], [canon, canon]]) { const r = one(ex, id); eq([r.excluded, r.required, r.favorite], [[canon], [canon], [canon]], `choice ${ex} · member ${id}`); }
+  s.setPlantChoices(() => readPlantChoices({ [canon]: 'excluded' }, storage)); const before = s.proposals.map((m) => m.id), { e } = await submit(as(katsura, KAT, { plantId: alias }));
+  yes(e && e.code === 'EXCLUDED_PLANT', `${alias} → ${canon}: ${e ? e.code : 'taken'}`); eq(s.proposals.map((m) => m.id), before, 'board unchanged');
+});
+await T('Must include and Favorite are read on the resolved id too: the same plant by name counts as placed / used', async () => {
+  const name = sciOf(MUST), favName = commonOf(FAV) || sciOf(FAV), C2 = { excluded: [], required: [MUST], favorite: [FAV] };
+  const p = { members: [{ ref: 'a', plantName: name }, { ref: 'b', plantName: favName }] }, r = checkProposalChoices(p, C2, s.store);
+  eq([r.required, r.missing, r.favorite], [[MUST], [], [FAV]], `${name} / ${favName} by name`);
+  const byId = checkProposalChoices({ members: [{ plantId: MUST }, { plantId: FAV }] }, C2, s.store); eq([byId.required, byId.missing, byId.favorite], [r.required, r.missing, r.favorite], 'the same answer by id');
+  const none = checkProposalChoices({ members: [{ plantName: sciOf(KAT) }] }, C2, s.store); eq(none.missing.map((x) => x.plantId), [MUST], 'left out is said');
+});
+await T('a name that does not resolve to one plant gets no invented verdict: an ambiguous name is refused whole, an unknown name is a new name, not an excluded one', async () => {
+  // a name of the base that stands for several plants (a genus name the cultivars share, e.g. "Geranium")
+  let amb = null; for (const p of s.store.plantList) { for (const n of [(p.scientificName || '').split(' ')[0], p.scientificName, ...(p.commonNames || []), ...(p.aliases || [])].filter(Boolean)) { const r = s.store.resolve(n); if (r.status === 'ambiguous' && r.matches.length > 1) { amb = { n, r }; break; } } if (amb) break; }
+  const unk = checkProposalChoices({ members: [{ plantName: 'Plantus inventus' }] }, { excluded: [KAT], required: [], favorite: [] }, s.store); eq([unk.excluded, unk.unknown], [[], ['Plantus inventus']], 'unknown');
+  yes(amb, 'the base holds a name of several plants');
+  const ex = amb.r.matches[0], ch = checkProposalChoices({ members: [{ plantName: amb.n }] }, { excluded: [ex], required: [], favorite: [] }, s.store); eq([ch.excluded, ch.ambiguous[0].excludedAmong], [[], [ex]], 'ambiguous: listed, no verdict');
+  s.setPlantChoices(() => readPlantChoices({ [ex]: 'excluded' }, storage)); const before = s.proposals.map((m) => m.id), { r, e } = await submit(as(katsura, KAT, { plantName: amb.n }));
+  yes(e || (r && !r.taken), `"${amb.n}" (${amb.r.matches.join(', ')}) was taken into the board`); eq(s.proposals.map((m) => m.id), before, 'board unchanged');
+});
+await T('a model edit of a palette mix that brings in an excluded plant by name is refused; the designer\'s own edit is theirs (Manual)', async () => {
+  const mix = s.mixes.find((m) => s.palette.includes(m.id) && !m.members.some((x) => x.plantId === KAT)); yes(mix, 'a palette mix without Katsura'); const mem = mix.members[mix.members.length - 1], rev = mix.revision;
+  s.setPlantChoices(() => readPlantChoices(plantUse, storage)); let err = null;
+  for (const nm of [sciOf(KAT), commonOf(KAT)]) { err = null; try { await runMixTool(s, 'previewReplaceByName', { mixId: mix.id, memberId: mem.id, name: nm }, { by: 'model', turn: { newPlants: new Map() }, userTexts: [] }); } catch (e) { err = e; } yes(err && err.code === 'EXCLUDED_PLANT', `model by "${nm}": ${err ? err.code : 'not refused'}`); }
+  const own = await runMixTool(s, 'previewReplaceByName', { mixId: mix.id, memberId: mem.id, name: commonOf(KAT) }, { turn: { newPlants: new Map() } }); yes(own.ok, 'the designer may still do it: ' + JSON.stringify(own.errors));
+  eq(s.mixes.find((m) => m.id === mix.id).revision, rev, 'previews only: the mix is unchanged');
 });
 await T('the designer\'s choices are never changed by either path', () => { eq(JSON.stringify(plantUse), snapUse, 'Project use'); eq(storage.getItem(FAVOURITES_KEY), snapFav, 'favourites'); });
 
