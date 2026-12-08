@@ -52,8 +52,11 @@ export function installCplan(ComposeUI) {
       return { parts, legend: [...leg.values()].sort((a, b) => b.plants - a.plants || a.abbr.a.localeCompare(b.abbr.a)), groups, plants: plants.length };
     },
     // the outline of the ground of a placement, as rings in metres (outer rings and holes, even-odd); null for a row
+    // GATE B · a placement held as a trial is not in the plan yet: its drawing is made from the trial's own assignment (a row has
+    // no ground of its own, a pattern its region), never from the whole bed, whose paper would cover the placements beneath it
+    cpAsg(id) { const a = this.P.plan.get(id); if (a) return a; const H = this.held; return H && H.kind === 'trial' && H.pv && H.pv.assignment && H.pv.assignment.id === id ? H.pv.assignment : null; },
     cpRings(id, L) {
-      const P = this.P, a = P.plan.get(id), res = P.results.get(id), g = res && res.geometry; if (g && g.kind === 'line') return null; if (a && a.pattern === 'row') return null;
+      const P = this.P, a = this.cpAsg(id), res = P.results.get(id), g = res && res.geometry; if (g && g.kind === 'line') return null; if (a && a.pattern === 'row') return null;
       const mp = (a && a.region && (a.region.coordinates || a.region)) || null; let polys = Array.isArray(mp) && mp.length && Array.isArray(mp[0]) && Array.isArray(mp[0][0]) && Array.isArray(mp[0][0][0]) ? mp : null;
       if (!polys) { const ids = new Set((a && a.bedIds) || L.map((q) => q.bedId).filter(Boolean)); polys = []; for (const b of P.out.beds) if (ids.has(b.bedId)) { const c = b.geometry.coordinates; (b.geometry.type === 'Polygon' ? [c] : c).forEach((poly) => polys.push(poly)); } }
       const rings = []; for (const poly of polys) for (const r of poly) if (r && r.length > 2) rings.push(r); return rings.length ? rings : null;
@@ -64,7 +67,7 @@ export function installCplan(ComposeUI) {
       let root = el.firstElementChild; if (!root || !root.hasAttribute('data-cplan-g') || !this._cpParts) { el.innerHTML = ''; root = document.createElementNS(NS, 'g'); root.setAttribute('data-cplan-g', ''); el.append(root); this._cpParts = new Map(); }
       const by = new Map(); for (const q of plants) { const id = q.assignmentId || '·'; (by.get(id) || by.set(id, []).get(id)).push(q); }
       for (const [id, part] of this._cpParts) if (!by.has(id)) { part.g.remove(); this._cpParts.delete(id); }
-      const P = this.P, order = (id) => { const a = P.plan.get(id); return (a && a.pattern === 'row' ? 1e6 : 0) + (a ? a.order || 0 : 5e5); }, ids = [...by.keys()].sort((a, b) => order(a) - order(b)); let moved = false;
+      const P = this.P, order = (id) => { const a = this.cpAsg(id); return (a && a.pattern === 'row' ? 1e6 : 0) + (a ? a.order || 0 : 5e5); }, ids = [...by.keys()].sort((a, b) => order(a) - order(b)); let moved = false;
       ids.forEach((id, i) => { const L = by.get(id); let cs = 0; for (const q of L) cs += q.x * 13.1 + q.y * 7.3 + q.radiusM * 3.7; const a = P.plan.get(id), sig = [L.length, Math.round(cs * 100), L[0].id, L[L.length - 1].id, a ? a.mixId + '@' + a.mixRevision : ''].join('|');
         let part = this._cpParts.get(id); if (!part) { const g = document.createElementNS(NS, 'g'); g.setAttribute('data-cplan-asg', id); part = { id, g, sig: null, zb: null, n: 0 }; this._cpParts.set(id, part); moved = true; }
         if (part.sig !== sig) { part.sig = sig; part.arr = L.slice(); part.rings = this.cpRings(id, L); part.dirty = true;

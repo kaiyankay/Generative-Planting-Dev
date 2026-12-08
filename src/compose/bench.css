@@ -50,6 +50,9 @@
 #app[data-bench="1"] #cmptools .vb-check { border-radius: 8px; width: 100%; padding: 6px 8px; } #app[data-bench="1"] #cmptools .vb-check i { width: 14px; font-style: normal; color: #496c40; }
 #app[data-bench="1"] #cmptools .vb-note { font-size: 10.5px; color: #8a7a4a; padding: 6px 8px 2px; }
 #app[data-bench="1"] #cmptrial { top: calc(var(--wb-top) + 46px); z-index: 6; max-width: calc(100% - 2 * (var(--wb-side) + 60px)); }
+/* GATE B · with the Inspector open the trial bar keeps to the plan beside it (between the tool rail and the Inspector) */
+#app[data-bench="1"] #cmpwork[data-insp="1"] #cmptrial { left: calc((100% - var(--wb-right) - var(--wb-side) + 66px) / 2); max-width: calc(100% - var(--wb-right) - var(--wb-side) - 66px - 20px); }
+#app[data-bench="1"] #cmpwork[data-insp="1"]:has(#cmpopts:not([hidden])) #cmptrial { left: calc((100% - var(--wb-right) - var(--wb-side) + 270px) / 2); max-width: calc(100% - var(--wb-right) - var(--wb-side) - 270px - 20px); }
 
 /* RIGHT · the Inspector, while something is selected */
 #app[data-bench="1"] #cmpright { top: var(--wb-top); right: var(--wb-side); width: var(--wb-right); max-height: calc(100% - var(--dock-h) - 2 * var(--wb-top) - 16px); border-radius: 12px; box-shadow: 0 2px 12px #273c2414; }
@@ -111,6 +114,7 @@
 
 /* the line of help and the sums stand over the dock; the command bar opens only when asked for */
 #app[data-bench="1"] #cmpnote { bottom: calc(var(--dock-h) + 22px); width: min(620px, calc(100% - 2 * (var(--wb-side) + 60px))); }
+#app[data-bench="1"] #cmpwork[data-insp="1"] #cmpnote { left: calc((100% - var(--wb-right) - var(--wb-side) + 66px) / 2); width: min(620px, calc(100% - var(--wb-right) - var(--wb-side) - 66px - 20px)); }   /* GATE B · beside the Inspector, not under it */
 #app[data-bench="1"] #cmpnote .cmdbar[hidden] { display: none; }
 #app[data-bench="1"] .cx.toast { bottom: calc(var(--dock-h) + 64px); }
 #app[data-bench="1"] #cmpnote .view-note:empty { display: none; }
@@ -128,3 +132,5 @@
 .pitop .spaceback { font-size: 11.5px; color: #496c40; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; margin-right: 4px; }
 .pitop[data-space] .brand small { color: #496c40; }
 #intro a.way.example { text-decoration: none; border-style: dashed; background: #fbfcf9; } #intro a.way.example:hover { border-color: #9fb394; }
+/* GATE B · the one Apply / Discard of a trial stays in reach while its Inspector panel is scrolled (short windows) */
+#app[data-bench="1"] #cmpinsp .section.refine > .inline:has(> [data-act="refineApply"], > [data-act="heldApply"]) { position: sticky; bottom: -12px; z-index: 1; margin-bottom: -12px; padding: 8px 0 12px; background: #fff; box-shadow: 0 -8px 10px -8px #273c2426; }
