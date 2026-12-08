@@ -15,11 +15,11 @@ export const stageOf = (ui) => (ui.intro && ui.intro.open ? 'intro' : ui.S.step 
 // keyboard find the same thing everywhere. The current stage is marked aria-current="step" and class "active".
 export function flowButtons(ui, current = stageOf(ui)) {
   return STAGES.map(([id, num, label, tip]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.flow = id; b.dataset.stage = id; b.title = tip; if (id === current) { b.setAttribute('aria-current', 'step'); b.className = 'active'; }
-    if (num) { const i = document.createElement('i'); i.textContent = num; b.append(i, ' '); } const s = document.createElement('span'); s.textContent = label; b.append(s); b.addEventListener('click', () => { if (id !== stageOf(ui)) ui.setStage(id); }); return b; });
+    if (num) { const i = document.createElement('i'); i.textContent = num; b.append(i, ' '); } const s = document.createElement('span'); s.textContent = label; s.dataset.t = label; b.append(s); b.addEventListener('click', () => { if (id !== stageOf(ui)) ui.setStage(id); }); return b; });
 }
 export function flowNav(ui, current) { const n = document.createElement('nav'); n.className = 'workflow'; n.setAttribute('aria-label', 'Project stages'); n.append(...flowButtons(ui, current)); return n; }
 // the same as a string, for pages that are written as HTML (their click handler calls ui.setStage(dataset.stage))
-export const flowHtml = (ui, current = stageOf(ui)) => `<nav class="workflow" aria-label="Project stages">${STAGES.map(([id, num, label, tip]) => `<button type="button" data-act="stage" data-stage="${id}" data-flow="${id}" title="${tip}"${id === current ? ' class="active" aria-current="step"' : ''}>${num ? `<i>${num}</i> ` : ''}<span>${label}</span></button>`).join('')}</nav>`;
+export const flowHtml = (ui, current = stageOf(ui)) => `<nav class="workflow" aria-label="Project stages">${STAGES.map(([id, num, label, tip]) => `<button type="button" data-act="stage" data-stage="${id}" data-flow="${id}" title="${tip}"${id === current ? ' class="active" aria-current="step"' : ''}>${num ? `<i>${num}</i> ` : ''}<span data-t="${label}">${label}</span></button>`).join('')}</nav>`;
 
 // ONE TOP BAR for every stage (R3.1 corrective): the brand (back to the Intro), the six stages, and on the right what the stage
 // adds plus the state of the assistant, kept light. Stage 03 must not look like another application than 02 or 04.
@@ -33,7 +33,11 @@ export function topBar(ui, current = stageOf(ui), ...right) {
   const st = document.createElement('span'); st.className = 'aistate'; st.dataset.aiState = pv && pv.live ? 'live' : 'offline'; st.textContent = pv && pv.live ? 'AI connected' : 'AI offline'; st.title = (pv && (pv.detail || pv.label)) || 'No model is connected. Nothing is sent anywhere.';
   if (space) { const back = document.createElement('a'); back.className = 'spaceback'; back.href = location.pathname; back.dataset.spaceBack = ''; back.title = 'Leave the example. Your own project is as you left it: the example is kept apart from it.'; back.textContent = 'My project'; side.append(back); }
   brand.title = `Planting Intelligence · ${sm.textContent} · Intro`; const pm = projectMenu(ui); if (pm) pm.querySelector('.pmbtn').title = sm.textContent;
-  side.append(...[...right.flat(), pm, st].filter(Boolean)); el.append(brand, flowNav(ui, current), side); return el;
+  side.append(...[pm, st].filter(Boolean)); el.append(brand, flowNav(ui, current), side);
+  // FINAL REFINEMENT: what a stage adds (Display / Fit / Reset, Undo / History / Schedule, the view of 01 and 02) is no longer in the
+  // header, where it pushed the six stages sideways. It stands in one workspace tool row under the header, top right, on every stage.
+  const tools = right.flat().filter(Boolean); if (tools.length) { const wt = document.createElement('div'); wt.className = 'wtools'; wt.setAttribute('role', 'toolbar'); wt.setAttribute('aria-label', 'Workspace tools'); tools.forEach((t, i) => { if (i) { const sp = document.createElement('i'); sp.className = 'wsep'; sp.setAttribute('aria-hidden', 'true'); wt.append(sp); } wt.append(t); }); el.append(wt); }
+  return el;
 }
 // THE PROJECT MENU (R3.2): what is done to the project as a whole lives in one place on every stage, not in a tool panel of 02.
 // Export and import of the design file, the Spatial Design output, reset of the design, and the way to a new project.

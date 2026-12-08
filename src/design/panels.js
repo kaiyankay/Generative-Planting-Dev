@@ -34,7 +34,7 @@ export function renderFlow(ui) {
   // the shared top bar (project/flow.js) for 01 and 02; Display, Fit and Reset of the page stand on its right
   const bar = (stage === 'site' || stage === 'spatial') && !ui.legacyNav && ui.app.dataset.ui !== '0', key = bar ? [stage, ui.project.started, ui.project.d.name || ''].join('|') : '';
   ui.topEl.hidden = !bar; ui.app.dataset.top = bar ? '1' : '0';
-  if (key !== ui._topKey) { ui._topKey = key; const tools = ui.app.querySelector('#tools'); if (bar) ui.topEl.replaceChildren(topBar(ui, stage, tools)); else { if (tools && tools.parentNode !== ui.app) ui.app.append(tools); ui.topEl.replaceChildren(); } }
+  if (key !== ui._topKey) { ui._topKey = key; const tools = ui.app.querySelector('#tools'), views = ui.app.querySelector('#views'); if (bar) ui.topEl.replaceChildren(topBar(ui, stage, views, tools)); else { for (const e of [views, tools]) if (e && e.parentNode !== ui.app) ui.app.append(e); ui.topEl.replaceChildren(); } }
   ui.modes.hidden = stage !== 'spatial' || S.view === 'section';
   const order = MODES.map((m) => m[0]);
   const tabs = h('div', { class: 'mtabs', role: 'tablist', 'aria-label': 'Spatial Design mode', onkeydown: (e) => { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; e.preventDefault(); const next = order[(order.indexOf(mode) + (e.key === 'ArrowRight' ? 1 : order.length - 1)) % order.length]; ui.setSpatialMode(next); const t = ui.modes.querySelector(`[data-step="${next}"]`); if (t) t.focus(); } },
