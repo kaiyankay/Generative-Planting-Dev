@@ -40,7 +40,7 @@ const minBtn = (ui) => ui.h('button', { class: 'x', 'aria-label': ui.insp.min ? 
 // ================================================================ CONDITIONS
 function conditionsHead(ui) {
   const h = ui.h, ws = ui.ws, ids = ui.scopeIds(), st = ws.scopeStats(ui.S.sel.length && ui.legendScope !== 'site' ? ui.S.sel : null), hasSel = ui.S.sel.length > 0 && ui.S.sel.length < ui.allIds().length;
-  return h('header', {}, h('div', { class: 'ttl' }, h('h2', { 'data-inspector-title': '' }, 'Conditions'), h('span', { class: 'num', 'data-inspector-area': '', title: `${ws._cells(ids).length} cells of 1 m` }, `${ui.scopeLabel()} · ${ui.fmt(st.areaM2, 0)} m²`)),
+  return h('header', {}, h('div', { class: 'ttl' }, h('h2', { 'data-inspector-title': '' }, 'Conditions'), h('span', { class: 'num', 'data-inspector-area': '', title: `${ws._cells(ids).length} cells of 1 m` }, `${ui.scopeLabel()} · ${ui.fmt(st.areaM2, 0)}\u00a0m²`)),
     h('div', { class: 'sub' }, ws.scenario.assumption ? h('span', { class: 'st user_defined', title: ws.scenario.description }, 'demo scenario') : null,
       hasSel ? h('button', { class: 'link', 'data-scope-toggle': '', title: 'Read the figures for the selection or for the whole site. The drawing shows every lawn either way.', onclick: () => { ui.legendScope = ui.legendScope === 'site' ? 'focus' : 'site'; ui.applyAll(); } }, ui.legendScope === 'site' ? 'show selection' : 'show whole site') : null),
     minBtn(ui));
@@ -50,14 +50,14 @@ function conditions(ui, el) {
   else classes(ui, el, ui.scopeIds());      // the legend of what is on the map comes first; the single conditions follow
   const h = ui.h, ws = ui.ws, ids = ui.scopeIds(), cells = ws._cells(ids), g = ws.grid, items = cells.map((c) => ({ cell: c, areaM2: c.areaM2 })), st = conditionStats(g, items), cov = ws.coverage(ids), total = st.areaM2 || 1;
   const num = (f, d = 1, unit = '') => { const s = st.numeric[f]; return s && s.mean != null ? { text: `${ui.fmt(s.mean, d)}${unit}`, sub: `${ui.fmt(s.min, d)}–${ui.fmt(s.max, d)}` } : null; };
-  const catText = (by) => Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, a]) => `${k} ${pct(a / total)} %`).join(' · ');
+  const catText = (by) => Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, a]) => `${k} ${pct(a / total)}\u00a0%`).join(' · ');
   // value of every field in the scope: { text, sub, known: 0..1 }
   const read = (f) => {
-    if (f.id === 'sunExposure') { const v = num('sunExposure', 1, ' h'); return { ...v, known: 1 }; }
-    if (f.id === 'underCrown') return { text: `${ui.fmt(st.underCrownAreaM2, st.underCrownAreaM2 < 100 ? 1 : 0)} m²`, sub: `${pct(st.underCrownAreaM2 / total)} %`, known: 1 };
-    if (f.id === 'slope') return { ...num('slope', 1, ' %'), known: 1 };
-    if (f.id === 'elevation') return { ...num('elevation', 1, ' m'), known: 1 };
-    if (f.origin === 'model') { const v = num(f.id, 1, ' m'); return v ? { ...v, known: 1 } : { text: '—', known: 0 }; }
+    if (f.id === 'sunExposure') { const v = num('sunExposure', 1, '\u00a0h'); return { ...v, known: 1 }; }
+    if (f.id === 'underCrown') return { text: `${ui.fmt(st.underCrownAreaM2, st.underCrownAreaM2 < 100 ? 1 : 0)}\u00a0m²`, sub: `${pct(st.underCrownAreaM2 / total)}\u00a0%`, known: 1 };
+    if (f.id === 'slope') return { ...num('slope', 1, '\u00a0%'), known: 1 };
+    if (f.id === 'elevation') return { ...num('elevation', 1, '\u00a0m'), known: 1 };
+    if (f.origin === 'model') { const v = num(f.id, 1, '\u00a0m'); return v ? { ...v, known: 1 } : { text: '—', known: 0 }; }
     if (f.origin === 'soil') { const L = cov.layers[f.id], k = L.knownFraction; if (!k) return { known: 0 }; const n = st.numeric[f.id], c = st.category[f.id]; return { text: n ? `${f.id === 'soilPH' ? 'pH ' : ''}${ui.fmt(n.mean, 1)}${f.unit === 'm' ? ' m' : ''}` : catText(c.valuesByAreaM2), sub: n && n.min !== n.max ? `${ui.fmt(n.min, 1)}–${ui.fmt(n.max, 1)}` : null, known: k, evidence: L.byEvidenceM2 }; }
     const L = cov.custom && cov.custom[f.key], k = L ? L.knownFraction : 0; if (!k) return { known: 0 };
     const by = {}; let sum = 0, w = 0; for (const c of cells) { const v = g.value(c, f.id); if (v === null || v === undefined || v === '') continue; if (typeof v === 'number') { sum += v * c.areaM2; w += c.areaM2; } else by[v] = (by[v] || 0) + c.areaM2; }
@@ -78,7 +78,7 @@ function conditions(ui, el) {
         f.origin === 'model' ? h('p', {}, f.source, f.id === 'sunExposure' ? ` Shown: ${sunDay}, ${sunVar}. One clear-sky day, not a year.` : '') : null,
         f.origin === 'model' ? h('p', {}, h('span', { class: 'st ' + f.status }, f.status), ' covers the whole area · read only') : null,
         f.editable && state === 'unknown' ? h('p', {}, 'No record covers this area. It stays unknown until you say otherwise; nothing is filled in.') : null,
-        f.editable && state !== 'unknown' ? h('p', {}, `Known on ${pct(v.known)} % of this area`, v.evidence ? ': ' + Object.entries(v.evidence).map(([k, a]) => `${k} ${ui.fmt(a, 0)} m²`).join(', ') : '', ws.scenario.assumption ? '. Demo values are assumptions, not observations.' : '.') : null,
+        f.editable && state !== 'unknown' ? h('p', {}, `Known on ${pct(v.known)} % of this area`, v.evidence ? ': ' + Object.entries(v.evidence).map(([k, a]) => `${k} ${ui.fmt(a, 0)}\u00a0m²`).join(', ') : '', ws.scenario.assumption ? '. Demo values are assumptions, not observations.' : '.') : null,
         f.temporalContext ? h('p', {}, `Applies: ${f.temporalContext}`) : null));
       put(list, row);
     }
@@ -86,8 +86,8 @@ function conditions(ui, el) {
     put(vals, h('h3', {}, glabel, gid === 'soil' && !SOIL_INPUTS.slice(0, 5).some((s) => cov.layers[s.layer].knownFraction > 0) ? h('small', { 'data-soil-status': 'unknown' }, 'no test or observation yet') : null), list);
   }
   // the single values of the scope are a second reading: one line, opened on demand (they stay open while one is being edited)
-  const open = !!ui.insp.values || !!ui.fieldRef, sun = num('sunExposure', 1, ' h'), sl = num('slope', 1, ' %');
-  put(el, h('button', { class: 'valtoggle', 'data-values-toggle': '', 'aria-expanded': String(open), onclick: () => { ui.insp.values = !open; ui.refresh(); } }, h('span', {}, 'Values on this ground'), h('small', {}, [sun ? 'sun ' + sun.text : null, sl ? 'slope ' + sl.text : null].filter(Boolean).join(' · ')), h('i', { 'aria-hidden': 'true' }, open ? '–' : '+')));
+  const open = !!ui.insp.values || !!ui.fieldRef, sun = num('sunExposure', 1, '\u00a0h'), sl = num('slope', 1, '\u00a0%');
+  put(el, h('button', { class: 'valtoggle', 'data-values-toggle': '', 'aria-expanded': String(open), onclick: () => { ui.insp.values = !open; ui.refresh(); } }, h('span', {}, 'Values on this ground'), h('small', {}, [sun ? 'sun\u00a0' + sun.text : null, sl ? 'slope\u00a0' + sl.text : null].filter(Boolean).join(' · ')), h('i', { 'aria-hidden': 'true' }, open ? '–' : '+')));
   if (open) put(el, vals);
   if (ui.rawField) classes(ui, el, ids);
 }
@@ -100,14 +100,17 @@ function classes(ui, el, ids) {
   const groups = (a) => { if (a.limits) { const L = a.limits, u = a.unit ? ' ' + a.unit : ''; return [`under ${L[0]}${u}`, ...L.slice(1).map((v, k) => `${L[k]}–${v}${u}`), `${L[L.length - 1]}${u} or more`]; } const d = axisDef(a.field, X); return (a.groups || d.order || []).map((k) => (d.labels && d.labels[k]) || String(k).replace(/_/g, ' ')); };
   put(el, h('div', { class: 'scheme', 'data-scheme-card': ws.scheme },
     h('div', { class: 'schead' }, h('h3', { class: 'ch first' }, SCHEMES[ws.scheme].label), h('button', { class: 'link', 'data-edit-rule': '', title: 'Fields and limits of this classification', onclick: () => ui.openTool('classify') }, 'Edit rules')),
-    h('p', { class: 'scmean', 'data-scheme-meaning': '' }, SCHEME_MEANING[ws.scheme] || SCHEME_MEANING.custom),
-    h('dl', { class: 'scaxes', 'data-class-basis': '' }, lg.axes.flatMap((a) => [h('dt', {}, a.label), h('dd', {}, groups(a).join(' · '), a.field === 'sunExposure' ? h('small', {}, `direct sun on ${day}`) : null)])),
-    unk.length === 5 ? h('p', { class: 'scnot', 'data-soil-unknown': '' }, h('span', { class: 'st unknown' }, 'Soil unknown'), 'No soil value is recorded here, so soil takes no part.') : unk.length + part.length ? h('p', { class: 'scnot' }, h('span', { class: 'st unknown' }, 'Soil partly known'), `Outside the classes or only partly known: ${[...unk, ...part].map((x) => x.label.toLowerCase()).join(', ')}.`) : null,
-    h('p', { class: 'scnot quiet' }, 'A class groups ground with like conditions. It is not a suitability rating.')));
+    // FINAL IMPLEMENTATION (U02): the first level is the rule, its result and the unknowns; what the rule means and sorts by opens on demand
+    unk.length === 5 ? h('p', { class: 'scnot', 'data-soil-unknown': '', title: 'No soil value is recorded here, so soil takes no part.' }, h('span', { class: 'st unknown' }, 'Soil unknown')) : unk.length + part.length ? h('p', { class: 'scnot', title: `Outside the classes or only partly known: ${[...unk, ...part].map((x) => x.label.toLowerCase()).join(', ')}.` }, h('span', { class: 'st unknown' }, 'Soil partly known')) : null,
+    h('details', { class: 'scmore', 'data-scheme-more': '', open: ui.insp.scmore ? '' : null, ontoggle: (e) => { ui.insp.scmore = e.target.open; } }, h('summary', {}, 'How this is classed'),
+      h('p', { class: 'scmean', 'data-scheme-meaning': '' }, SCHEME_MEANING[ws.scheme] || SCHEME_MEANING.custom),
+      h('dl', { class: 'scaxes', 'data-class-basis': '' }, lg.axes.flatMap((a) => [h('dt', {}, a.label), h('dd', {}, groups(a).join(' · '), a.field === 'sunExposure' ? h('small', {}, `direct sun on ${day}`) : null)])),
+      unk.length === 5 ? h('p', { class: 'scnot' }, 'No soil value is recorded here, so soil takes no part.') : null,
+      h('p', { class: 'scnot quiet' }, 'A class groups ground with like conditions. It is not a suitability rating.'))));
   const list = h('ul', { class: 'crows', 'data-classes': '', 'data-scheme': ws.scheme, 'data-partial': String(lg.partial) });
   const row = (c) => { const on = ui.classFocus === c.classId, li = h('li', { class: 'crow' + (c.present ? '' : ' absent') + (on ? ' on' : ''), 'data-class': c.classId, 'data-class-key': c.classKey },
     h('button', { class: 'cbtn', 'aria-pressed': String(on), 'aria-expanded': String(on), disabled: c.present ? null : true, title: c.present ? 'Click to show this class on the drawing; click again to clear' : 'Not present in this area', onclick: () => ui.pickClass(on ? null : c.classId) },
-      h('i', { class: 'sw' + (c.hasUnknown ? ' unk' : ''), style: `background-color:${classColor(c.number)}` }), h('b', {}, c.classId), h('span', { class: 'cl', title: c.label }, shortLabel(c)), h('span', { class: 'num' }, c.present ? `${ui.fmt(c.areaM2, c.areaM2 < 100 ? 1 : 0)} m²` : '—'), h('span', { class: 'num pc' }, c.present ? pct(c.share) + ' %' : '')));
+      h('i', { class: 'sw' + (c.hasUnknown ? ' unk' : ''), style: `background-color:${classColor(c.number)}` }), h('b', {}, c.classId), h('span', { class: 'cl', title: c.label }, shortLabel(c)), h('span', { class: 'num' }, c.present ? `${ui.fmt(c.areaM2, c.areaM2 < 100 ? 1 : 0)}\u00a0m²` : '—'), h('span', { class: 'num pc' }, c.present ? pct(c.share) + '\u00a0%' : '')));
     if (on) put(li, h('div', { class: 'fd', 'data-class-detail': c.classId }, h('ul', {}, c.conditions.map((k) => h('li', {}, k.label, k.unknown ? ' (unknown here)' : ''))), h('p', {}, `${c.cellCount} cells · ${ui.fmt(c.areaM2, 1)} m² in ${ui.scopeLabel() === 'Whole site' ? 'the whole site' : ui.scopeLabel()}. A group of like conditions, not a suitability.`)));
     return li; };
   for (const c of present) put(list, row(c));
@@ -119,19 +122,19 @@ function classes(ui, el, ids) {
 function bedsHead(ui) {
   const h = ui.h, ws = ui.ws, sb = ui.bed(), total = ws.beds.reduce((a, b) => a + b.areaM2, 0);
   if (ui.zones) return h('header', {}, h('div', { class: 'ttl' }, h('h2', { 'data-inspector-title': '' }, 'Zones'), h('span', { class: 'num' }, sb ? sb.name : ws.beds.length ? `${plural(ws.beds.length, 'bed')}` : 'no bed yet')), h('div', { class: 'sub' }, h('span', { 'data-zones-priority': sb ? ws.bedScheme(sb).scheme : ws.scheme }, sb ? `Read by ${ws.bedScheme(sb).schemeLabel}` : `Global priority ${SCHEMES[ws.scheme].label} · conditions inside the beds`)), minBtn(ui));
-  if (sb) return h('header', {}, h('div', { class: 'ttl' }, h('i', { class: 'sw bed' }), h('input', { type: 'text', value: sb.name, title: sb.name, 'data-bed-name': sb.bedId, 'aria-label': 'Bed name', onchange: (e) => { try { ws.tools.rename(sb.bedId, e.target.value); } catch (x) { ui.hint(x.message, 'warn'); ui.refresh(); } }, onkeydown: (e) => { if (e.key === 'Enter') e.target.blur(); } }), h('span', { class: 'num', 'data-bed-area': '' }, `${ui.fmt(sb.areaM2, sb.areaM2 < 100 ? 1 : 0)} m²`)),
+  if (sb) return h('header', {}, h('div', { class: 'ttl' }, h('i', { class: 'sw bed' }), h('input', { type: 'text', value: sb.name, title: sb.name, 'data-bed-name': sb.bedId, 'aria-label': 'Bed name', onchange: (e) => { try { ws.tools.rename(sb.bedId, e.target.value); } catch (x) { ui.hint(x.message, 'warn'); ui.refresh(); } }, onkeydown: (e) => { if (e.key === 'Enter') e.target.blur(); } }), h('span', { class: 'num', 'data-bed-area': '' }, `${ui.fmt(sb.areaM2, sb.areaM2 < 100 ? 1 : 0)}\u00a0m²`)),
     h('div', { class: 'sub' }, h('span', {}, `${lawnNames(ui, sb.frameworkIds)}${sb.geometry.coordinates.length > 1 ? ` · ${sb.geometry.coordinates.length} parts` : ''}${sb.source && sb.source.demo ? ' · sample' : ''}`), ws.beds.length > 1 ? h('button', { class: 'link', 'data-all-beds': '', onclick: () => ui.selectBed(null) }, 'all beds') : null), minBtn(ui));
-  return h('header', {}, h('div', { class: 'ttl' }, h('h2', { 'data-inspector-title': '' }, 'Beds'), h('span', { class: 'num', 'data-beds-total': '' }, ws.beds.length ? `${ws.beds.length} · ${ui.fmt(total, 0)} m²` : 'none yet')),
+  return h('header', {}, h('div', { class: 'ttl' }, h('h2', { 'data-inspector-title': '' }, 'Beds'), h('span', { class: 'num', 'data-beds-total': '' }, ws.beds.length ? `${ws.beds.length} · ${ui.fmt(total, 0)}\u00a0m²` : 'none yet')),
     h('div', { class: 'sub' }, h('span', {}, ws.beds.length ? `of ${ui.fmt(ui.model.getDesignExtent('all').areaM2, 0)} m² plantable; the rest stays lawn` : 'Lawn without a bed stays lawn')), minBtn(ui));
 }
 const lawnNames = (ui, ids) => { const ls = ui.ws.lawns.filter((l) => l.ids.some((i) => ids.includes(i))); return ls.length > 2 ? `${ls.length} lawns` : ls.map((l) => l.name).join(' + '); };
-const zoneBar = (ui, shown, scope) => ui.h('div', { class: 'zbar', 'data-zone-bar': scope, role: 'img', 'aria-label': 'Share of each class by area' }, shown.map((c) => ui.h('i', { style: `flex:${Math.max(c.share, 0.004)};background-color:${c.color}`, title: `${c.classId} · ${pct(c.share)} %` })));
+const zoneBar = (ui, shown, scope) => ui.h('div', { class: 'zbar', 'data-zone-bar': scope, role: 'img', 'aria-label': 'Share of each class by area' }, shown.map((c) => ui.h('i', { style: `flex:${Math.max(c.share, 0.004)};background-color:${c.color}`, title: `${c.classId} · ${pct(c.share)}\u00a0%` })));
 // ZONES (R3.1 corrective): the scope first (all beds, or one), then what the ground in it is made of, one class to pick, and
 // the same selection handed to 03 as the design scope. Read only: no drawing tool, no bed editing here.
 function zonesInspect(ui, el) {
   const h = ui.h, ws = ui.ws, sb = ui.bed();
   put(el, h('div', { class: 'chips zscope', role: 'group', 'aria-label': 'Scope', 'data-zone-scope-pick': '' }, h('button', { class: 'chipbtn2', 'aria-pressed': String(!sb), 'data-scope-bed': '', onclick: () => ui.selectBed(null) }, 'All beds'),
-    ws.beds.map((b) => h('button', { class: 'chipbtn2', 'aria-pressed': String(!!sb && sb.bedId === b.bedId), 'data-scope-bed': b.bedId, title: `${ui.fmt(b.areaM2, 1)} m²`, onclick: () => ui.selectBed(b.bedId) }, b.name))));
+    ws.beds.map((b) => h('button', { class: 'chipbtn2', 'aria-pressed': String(!!sb && sb.bedId === b.bedId), 'data-scope-bed': b.bedId, title: `${ui.fmt(b.areaM2, 1)}\u00a0m²`, onclick: () => ui.selectBed(b.bedId) }, b.name))));
   if (sb) { const BS = ws.bedScheme(sb), cur = ws.bedPriority(sb) && BS.own ? BS.scheme : null;
     put(el, h('div', { class: 'bedprio', 'data-bed-priority': sb.bedId }, h('div', { class: 'bphead' }, h('b', {}, 'Priority for this bed'), h('small', { 'data-bed-priority-state': cur ? 'own' : 'global' }, cur ? 'its own' : 'follows global')),
       h('div', { class: 'chips', role: 'radiogroup', 'aria-label': 'Priority for ' + sb.name }, [[null, `Global · ${SCHEMES[ws.scheme].label}`], ...['habitat', 'light', 'spatial'].filter((id) => id !== ws.scheme).map((id) => [id, SCHEMES[id].label])].map(([id, label]) => h('button', { class: 'chipbtn2', role: 'radio', 'aria-checked': String(cur === id), 'aria-pressed': String(cur === id), 'data-bed-scheme': id || 'global', title: id ? SCHEMES[id].hint : 'Read this bed by the global priority', onclick: () => ui.setBedPriority(sb.bedId, id) }, label))),
@@ -149,9 +152,9 @@ function zoneRows(ui, list, scope, shown) {
   put(list, zoneBar(ui, shown, scope));
   for (const c of shown) { const on = ui.zoneClass === c.classId, full = lg.get(c.classId) || c;
     const li = h('li', { class: 'crow' + (on ? ' on' : ''), 'data-class': c.classId }, h('button', { class: 'cbtn', 'aria-pressed': String(on), 'aria-expanded': String(on), title: on ? 'Click to clear' : 'Click to show where this class lies inside ' + (scope === 'bed' ? 'the bed' : 'the beds'), onclick: () => ui.pickZone(on ? null : c.classId) },
-      h('i', { class: 'sw' + (c.hasUnknown ? ' unk' : ''), style: `background-color:${c.color}` }), h('b', {}, c.classId), h('span', { class: 'cl', title: c.label }, shortLabel(full)), h('span', { class: 'num' }, `${ui.fmt(c.areaM2, c.areaM2 < 100 ? 1 : 0)} m²`), h('span', { class: 'num pc' }, pct(c.share) + ' %')));
+      h('i', { class: 'sw' + (c.hasUnknown ? ' unk' : ''), style: `background-color:${c.color}` }), h('b', {}, c.classId), h('span', { class: 'cl', title: c.label }, shortLabel(full)), h('span', { class: 'num' }, `${ui.fmt(c.areaM2, c.areaM2 < 100 ? 1 : 0)}\u00a0m²`), h('span', { class: 'num pc' }, pct(c.share) + '\u00a0%')));
     if (on) put(li, h('div', { class: 'fd', 'data-zone-detail': c.classId }, full.conditions ? h('ul', {}, full.conditions.map((k) => h('li', {}, k.label))) : null, c.contiguousParts > 1 ? h('p', {}, `${c.contiguousParts} separate parts with the same class.`) : null,
-      (() => { const rel = bedsOfClass(ui, c.classId); return rel.length ? h('div', { class: 'relbeds', 'data-zone-beds': c.classId }, h('small', {}, `In ${rel.length} bed${rel.length === 1 ? '' : 's'}`), ...rel.map((r) => h('button', { class: 'link', 'data-zone-bed': r.bed.bedId, onclick: (e) => { e.stopPropagation(); ui.selectBed(r.bed.bedId); } }, `${r.bed.name} · ${ui.fmt(r.areaM2, r.areaM2 < 100 ? 1 : 0)} m²`))) : null; })(),
+      (() => { const rel = bedsOfClass(ui, c.classId); return rel.length ? h('div', { class: 'relbeds', 'data-zone-beds': c.classId }, h('small', {}, `In ${rel.length} bed${rel.length === 1 ? '' : 's'}`), ...rel.map((r) => h('button', { class: 'link', 'data-zone-bed': r.bed.bedId, onclick: (e) => { e.stopPropagation(); ui.selectBed(r.bed.bedId); } }, `${r.bed.name} · ${ui.fmt(r.areaM2, r.areaM2 < 100 ? 1 : 0)}\u00a0m²`))) : null; })(),
       h('button', { class: 'btn pri wide', 'data-use-scope': scope === 'bed' ? 'zone' : 'classGroup', onclick: (e) => { e.stopPropagation(); ui.useAsScope({ classId: c.classId, bedId: scope === 'bed' && ui.bed() ? ui.bed().bedId : null }); } }, scope === 'bed' ? 'Design this zone →' : `Design class ${c.classId} across ${bedsOfClass(ui, c.classId).length > 1 ? 'the beds' : 'its bed'} →`)));
     put(ul, li); }
   put(list, ul);
@@ -170,8 +173,8 @@ function beds(ui, el) {
       const n = (f, d = 1) => (o.stats.numeric[f].mean == null ? '—' : `${ui.fmt(o.stats.numeric[f].mean, d)} (${ui.fmt(o.stats.numeric[f].min, d)}–${ui.fmt(o.stats.numeric[f].max, d)})`);
       put(el, h('div', { class: 'details', 'data-details': '' },
         h('p', { class: 'note ' + (o.closure.closed ? 'ok' : 'warn'), 'data-closure': o.closure.closed ? 'closed' : 'open' }, `${o.fragmentCount} cell fragments add up to ${ui.fmt(o.closure.fragmentAreaM2, 3)} m²; the bed is ${ui.fmt(o.closure.bedAreaM2, 3)} m². ${o.closure.closed ? 'They close.' : 'Not closed.'} Cut cells count with their real part.`),
-        h('table', { class: 'kv' }, h('tr', {}, h('td', {}, 'Sun'), h('td', {}, n('sunExposure') + ' h')), h('tr', {}, h('td', {}, 'Slope'), h('td', {}, n('slope') + ' %')), h('tr', {}, h('td', {}, 'Elevation'), h('td', {}, n('elevation', 2) + ' m')), h('tr', {}, h('td', {}, 'Under crowns'), h('td', {}, `${ui.fmt(o.stats.underCrownAreaM2, 1)} m²`)),
-          h('tr', {}, h('td', {}, 'Soil'), h('td', { 'data-overlay-soil': '' }, soil.map(([label, st]) => h('div', { class: st.knownFraction ? '' : 'null' }, `${label}: `, st.knownFraction ? (st.valuesByAreaM2 ? Object.entries(st.valuesByAreaM2).map(([k, a]) => `${k} ${ui.fmt(a, 1)} m²`).join(', ') : `${ui.fmt(st.mean, 1)} (${ui.fmt(st.min, 1)}–${ui.fmt(st.max, 1)})`) : 'unknown'))))),
+        h('table', { class: 'kv' }, h('tr', {}, h('td', {}, 'Sun'), h('td', {}, n('sunExposure') + ' h')), h('tr', {}, h('td', {}, 'Slope'), h('td', {}, n('slope') + '\u00a0%')), h('tr', {}, h('td', {}, 'Elevation'), h('td', {}, n('elevation', 2) + ' m')), h('tr', {}, h('td', {}, 'Under crowns'), h('td', {}, `${ui.fmt(o.stats.underCrownAreaM2, 1)}\u00a0m²`)),
+          h('tr', {}, h('td', {}, 'Soil'), h('td', { 'data-overlay-soil': '' }, soil.map(([label, st]) => h('div', { class: st.knownFraction ? '' : 'null' }, `${label}: `, st.knownFraction ? (st.valuesByAreaM2 ? Object.entries(st.valuesByAreaM2).map(([k, a]) => `${k} ${ui.fmt(a, 1)}\u00a0m²`).join(', ') : `${ui.fmt(st.mean, 1)} (${ui.fmt(st.min, 1)}–${ui.fmt(st.max, 1)})`) : 'unknown'))))),
         h('p', { class: 'note' }, `Mean (min–max) by area. Rule ${ws.ruleVersion.slice(5)} · ${SCHEMES[ws.scheme].label} · scenario ${ws.scenario.kind === 'demo' ? 'Vancouver demo, assumed values' : 'observed data'} · site data ${ws.modelVersions.data} · bed revision ${sb.revision}.`),
         h('div', { class: 'acts wrap' }, h('button', { class: 'link', 'data-export-contract': '', title: 'The Spatial Design output for the next stage: data only, no plant is chosen in it', onclick: () => ui.exportContract() }, 'Spatial Design output (JSON)'), h('button', { class: 'link', 'data-export': '', onclick: () => ui.exportContext() }, 'Export design'))));
     }
@@ -179,7 +182,7 @@ function beds(ui, el) {
   }
   // no bed selected: the list, and in Zones view the classes inside all beds together (scope said)
   const list = h('ul', { class: 'beds', 'data-beds': '' });
-  for (const b of ws.beds) put(list, h('li', { 'data-bed': b.bedId, tabindex: '0', role: 'button', onclick: () => { if (ui.proposal || ui.drawing()) return; ui.selectBed(b.bedId); }, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ui.selectBed(b.bedId); } } }, h('i', { class: 'sw' }), h('b', {}, b.name), h('span', { class: 'num' }, `${ui.fmt(b.areaM2, b.areaM2 < 100 ? 1 : 0)} m²`), h('small', {}, `${lawnNames(ui, b.frameworkIds)}${b.geometry.coordinates.length > 1 ? ` · ${b.geometry.coordinates.length} parts` : ''}${b.source && b.source.demo ? ' · sample' : ''}`)));
+  for (const b of ws.beds) put(list, h('li', { 'data-bed': b.bedId, tabindex: '0', role: 'button', onclick: () => { if (ui.proposal || ui.drawing()) return; ui.selectBed(b.bedId); }, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ui.selectBed(b.bedId); } } }, h('i', { class: 'sw' }), h('b', {}, b.name), h('span', { class: 'num' }, `${ui.fmt(b.areaM2, b.areaM2 < 100 ? 1 : 0)}\u00a0m²`), h('small', {}, `${lawnNames(ui, b.frameworkIds)}${b.geometry.coordinates.length > 1 ? ` · ${b.geometry.coordinates.length} parts` : ''}${b.source && b.source.demo ? ' · sample' : ''}`)));
   put(el, list);
   put(el, h('div', { class: 'acts wrap' }, h('button', { class: 'btn', 'data-use-scope': 'allBeds', onclick: () => ui.useAsScope({}) }, 'Design all beds →'), h('button', { class: 'link', 'data-clear-beds': '', onclick: () => clearBeds(ui) }, 'Clear beds')));
 }

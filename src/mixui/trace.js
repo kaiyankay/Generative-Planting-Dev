@@ -53,7 +53,7 @@ function detailOf(D, id) {
   const srcLine = (cs) => { const by = new Map(); for (const c of cs) by.set(c.sourceId, (by.get(c.sourceId) || 0) + 1); return [...by].map(([sid, n]) => { const S = D.sourcesById.get(sid); return { text: `${S ? S.title : sid} · ${n} record${n === 1 ? '' : 's'}`, url: S ? S.url : null }; }); };
   if (id === 'site') {
     const unk = new Set(), not = new Set(); for (const x of V.conditions.members) { for (const u of (x.ledger && x.ledger.unknown) || []) unk.add(u.label); for (const u of (x.ledger && x.ledger.notCompared) || []) not.add(u.what); }
-    return { title: 'Site conditions', tag: 'from Spatial Design', rows: [['Scope', `${ctx.label}${ctx.areaM2 ? ` · ${m2(ctx.areaM2)} m²` : ''}`], ...(ctx.classes || []).slice(0, 6).map((c) => [`Class ${c.classId || '–'}`, `${c.label || ''} · ${m2(c.areaM2)} m² · ${Math.round(c.share * 100)} %`])],
+    return { title: 'Site conditions', tag: 'from Spatial Planning', rows: [['Scope', `${ctx.label}${ctx.areaM2 ? ` · ${m2(ctx.areaM2)} m²` : ''}`], ...(ctx.classes || []).slice(0, 6).map((c) => [`Class ${c.classId || '–'}`, `${c.label || ''} · ${m2(c.areaM2)} m² · ${Math.round(c.share * 100)} %`])],
       notes: [unk.size ? `Unknown on this ground, so not counted as fitting and not as failing: ${[...unk].join(', ').toLowerCase()}.` : 'Every condition the plant records are compared with is known on this ground.', not.size ? `Stated by the site but not compared with plant records in this version: ${[...not].join(', ').toLowerCase()}.` : null].filter(Boolean) };
   }
   if (id === 'priority') {

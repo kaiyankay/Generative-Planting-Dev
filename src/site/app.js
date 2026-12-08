@@ -191,7 +191,7 @@ function applySelection() { scene.setHighlight({ candidateIds: S.step === 'site'
 
 // ---------------------------------------------------------------- chrome
 function buildChrome() {
-  const v = $('#views'); for (const [id, label] of [['axo', 'Axo'], ['plan', 'Plan'], ['section', 'Section']]) v.append(h('button', { role: 'tab', 'data-v': id, onclick: () => { if (S.explode) { S.explode = false; if (id === S.view) { applyAll(); return; } } setView(id, true); } }, label));
+  const v = $('#views'); for (const [id, label] of [['plan', 'Plan'], ['axo', '3D'], ['section', 'Section']]) v.append(h('button', { role: 'tab', 'data-v': id, onclick: () => { if (S.explode) { S.explode = false; if (id === S.view) { applyAll(); return; } } setView(id, true); } }, label));
   v.append(h('button', { role: 'tab', 'data-explode': '', title: 'Exploded axonometric: the layers the site model is assembled from, lifted apart. A view of the same model.', onclick: () => { S.explode = true; if (S.view !== 'axo') setView('axo', true); else applyAll(); } }, 'Exploded'));
   $('#btnLayers').addEventListener('click', () => { S.layersOpen = !S.layersOpen; $('#btnLayers').setAttribute('aria-expanded', String(S.layersOpen)); $('#layers').hidden = !S.layersOpen; app.dataset.layers = S.layersOpen ? '1' : '0'; writeUrl(); requestAnimationFrame(() => design.relayout()); });
   $('#btnFit').addEventListener('click', fit); $('#btnReset').addEventListener('click', resetAll);

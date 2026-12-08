@@ -48,7 +48,7 @@ class Intro {
   start(entry) {
     const P = this.P, ui = this.ui;
     if (entry === 'create') { this.confirmNew = null; this.msg = { kind: 'warn', text: 'Creating a site from dimensions is not available in this build: the analysis needs a surveyed site model, and none is made up. Main Mall opens a real one; Import keeps your own drawings with the project.' }; this.render(true); return; }
-    if (entry === 'import') { this.confirmNew = null; this.siteInput(); return; }
+    if (entry === 'import') { if (P.started) { this.confirmNew = 'import'; this.msg = null; this.render(true); return; } this.confirmNew = null; this.siteInput(); return; }
     // a project is already saved here: opening the demo again would be a second project, so that is asked, never done silently
     if (P.started) { this.confirmNew = entry; this.msg = null; this.render(true); return; }
     if ((P.d.intro.text || '').trim() && !P.d.intro.kept) P.d.intro.kept = P.d.intro.text.trim();
@@ -82,7 +82,7 @@ class Intro {
   pick(label, kind, accept, slot = null, attr = 'data-attach') { const h = this.ui.h; return h('label', { class: 'btn file', [attr]: slot || kind }, label, h('input', { type: 'file', accept, multiple: true, onchange: (e) => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) this.attach(fs, kind, slot); } })); }
   render(force = false) {
     const ui = this.ui, h = ui.h, P = this.P, d = P.d;
-    if (this._auto) { const e = this._auto; this._auto = null; try { const t = sessionStorage.getItem('gp.intro.text'); sessionStorage.removeItem('gp.intro.text'); if (t) d.intro.text = t; } catch { /* nothing carried */ } if (!P.started && e === 'demo') { setTimeout(() => this.start('demo'), 0); return; } }
+    if (this._auto) { const e = this._auto; this._auto = null; try { const t = sessionStorage.getItem('gp.intro.text'); sessionStorage.removeItem('gp.intro.text'); if (t) d.intro.text = t; } catch { /* nothing carried */ } if (!P.started && e === 'demo') { setTimeout(() => this.start('demo'), 0); return; } if (!P.started && e === 'import') setTimeout(() => this.siteInput(), 0); }
     this.chip.hidden = !this.assembling; if (this.assembling) this.chip.textContent = `Assembling the site model · ${this.assembling}`;
     this.renderDialog();
     const key = JSON.stringify([this.open, d.entry, d.intro.kept, d.attachments, this.msg, P.urls.size, this.confirmNew]); if (!force && key === this._key) return; this._key = key;
@@ -92,24 +92,27 @@ class Intro {
     const started = P.started; let live = false; try { live = !!ui.provider.describe().live; } catch { live = false; }
     const ta = h('textarea', { id: 'introText', rows: 3, 'aria-label': 'Describe the landscape you want to design', placeholder: 'Describe the landscape you want to design…', oninput: (e) => { d.intro.text = e.target.value; P.save(); } }, d.intro.text || '');
     const atts = d.attachments.filter((a) => a.kind !== 'demo-photo' && a.kind !== 'plant-photo');
+    // FINAL IMPLEMENTATION (v2 shell, U01 / N01): the brief comes first, in the upper part of the page, with its three
+    // attachments and one send action. Under it the three ways into a site, equal and side by side. Going on with a saved project
+    // and the Composition Example are secondary links under the cards. A way that would replace the saved project is asked first.
+    const hasBrief = !!(d.intro.text || '').trim() || atts.length > 0 || !!d.intro.kept;
+    const clear = () => { for (const a of d.attachments.filter((x) => x.kind !== 'demo-photo' && x.kind !== 'plant-photo')) P.detach(a.id); d.intro.text = ''; d.intro.kept = null; this.msg = null; P.touch('intro'); this.render(true); };
     const composer = h('div', { class: 'composer' }, ta,
-      h('div', { class: 'row' }, this.pick('＋ Site photo', 'site-photo', 'image/*'), this.pick('＋ Reference image', 'reference', 'image/*'), this.pick('＋ Drawing / file', 'drawing', '.dwg,.dxf,.3dm,.vwx,.skp,.ifc,.pdf,.geojson,.json'), h('span', { class: 'sp' }), h('button', { class: 'btn', 'data-interpret': '', title: live ? 'Reads your words and files into the project brief' : 'Keeps your words and files as the project brief. Optional: a site can be opened without it.', onclick: () => this.interpret() }, live ? 'Interpret →' : 'Save brief')),
-      atts.length ? h('div', { class: 'atts', 'data-attachments': '' }, atts.map((a) => this.thumb(a))) : null);
+      atts.length ? h('div', { class: 'atts', 'data-attachments': '' }, atts.map((a) => this.thumb(a))) : null,
+      h('div', { class: 'row' }, this.pick('+ Site photo', 'site-photo', 'image/*'), this.pick('+ Reference', 'reference', 'image/*'), this.pick('+ Drawing', 'drawing', '.dwg,.dxf,.3dm,.vwx,.skp,.ifc,.pdf,.geojson,.json'), h('span', { class: 'sp' }),
+        hasBrief ? h('button', { class: 'link', type: 'button', 'data-intro-clear': '', title: 'Removes the words and the files attached here; a saved design is not touched', onclick: clear }, 'Clear') : null,
+        h('button', { class: 'btn send', type: 'button', 'data-interpret': '', 'aria-label': live ? 'Interpret the brief' : 'Save the brief', title: live ? 'Reads your words and files into the project brief' : 'Keeps your words and files as the project brief. Optional: a site can be opened without it.', onclick: () => this.interpret() }, '↑')));
     const note = this.msg ? h('p', { class: 'msg ' + this.msg.kind, 'data-intro-msg': this.msg.kind, role: 'status' }, this.msg.text) : d.intro.kept ? h('p', { class: 'msg context', 'data-intro-context': '' }, 'Project brief: ' + d.intro.kept, ' ', h('button', { class: 'link', onclick: () => { d.intro.kept = null; P.touch('intro'); this.render(true); } }, 'Edit')) : null;
-    const entry = (id, icon, title, text) => h('button', { class: 'way', type: 'button', 'data-start': id, 'data-start-card': id, onclick: () => this.start(id) }, icon, h('div', { class: 'et' }, h('h2', {}, title), h('p', {}, text)), h('span', { class: 'sp' }), h('span', { class: 'go', 'aria-hidden': 'true' }, '→'));
-    const stack = h('div', { class: 'ways', 'data-intro-entries': '' },
-      entry('demo', h('span', { class: 'icon', 'aria-hidden': 'true' }, '◎'), 'Main Mall', started ? 'Start a new project on UBC Sections 3–5' : 'Explore an existing site · UBC Sections 3–5'),
-      entry('import', h('span', { class: 'icon', 'aria-hidden': 'true' }, '↥'), 'Import a site', started ? 'Add drawings, contours or a model to the saved project' : 'Drawings, contours or model'),
-      entry('create', h('span', { class: 'icon', 'aria-hidden': 'true' }, '＋'), 'Create a site', 'Start with dimensions and boundaries'),
-      h('a', { class: 'way example', href: ExampleBuilder.href(), 'data-start-card': 'example', 'data-example-open': '', title: 'A finished planting on the real Main Mall lawns, made by the placement engine from executable recipes. It opens beside your own project and never changes it.' }, h('span', { class: 'icon', 'aria-hidden': 'true' }, '❋'), h('div', { class: 'et' }, h('h2', {}, 'Main Mall · Composition Example'), h('p', {}, 'Open a planted design to explore, paint and edit · kept apart from your project')), h('span', { class: 'sp' }), h('span', { class: 'go', 'aria-hidden': 'true' }, '→')));
-    // a saved project: going on with it is the first thing offered; a new one is its own choice and is confirmed
-    const again = started ? h('div', { class: 'resume', 'data-intro-resume': '' }, h('div', { class: 'et' }, h('h2', {}, 'Saved project'), h('p', {}, [d.name || 'UBC Main Mall · Sections 3–5', P.contextLine()].filter(Boolean).join(' · '))), h('span', { class: 'sp' }),
-      h('button', { class: 'link', 'data-intro-clear': '', title: 'Removes the words and the files attached on this page; the design stays', onclick: () => { for (const a of d.attachments.filter((x) => x.kind !== 'demo-photo' && x.kind !== 'plant-photo')) P.detach(a.id); d.intro.text = ''; d.intro.kept = null; this.msg = null; P.touch('intro'); this.render(true); } }, 'Clear words and attachments'),
-      h('button', { class: 'btn pri', 'data-intro-continue': '', onclick: () => this.continueProject() }, 'Continue →')) : null;
-    const ask = this.confirmNew ? h('div', { class: 'msg warn confirm', 'data-intro-confirm': this.confirmNew, role: 'alertdialog', 'aria-label': 'Start a new project' }, h('p', {}, 'A project is saved in this browser. A new project removes its beds, condition records, mixes and placements here. Your own plant knowledge is kept. Save the design to a file first (02 Spatial Design, Files) if you need it again.'),
-      h('div', { class: 'row' }, h('button', { class: 'btn', 'data-intro-confirm-continue': '', onclick: () => this.continueProject() }, 'Continue the saved project'), h('button', { class: 'btn', 'data-intro-confirm-new': '', onclick: () => this.startNew(this.confirmNew) }, 'Start a new project'), h('button', { class: 'link', 'data-intro-confirm-cancel': '', onclick: () => { this.confirmNew = null; this.render(true); } }, 'Cancel'))) : null;
-    const credit = null;
-    this.el.replaceChildren(topBar(ui, 'intro'), h('main', {}, h('div', { class: 'introbox' }, h('h1', {}, 'What are you working on?'), h('p', { class: 'lead' }, 'Open a site and start designing, or note a brief first: words, a photograph, a drawing.'), again, ask, h('h2', { class: 'newhead', 'data-intro-ways': '' }, started ? 'Start another way' : 'Start with a site'), stack, h('h2', { class: 'newhead' }, 'Project brief', h('small', {}, ' · optional')), composer, note, credit)));
+    const card = (id, icon, title) => h('button', { class: 'way', type: 'button', 'data-start': id, 'data-start-card': id, onclick: () => this.start(id) }, h('span', { class: 'icon', 'aria-hidden': 'true' }, icon), h('h2', {}, title), started && id !== 'create' ? h('small', { class: 'newp' }, 'New project') : null);
+    const stack = h('div', { class: 'ways', 'data-intro-entries': '' }, card('demo', '◎', 'Main Mall'), card('import', '⇧', 'Import a site'), card('create', '＋', 'Create a site'));
+    const links = h('div', { class: 'links' },
+      started ? h('button', { class: 'link go', type: 'button', 'data-intro-continue': '', 'data-intro-resume': '', title: [d.name || 'UBC Main Mall · Sections 3–5', P.contextLine()].filter(Boolean).join(' · '), onclick: () => this.continueProject() }, 'Continue saved project →') : h('span'),
+      h('a', { class: 'link go example', href: ExampleBuilder.href(), 'data-start-card': 'example', 'data-example-open': '', title: 'A finished planting on the real Main Mall lawns. It opens beside your own project and never changes it.' }, 'Composition example →'));
+    // a way in while a project is saved: said plainly what each choice does; Import may also add to the saved project
+    const imp = this.confirmNew === 'import';
+    const ask = this.confirmNew ? h('div', { class: 'msg warn confirm', 'data-intro-confirm': this.confirmNew, role: 'alertdialog', 'aria-label': imp ? 'Import a site' : 'Start a new project' }, h('p', {}, imp ? 'A project is saved in this browser. Add the files to it, or start a new project: a new project removes its beds, condition records, mixes and placements here (your own plant knowledge is kept).' : 'A project is saved in this browser. A new project removes its beds, condition records, mixes and placements here. Your own plant knowledge is kept. Export the design file first (Project menu) if you need it again.'),
+      h('div', { class: 'row' }, imp ? h('button', { class: 'btn', 'data-intro-confirm-add': '', onclick: () => { this.confirmNew = null; this.siteInput(); } }, 'Add files to the saved project') : h('button', { class: 'btn', 'data-intro-confirm-continue': '', onclick: () => this.continueProject() }, 'Continue the saved project'), h('button', { class: 'btn', 'data-intro-confirm-new': '', onclick: () => this.startNew(this.confirmNew) }, 'Start a new project'), h('button', { class: 'link', 'data-intro-confirm-cancel': '', onclick: () => { this.confirmNew = null; this.render(true); } }, 'Cancel'))) : null;
+    this.el.replaceChildren(topBar(ui, 'intro'), h('main', {}, h('div', { class: 'introbox' }, h('h1', {}, 'What are you working on?'), composer, note, stack, ask, links)));
   }
   renderDialog() {
     const ui = this.ui, h = ui.h, P = this.P, el = this.dlg; el.hidden = !this.dialog; if (!this.dialog) { el.replaceChildren(); return; }
@@ -119,7 +122,7 @@ class Intro {
       h('div', { class: 'slots' }, SLOTS.map(([id, title, what, accept, does]) => h('section', { class: 'slot', 'data-slot': id }, h('h3', {}, title, h('small', {}, what)),
         id === 'terrain' ? (this.desk || (this.desk = new AssemblyDesk(ui, () => this.render(true)))).render(h) : h('div', { class: 'row' }, this.pick('Choose files', id === 'reference' ? 'reference' : 'drawing', accept, id, 'data-input-slot'), h('small', { class: 'does' }, does)),
         of(id).length ? h('ul', { class: 'files' }, of(id).map((a) => h('li', {}, h('b', {}, a.name), h('span', { class: 'st ' + (a.staged ? 'estimated' : 'source') }, a.staged ? 'staged' : 'reference'), a.grading ? h('span', { class: 'st' }, a.grading) : null, h('button', { class: 'x', 'aria-label': 'Remove ' + a.name, onclick: () => { P.detach(a.id); this.render(true); } }, '×')))) : null))),
-      h('p', { class: 'elsewhere' }, 'Condition data and bed outlines are imported where they are used: 02 Spatial Design.'),
+      h('p', { class: 'elsewhere' }, 'Condition data and bed outlines are imported where they are used: 02 Spatial Planning.'),
       h('footer', {}, h('small', {}, 'Files stay in this browser.'), h('span', { class: 'sp' }), h('button', { class: 'btn', 'data-input-done': '', onclick: () => this.closeInput() }, P.started ? 'Close' : 'Cancel')));
     el.replaceChildren(h('div', { class: 'scrim', onclick: () => this.closeInput() }), box);
   }

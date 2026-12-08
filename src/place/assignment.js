@@ -54,7 +54,7 @@ export function operationsFor(palette, { spatialOutput = null } = {}) {
 // the real geometry a target names, read from the Spatial Design output -> { bedIds, mp, areaM2 }
 export function resolveTarget(out, target) {
   if (!target || !TARGET_KINDS.includes(target.kind)) throw new PlaceError('BAD_TARGET', `a target is one of ${TARGET_KINDS.join(', ')}`);
-  const bed = (id) => { const b = out.beds.find((x) => x.bedId === id); if (!b) throw new PlaceError('NO_BED', `${id} is not a bed of the current design. Beds are drawn in Spatial Design; none is made here.`); return b; };
+  const bed = (id) => { const b = out.beds.find((x) => x.bedId === id); if (!b) throw new PlaceError('NO_BED', `${id} is not a bed of the current design. Beds are drawn in Spatial Planning; none is made here.`); return b; };
   if (target.kind === 'bed') { const b = bed(target.bedId), mp = toMP(b.geometry); return { bedIds: [b.bedId], mp, areaM2: r4(areaMP(mp)) }; }
   if (target.kind === 'zone') { const z = out.zones.find((x) => x.zoneId === target.zoneId); if (!z || !z.geometry) throw new PlaceError('NO_ZONE', `${target.zoneId} is not a zone of the current design`); const mp = toMP(z.geometry); return { bedIds: [z.bedId], mp, areaM2: r4(areaMP(mp)) }; }
   if (target.kind === 'classGroup') { const zs = out.zones.filter((z) => z.classKey === target.classKey && (!target.bedIds || target.bedIds.includes(z.bedId)) && z.geometry); if (!zs.length) throw new PlaceError('NO_ZONE', 'no zone of this class in the current design');

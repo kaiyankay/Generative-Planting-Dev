@@ -35,7 +35,7 @@ import { initOverviewUI } from '../overview/overview.js';
 import { initIntro } from '../intro/intro.js';
 import { initSiteSetup } from '../project/sitesetup.js';
 
-export const STEPS = [['site', 'Site Setup'], ['conditions', 'Conditions'], ['beds', 'Beds'], ['mix', 'Intention & Mix'], ['compose', 'Composition'], ['overview', 'Overview']];      // 'overlay' is no longer a step: it opens Beds with the Zones view (setStep)
+export const STEPS = [['site', 'Site Setup'], ['conditions', 'Conditions'], ['beds', 'Beds'], ['mix', 'Planting Strategy'], ['compose', 'Composition'], ['overview', 'Overview']];      // 'overlay' is no longer a step: it opens Beds with the Zones view (setStep)
 export const SHAPE_TOOLS = [['polygon', 'Polygon', 'P', 'Click corners; click the first corner or press Enter to close'], ['freehand', 'Freehand', 'D', 'Press, draw around the area, release'], ['brush', 'Brush', 'B', 'Paint with a round brush; [ and ] change its width']];
 const PRESET = { overview: { classes: false, grid: false, beds: true, overlay: false }, compose: { classes: false, grid: false, beds: true, overlay: false }, mix: { classes: false, grid: false, beds: true, overlay: false }, site: { classes: false, grid: false, beds: true, overlay: false }, conditions: { classes: true, grid: true, beds: true, overlay: false }, beds: { classes: false, grid: false, beds: true, overlay: false }, overlay: { classes: false, grid: true, beds: true, overlay: true }, zones: { classes: true, grid: true, beds: true, overlay: true } };      // R3.1 refinement: Zones opens as the overlay it is, the whole condition field faint behind the exact bed intersections
 const GRID_ZOOM = 9, ID_ZOOM = 34, LABEL_ZOOM = 2.2;      // px per metre: cell edges, cell ids, class numbers

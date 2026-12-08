@@ -30,9 +30,9 @@ export function guidance(ws, target, caps) {
   if (caps.proposal) { out.question = 'A proposal is shown on the drawing. Apply it, discard it, or say what to change.'; return out; }
 
   if (target.step === 'site') {
-    out.question = target.scope.kind === 'lawns' ? `${target.scope.label} is in focus. Spatial Design is where conditions and beds are worked on.` : 'Pick a lawn to look at, or open Spatial Design.';
+    out.question = target.scope.kind === 'lawns' ? `${target.scope.label} is in focus. Spatial Planning is where conditions and beds are worked on.` : 'Pick a lawn to look at, or open Spatial Planninn.';
     ask('What is known here?', `What is known about ${where}, and what is still unknown?`, 'getContext');
-    out.manual.push({ id: 'openSpatial', label: 'Open Spatial Design' });
+    out.manual.push({ id: 'openSpatial', label: 'Open Spatial Planning' });
     return out;
   }
 

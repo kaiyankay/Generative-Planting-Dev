@@ -72,7 +72,7 @@ let OPEN = null;
 
 // The one door. mx = the MixUI instance. A second opening replaces the first (which ends as cancelled).
 export function openDatabase(mx, opts = {}) {
-  if (!mx || !mx.ui || !mx.ui.app || !mx.engine || !mx.s) throw new Error('The plant database needs the Intention & Mix workspace to be ready.');
+  if (!mx || !mx.ui || !mx.ui.app || !mx.engine || !mx.s) throw new Error('The plant database needs the Planting Strategy workspace to be ready.');
   if (OPEN) OPEN.finish('replaced');
   const db = new PlantDb(mx, opts || {}); OPEN = db;
   return { close: () => db.finish('closed'), state: () => db.state(), el: db.el };

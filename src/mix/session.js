@@ -41,7 +41,7 @@ export const CONVO_KEPT = 16;   // entries of the conversation that are kept and
 
 export const SESSION_FORMAT = 'planting-intelligence/mix-session';
 export const QUESTIONS = {
-  empty: { question: 'Draw a planting bed first.', placeholder: 'A mix needs a bed to refer to. Go back to Spatial Design › Beds.' },
+  empty: { question: 'Draw a planting bed first.', placeholder: 'A mix needs a bed to refer to. Go back to Spatial Planning › Beds.' },
   site: { question: 'What kind of planting would you like?', placeholder: 'Describe a style, plants you like, or your experience…' },
   proposals: { question: 'Explore, select or refine a mix.', placeholder: 'Add to my palette or describe a change…' },
   mix: { question: 'Replace a plant, change a ratio, add experience.', placeholder: 'Describe a change to this mix…' },

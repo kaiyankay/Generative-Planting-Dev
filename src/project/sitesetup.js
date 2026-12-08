@@ -133,7 +133,7 @@ class SiteSetup {
       }
     }
     // the next step stays in sight under whatever is read above it
-    const foot = this.min ? null : h('footer', { class: 'acts' }, h('button', { class: 'btn', 'data-site-input': '', onclick: () => ui.intro.siteInput() }, 'Import / input'), h('button', { class: 'btn pri', 'data-site-next': '', onclick: () => ui.setStage('spatial') }, 'Spatial Design →'));
+    const foot = this.min ? null : h('footer', { class: 'acts' }, h('button', { class: 'btn', 'data-site-input': '', onclick: () => ui.intro.siteInput() }, 'Import / input'), (ui.topEl && !ui.topEl.hidden) ? null : h('button', { class: 'btn pri', 'data-site-next': '', onclick: () => ui.setStage('spatial') }, 'Spatial Planning →'));
     el.replaceChildren(...[head, body, foot].filter(Boolean)); el.dataset.key = k + '|' + this.tab; body.scrollTop = was === el.dataset.key ? keep : 0;
   }
 }

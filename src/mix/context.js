@@ -58,7 +58,7 @@ const pickers = { bed: (t) => (f) => f.bedId === t.bedId, zone: (t) => (f) => `$
 export function buildContext(out, scope, region) {
   if (!out || out.schema !== 'planting-intelligence/spatial-design-output') throw new MixError('BAD_SPATIAL', 'not a Spatial Design output');
   const fp = out.downstream.fingerprint, base = { siteId: out.versions.site.id, siteName: out.versions.site.name, region, siteRegion: siteRegionRef(region), fingerprint: JSON.parse(JSON.stringify(fp)) };
-  if (!out.beds.length) return { ...base, ok: false, empty: true, reason: 'NO_BEDS', message: 'No planting bed has been drawn yet. A mix needs a bed to refer to: draw one in Spatial Design (a selected lawn is not a bed). Nothing is generated for an empty site.', scope: scope || { kind: 'allBeds' }, areaM2: 0, fragments: [], back: { stage: '02 Spatial Design', mode: 'beds' } };
+  if (!out.beds.length) return { ...base, ok: false, empty: true, reason: 'NO_BEDS', message: 'No planting bed has been drawn yet. A mix needs a bed to refer to: draw one in Spatial Planning (a selected lawn is not a bed). Nothing is generated for an empty site.', scope: scope || { kind: 'allBeds' }, areaM2: 0, fragments: [], back: { stage: '02 Spatial Design', mode: 'beds' } };
   scope = scope || { kind: 'allBeds' };
   const errors = checkScope(scope, out); if (errors.length) return { ...base, ok: false, empty: false, reason: errors[0].code, message: errors[0].message, errors, scope, areaM2: 0, fragments: [] };
   const targets = scopeTargets(scope, out), tests = targets.map((t) => pickers[t.kind](t)), fragments = out.fragments.filter((f) => tests.some((t) => t(f)));

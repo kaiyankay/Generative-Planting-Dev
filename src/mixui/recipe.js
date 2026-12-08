@@ -266,7 +266,7 @@ export function installRecipe(MixUI) {
           h('button', { class: 'green', 'data-mix-discover': '', disabled: !!this.busy, onclick: run }, this.busy ? 'Working…' : 'Discover →'))),
         h('p', { class: 'status', 'data-entry-provider': pv.live ? 'live' : 'offline' }, h('i', { class: 'dot ' + (pv.live ? 'on' : 'off') }), pv.live ? 'A model reads your words with the plant records and the methods. What it proposes is checked by the engine and confirmed by you.' : `AI is offline: your words${refs.length ? ' and reference' : ''} are kept with the project but not interpreted. Discover shows candidates built by rule from the records, labelled as such.`),
         h('div', { class: 'cap' }, 'Design scope'),
-        h('div', { class: 'scopecard', 'data-intent-scope': s.scope.kind }, this.scopeThumb(), h('div', {}, h('b', {}, ctx.label), h('span', { class: 'area' }, ctx.areaM2 ? ` · ${f1(ctx.areaM2)} m²` : ''), h('p', {}, `Site conditions${pri ? ` and the design priority (${pri})` : ''} are inherited from Spatial Design. The scope is changed in the bar above.`))));
+        h('div', { class: 'scopecard', 'data-intent-scope': s.scope.kind }, this.scopeThumb(), h('div', {}, h('b', {}, ctx.label), h('span', { class: 'area' }, ctx.areaM2 ? ` · ${f1(ctx.areaM2)} m²` : ''), h('p', {}, `Site conditions${pri ? ` and the design priority (${pri})` : ''} are inherited from Spatial Planning. The scope is changed in the bar above.`))));
     },
     // METHOD LIBRARY · the Methods workspace. A method is a reusable way of organising plants by roles, not a plant list and not
     // an arrangement. The four built-in methods have rules that build candidates from the records; a method of the designer's

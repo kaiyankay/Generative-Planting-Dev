@@ -17,7 +17,7 @@ import { icon } from './panels.js';
 import { SCHEMES } from './cells.js';
 
 const put = (el, ...kids) => { for (const k of kids.flat()) if (k != null && k !== false) el.append(k); return el; };
-const STEP_NAME = { site: 'Site Setup', conditions: 'Conditions', beds: 'Beds', mix: 'Intention & Mix' };
+const STEP_NAME = { site: 'Site Setup', conditions: 'Conditions', beds: 'Beds', mix: 'Planting Strategy' };
 const PLACEHOLDER = { site: 'Note something about this site…', conditions: 'Describe what you know…', beds: 'Describe your design intent…', zones: 'Describe what matters for this planting…' };
 
 export function initAiBar(ui) {

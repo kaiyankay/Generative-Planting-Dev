@@ -72,3 +72,29 @@
 #intro .msg.confirm { display: grid; gap: 10px; }
 #intro .msg.confirm p { margin: 0; }
 #intro .msg.confirm .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+
+/* FINAL IMPLEMENTATION · Start (v2 shell reference 01): the brief first in the upper region, then three equal ways into a
+   site side by side, then the two secondary links. No lead paragraph, no section kickers. */
+#intro main { display: block; padding: 40px 28px 40px; overflow: auto; }
+#intro .introbox { width: min(850px, 100%); margin: 0 auto; gap: 0; }
+#intro h1 { margin: 0 0 22px; font-size: 30px; font-weight: 500; letter-spacing: -.035em; line-height: 1.15; }
+#intro .composer { border: 1px solid var(--st-line, #e0e4dc); border-radius: 10px; padding: 14px; gap: 8px; margin: 0 0 24px; }
+#intro .composer textarea { min-height: 64px; font-size: 14px; padding: 5px; }
+#intro .composer .row { gap: 4px; }
+#intro .composer .btn.file { border: 0; background: none; color: var(--st-quiet, #677062); font-size: 13px; padding: 5px 6px; }
+#intro .composer .btn.file:hover { color: var(--st-green, #354a32); background: #f3f5ef; }
+#intro .composer .link { margin-right: 6px; font-size: 12.5px; }
+#intro .composer .btn.send { width: 32px; height: 32px; padding: 0; border-radius: 5px; background: var(--st-green, #354a32); border-color: var(--st-green, #354a32); color: #fff; font-size: 14px; }
+#intro .composer .btn.send:hover { background: #40563b; }
+#intro .msg { margin: -14px 2px 20px; }
+#intro .ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; flex-direction: initial; }
+#intro .way { display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-height: 130px; padding: 22px; border: 1px solid var(--st-line, #e0e4dc); border-radius: 7px; }
+#intro .way:hover { border-color: #c5cdbf; background: #fbfcfa; }
+#intro .way .icon { width: auto; margin: 10px 0 14px; font-size: 24px; line-height: 1; color: #83977a; text-align: left; }
+#intro .way h2 { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink, #30392e); }
+#intro .way .newp { margin-top: 4px; font-size: 12px; color: var(--muted); }
+#intro .msg.confirm { margin: 16px 0 0; }
+#intro .links { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; padding: 0 10px; }
+#intro .links .link.go { font-size: 13px; text-decoration: none; color: var(--st-quiet, #677062); }
+#intro .links .link.go:hover { color: var(--st-green, #354a32); text-decoration: underline; }
+@media (max-width: 650px) { #intro .ways { grid-template-columns: 1fr; } }

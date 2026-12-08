@@ -13,23 +13,26 @@
    FINAL REFINEMENT · three fixed lines: the brand left, the six stages in the middle of the window, the project right. The two
    outer columns are equal, so nothing a stage shows can move a stage name: the nav is in the same place on Intro, 01 … 05, in a
    project, in the Example, with or without Undo. A stage name keeps the width of its bold form, so choosing it moves nothing. */
-.pitop { height: 58px; padding: 0 24px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 20px; border-bottom-color: var(--st-line); }
-.pitop .brand { justify-self: start; max-width: 100%; display: flex; align-items: baseline; gap: 12px; font-size: 18px; font-weight: 600; letter-spacing: -.005em; text-transform: none; overflow: hidden; color: var(--ink); }
-.pitop .brand small { display: inline-block; margin: 0; font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--muted); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: baseline; }
-.pitop .workflow { align-self: stretch; display: flex; justify-content: center; gap: 22px; border: 0; border-radius: 0; padding: 0; background: none; min-width: 0; max-width: none; }
-.pitop .workflow button { position: relative; display: inline-flex; align-items: baseline; align-self: stretch; height: 100%; padding: 21px 1px 0; border-radius: 0; background: none; font-size: 13.5px; font-weight: 500; color: var(--st-quiet); letter-spacing: 0; }
+/* FINAL IMPLEMENTATION (v2 shell): the brand, then the six stages on the same baseline right after it, the project at the right.
+   The brand never changes width (the project name lives in its tooltip and the Project button), so the stage anchors are the same
+   on every stage, in a project and in the Example. The current stage: weight + a green rule on the header's bottom edge. */
+.pitop { height: 58px; padding: 0 28px; display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; align-items: center; column-gap: clamp(18px, 3vw, 50px); border-bottom-color: var(--st-line); }
+.pitop .brand { justify-self: start; display: flex; align-items: baseline; font-size: 18px; font-weight: 600; letter-spacing: -.035em; text-transform: none; white-space: nowrap; color: var(--ink); padding: 0; }
+.pitop .brand small { display: none !important; }
+.pitop .workflow { align-self: stretch; display: flex; justify-content: flex-start; gap: clamp(14px, 1.6vw, 25px); border: 0; border-radius: 0; padding: 0; background: none; min-width: 0; max-width: none; }
+.pitop .workflow button { position: relative; display: inline-flex; align-items: center; align-self: stretch; height: 100%; padding: 0 0 1px; border-radius: 0; background: none; font-size: 13px; font-weight: 500; color: var(--st-quiet); letter-spacing: -.012em; white-space: nowrap; }
 .pitop .workflow button span { display: inline-flex; flex-direction: column; align-items: center; }
 .pitop .workflow button span::after { content: attr(data-t); height: 0; overflow: hidden; visibility: hidden; font-weight: 600; pointer-events: none; }
-.pitop .workflow button i { font-style: normal; font-size: 12px; font-weight: 500; margin-right: 5px; color: var(--st-index); font-variant-numeric: tabular-nums; }
-.pitop .workflow button:hover { background: none; color: var(--ink); }
+.pitop .workflow button i { font-style: normal; font-size: 10px; font-weight: 500; letter-spacing: .075em; margin-right: 7px; color: #91968d; font-variant-numeric: tabular-nums; }
+.pitop .workflow button:hover { background: none; color: var(--st-green); }
 .pitop .workflow button.active { background: none; color: var(--st-green); font-weight: 600; }
-.pitop .workflow button.active i { color: var(--st-rule); font-weight: 500; }
+.pitop .workflow button.active i { color: #73806e; }
 .pitop .workflow button.active::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--st-rule); }
 .pitop .workflow button:focus-visible { outline-offset: -2px; }
 .pitop .side { justify-self: end; flex: none; min-width: 0; gap: 14px; }
 .pitop .side button { border: 0; background: none; border-radius: 4px; padding: 6px 2px; font-size: 13px; color: var(--ink); text-decoration: none; }
-.pitop .side .pmbtn { border: 1px solid var(--st-line); border-radius: 5px; padding: 6px 12px; }
-.pitop .side .pmbtn:hover { border-color: #b9c2b3; background: none; text-decoration: none; }
+.pitop .side .pmbtn { border: 1px solid transparent; border-radius: 5px; padding: 6px 11px; font-weight: 500; }
+.pitop .side .pmbtn:hover, .pitop .side .pmbtn[aria-expanded="true"] { border-color: var(--st-line); background: none; text-decoration: none; }
 .pitop .spaceback { flex: none; font-size: 13px; color: var(--st-green); text-underline-offset: 4px; margin-right: 0; padding: 6px 0; white-space: nowrap; }
 .pitop .aistate { font-size: 12px; letter-spacing: 0; color: var(--muted); }
 .pitop .aistate::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 6px; background: #c3c8be; vertical-align: 1px; }
@@ -49,14 +52,12 @@
 #app[data-bench="1"] #cmpright { top: calc(var(--wb-top) + 48px); max-height: calc(100% - var(--dock-h) - 2 * var(--wb-top) - 64px); }
 .pitop .wtools .w-i { display: none; font-size: 15px; line-height: 1; }
 @media (max-width: 1180px) { .pitop .wtools .w-t { display: none; } .pitop .wtools .w-i { display: inline; } }
-/* narrower: the project name gives way first (it stays in the brand's tooltip and on the Project button), then the words
-   "AI offline" (the dot stays); the product name, the six stages and their numerals are never cut */
-@media (max-width: 1700px) { .pitop .brand small { display: none; } }
-@media (max-width: 1360px) { .pitop .workflow { gap: 18px; } }
-@media (max-width: 1180px) { .pitop { padding: 0 16px; column-gap: 12px; } .pitop .workflow { gap: 13px; } .pitop .workflow button { font-size: 13px; } .pitop .side { gap: 10px; } .pitop .aistate { font-size: 0; } .pitop .aistate::before { margin-right: 0; } .pitop .wtools { right: 14px; } }
-@media (max-width: 1100px) { .pitop { padding: 0 14px; column-gap: 10px; } .pitop .workflow { gap: 10px; } .pitop .workflow button { font-size: 12.5px; } .pitop .brand { font-size: 16px; } .pitop .workflow button i { margin-right: 3px; font-size: 11px; } .pitop .side { gap: 8px; } .pitop .side button, .pitop .spaceback { font-size: 12.5px; } .pitop .side .pmbtn { padding: 5px 9px; } .pitop .wtools button, #app .pitop .wtools #tools button, #app .pitop .wtools #views button { padding: 6px 8px; } }
+/* narrower: the words "AI offline" give way first (the dot stays), then the gaps tighten; the product name, the six stages and
+   their numerals stay on one line down to 1024 px */
+@media (max-width: 1200px) { .pitop { padding: 0 22px; column-gap: 20px; } .pitop .workflow { gap: 14px; } .pitop .side { gap: 8px; } .pitop .aistate { font-size: 0; } .pitop .aistate::before { margin-right: 0; } .pitop .wtools { right: 14px; } }
+@media (max-width: 1100px) { .pitop { padding: 0 16px; column-gap: 16px; } .pitop .workflow { gap: 11px; } .pitop .workflow button { font-size: 12.5px; } .pitop .brand { font-size: 16px; } .pitop .workflow button i { margin-right: 4px; } .pitop .side button, .pitop .spaceback { font-size: 12.5px; } .pitop .side .pmbtn { padding: 5px 9px; } .pitop .wtools button, #app .pitop .wtools #tools button, #app .pitop .wtools #views button { padding: 6px 8px; } }
 @media (max-width: 980px) { .pitop .workflow button i { display: none; } }
-@media (max-width: 800px) { .pitop { display: flex; height: auto; min-height: 58px; flex-wrap: wrap; padding: 8px 12px 0; } .pitop .workflow { order: 3; flex-basis: 100%; justify-content: flex-start; overflow-x: auto; height: 38px; } .pitop .workflow button { padding-top: 9px; } .pitop .side { margin-left: auto; } }
+@media (max-width: 800px) { .pitop { display: flex; height: auto; min-height: 58px; flex-wrap: wrap; padding: 8px 12px 0; } .pitop .workflow { order: 3; flex-basis: 100%; justify-content: flex-start; overflow-x: auto; height: 38px; } .pitop .side { margin-left: auto; } }
 
 /* ---------------------------------------------------------------- TABS inside a stage (03 Intention · Discover · Customize · My Palette) */
 .mx .subbar { border-bottom-color: var(--st-line); }
@@ -140,7 +141,6 @@
 
 
 /* Intro: the one large title, set at 500 like the reference */
-#intro h1 { font-size: 40px; font-weight: 500; letter-spacing: -.02em; }
 
 /* dialogs of 04 / 05: the title alone, sentence case at 500, no kicker above it */
 .ov .modal h2, .cx .modal h2 { text-transform: none; letter-spacing: -.01em; font-weight: 500; font-size: 22px; }
@@ -216,11 +216,6 @@ select[aria-expanded="true"] { border-color: var(--st-rule) !important; }
    Focus: one quiet green ring on every control (the warm accent stays a drawing colour, never an error-like frame). */
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline-color: #6f8f60 !important; }
 /* Intro: the ways into a site lead; the brief is an optional note under them, in a lighter frame */
-#intro .introbox { gap: 14px; }
-#intro .newhead { margin: 10px 0 -4px; } #intro .newhead small { font-weight: 400; color: var(--muted); }
-#intro .composer { border-color: var(--st-line); border-radius: 10px; }
-#intro .composer textarea { min-height: 52px; }
-#intro main { align-items: start; padding-top: clamp(28px, 7vh, 84px); overflow: auto; }
 /* 01 Inspector: what the model is made of, one line a part; the next step pinned under the panel */
 #siteinsp .asmrow.one { grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 10px; padding: 7px 0; align-items: baseline; }
 #siteinsp .asmrow.one .for { text-align: right; color: var(--muted); }
@@ -342,3 +337,44 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 /* 03 Customize: the Concept plan label stays on the first line when the brush Review opens under the arrangement bar */
 .mx .custom .cphead { align-items: flex-start; }
 .mx .custom .cphead > .cap { line-height: 30px; }
+
+/* ---------------------------------------------------------------- FINAL IMPLEMENTATION · THE WORKSPACE TOOL ROW (v2 shell)
+   One full-width row under the header, 48 px, three slots: the stage's own tabs left, the view in the centre, display and the
+   next step right. It belongs to the workspace, not to a panel: the panels of the stage begin under it (--col-top). */
+.pitop .wbar { position: absolute; top: 100%; left: 0; right: 0; height: 48px; z-index: 6; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 0 28px; background: #fff; border-bottom: 1px solid var(--st-line); }
+.pitop .wbar .wslot { display: flex; align-items: center; gap: 8px; min-width: 0; height: 100%; }
+.pitop .wbar .wl { justify-content: flex-start; } .pitop .wbar .wc { justify-content: center; } .pitop .wbar .wr { justify-content: flex-end; }
+.pitop .wbar #views, .pitop .wbar #tools, .pitop .wbar #modes { position: static !important; transform: none !important; top: auto !important; left: auto !important; right: auto !important; box-shadow: none; }
+/* the view: a quiet segmented choice */
+#app .pitop .wbar #views { display: inline-flex; gap: 4px; padding: 0; border: 0; background: none; }
+#app .pitop .wbar #views button { all: unset; box-sizing: border-box; cursor: pointer; min-height: 32px; padding: 5px 11px; border-radius: 4px; font-size: 13px; color: var(--st-quiet); white-space: nowrap; }
+#app .pitop .wbar #views button:hover { color: var(--st-green); background: #f3f5ef; }
+#app .pitop .wbar #views button[aria-selected="true"] { background: var(--st-sel); color: var(--st-green) !important; font-weight: 600; }
+#app .pitop .wbar #views button[data-v="section"], #app:not([data-step="site"]) .pitop .wbar #views button[data-explode] { display: none !important; }
+/* display / fit / reset: text actions */
+#app .pitop .wbar #tools { display: inline-flex; gap: 2px; padding: 0; border: 0; background: none; }
+#app .pitop .wbar #tools button { all: unset; box-sizing: border-box; cursor: pointer; min-height: 32px; padding: 5px 11px; border-radius: 5px; font-size: 13px; font-weight: 500; color: var(--ink); white-space: nowrap; }
+#app .pitop .wbar #tools button:hover, #app .pitop .wbar #tools button[aria-expanded="true"] { background: #f3f5ef; color: var(--st-green); }
+.pitop .wbar .wprimary { min-height: 32px; padding: 5px 12px; margin-left: 6px; border-radius: 5px; border: 1px solid var(--st-green); background: var(--st-green); color: #fff; font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.pitop .wbar .wprimary:hover { background: #40563b; }
+/* 02: Conditions / Beds / Zones as text tabs with the warm rule, like the 03 steps */
+#app .pitop .wbar #modes { display: flex; align-items: stretch; height: 100%; gap: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+#app .pitop .wbar #modes .mtabs { display: flex; align-items: stretch; gap: 20px; }
+#app .pitop .wbar #modes button[role="tab"] { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 0; font-size: 13px; font-weight: 500; color: var(--st-quiet); border-bottom: 2px solid transparent; white-space: nowrap; }
+#app .pitop .wbar #modes button[role="tab"][aria-selected="true"] { color: var(--ink) !important; font-weight: 600; border-bottom-color: var(--st-warm); background: none; }
+#app .pitop .wbar #modes button[role="tab"]:focus-visible { outline: 2px solid #6f8f60; outline-offset: -2px; }
+#app .pitop .wbar #modes button b { font-size: 11px; font-weight: 500; }
+#app .pitop .wbar #modes .drsep, #app .pitop .wbar #modes .dr { display: none; }
+@media (max-width: 1023px) { #app .pitop .wbar #modes .drsep, #app .pitop .wbar #modes .dr { display: inline-flex; } }
+#app[data-top="1"] { --col-top: 124px; }
+@media (max-width: 1200px) { .pitop .wbar { padding: 0 22px; } #app .pitop .wbar #tools button, #app .pitop .wbar #views button { padding: 5px 8px; } }
+@media (max-width: 1100px) { .pitop .wbar { padding: 0 16px; gap: 8px; } #app .pitop .wbar #modes .mtabs { gap: 14px; } }
+/* 02 Conditions Inspector: a value and its unit never part; the rule's method opens on demand */
+#dinspect .crow .num, #dinspect .fv, #dinspect .valtoggle small, #dinspect header .num { white-space: nowrap; }
+#dinspect .scheme .scnot { margin: 4px 0 0; }
+#dinspect .scmore { margin: 6px 0 2px; font-size: 12px; }
+#dinspect .scmore summary { cursor: pointer; color: var(--st-quiet); list-style: none; }
+#dinspect .scmore summary::-webkit-details-marker { display: none; }
+#dinspect .scmore summary::before { content: '+ '; }
+#dinspect .scmore[open] summary::before { content: '– '; }
+#dinspect .scmore summary:hover { color: var(--st-green); }
