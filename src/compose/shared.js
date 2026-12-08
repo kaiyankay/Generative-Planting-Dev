@@ -1,7 +1,9 @@
 // Phase 04 · Composition · small helpers shared by the page (compose.js), painting (paint.js) and readiness (readiness.js).
 export const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const f1 = (n) => Number(n).toFixed(1), f2 = (n) => Number(n).toFixed(2), pct = (v) => (Math.round(v * 1000) / 10).toString();
-export const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+// a count as people read it: 4,908 (completion rerun U07); anything that is not a finite number is shown as it is
+export const int = (n) => (Number.isFinite(+n) && n !== '' && n !== null ? Number(n).toLocaleString('en') : String(n ?? ''));
+export const plural = (n, one, many = one + 's') => `${int(n)} ${n === 1 ? one : many}`;
 export const ringOf = (x, y, r, n = 28) => { const o = []; for (let i = 0; i <= n; i++) o.push([x + Math.cos((i / n) * 6.2832) * r, y + Math.sin((i / n) * 6.2832) * r]); return o; };
 // the short name of a mix or a plant, as Phase 03 shortens it (the full name stays in the title and in "About this mix")
 // a LOCAL VERSION of a mix: made in Composition for one placement (a plant replaced, values changed); not a mix of My Palette

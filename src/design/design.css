@@ -411,7 +411,7 @@ kbd { font: inherit; font-size: 10px; color: #73776F; letter-spacing: .04em; }
 #dinspect .scaxes dt { color: var(--text-2, #62665F); } #dinspect .scaxes dd { margin: 0; } #dinspect .scaxes small { display: block; color: var(--text-2, #62665F); font-size: 11px; }
 #dinspect .scnot { margin: 0; font-size: 11.5px; line-height: 1.4; color: var(--text-2, #62665F); display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: baseline; } #dinspect .scnot.quiet { font-size: 11px; }
 #dinspect .valtoggle { width: 100%; display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: baseline; text-align: left; margin-top: 10px; padding: 8px 2px 6px; border: 0; border-top: 1px solid #EEEFEB; background: none; font: inherit; font-size: 12px; cursor: pointer; color: var(--ink); }
-#dinspect .valtoggle small { color: var(--text-2, #62665F); font-size: 11.5px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #dinspect .valtoggle i { font-style: normal; color: var(--text-2, #62665F); width: 12px; text-align: center; }
+#dinspect .valtoggle small { color: var(--text-2, #62665F); font-size: 11.5px; text-align: right; white-space: normal; min-width: 0; } #dinspect .valtoggle i { font-style: normal; color: var(--text-2, #62665F); width: 12px; text-align: center; }
 
 /* R3.2 · bed-specific priority */
 #dinspect .bedprio { margin: 0 0 14px; padding: 0 0 12px; border-bottom: 1px solid var(--line, #E3E0D6); }

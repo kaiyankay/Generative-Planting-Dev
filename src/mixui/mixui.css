@@ -169,7 +169,7 @@
 .mx .study .large svg [data-member] { cursor: pointer; }
 .mx .study .large svg.dim [data-member] { opacity: .35; } .mx .study .large svg.dim [data-member].on { opacity: 1; }
 .mx table.table { width: 100%; border-collapse: collapse; font-size: 12px; }
-.mx .table th { text-align: left; font-size: 10px; color: var(--mut); font-weight: 500; padding: 7px 5px; border-bottom: 1px solid var(--hair); }
+.mx .table th { text-align: left; font-size: 11px; color: var(--mut); font-weight: 500; padding: 7px 5px; border-bottom: 1px solid var(--hair); }
 .mx .table td { padding: 7px 5px; border-bottom: 1px solid #eeefeb; vertical-align: middle; }
 .mx .table tr.selectable { cursor: pointer; }
 .mx .table tr.selectable:hover, .mx .table tr.selected { background: var(--wash); }

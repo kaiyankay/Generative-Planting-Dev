@@ -51,7 +51,7 @@ const DONE = { select: 'Customize selected', add: 'Add to community', replace: '
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[x]));
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
-const fmt = (v) => String(Math.round(v * 100) / 100);
+const fmt = (v) => String(Math.abs(v) >= 1 ? Math.round(v * 10) / 10 : Math.round(v * 100) / 100);
 const rangeText = (r) => (!r ? '—' : r.min === r.max ? fmt(r.min) : `${fmt(r.min)}–${fmt(r.max)}`);
 const words = (v) => String(v).replace(/_/g, ' ');
 const clip = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };

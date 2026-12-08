@@ -106,7 +106,7 @@
 /* B06 · the legend as a table: mark, code, plant, plants, groups. Names start on one line, numbers end on one */
 .cfig-legend.cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 0 22px; align-items: start; }
 .cfig-legend.cols .cleg-h, .cfig-legend.cols .cleg { display: grid; grid-template-columns: 18px 30px minmax(0, 1fr) 34px 44px; column-gap: 7px; align-items: center; width: 100%; text-align: left; white-space: normal; padding: 2px 0; border: 0; border-bottom: 1px solid rgba(60, 70, 52, .08); background: none; border-radius: 0; font: inherit; color: var(--ink); min-height: 24px; box-sizing: border-box; }
-.cfig-legend.cols .cleg-h { font-size: .86em; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); border-bottom-color: rgba(60, 70, 52, .2); }
+.cfig-legend.cols .cleg-h { font-size: 11px; letter-spacing: 0; font-weight: 500; color: var(--muted); border-bottom-color: rgba(60, 70, 52, .2); }
 .cfig-legend.cols .cleg-h .n { text-align: right; }
 .mx .cfig .cfig-legend.cols { gap: 0 22px; }
 .mx .cfig .cfig-legend.cols .cleg { padding: 2px 0; column-gap: 7px; }

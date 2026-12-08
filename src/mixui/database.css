@@ -87,9 +87,8 @@
 .pdb tbody tr.related-2:hover td { background: #e1ecd9; }
 .pdb tbody tr.chosen td { background: #e2eadc; }
 .pdb tbody tr.chosen:hover td { background: #dce6d5; }
-.pdb tbody tr.chosen td:first-child { box-shadow: inset 3px 0 #819c74; }
 .pdb tbody tr.focus td { box-shadow: inset 0 1px #aebda5, inset 0 -1px #aebda5; }
-.pdb tbody tr.focus td:first-child { box-shadow: inset 3px 0 #819c74, inset 0 1px #aebda5, inset 0 -1px #aebda5; }
+.pdb tbody tr.focus td:first-child { box-shadow: inset 1px 0 #aebda5, inset 0 1px #aebda5, inset 0 -1px #aebda5; }
 .pdb .plantname { display: flex; align-items: center; gap: 10px; cursor: pointer; min-width: 240px; max-width: 340px; }
 .pdb .plantname .pn-sci { font-size: 13px; }
 .pdb .plantname .pn-com { font-size: 11.5px; }
@@ -111,7 +110,7 @@
 .pdb .tag.warn { border-color: #e3d2c2; color: var(--amber); background: #fbf8f4; }
 .pdb .thumb { width: 37px; height: 37px; flex: none; }
 .pdb .thumb svg, .pdb .spec svg { width: 100%; height: 100%; display: block; }
-.pdb .value { border: 0; background: none; padding: 2px 0; text-align: left; border-radius: 0; cursor: pointer; max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pdb .value { border: 0; background: none; padding: 2px 0; text-align: left; border-radius: 0; cursor: pointer; min-width: 13ch; max-width: 230px; white-space: normal; overflow-wrap: break-word; line-height: 1.35; }
 .pdb .value:hover { text-decoration: underline; background: none; }
 .pdb .unknown { color: #9a9f96; }
 .pdb .heart { border: 0; background: none; padding: 3px 8px; font-size: 18px; line-height: 1; color: #9ca79a; }

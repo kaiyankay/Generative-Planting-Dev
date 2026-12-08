@@ -260,7 +260,7 @@
 .cx .refkey { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0; } .cx .refkey b { display: block; font-size: 20px; font-weight: 500; } .cx .refkey .rk { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-bottom: 2px; }
 .cx .rk.add { border: 2px solid #2f7a3a; } .cx .rk.gone { border: 1.5px dashed #b5553c; } .cx .rk.kept { background: #dfe6da; border: 1px solid #b9c6b2; }
 @media (max-height: 820px) { .cx .diagsum, .cx .maptools { top: 10px; } }
-@media (max-width: 1150px) { .cx .diagsum { max-width: 52%; } .cx .diagsum .sumtext { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 250px; display: inline-block; vertical-align: bottom; } }
+@media (max-width: 1150px) { .cx .diagsum { max-width: 52%; } .cx .diagsum .sumtext { white-space: normal; display: inline; } }
 .cx .inspector .section { min-width: 0; } .cx .metric > span { flex: 0 0 auto; } .cx .metric select { min-width: 0; flex: 0 1 auto; max-width: 66%; text-overflow: ellipsis; }
 .cx .maphead > div:first-child { min-width: 0; flex: 1 1 auto; } .cx .maphead .seg { flex: 0 0 auto; }
 
@@ -311,7 +311,7 @@
 .cx .bedlist { display: grid; gap: 5px; margin-top: 10px; } .cx .bedrow { display: grid; gap: 1px; text-align: left; padding: 7px 10px; } .cx .bedrow .bn { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; } .cx .bedrow b { font-weight: 600; font-size: 12.5px; } .cx .bedrow small { font-size: 10.5px; color: var(--mut); } .cx .bedrow small.parts { color: #8e533e; }
 /* bottom: what is not as the mixes ask, the line of help, the command bar (offline) */
 #cmpnote { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(660px, calc(100% - 2 * (var(--wb-right) + var(--wb-side) + 16px))); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
-#cmpnote .diagsum { position: static; max-width: 100%; } #cmpnote .diagsum .sumtext { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 420px; display: inline-block; vertical-align: bottom; }
+#cmpnote .diagsum { position: static; max-width: 100%; } #cmpnote .diagsum .sumtext { white-space: normal; display: inline; }
 #cmpnote .view-note { position: static; max-width: 100%; right: auto; bottom: auto; text-align: center; font-size: 11px; padding: 4px 10px; border-radius: 999px; background: #ffffffee; }
 .cx .cmdbar { align-self: stretch; background: rgba(255,255,255,.985); border: 1px solid #c9ccc4; border-radius: 13px; padding: 7px 8px 7px 12px; display: grid; gap: 5px; box-shadow: 0 6px 22px #172a2014; }
 .cx .cmd { display: flex; align-items: center; gap: 8px; } .cx .cmd input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 13px; padding: 5px 0; } .cx .cmd input:focus-visible { outline: 0; } .cx .cmdbar:focus-within { border-color: #8aa57f; } .cx .cmd button { font-size: 12px; padding: 6px 13px; border-radius: 999px; }
