@@ -1,6 +1,7 @@
 {
  "preview": "independent preview for acceptance, not a release",
  "sourceBranch": "feature/pi-final-implementation",
- "sourceCommit": "03748fa045573bbbd92648eefac1a1bdfbb34ba1",
- "deployed": "2026-12-08T10:45:18Z"
+ "sourceCommit": "6cab75244eadcd65178afb5db6d3c117ebe01151",
+ "note": "merge of accepted Site Setup camera fix 4a8ea14; locked for Animation Round 02B (tag lock/round02b-product)",
+ "deployed": "2026-12-08T21:54:08Z"
 }

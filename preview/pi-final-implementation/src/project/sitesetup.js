@@ -87,14 +87,17 @@ class SiteSetup {
     return rows;
   }
 
+  // A narrow window (under 1180 px): the Inspector starts as its title strip, so the model keeps the canvas; one click opens it.
+  // Once the designer opens or minimises it, that choice stays. Returns true when the state changed.
+  autoMin() { if (this.minUser) return false; const m = innerWidth < 1180; if (m === this.min) return false; this.min = m; return true; }
   render() {
     const ui = this.ui, S = ui.S, h = ui.h, el = this.el, on = S.step === 'site' && !ui.intro.open && S.view !== 'section' && !S.inspect && !S.sel.length && ui.app.dataset.ui !== '0' && !ui.legacyNav;
     el.hidden = !on; if (!on) { el.replaceChildren(); return; }
     const k = ui.siteObj || 'site', P = this.P, demo = P.d.entry === 'demo' || !P.d.entry, stale = this.stale(), keep = el.querySelector('.body') ? el.querySelector('.body').scrollTop : 0, was = el.dataset.key;
-    el.classList.toggle('min', this.min);
+    this.autoMin(); el.classList.toggle('min', this.min);
     const head = h('header', {}, h('div', { class: 'ttl' }, h('h2', { 'data-site-object': k }, NAMES[k]), k === 'site' ? h('span', { class: 'st ' + (demo ? 'source' : 'user_defined') }, demo ? 'Main Mall demo' : P.d.entry === 'import' ? 'assembled inputs' : 'new site') : h('button', { class: 'link', 'data-site-whole': '', onclick: () => { ui.siteObj = null; ui.applyAll(); } }, 'whole site')),
       k === 'existingTrees' || k === 'buildings' ? h('div', { class: 'sub' }, `Click a ${k === 'buildings' ? 'building' : 'tree'} on the model to read it.`) : null,
-      h('button', { class: 'x', 'aria-label': this.min ? 'Open inspector' : 'Minimise inspector', 'aria-expanded': String(!this.min), 'data-site-toggle': '', onclick: () => { this.min = !this.min; ui.refresh(); requestAnimationFrame(() => ui.relayout()); } }, this.min ? '+' : '–'));
+      h('button', { class: 'x', 'aria-label': this.min ? 'Open inspector' : 'Minimise inspector', 'aria-expanded': String(!this.min), 'data-site-toggle': '', onclick: () => { this.min = !this.min; this.minUser = true; ui.refresh(); requestAnimationFrame(() => ui.relayout()); } }, this.min ? '+' : '–'));
     const body = h('div', { class: 'body' });
     if (!this.min) {
       body.append(h('div', { class: 'seg tabs3', role: 'tablist', 'aria-label': 'What to read' }, [['geometry', k === 'site' ? 'Assembly' : 'Geometry'], ['properties', 'Properties'], ['source', 'Source']].map(([id, label]) => h('button', { role: 'tab', 'aria-selected': String(this.tab === id), 'aria-pressed': String(this.tab === id), 'data-site-tab': id, onclick: () => { this.tab = id; ui.refresh(); } }, label))));

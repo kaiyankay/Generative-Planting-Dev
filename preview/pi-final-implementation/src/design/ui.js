@@ -183,7 +183,7 @@ class DesignUI {
   focus() { const t = this.S.sel.length ? { kind: 'ids', ids: this.S.sel.slice() } : { kind: 'site' }; if (this.S.step === 'site' && !this.S.sel.length) { this.cam.target = null; this.scene.flyTo(this.homeCamera()); return 'done'; } return this.cam.fit(t); }
   focusBed(id = this.selBed) { return id ? this.cam.fit({ kind: 'bed', bedId: id }) : 'none'; }
   backToSite() { if (this.S.step === 'site') { this.cam.target = null; this.scene.flyTo(this.homeCamera()); return; } this.cam.fit({ kind: 'site' }); }
-  relayout() { return this.S.step !== 'site' || this.cam.target ? this.cam.relayout() : false; }
+  relayout() { return this.S.step !== 'site' || this.cam.target ? this.cam.relayout() : this.siteRefit ? this.siteRefit() : false; }      // Site step: the frame follows the panels (src/site/app.js siteRefit)
   // A panel changed size by itself (a form opened, the bar grew). The camera moves only if that now COVERS what an automatic fit was showing;
   // never while a tool is armed, a shape or a decision is open, or after the user set the view by hand.
   keepFit() { if (!this.cam || !this.cam.target || this.S.step === 'site' || this.scene._userMoved || this.busy() || this.drawing()) return false; const r = this.cam.report(); return r && r.coveredBy.length ? this.cam.relayout() : false; }
