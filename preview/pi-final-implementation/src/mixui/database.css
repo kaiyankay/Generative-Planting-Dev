@@ -304,3 +304,5 @@
 .pdb .adddialog .formmsg.offline { color: #7a5a2e; }
 .pdb .adddialog .addfoot { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 12px; }
 .pdb .adddialog .addfoot .primary:disabled { opacity: .45; cursor: not-allowed; }
+/* GATE B · F04: the ground the compatibility is read on, said by its column */
+.thscope { font-weight: 400; color: var(--muted, #8a8f86); }

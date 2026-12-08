@@ -185,3 +185,25 @@
 
 /* the key of the Community Plan: what a colour on the drawing is, and is not */
 .mx .cfig .cfig-key { margin: 6px 0 0; font-size: 10.5px; line-height: 1.35; color: #8a9184; }
+/* GATE B · F05: Open exploration uses the composer of Start: words, attachments, + Reference, one send arrow, the hint under it */
+.mx .subpage .prompt.composer { border: 1px solid var(--st-line, #e0e4dc); border-radius: 10px; padding: 14px; display: grid; gap: 8px; }
+.mx .subpage .prompt.composer:focus-within { border-color: #5F7354; box-shadow: 0 0 0 2px rgba(95,115,84,.18); }
+.mx .subpage .prompt.composer textarea { min-height: 96px; font-size: 14px; padding: 5px; }
+.mx .subpage .prompt.composer .row { display: flex; align-items: center; gap: 4px; }
+.mx .subpage .prompt.composer .sp { flex: 1; }
+.mx .subpage .prompt.composer .btn.file { position: relative; display: inline-block; cursor: pointer; border: 0; background: none; color: var(--st-quiet, #677062); font-size: 13px; padding: 5px 6px; border-radius: 5px; }
+.mx .subpage .prompt.composer .btn.file:hover { color: var(--st-green, #354a32); background: #f3f5ef; }
+.mx .subpage .prompt.composer .btn.file input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.mx .subpage .prompt.composer .btn.file:focus-within { outline: 2px solid var(--accent, #5F7354); outline-offset: 2px; }
+.mx .subpage .prompt.composer .btn.send { width: 32px; height: 32px; padding: 0; border-radius: 5px; background: var(--st-green, #354a32); border: 1px solid var(--st-green, #354a32); color: #fff; font-size: 14px; cursor: pointer; }
+.mx .subpage .prompt.composer .btn.send:hover { background: #40563b; }
+.mx .subpage .prompt.composer .btn.send:disabled { opacity: .5; cursor: default; }
+.mx .subpage .msg { margin: 8px 2px 0; font-size: 12.5px; color: var(--mut); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.mx .subpage .msg.warn { color: #8a5a2b; }
+.mx .subpage .msg .dot { width: 6px; height: 6px; border-radius: 50%; background: #b9bdb4; display: inline-block; }
+.mx .subpage .scopecard { margin-top: 20px; }
+/* GATE B · F05: the real crowns of the scope beside an Under Trees community */
+.mx .crownsite { display: flex; gap: 14px; align-items: center; margin: 10px 0 4px; padding: 10px 0; border-top: 1px solid var(--hair, #e3e6df); }
+.mx .crownsite svg { flex: none; max-width: 200px; height: auto; }
+.mx .crownsite p { font-size: 12px; color: var(--mut); line-height: 1.45; margin: 0; }
+.mx .crownsite p b { color: var(--ink, #2f3a2b); font-weight: 550; }

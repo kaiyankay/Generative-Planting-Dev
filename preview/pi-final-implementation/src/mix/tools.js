@@ -22,6 +22,7 @@ import { EDIT_TYPES } from './edit.js';
 import { MIX_PROPOSAL_SCHEMA, checkMixProposals } from './proposal.js';
 import { CLAIM_SHAPES } from './enrich.js';
 import { MixError, slug } from './util.js';
+import { checkPlantChoices, proposalPlantIds, PLANT_CHOICE_RULES } from './prefs.js';
 import { normalizeModelEdit } from './review.js';
 import { enrichmentEvents } from './enrich.js';
 import { basisOf } from './member.js';
@@ -82,11 +83,18 @@ export async function runMixTool(session, name, args = {}, opts = {}) {
     case 'readCompositionKnowledge': return small(session.store.compositionKnowledge({ text: args.text || null }), 40000);
     case 'readKnowledgeNeeds': return small({ needs: session.knowledgeNeeds(args.mixId, args.memberId || null) });
     case 'submitMixProposal': { const d = session.provider ? session.provider.describe() : null, method = d && d.live && d.backend === 'local' ? 'live_model' : 'test_fixture';   /* Phase 03.2: a harness fixture transport also reports live; only the local server is a model */
+      // GATE B · F03: the designer's plant choices, the same check as the candidates built by rule. An excluded plant refuses the
+      // submission (the model can hand it in again without it); a Must include left out is said with each mix, never added for it.
+      const choices = session.plantChoices(), props = (args && args.proposals) || [];
+      if (choices) { const bad = props.map((p, i) => ({ i, name: p.name, ids: checkPlantChoices(proposalPlantIds(p), choices).excluded })).filter((x) => x.ids.length);
+        if (bad.length) { const nm = (id) => (session.store.plant(id) || {}).name || id; throw new MixError('EXCLUDED_PLANT', `${bad.map((x) => `${x.name || 'proposal ' + (x.i + 1)}: ${x.ids.map(nm).join(', ')}`).join('; ')} — the designer excluded ${bad.flatMap((x) => x.ids).length === 1 ? 'this plant' : 'these plants'} for this project. ${PLANT_CHOICE_RULES.exclude} Hand the mixes in again without ${bad.flatMap((x) => x.ids).length === 1 ? 'it' : 'them'}.`); } }
+      const choicesOf = (m) => { if (!choices) return null; const c = checkPlantChoices(m.members.map((x) => x.plantId), choices); return { mustIncludeMissing: c.missing.map((x) => x.plantId), mustIncludePlaced: c.required, favoritesUsed: c.favorite }; };
       // plants the base does not hold: the submission is held whole until the designer confirms adding them
       const pre = session.previewProposals(args, { method });
       if (pre.ok && pre.newPlants && pre.newPlants.length) { const H = session.holdSubmission(args, { method }), hp = session.heldPreview({ accept: 'all' }); for (const x of H.newPlants) T.newPlants.set(x.plantId, x.name);
         return small({ taken: false, held: true, heldId: H.id, newPlants: H.newPlants, note: 'Held for the designer: these plants are not in the knowledge base, and adding them is theirs to confirm. Nothing was built. Hand in what each mix needs to know about them now, with previewKnowledge (plant: the name). Below: the mixes as they would be if the designer confirms and accepts your statements so far.', ifConfirmed: hp.ok ? hp.mixes.map((m) => mixForModel(session, m)) : null, errors: hp.ok ? [] : hp.errors, warnings: H.warnings.map((w) => ({ proposal: w.proposal, code: w.code, message: w.message })) }, 40000); }
-      const r = session.submitProposals(args, { method }); return small({ taken: true, kept: false, label: r.label, note: 'These are drafts on the board, validated by the engine. Read placement and site for each; correct the draft with a new submission if needed.', proposals: r.proposals.map((m) => mixForModel(session, m)), warnings: r.warnings.map((w) => ({ proposal: w.proposal, code: w.code, message: w.message })) }, 40000); }
+      const r = session.submitProposals(args, { method }); for (const m of r.proposals) { const c = choicesOf(m); if (c && m.proposal) m.proposal.plantChoices = c; }
+      return small({ taken: true, kept: false, label: r.label, note: 'These are drafts on the board, validated by the engine. Read placement and site for each; correct the draft with a new submission if needed.', proposals: r.proposals.map((m) => ({ ...mixForModel(session, m), ...(choicesOf(m) ? { designerChoices: choicesOf(m) } : {}) })), warnings: r.warnings.map((w) => ({ proposal: w.proposal, code: w.code, message: w.message })) }, 40000); }
     case 'previewKnowledge': {
       const dropped = [], items = byModel ? args.items.map((it) => { if (!it.source) return it; const src = it.source, known = src.id && session.store.source(src.id), told = (opts.userTexts || []).join(' \n ').toLowerCase(), given = [src.url, src.title].filter(Boolean).some((x) => told.includes(String(x).toLowerCase())); if (known || given) return it; dropped.push(src.title || src.url || src.id); const { source, ...rest } = it; void source; return rest; }) : args.items;
       const srcNote = dropped.length ? `the source(s) you named (${dropped.join('; ')}) are not records of the knowledge base and were not given by the designer in this conversation: the statements are kept as unsourced` : null;

@@ -79,7 +79,7 @@ class Intro {
       h('figcaption', {}, h('b', {}, a.name), h('small', {}, KINDS[a.kind] + (a.staged ? ' · staged' : '') + (a.grading ? ` · ${a.grading} grading` : '') + (image && a.kept === false && url ? ' · this session only' : '')), a.credit ? h('small', {}, h('a', { href: a.creditUrl, target: '_blank', rel: 'noopener' }, a.credit)) : null),
       h('button', { class: 'x', 'aria-label': 'Remove ' + a.name, 'data-detach': a.id, onclick: () => { this.P.detach(a.id); this.render(true); } }, '×'));
   }
-  pick(label, kind, accept, slot = null, attr = 'data-attach') { const h = this.ui.h; return h('label', { class: 'btn file', [attr]: slot || kind }, label, h('input', { type: 'file', accept, multiple: true, onchange: (e) => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) this.attach(fs, kind, slot); } })); }
+  pick(label, kind, accept, slot = null, attr = 'data-attach', title = null) { const h = this.ui.h; return h('label', { class: 'btn file', [attr]: slot || kind, ...(title ? { title } : {}) }, label, h('input', { type: 'file', accept, multiple: true, onchange: (e) => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) this.attach(fs, kind, slot); } })); }
   render(force = false) {
     const ui = this.ui, h = ui.h, P = this.P, d = P.d;
     if (this._auto) { const e = this._auto; this._auto = null; try { const t = sessionStorage.getItem('gp.intro.text'); sessionStorage.removeItem('gp.intro.text'); if (t) d.intro.text = t; } catch { /* nothing carried */ } if (!P.started && e === 'demo') { setTimeout(() => this.start('demo'), 0); return; } if (!P.started && e === 'import') setTimeout(() => this.siteInput(), 0); }
@@ -100,6 +100,7 @@ class Intro {
     const composer = h('div', { class: 'composer' }, ta,
       atts.length ? h('div', { class: 'atts', 'data-attachments': '' }, atts.map((a) => this.thumb(a))) : null,
       h('div', { class: 'row' }, this.pick('+ Site photo', 'site-photo', 'image/*'), this.pick('+ Reference', 'reference', 'image/*'), this.pick('+ Drawing', 'drawing', '.dwg,.dxf,.3dm,.vwx,.skp,.ifc,.pdf,.geojson,.json'), h('span', { class: 'sp' }),
+        live ? null : h('span', { class: 'aioff', 'data-ai-state': 'offline', title: 'No model is connected. The brief is kept with the project, not interpreted. Nothing is sent anywhere.' }, 'AI offline'),   // GATE B · F09: said at the send arrow, not in the header
         hasBrief ? h('button', { class: 'link', type: 'button', 'data-intro-clear': '', title: 'Removes the words and the files attached here; a saved design is not touched', onclick: clear }, 'Clear') : null,
         h('button', { class: 'btn send', type: 'button', 'data-interpret': '', 'aria-label': live ? 'Interpret the brief' : 'Save the brief', title: live ? 'Reads your words and files into the project brief' : 'Keeps your words and files as the project brief. Optional: a site can be opened without it.', onclick: () => this.interpret() }, '↑')));
     const note = this.msg ? h('p', { class: 'msg ' + this.msg.kind, 'data-intro-msg': this.msg.kind, role: 'status' }, this.msg.text) : d.intro.kept ? h('p', { class: 'msg context', 'data-intro-context': '' }, 'Project brief: ' + d.intro.kept, ' ', h('button', { class: 'link', onclick: () => { d.intro.kept = null; P.touch('intro'); this.render(true); } }, 'Edit')) : null;
@@ -118,12 +119,14 @@ class Intro {
     const ui = this.ui, h = ui.h, P = this.P, el = this.dlg; el.hidden = !this.dialog; if (!this.dialog) { el.replaceChildren(); return; }
     const of = (slot) => P.d.attachments.filter((a) => a.slot === slot);
     const box = h('div', { class: 'sheet' }, h('header', {}, h('h2', {}, 'Import / input'), h('button', { class: 'x', 'aria-label': 'Close', 'data-input-close': '', onclick: () => this.closeInput() }, '×')),
-      h('p', { class: 'lead' }, 'Bring the ground as contours or as a mesh. Its layers are read, unit and coordinates are unified, and the terrain is assembled into the site model that every later stage reads.'),
-      h('div', { class: 'slots' }, SLOTS.map(([id, title, what, accept, does]) => h('section', { class: 'slot', 'data-slot': id }, h('h3', {}, title, h('small', {}, what)),
-        id === 'terrain' ? (this.desk || (this.desk = new AssemblyDesk(ui, () => this.render(true)))).render(h) : h('div', { class: 'row' }, this.pick('Choose files', id === 'reference' ? 'reference' : 'drawing', accept, id, 'data-input-slot'), h('small', { class: 'does' }, does)),
-        of(id).length ? h('ul', { class: 'files' }, of(id).map((a) => h('li', {}, h('b', {}, a.name), h('span', { class: 'st ' + (a.staged ? 'estimated' : 'source') }, a.staged ? 'staged' : 'reference'), a.grading ? h('span', { class: 'st' }, a.grading) : null, h('button', { class: 'x', 'aria-label': 'Remove ' + a.name, onclick: () => { P.detach(a.id); this.render(true); } }, '×')))) : null))),
-      h('p', { class: 'elsewhere' }, 'Condition data and bed outlines are imported where they are used: 02 Spatial Planning.'),
-      h('footer', {}, h('small', {}, 'Files stay in this browser.'), h('span', { class: 'sp' }), h('button', { class: 'btn', 'data-input-done': '', onclick: () => this.closeInput() }, P.started ? 'Close' : 'Cancel')));
+      // GATE B · F10: the terrain path (layers → units and coordinates → check → assemble) is the page; the files kept beside the
+      // model (other drawings, references) are one quieter group under it, open when it holds a file; what each does is said on its button
+      ...(() => { const slot = ([id, title, what, accept, does]) => h('section', { class: 'slot', 'data-slot': id }, h('h3', {}, title, h('small', {}, what)),
+          id === 'terrain' ? (this.desk || (this.desk = new AssemblyDesk(ui, () => this.render(true)))).render(h) : h('div', { class: 'row' }, this.pick('Choose files', id === 'reference' ? 'reference' : 'drawing', accept, id, 'data-input-slot', does)),
+          of(id).length ? h('ul', { class: 'files' }, of(id).map((a) => h('li', {}, h('b', {}, a.name), h('span', { class: 'st ' + (a.staged ? 'estimated' : 'source') }, a.staged ? 'staged' : 'reference'), a.grading ? h('span', { class: 'st' }, a.grading) : null, h('button', { class: 'x', 'aria-label': 'Remove ' + a.name, onclick: () => { P.detach(a.id); this.render(true); } }, '×')))) : null);
+        const rest = SLOTS.filter((x) => x[0] !== 'terrain'), held = rest.some((x) => of(x[0]).length);
+        return [h('div', { class: 'slots' }, slot(SLOTS[0])), h('details', { class: 'slots others', 'data-input-others': '', open: held ? '' : null }, h('summary', {}, 'Other drawings and references', h('small', {}, ' · kept with the project, not read into the model')), ...rest.map(slot))]; })(),
+      h('footer', {}, h('small', {}, 'Files stay in this browser. Conditions and bed outlines are imported in 02.'), h('span', { class: 'sp' }), h('button', { class: 'btn', 'data-input-done': '', onclick: () => this.closeInput() }, P.started ? 'Close' : 'Cancel')));
     el.replaceChildren(h('div', { class: 'scrim', onclick: () => this.closeInput() }), box);
   }
 }

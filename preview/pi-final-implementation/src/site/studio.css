@@ -478,3 +478,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .ov .xreport .xpage img { width: 100%; height: 62px; object-fit: contain; margin: 4px 0; }
 .ov .xreport .ln { display: block; height: 4px; border-top: 1px solid #d7ddd1; }
 @media (max-width: 1100px) { .ov .xgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ov .xcard .xart { height: 150px; } }
+/* GATE B · F07: the references lead; the title carries the progress; the render line follows the rows instead of the window bottom */
+#ovwreal .rhead { border-top: 0; padding: 4px 0 10px; }
+#ovwreal .rhead h2 { margin: 0 auto 0 0; font-size: 20px; }
+#ovwreal .rhead p { margin: 0 4px 0 0; }
+#ovwreal .rfoot { margin-top: 14px; }
+#ovwreal .rfoot .rsite { display: inline-flex; gap: 6px; align-items: center; margin-left: 4px; }
+#ovwreal .rfoot .rsite img { width: 22px; height: 22px; object-fit: cover; border-radius: 3px; }

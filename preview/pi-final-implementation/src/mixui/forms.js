@@ -156,7 +156,7 @@ function plainSection(M, cls) { const W = 500, H = 190, base = 170, n = M.ps.len
   M.ps.forEach((p, i) => { let h = 35 + Math.sqrt(p.h / max) * 95; if (p.f === 'Groundcover') h = 23; s += `<g data-member="${esc(p.id)}">${glyph(p, n === 1 ? 250 : 90 + i * 320 / (n - 1), base, 38, h, 1)}</g>`; });
   return svg(s + path(`M10 ${base + 1}H490`, '#a6afa0', 0.65), W, H, cls, 'The plants of the mix, once each: its arrangement has no reader'); }
 function plainPlan(M, cls) { return svg(`<rect x="10" y="7" width="480" height="166" rx="3" fill="#fafbf8" stroke="#dce2d7" stroke-width=".7" stroke-dasharray="4 4"/><text x="250" y="94" text-anchor="middle" font-size="12" fill="#8a9485" data-noplan="">No plan sketch · this arrangement has no reader</text>`, 500, 180, cls, 'No plan sketch: the arrangement of this mix has no reader'); }
-export function section(M, { cls = 'section' } = {}) {
+export function section(M, { cls = 'section', crown = false } = {}) {
   if (M.arr === 'points' || M.arr === 'row') return structuredSection(M, cls); if (M.arr === 'other') return plainSection(M, cls);
   const W = 500, H = 190, base = 170, n = 20, a = seq(M, n); if (!a.length) return svg('', W, H, cls);
   let klist = M.mode === 'drift' ? a : a.map((_, i) => a[(i * 7) % a.length]);
@@ -167,6 +167,10 @@ export function section(M, { cls = 'section' } = {}) {
     if (p.f === 'Groundcover') h = 23; const z = (i % 3 === 0 ? 1.04 : 0.92);
     s += `<g data-member="${esc(p.id)}">${glyph(p, x, base, w * z, h * z, i)}</g>`; }
   s += path(`M10 ${base + 1}H490`, '#a6afa0', 0.65);
+  // GATE B · F05: a community written for ground under a tree crown is drawn under one: a trunk at the edge and the underside
+  // of a crown over the planting, dashed, named as a diagram (the real crowns of the scope are shown beside the plan)
+  if (crown) { const T = -54; s = `<g class="crownover" data-form-crown=""><path d="M472 ${base + 1}V${T + 30}" stroke="#6f7d68" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M500 ${T + 6}C430 ${T - 4} 300 ${T + 2} 190 ${T + 22}C150 ${T + 30} 120 ${T + 40} 104 ${T + 52}" stroke="#6f7d68" stroke-width="1.6" stroke-dasharray="6 4" fill="none"/><text x="112" y="${T + 72}" font-size="13" fill="#5f6b58">tree crown above · diagram</text></g>` + s;
+    return `<svg xmlns="${NS}" class="${cls}" viewBox="0 ${T - 8} ${W} ${H - T + 8}" role="img" aria-label="Section study under a tree crown: concept form and proportion, not a scaled layout">${s}</svg>`; }
   return svg(s, W, H, cls, 'Section study: concept form and proportion, not a scaled layout');
 }
 export function plan(M, { cls = 'plan' } = {}) {

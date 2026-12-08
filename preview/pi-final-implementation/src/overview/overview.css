@@ -255,3 +255,9 @@
 #ovwreal .rref .plantphoto img { max-height: 180px; }
 #ovwreal .rrefacts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 6px; }
 #ovwreal .rrefacts button.on { background: #e9eee4; color: #354a32; }
+/* GATE B · F06: a planted bed is reached from its name; the scale group shows only while a bed is looked at */
+.lab.ovwbed { pointer-events: auto; cursor: pointer; }
+.lab.ovwbed[data-sel="1"] { cursor: default; }
+.lab.ovwbed:hover, .lab.ovwbed:focus-visible { color: #2f4727; outline: none; box-shadow: 0 0 0 1px #b9c4b2; }
+.ov .scaleset button.on { color: var(--st-ink, #2f3a2b); font-weight: 600; }
+.ov .scaleset button:disabled { opacity: 1; cursor: default; }
