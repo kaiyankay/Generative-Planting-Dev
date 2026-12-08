@@ -35,6 +35,7 @@ import { exportPalette, readPalette, staleness, checkPalette } from './palette.j
 import { readPlacementInput, canPlaceAs } from './placement.js';
 import { describeEvent } from './store.js';
 import { MixError, clone, slug, mark } from './util.js';
+import { plantChoicesForModel } from './prefs.js';
 import { memberOrderOf } from './shape.js';
 
 export const CONVO_KEPT = 16;   // entries of the conversation that are kept and sent along
@@ -388,10 +389,15 @@ export class MixSession {
   discardHeld() { if (!this.held) return false; this.held = null; this._emit('held'); return true; }
 
   // ---- what the designer brought: preferences and observations, for the context of every request --------------------------------
+  // GATE B · F03: the designer's plant choices (Favorite / Must include / Exclude), read where the candidate builder reads them.
+  // The page that holds the project hands in the reader (setPlantChoices); without one there are none.
+  setPlantChoices(fn) { this._plantChoices = typeof fn === 'function' ? fn : null; }
+  plantChoices() { if (!this._plantChoices) return null; try { const c = this._plantChoices(); return c && ((c.excluded || []).length || (c.required || []).length || (c.favorite || []).length) ? c : null; } catch { return null; } }
   designerNotes({ max = 24 } = {}) {
     const prefs = this.personal().map((p) => ({ id: p.id, text: p.text, kind: p.kind, scope: p.scope, plantIds: p.plantIds || [] }));
     const obs = this.store.observations().slice(-max).map((c) => ({ claimId: c.id, plantId: c.subject, plantName: (this.store.plant(c.subject) || {}).name || c.subject, statement: String(c.statement).slice(0, 400), scope: c.context ? c.context.scope : 'personal' }));
-    return { preferences: prefs.slice(-max), observations: obs, note: 'The designer\'s own. An observation is what they saw in their practice, about that plant in that context: not a fact about the species. A preference was remembered because they asked for it.' };
+    const pc = this.plantChoices(), plantChoices = pc ? plantChoicesForModel(pc, (id) => (this.store.plant(id) || {}).name || id) : null;
+    return { preferences: prefs.slice(-max), observations: obs, ...(plantChoices ? { plantChoices } : {}), note: 'The designer\'s own. An observation is what they saw in their practice, about that plant in that context: not a fact about the species. A preference was remembered because they asked for it.' };
   }
   // ---- what was said in this stage (kept short; travels with the next request so that a follow-up can refer to it) --------------
   say(role, text, did = null) { const e = { at: this.now(), role, text: String(text || '').slice(0, 700), ...(did ? { did } : {}) }; this.convo.push(e); if (this.convo.length > CONVO_KEPT) this.convo.splice(0, this.convo.length - CONVO_KEPT); return e; }

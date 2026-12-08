@@ -32,6 +32,7 @@ import { SYSTEM_IDS, SYSTEM_TITLE, SYSTEM_FORMS, SYSTEM_USE, systemSketch, BASIS
 import { traceData, renderTrace, renderDerivation, seasonStrip } from './trace.js';
 import { LOCAL_RE } from '../compose/shared.js';
 import { buildCandidates, directionAsks } from '../mix/candidates.js';
+import { readPlantChoices, checkPlantChoices } from '../mix/prefs.js';
 import { replacementsFor } from '../mix/assist.js';
 import { installRecipe, ARR_NAME } from './recipe.js';
 
@@ -107,6 +108,7 @@ class MixUI {
       const storage = storageFor(this.ui.Q);
       // ?layers=public: the tracked public seed alone, without the local knowledge layers (what a public checkout has)
       this.engine = await createMixEngine({ workspace: this.ui.ws, base: './', storage, provider: this.ui.provider, layers: this.ui.Q.get('layers') === 'public' ? false : undefined });
+      this.s.setPlantChoices(() => this.plantPrefs());   // GATE B · F03: the same choices travel with every AI request of this stage
       try { this.ST = await (await fetch('./src/mixui/starters.json')).json(); } catch { this.ST = null; }
       try { const r = await fetch('./data/knowledge/system_directions.json'); this.DIR = r.ok ? await r.json() : null; } catch { this.DIR = null; }
       if (this.demo) { this.FIX = await (await fetch('./tests/fixtures/mix-intent-fixtures.json')).json(); this.PFIX = await (await fetch('./tests/fixtures/mix-proposal-fixtures.json')).json(); }
@@ -155,8 +157,12 @@ class MixUI {
   // a click on the site canvas while in this stage: a bed becomes the scope (focus only: nothing is assigned)
   // the designer's plant choices, as the candidate builder reads them: Must include / Exclude of this project (Database, Project use) and
   // the personal favourites kept in this browser. Read at the moment candidates are built; changing them and discovering again rebuilds.
-  plantPrefs() { const P = this.ui.project, use = (P && P.d && P.d.plantUse) || {}; let fav = []; try { fav = (JSON.parse(localStorage.getItem('planting-intelligence.db.prefs.v1') || '{}') || {}).fav || []; } catch { fav = []; }
-    return { excluded: Object.keys(use).filter((k) => use[k] === 'excluded'), required: Object.keys(use).filter((k) => use[k] === 'required'), favorite: fav.filter((x) => typeof x === 'string') }; }
+  // GATE B · F03: one reader (src/mix/prefs.js) for the rule path and the AI-assisted path
+  plantPrefs() { const P = this.ui.project; let ls = null; try { ls = typeof localStorage !== 'undefined' ? localStorage : null; } catch { ls = null; } return readPlantChoices((P && P.d && P.d.plantUse) || {}, ls); }
+  // GATE B · F03: the same check on what a model handed in: a Must include left out is said with the mixes, never added for them
+  aiChoicesNote(mixes) { const C = this.plantPrefs(), nm = (id) => { const p = this.store.plant(id); return p ? p.name : id; }; if (!(C.required.length || C.favorite.length) || !mixes.length) return '';
+    const per = mixes.map((m) => checkPlantChoices(m.members.map((x) => x.plantId), C)), miss = C.required.filter((id) => per.every((c) => c.missing.some((x) => x.plantId === id))), fav = [...new Set(per.flatMap((c) => c.favorite))];
+    return [miss.length ? `Must include ${miss.map(nm).join(', ')}: not in any of these mixes. Add it yourself in Customize if it still belongs; nothing was added for you.` : C.required.length ? `Must include: in ${per.filter((c) => c.required.length).length} of ${mixes.length} mixes.` : '', fav.length ? `Favourites used: ${fav.map(nm).join(', ')}.` : ''].filter(Boolean).join(' '); }
   // what those choices did to the candidates shown, in plain lines: left out, placed, and (never silently) not placed with the reason
   prefsNote(cand, info) { const nm = (id) => { const p = this.store.plant(id); return p ? p.name : id; }, out = [], built = [...cand.values()].filter(Boolean).flatMap((C) => C.built), any = [...cand.values()].find(Boolean); if (!any) return out;
     const P = any.prefs || {}; if ((P.excluded || []).length) out.push({ text: `${P.excluded.length} excluded plant${P.excluded.length === 1 ? '' : 's'} left out of every candidate` });
@@ -234,7 +240,7 @@ class MixUI {
       const said = [plain(r.message), r.proposalsTaken ? 'Mixes were handed in and checked by the engine. They are proposals: nothing is in your palette.' : null, r.held && s.held ? `The proposal uses ${s.held.newPlants.length === 1 ? 'a plant' : 'plants'} the knowledge base does not hold. It waits for you under “To confirm”.` : null,
         n === 1 ? 'One change was prepared for you to confirm.' : n > 1 ? `${n} sets of changes were prepared; all are shown together for you to confirm.` : null, had && (n || r.held) ? 'It replaces what was waiting before.' : null, r.stop === 'round_limit' ? 'The turn used all its requests; what was prepared so far is shown.' : null, r.restoredBoard ? 'The mixes you had on the board were kept.' : null,
         r.rejected.length ? `${r.rejected.length} tool call(s) were refused (${[...new Set(r.rejected.map((x) => x.code))].join(', ')}).` : null].filter(Boolean).join(' ');
-      A.note = tag + (said || 'No change was proposed.'); A.noteKind = 'info';
+      const ch = r.proposalsTaken ? this.aiChoicesNote(s.proposals) : ''; A.note = tag + (said || 'No change was proposed.') + (ch ? ' ' + ch : ''); A.noteKind = ch && /not in/.test(ch) ? 'warn' : 'info';
     } catch (e) { const pa = e.partial || {}, shown = !!pa.proposalsTaken; this.lastLive = { error: e.code || 'ERROR', message: e.message, proposalsTaken: shown, held: !!pa.held, rounds: pa.rounds || 0, calls: pa.calls || [], previews: pa.previews || [], usage: pa.usage || null, budget: pa.budget || null }; if (shown) { this.view = 'board'; this.pending = null; }
       // what a turn prepared before it failed is not offered: a half-finished set of changes is not a proposal
       s.say('assistant', `(the turn ended early: ${e.code || 'ERROR'})`, shown ? 'draft proposals were shown before that' : 'nothing was prepared');
