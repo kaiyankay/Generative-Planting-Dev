@@ -75,7 +75,7 @@ export function openDatabase(mx, opts = {}) {
   if (!mx || !mx.ui || !mx.ui.app || !mx.engine || !mx.s) throw new Error('The plant database needs the Planting Strategy workspace to be ready.');
   if (OPEN) OPEN.finish('replaced');
   const db = new PlantDb(mx, opts || {}); OPEN = db;
-  return { close: () => db.finish('closed'), state: () => db.state(), el: db.el };
+  return { close: () => db.finish('closed'), back: () => db.finish('back'), state: () => db.state(), el: db.el };
 }
 
 class PlantDb {
@@ -96,7 +96,13 @@ class PlantDb {
     this.prefs = this.loadPrefs(); this.fav = new Set(this.prefs.fav);
     if (!S.viewBy) { S.view = this.inherited(); S.cols = this.defaultCols(S.view); }
     if (S.view && !Object.hasOwn(DEFAULTS, S.view) && !Object.hasOwn(this.prefs.views, S.view)) { S.view = this.inherited(); S.cols = this.defaultCols(S.view); S.viewBy = null; }
-    this.rows(); this.sel = new Set((o.preselect || []).map(pid).filter((id) => this.byId.has(id) && this.canSelect(id))); if (this.single && this.sel.size > 1) this.sel = new Set([[...this.sel][0]]);
+    // FINAL IMPLEMENTATION (U04): where the Database was opened from is named on its Back, and what was chosen here is kept for the
+    // next opening from the same place until it is used (the footer action) or discarded (Discard). Nothing is chosen behind the designer.
+    const ui = mx.ui, open = s.openMixId ? s.mix(s.openMixId) : null;
+    this.backTo = o.backLabel || (ui.S.step === 'compose' || this.mode === 'position' ? 'Planting Layout' : this.mix ? this.mix.name : mx.view === 'board' ? 'Discover' : mx.view === 'focus' ? (open ? open.name : 'Customize') : mx.view === 'palette' ? 'My Palette' : 'Intention');
+    this.keepKey = [this.mode, this.mix ? this.mix.id : '', this.member ? this.member.id : '', this.pos ? JSON.stringify([this.pos.bedId || '', this.pos.insteadOf || '']) : '', o.title || ''].join('|'); S.kept = S.kept || {};
+    this.rows(); const kept = !(o.preselect || []).length && S.kept[this.keepKey] ? S.kept[this.keepKey] : null; this.restored = !!(kept && kept.length);
+    this.sel = new Set((kept || o.preselect || []).map(pid).filter((id) => this.byId.has(id) && this.canSelect(id))); if (this.single && this.sel.size > 1) this.sel = new Set([[...this.sel][0]]);
     this.active = null; this.evidence = null; this.tray = false; this.filterOpen = false; this.dlg = null; this.draft = null; this.dragging = null; this.done = false;
     this.relScope = 'all'; this.relKeep = new Set(); this._allAt = null; this._top = null;
     this.build();
@@ -277,15 +283,15 @@ class PlantDb {
     return this.mode === 'add' ? `Add to ${this.mix ? this.mix.name : 'the community'}` : this.mode === 'replace' ? `Replace ${this.refId ? nm(this.refId) : 'a plant'}` : this.mode === 'position' ? 'A plant for this position' : 'Plant Database'; }
   build() {
     const el = this.el = document.createElement('div'); el.id = 'pdb'; el.className = 'pdb'; el.dataset.mode = this.mode; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', this.title()); el.tabIndex = -1;
-    el.innerHTML = `<header class="pdbhead"><div class="titles"><h1 data-pdb="title"></h1><p class="muted tiny" data-pdb="subtitle"></p><div class="ctxline" data-pdb="context" hidden></div></div><div class="row"><button data-pdb="add" title="A plant the knowledge base does not hold yet">+ Add plant</button><button class="text closex" data-pdb="close" aria-label="Close the plant database">×</button></div></header>
+    el.innerHTML = `<header class="pdbhead"><div class="titles"><button class="text backto" data-pdb="back" data-db-back=""></button><h1 data-pdb="title"></h1><p class="muted tiny" data-pdb="subtitle"></p><div class="ctxline" data-pdb="context" hidden></div></div><div class="row"><button class="primary" data-pdb="add" title="A plant the knowledge base does not hold yet, or more knowledge on one it holds">+ Add plant</button></div></header>
 <div class="workspace" data-pdb="workspace"><section class="main"><div class="pills" data-pdb="presets" role="group" aria-label="Attribute view"></div>
 <div class="toolbar"><input type="search" data-pdb="search" placeholder="Search plants…" aria-label="Search plants"><div class="filterwrap"><button data-pdb="filterbtn" aria-expanded="false">Filter ▾</button><div class="filterpanel" data-pdb="filterpanel" hidden></div></div><div class="scopeseg" data-pdb="relscope" role="group" aria-label="Plants shown" hidden></div><div class="filterchips" data-pdb="filterchips"></div><label class="hint-toggle" title="Tints plants that are on record together with the plants in hand: a recorded relation, a recorded recipe, or one of your saved mixes. A hint, not an order and not a compatibility judgement."><input type="checkbox" data-pdb="hints"> Related highlights</label></div>
 <div class="tablewrap" data-pdb="records"></div>
 <div class="pager"><span data-pdb="count"></span><div class="row"><span>Rows per page</span><select data-pdb="pagesize" aria-label="Rows per page"><option>25</option><option>50</option><option>100</option></select><button data-pdb="prev" aria-label="Previous page">‹</button><span data-pdb="page"></span><button data-pdb="next" aria-label="Next page">›</button></div></div></section>
 <div class="side" data-pdb="knowledge" role="complementary" aria-label="Plant knowledge" hidden><div class="sidetabs"><strong>Plant knowledge</strong><button class="text" data-pdb="closedetail" aria-label="Close plant knowledge">×</button></div><div class="sidebody" data-pdb="inspector"></div></div></div>
-<footer class="foot"><div class="left"><button class="selectiontoggle" data-pdb="selectiontoggle" aria-expanded="false"><strong data-pdb="footcount"></strong> <span aria-hidden="true">⌃</span></button><div class="selectiontray" data-pdb="selectiontray" hidden></div><p data-pdb="footsub"></p></div><div class="row"><button class="text" data-pdb="clear">Clear</button><button data-pdb="cancel">Cancel</button><button class="primary" data-pdb="done"></button></div></footer>
+<footer class="foot"><div class="left"><button class="selectiontoggle" data-pdb="selectiontoggle" aria-expanded="false"><strong data-pdb="footcount"></strong> <span aria-hidden="true">⌃</span></button><div class="selectiontray" data-pdb="selectiontray" hidden></div><p data-pdb="footsub"></p></div><div class="row"><button class="text" data-pdb="clear">Clear</button><button data-pdb="cancel" title="Close and drop the plants chosen here">Discard</button><button class="primary" data-pdb="done"></button></div></footer>
 <div class="modal" data-pdb="modal" hidden><div class="dialog" role="dialog" aria-modal="true"><div class="row between"><h2 data-pdb="mtitle"></h2><button class="text closex" data-pdb="mclose" aria-label="Close">✕</button></div><div data-pdb="mbody"></div></div></div>`;
-    this.$('title').textContent = this.title(); this.$('search').value = this.V.q; this.$('hints').checked = this.S.hints; this.$('pagesize').value = String(this.S.size); this.$('done').textContent = this.o.doneLabel || DONE[this.mode];
+    this.$('title').textContent = this.title(); this.$('back').textContent = '← Back to ' + this.backTo; this.$('back').title = this.sel.size ? 'Back, keeping the plants chosen here for the next opening' : 'Back to ' + this.backTo; this.$('search').value = this.V.q; this.$('hints').checked = this.S.hints; this.$('pagesize').value = String(this.S.size); this.$('done').textContent = this.o.doneLabel || DONE[this.mode];
     el.addEventListener('click', (e) => this.onClick(e)); el.addEventListener('change', (e) => this.onChange(e));
     el.addEventListener('input', (e) => { if (e.target === this.$('search')) { this.V.q = e.target.value; this.page = 1; this.render(); } });
     // keys stay in the database: the stage underneath has its own shortcuts
@@ -294,16 +300,18 @@ class PlantDb {
     this._key = (e) => { if (e.key !== 'Escape' || this.done) return; e.preventDefault(); e.stopImmediatePropagation(); this.escape(); };
     this._focus = (e) => { if (!this.done && e.target instanceof Node && !this.el.contains(e.target)) { e.stopPropagation(); this.el.focus({ preventScroll: true }); } };
     document.addEventListener('keydown', this._key, true); document.addEventListener('focusin', this._focus, true);
-    this.back = document.activeElement; this.mx.ui.app.append(el); this.render();
+    this.back = document.activeElement; if (this.mx.ui.S.step === 'mix') el.classList.add('in03'); this.mx.ui.app.append(el); this.render();
     if (!this.contextual) { const r = this.$('records'); r.scrollTop = this.S.top || 0; r.scrollLeft = this.S.left || 0; }
     this.$('search').focus({ preventScroll: true });
   }
   // Esc closes the innermost open thing: dialog, filter, tray, plant knowledge, then the database itself (= cancel)
-  escape() { if (this.dlg) return this.closeModal(); if (this.filterOpen) { this.filterOpen = false; return this.renderFilters(); } if (this.tray) { this.tray = false; return this.renderTray(); } if (this.active) { this.active = null; this.evidence = null; return this.render(); } this.finish('cancel'); }
+  escape() { if (this.dlg) return this.closeModal(); if (this.filterOpen) { this.filterOpen = false; return this.renderFilters(); } if (this.tray) { this.tray = false; return this.renderTray(); } if (this.active) { this.active = null; this.evidence = null; return this.render(); } this.finish('back'); }
   finish(why, payload = null) {
-    if (this.done) return; this.done = true; if (!this.contextual) this.S.page = this.relScope === 'related' && this._allAt ? this._allAt.page : this.page;
+    if (this.done) return; this.done = true; if (this.S.kept) { if (why === 'back' && this.sel.size) this.S.kept[this.keepKey] = [...this.sel]; else if (why !== 'replaced') delete this.S.kept[this.keepKey]; }
+    if (!this.contextual) this.S.page = this.relScope === 'related' && this._allAt ? this._allAt.page : this.page;
     document.removeEventListener('keydown', this._key, true); document.removeEventListener('focusin', this._focus, true); this.el.remove(); if (OPEN === this) OPEN = null;
     try { if (this.back && this.back.isConnected && this.back.focus) this.back.focus({ preventScroll: true }); } catch { /* nothing to return the focus to */ }
+    if (this.o.onFinish) try { this.o.onFinish(why); } catch { /* the stage redraws on its next change */ }
     if (why === 'done') { if (this.o.onDone) this.o.onDone(payload.ids, payload.detail); } else if (why !== 'closed' && this.o.onCancel) this.o.onCancel(why);
   }
   detail() { const ids = [...this.sel], k = (id) => this.fit(this.row(id)).key, ex = this.usedAs('excluded');
@@ -414,7 +422,7 @@ ${this.whyHtml(r)}<div class="facts">${facts.map((k) => `<div class="fact"><labe
   renderFoot() { const n = this.sel.size, req = this.usedAs('required').length, I = this.issues(), warn = I.filter((x) => x.warn), sub = this.$('footsub'), nm = (id) => this.row(id).title;
     this.$('footcount').textContent = (this.single ? (n ? nm([...this.sel][0]) : 'No plant chosen') : `${n} selected`) + (req ? ` · ${req} required` : '');
     sub.className = warn.length ? 'warn' : ''; sub.textContent = I.length ? [...warn, ...I.filter((x) => !x.warn)].map((x) => x.text).join(' · ') : n ? (this.single ? this.fit(this.row([...this.sel][0])).label : [...this.sel].map(nm).join(' · ')) : this.single ? 'Choose one plant. The whole library stays visible.' : 'Choose plants directly. Nothing is filtered by default.'; sub.title = sub.textContent;
-    this.$('done').disabled = !n; this.$('clear').disabled = !n; this.$('clear').hidden = this.single; }
+    this.$('done').disabled = !n; this.$('clear').disabled = !n; this.$('clear').hidden = this.single; this.$('cancel').hidden = !n; this.$('back').title = n ? 'Back, keeping the plants chosen here for the next opening' : 'Back to ' + this.backTo; }
 
   // ---------------------------------------------------------------- what the designer does
   inspect(id, k = null) { this.active = id; this.evidence = k; this._evNew = !!k; this.tray = false; this.render(); }
@@ -434,7 +442,8 @@ ${this.whyHtml(r)}<div class="facts">${facts.map((k) => `<div class="fact"><labe
     if (d.relscope) { this.setRelScope(d.relscope); return this.render(); }
     if (d.chip) { if (d.chip === 'selected') this.onlySel = false; else this.V.filters[d.chip] = this.V.filters[d.chip].filter((k) => k !== d.key); this.page = 1; return this.render(); }
     switch (d.pdb) {
-      case 'close': case 'cancel': return this.finish('cancel');
+      case 'back': case 'close': return this.finish('back');
+      case 'cancel': return this.finish('cancel');
       case 'done': if (this.sel.size) this.finish('done', { ids: [...this.sel], detail: this.detail() }); return;
       case 'clear': this.sel.clear(); return this.render();
       case 'add': return this.openAdd();
@@ -474,13 +483,29 @@ ${this.whyHtml(r)}<div class="facts">${facts.map((k) => `<div class="fact"><labe
   fitBeds(f) { const B = f.beds || []; if (B.length < 2) return ''; return `<table class="fitbeds" data-pdb="fitbeds"><caption>Bed by bed</caption>${B.map((b) => `<tr><th><button class="text" data-fitbed="${esc(b.bedId)}" title="Read site compatibility on this bed alone">${esc(b.name)}</button>${b.priority ? `<small>${esc(b.priority)} · ${fmt(Math.round(b.areaM2))} m²</small>` : `<small>${fmt(Math.round(b.areaM2))} m²</small>`}</th><td>${this.fitBar(b)}</td><td>${[b.sup + b.part > 0.005 ? `fits ${pc(b.sup + b.part)} %` : null, b.no > 0.005 ? `not ${pc(b.no)} %` : null, b.unk > 0.005 ? `not known ${pc(b.unk)} %` : null].filter(Boolean).join(' · ') || 'not known'}</td></tr>`).join('')}</table>`; }
   review(r) { if (!r) return; const f = this.fit(r);
     this.modal('review', 'Review the site conflict', `<p><b>${esc(r.title)}</b> · ${esc(f.why)}</p><div class="options"><button data-opt="match">Show plants that fit<small>Sets the Site compatibility filter to Match and Fits what is known; your selection and the view stay.</small></button><button data-opt="keep" data-id="${esc(r.id)}">Keep my selection<small>${esc(r.title)} stays selected and the conflict is passed on with it.</small></button></div><p class="muted tiny">Nothing is swapped for you.</p>`); }
-  openAdd() { this.modal('add', 'Add plant', `<form data-pdb="newform"><label class="field">Plant name<input data-pdb="newname" required maxlength="120" placeholder="Botanical name, or the name you work with"></label><label class="field">Common name (optional)<input data-pdb="newcommon" maxlength="100"></label><label class="field">Growth form<select data-pdb="newform-gf"><option value="">Not stated</option><option value="tree">Tree</option><option value="shrub">Shrub</option><option value="forb">Herbaceous perennial</option><option value="grass">Grass</option><option value="sedge">Sedge</option><option value="fern">Fern</option><option value="bulb">Bulb</option></select></label><p class="muted tiny">It becomes your own record in the knowledge base. Every attribute stays unknown until a record is supplied.</p><p class="tiny formmsg" data-pdb="newmsg" role="status"></p><button class="primary" type="submit">Add to library</button></form>`);
-    this.$('newform').addEventListener('submit', (e) => { e.preventDefault(); this.addPlant(); }); this.$('newname').focus(); }
+  // FINAL IMPLEMENTATION (U03): one Add plant, two ways. AI assisted hands the designer's words to the connected model through the stage's
+  // own turn (runMixTurn → previewKnowledge): an unknown name is prepared as a new plant, a known one gets statements, every statement
+  // waits as unverified under "To confirm" and nothing is kept before the designer confirms. Offline it says so and sends nothing.
+  // Manual adds a record through the store's own event (add_plant); a name the base already holds opens that record instead.
+  openAdd(tab = null) {
+    let pv = null; try { pv = this.mx.ui.provider.describe(); } catch { pv = null; } const live = !!(pv && pv.live), in03 = this.mx.ui.S.step === 'mix', can = live && in03;
+    const t = this.addTab = tab || this.addTab || (can ? 'ai' : 'manual');
+    const seg = `<div class="addseg" role="tablist" aria-label="How to add">${[['ai', 'AI assisted'], ['manual', 'Manual']].map(([k, l]) => `<button type="button" role="tab" data-addtab="${k}" aria-selected="${t === k}" class="${t === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    const ai = `<form data-pdb="aiform"><label class="field">Plant name, or what you know about it<textarea data-pdb="aitext" rows="4" maxlength="2000" placeholder="A botanical name, or a note on where it grows, its size, what it needs, a source you trust…">${esc(this.aiText || '')}</textarea></label>${!live ? '<p class="tiny formmsg offline" data-ai-offline="">AI is offline: nothing is sent and nothing is filled in. Add the plant with Manual.</p>' : !in03 ? '<p class="tiny formmsg offline" data-ai-offline="elsewhere">AI assisted entry runs in 03 Planting Strategy, where its review waits for you. Add the plant with Manual here.</p>' : '<p class="muted tiny">The assistant finds the plant in the database or prepares it as new, and prepares what your words state. You review it under “To confirm”; nothing is kept before you confirm, and what is not stated stays unknown.</p>'}<p class="tiny formmsg" data-pdb="aimsg" role="status"></p><div class="addfoot">${live ? '' : '<button type="button" class="text" data-addtab="manual">Use Manual</button>'}<button class="primary" type="submit" ${can ? '' : 'disabled'}>Prepare for review</button></div></form>`;
+    const man = `<form data-pdb="newform"><label class="field">Plant name<input data-pdb="newname" required maxlength="120" placeholder="Botanical name, or the name you work with"></label><label class="field">Common name (optional)<input data-pdb="newcommon" maxlength="100"></label><label class="field">Growth form<select data-pdb="newform-gf"><option value="">Not stated</option><option value="tree">Tree</option><option value="shrub">Shrub</option><option value="forb">Herbaceous perennial</option><option value="grass">Grass</option><option value="sedge">Sedge</option><option value="fern">Fern</option><option value="bulb">Bulb</option></select></label><p class="muted tiny">Your own record in the database. Every other attribute stays unknown until a record is supplied.</p><p class="tiny formmsg" data-pdb="newmsg" role="status"></p><div class="addfoot"><button class="primary" type="submit">Add to database</button></div></form>`;
+    this.modal('add', 'Add plant', seg + (t === 'ai' ? ai : man), 'adddialog');
+    if (t === 'ai') { this.$('aiform').addEventListener('submit', (e) => { e.preventDefault(); this.aiAdd(); }); const ta = this.$('aitext'); ta.addEventListener('input', () => { this.aiText = ta.value; }); ta.focus(); }
+    else { this.$('newform').addEventListener('submit', (e) => { e.preventDefault(); this.addPlant(); }); this.$('newname').focus(); } }
+  aiAdd() { const text = (this.$('aitext').value || '').trim(), msg = this.$('aimsg'), mx = this.mx; if (!text) { msg.textContent = 'Write a plant name or what you know about it first.'; return; }
+    let pv = null; try { pv = mx.ui.provider.describe(); } catch { pv = null; } if (!pv || !pv.live || mx.ui.S.step !== 'mix') { msg.textContent = 'AI is offline: nothing was sent.'; return; }
+    const framed = `Database · Add plant. The designer wants this plant in the plant database, or more knowledge on it if the database already holds it. Their words: “${text}”. Resolve the name first. Prepare only what their words state, with previewKnowledge on that plant (a name the database does not hold becomes a new plant in the same turn). Every value they did not state stays unknown. Do not propose a mix and do not change one.`;
+    this.aiText = ''; this.closeModal(); this.finish('back'); mx.ui.ai.drafts.mix.text = framed; return mx.send(); }
   // a new plant enters by the store's own event (add_plant), as one undoable turn of the mix session
   addPlant() { const name = this.$('newname').value.trim(), common = this.$('newcommon').value.trim(), gf = this.$('newform-gf').value, msg = this.$('newmsg'); if (!name) return;
+    const r = this.st.resolve(name); if (r && (r.status === 'known' || (r.matches || []).length === 1) && this.byId.has(this.st.plantId(r.matches[0]) || r.matches[0])) { const id = this.st.plantId(r.matches[0]) || r.matches[0], row = this.row(id); msg.innerHTML = `Already in the database as <b>${esc(row ? row.title : id)}</b>. No second record is made. <button type="button" class="text" data-existing="${esc(id)}">Open its record</button> to add knowledge to it.`; return; }
     const ev = { type: 'add_plant', plant: { name, commonNames: common ? [common] : [], growthForm: gf || null } }, pv = this.st.preview(ev); if (!pv.ok) { msg.textContent = pv.errors[0].message.replace(/^"/, '“').replace(/" is/, '” is'); return; }
     try { this.mx.s.apply({ label: `add ${name} to the plant library`, knowledge: [ev] }); this.mx.save(); } catch (x) { msg.textContent = x.message || 'The plant could not be added.'; return; }
-    this.V.q = ''; this.$('search').value = ''; this.V.filters = { form: [], fit: [], pref: [] }; this.onlySel = false; this.closeModal(); this.rows(); this.active = pv.event.plant.id; this.evidence = 'status'; const i = this.filtered().findIndex((r) => r.id === this.active); this.page = i < 0 ? 1 : Math.floor(i / this.S.size) + 1; this.render(); try { this.mx.ui.refresh(); } catch { /* the stage underneath redraws on its next change */ } }
+    this.V.q = ''; this.$('search').value = ''; this.V.filters = { form: [], fit: [], pref: [] }; this.onlySel = false; this.closeModal(); this.rows(); this.active = pv.event.plant.id; this.evidence = 'status'; const i = this.filtered().findIndex((x) => x.id === this.active); this.page = i < 0 ? 1 : Math.floor(i / this.S.size) + 1; this.render(); try { this.mx.ui.refresh(); } catch { /* the stage underneath redraws on its next change */ } }
   openCustom() { const S = this.S, saved = !Object.hasOwn(DEFAULTS, S.view); this.draft = { cols: this.cols().slice(), sort: this.sort.key === 'rel' || this.sort.key === 'opening' ? { key: 'name', dir: 1 } : { ...this.sort }, name: saved ? S.view : S.custom.name }; this.modal('custom', 'Customize view', '<div data-pdb="custombody"></div>', 'customdialog'); this.renderCustom(); }
   captureDraft() { const n = this.$('viewname'), k = this.$('sortkey'); if (n) this.draft.name = n.value; if (k) this.draft.sort = { key: k.value, dir: Number(this.$('sortdir').value) === -1 ? -1 : 1 }; }
   normalView(v, name) { const a = Array.isArray(v) ? { cols: v } : v || {}; return { name, cols: [...new Set((Array.isArray(a.cols) ? a.cols : DEFAULTS.Custom).filter((k) => Object.hasOwn(FIELDS, k)))], sort: { key: a.sort && (a.sort.key === 'name' || Object.hasOwn(FIELDS, a.sort.key)) ? a.sort.key : 'name', dir: a.sort && a.sort.dir === -1 ? -1 : 1 } }; }
@@ -499,6 +524,7 @@ ${this.whyHtml(r)}<div class="facts">${facts.map((k) => `<div class="fact"><labe
   }
   onDialog(e) {
     const b = e.target.closest('button'); if (!b || b.disabled) return; const x = b.dataset, S = this.S;
+    if (this.dlg === 'add') { if (x.addtab) return this.openAdd(x.addtab); if (x.existing) { const id = x.existing; this.closeModal(); this.active = id; this.evidence = null; const i = this.filtered().findIndex((r) => r.id === id); if (i < 0) { this.V.q = ''; this.$('search').value = ''; this.V.filters = { form: [], fit: [], pref: [] }; } const j = this.filtered().findIndex((r) => r.id === id); this.page = j < 0 ? 1 : Math.floor(j / this.S.size) + 1; return this.render(); } return; }
     if (this.dlg === 'review') { if (x.opt === 'match') { this.closeModal(); this.V.filters.fit = ['match', 'known']; this.page = 1; return this.render(); } if (x.opt === 'keep') { this.toggleSel(x.id, true); this.closeModal(); return this.render(); } return; }
     if (this.dlg !== 'custom') return; this.captureDraft(); const D = this.draft;
     if (x.addfield) { D.cols.push(x.addfield); return this.renderCustom(); } if (x.del) { D.cols = D.cols.filter((k) => k !== x.del); return this.renderCustom(); }

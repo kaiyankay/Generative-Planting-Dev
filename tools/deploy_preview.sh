@@ -60,6 +60,12 @@ empty=$(git hash-object -w --stdin </dev/null)
 git update-index --add --cacheinfo "100644,${empty},.nojekyll"
 info=$(printf '{\n "preview": "development preview, not a release",\n "sourceBranch": "%s",\n "sourceCommit": "%s",\n "deployed": "%s"\n}\n' "$src_branch" "$sha" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" | git hash-object -w --stdin)
 git update-index --add --cacheinfo "100644,${info},preview.json"
+# the public build lists only public knowledge layers (X06): a layer marked private is never in the published tree, so the public
+# manifest does not ask the browser for it (no expected 404). Locally the full list stays, and a missing optional layer is still reported.
+if git cat-file -e "${sha}:data/knowledge/layers.json" 2>/dev/null; then
+  pub=$(git show "${sha}:data/knowledge/layers.json" | python3 -I -c 'import json,sys; d=json.load(sys.stdin); d["layers"]=[L for L in d.get("layers",[]) if L.get("visibility","public")=="public"]; d["note"]=d.get("note","")+" Public build: private layers are left out of this list."; sys.stdout.write(json.dumps(d,ensure_ascii=False,indent=1)+"\n")' | git hash-object -w --stdin)
+  git update-index --add --cacheinfo "100644,${pub},data/knowledge/layers.json"
+fi
 tree=$(git write-tree)
 unset GIT_INDEX_FILE
 

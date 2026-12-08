@@ -378,3 +378,23 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 #dinspect .scmore summary::before { content: '+ '; }
 #dinspect .scmore[open] summary::before { content: '– '; }
 #dinspect .scmore summary:hover { color: var(--st-green); }
+
+/* ---------------------------------------------------------------- FINAL IMPLEMENTATION · 03 (v2 shell; U05, U06, N04)
+   The tab row is the shared 48 px tool row; every page of the stage starts right under it (58 + 48 px) on white, so no strip of the
+   site shows through. The Intention landing sits at the top of its page like Start: a title and three equal cards, no frame. */
+.mx .subbar { height: 48px; padding: 0 28px; border-bottom-color: var(--st-line); }
+.mx .steps { gap: 20px; }
+.mx .steps button { padding: 0; height: 48px; font-size: 13px; font-weight: 500; }
+.mx .steps button.on { font-weight: 600; }
+#mixboard { top: 106px; }
+#mixboard[data-view="site"] { background: #fff; overflow: auto; pointer-events: auto; }
+#app[data-step="mix"][data-mixview="site"] #stage { opacity: 1; visibility: hidden; }
+.mx .intention.landing { position: static; transform: none; width: auto; max-width: 1120px; max-height: none; margin: 0 auto; padding: 40px 28px 48px; background: none; border: 0; border-radius: 0; text-align: left; overflow: visible; }
+.mx .intention.landing h1 { font-size: 30px; font-weight: 500; letter-spacing: -.035em; margin: 0 0 22px; }
+.mx .entries3 { gap: 16px; }
+.mx button.entry3 { border-radius: 7px; border-color: var(--st-line); padding: 18px 22px 22px; }
+.mx button.entry3 .eart { height: 112px; margin-bottom: 10px; }
+.mx button.entry3 b { font-size: 15px; font-weight: 600; letter-spacing: 0; }
+.mx button.entry3 .go { display: none; }
+.mx .fullpage.subpage { padding-top: 28px; }
+@media (max-width: 1100px) { .mx .subbar { padding: 0 16px; } .mx .steps { gap: 14px; } .mx .intention.landing { padding: 30px 22px 40px; } }

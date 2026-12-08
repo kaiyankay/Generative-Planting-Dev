@@ -288,3 +288,19 @@
 .pdb .pills[data-pdb="presets"] button:hover { color: var(--ink); background: none; }
 .pdb .pills[data-pdb="presets"] button.on { color: var(--ink); font-weight: 600; border-bottom-color: #ad8464; background: none; }
 .pdb .ctxline { background: none; border-left: 0; padding: 4px 0 0; color: var(--muted); gap: 3px 18px; }
+
+/* FINAL IMPLEMENTATION · the Database inside 03: it opens under the stage's row (the header and the five tabs stay visible), Back names
+   where it came from, Add plant is the one primary action of its header, its panel switches AI assisted | Manual */
+.pdb.in03 { top: 106px; }
+.pdb .pdbhead { align-items: center; }
+.pdb .pdbhead .backto { display: block; margin: 0 0 6px; padding: 2px 0; border: 0; background: none; font-size: 13px; color: var(--mut); cursor: pointer; }
+.pdb .pdbhead .backto:hover { color: var(--green); }
+.pdb .pdbhead button.primary[data-pdb="add"] { background: var(--green); border-color: var(--green); color: #fff; }
+.pdb .adddialog { width: min(480px, calc(100vw - 32px)); }
+.pdb .addseg { display: inline-flex; gap: 4px; margin: 0 0 14px; }
+.pdb .addseg button { border: 0; background: none; border-radius: 4px; padding: 5px 11px; min-height: 30px; font-size: 13px; color: var(--mut); cursor: pointer; }
+.pdb .addseg button.on { background: var(--soft); color: var(--green); font-weight: 600; }
+.pdb .adddialog textarea { width: 100%; resize: vertical; border: 1px solid var(--line); border-radius: 6px; padding: 8px; font-size: 13px; line-height: 1.45; }
+.pdb .adddialog .formmsg.offline { color: #7a5a2e; }
+.pdb .adddialog .addfoot { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 12px; }
+.pdb .adddialog .addfoot .primary:disabled { opacity: .45; cursor: not-allowed; }
