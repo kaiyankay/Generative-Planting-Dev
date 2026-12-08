@@ -59,12 +59,43 @@ const mallAz = () => (model.doc.georef.mallAxis.bearingGridDeg - 90 + 360) % 360
 function homeCamera(view = S.view) {
   // in the design steps "home" is the plantable framework, fitted into the part of the window the floating panels leave free
   if (design && design.cam && S.step !== 'site' && view !== 'section') { const c = design.cam.cameraFor({ kind: 'site' }, view === 'plan' ? { az: planAz(), el: 90 } : { az: VIEW_PRESETS.axo.az, el: VIEW_PRESETS.axo.el }); if (c) return c; }
+  if (view === 'section') return scene.frame(scene.sitePoints().filter((q) => q[2] < scene.z0 + 6), mallAz(), 90, innerWidth < 760 ? { l: 10, r: 10, t: 92, b: 8 } : { l: 30, r: 30, t: 62, b: 14 });
+  if (S.step === 'site' && design && design.cam) { const c = siteCamera(view); if (c) return c; }
   const left = 40;
-  if (view === 'axo') return scene.frame(scene.sitePoints(), VIEW_PRESETS.axo.az, VIEW_PRESETS.axo.el, left > 40 ? { ...INSET(), l: left } : INSET());
-  const ground = scene.sitePoints().filter((q) => q[2] < scene.z0 + 6);
-  if (view === 'section') return scene.frame(ground, mallAz(), 90, innerWidth < 760 ? { l: 10, r: 10, t: 92, b: 8 } : { l: 30, r: 30, t: 62, b: 14 });
+  if (view === 'axo') return scene.frame(scene.sitePoints(), VIEW_PRESETS.axo.az, VIEW_PRESETS.axo.el, INSET());
   // plan sheet: the drawing on the left, a column on the right for the legends (the site is height-limited, so this costs no scale)
-  return scene.frame(ground, S.planNorth ? 0 : mallAz(), 90, innerWidth < 900 ? INSET() : { l: left, r: 292, t: innerHeight < 640 ? 74 : 92, b: innerHeight < 640 ? 66 : 84 });
+  return scene.frame(scene.sitePoints().filter((q) => q[2] < scene.z0 + 6), S.planNorth ? 0 : mallAz(), 90, innerWidth < 900 ? INSET() : { l: left, r: 292, t: innerHeight < 640 ? 74 : 92, b: innerHeight < 640 ? 66 : 84 });
+}
+// SITE SETUP FRAMING. The whole site model (every object, whatever layer is shown: the frame does not jump while the model assembles)
+// is fitted into the part of the canvas the stage leaves free, measured on screen now: below the top bar, between the Layers column
+// and the Inspector. The canvas keeps the whole window, so picking is untouched. When the panels leave too narrow a gap (a tall,
+// narrow window) the largest free rectangle among them is used (src/design/camera.js).
+const EXPLODE_EL = 30;
+function siteRect() {
+  const cr = $('#c3d').getBoundingClientRect(), W = scene.w, H = scene.h;
+  const box = (e) => { if (!e || e.closest('[hidden]')) return null; const st = getComputedStyle(e); if (st.display === 'none' || st.visibility === 'hidden') return null; const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 ? [r.left - cr.left, r.top - cr.top, r.right - cr.left, r.bottom - cr.top] : null; };
+  let x0 = 0, y0 = 0, x1 = W, y1 = H;
+  for (const e of [$('#sitetop'), $('#views'), $('#tools'), ...document.querySelectorAll('.wbar')]) { const b = box(e); if (b && b[1] < H * 0.3) y0 = Math.max(y0, b[3]); }      // the top bar and its tool row
+  const L = box($('#leftcol')), R = box($('#siteinsp'));
+  if (L && L[2] < W * 0.5) x0 = L[2];
+  if (R && R[0] > W * 0.5) x1 = R[0];
+  return x1 - x0 >= Math.max(360, W * 0.4) && y1 - y0 >= 240 ? [x0, y0, x1, y1] : null;
+}
+// the Site Setup camera of a view; k = lift of the exploded stack (0 assembled … 1 apart)
+function siteCamera(view = S.view, k = scene.exploded ? scene.liftK ?? 1 : 0, az, el) {
+  const plan = view === 'plan', A = az ?? (plan ? planAz() : VIEW_PRESETS.axo.az), E = el ?? (plan ? 90 : VIEW_PRESETS.axo.el + (EXPLODE_EL - VIEW_PRESETS.axo.el) * k);
+  const pts = plan ? scene.sitePoints(true).flatMap((q) => (q[3] === 'crown' ? [[q[0], q[1], scene.zAt(q[0], q[1])]] : q[2] < scene.z0 + 6 ? [q] : [])) : k > 0 ? scene.explodePoints(k) : scene.sitePoints(true);      // the plan: the ground and the crowns laid on it
+  return design.cam.cameraFor({ kind: 'points', points: pts }, { az: A, el: E, rect: siteRect, maxZoom: 240 });
+}
+// Exploded and back: the lift and the camera move together, so the stack stays whole in the free canvas while it opens and closes
+let explodeGoal = false, introWas = false;
+function explodeTo(on, first) {
+  explodeGoal = on; const anim = !first && S.step === 'site' && S.view === 'axo';
+  if (anim) scene._tweenEnd = null;      // a movement under way is turned around from where it is, not snapped to its end first
+  scene._cancelTween(); if (on) explodeLabels(true);
+  const off = () => { if (!on) explodeLabels(false); };
+  if (!anim) { scene.setExplode(on); off(); if (!first) scene.flyTo(homeCamera()); return; }
+  scene.explodeFly(on, (k, az, el) => siteCamera('axo', k, az, el), { el1: on ? EXPLODE_EL : VIEW_PRESETS.axo.el, onEnd: off });
 }
 
 // ---------------------------------------------------------------- state -> everything
@@ -74,7 +105,7 @@ function applyAll(first) {
   $('#sectionPane').hidden = S.view !== 'section';
   for (const b of $('#views').children) b.setAttribute('aria-selected', String(b.dataset.v === S.view));
   scene.setView(S.view === 'axo' ? 'axo' : 'plan');
-  const ex = !!S.explode && S.step === 'site' && S.view === 'axo' && !(design.intro && design.intro.open); if (ex !== !!scene.exploded) { scene.setExplode(ex); explodeLabels(ex); if (!first) scene.flyTo(ex ? scene.frame(scene.explodePoints(), VIEW_PRESETS.axo.az, 30, { ...INSET(), l: 300, r: 320 }) : homeCamera()); } app.dataset.explode = ex ? '1' : '0';
+  const ex = !!S.explode && S.step === 'site' && S.view === 'axo' && !(design.intro && design.intro.open); if (ex !== explodeGoal) explodeTo(ex, first); app.dataset.explode = ex ? '1' : '0';
   for (const b of document.querySelectorAll('#views [data-explode]')) b.setAttribute('aria-selected', String(ex));
   if (ex) for (const b of $('#views').children) if (!('explode' in b.dataset)) b.setAttribute('aria-selected', 'false');
   const dth = design.theme(), analysis = Object.keys(S.env).length > 0 || dth === 'analysis';      // class fills and overlays are read like an analysis layer: the site steps back
@@ -94,6 +125,8 @@ function applyAll(first) {
   applyOverlay(); applySelection(); scene.setCut(S.view === 'section' ? S.cut : null);
   design.apply(); if (S.step === 'compose') design.compose.afterApply(); $('#title p').textContent = S.step === 'site' ? 'UBC Main Mall · Existing site' : 'UBC Main Mall · Working design';
   renderLayers(); renderExtent(); renderInspector(); renderLegend(); drawSection(); writeUrl();
+  // the Start page closed onto Site Setup: the stage's panels are now on screen, so the site is fitted into what they leave free
+  { const io = !!(design.intro && design.intro.open); if (introWas && !io && S.step === 'site' && !scene._userMoved && !scene._tween && !Q.has('zoom')) scene.setCamera(homeCamera()); introWas = io; }
   // a page opened inside a design step: now that the panels are laid out, fit the selection (or the framework) into what they leave free
   if (first && !urlCam && S.step !== 'site' && S.view !== 'section') design.cam.fit(S.sel.length ? { kind: 'ids', ids: S.sel.slice() } : { kind: 'site' }, { animate: false });
 }
@@ -208,9 +241,9 @@ function buildChrome() {
 }
 let labels = [], exLabels = [];
 // the names of the lifted layers, at the corner of each plate
-function explodeLabels(on) { for (const l of exLabels) l.e.remove(); exLabels = on ? scene.explodeLevels().map((l) => { const e = h('button', { class: 'lab exlab', 'data-explode-layer': l.key, onclick: () => { design.siteObj = l.key; applyAll(); } }, l.label); $('#labels').append(e); return { e, pos: l.pos }; }) : []; }
+function explodeLabels(on) { for (const l of exLabels) l.e.remove(); exLabels = on ? scene.explodeLevels().map((l) => { const e = h('button', { class: 'lab exlab', 'data-explode-layer': l.key, onclick: () => { design.siteObj = l.key; applyAll(); } }, l.label); $('#labels').append(e); return { e, pos: l.pos, dy: l.dy }; }) : []; }
 function afterRender() {
-  for (const l of exLabels) { const p = scene.project(...l.pos); l.e.style.left = p[0] + 'px'; l.e.style.top = p[1] + 'px'; }
+  for (const l of exLabels) { const p = scene.project(l.pos[0], l.pos[1], l.pos[2] - l.dy * (1 - (scene.liftK ?? 1))); l.e.style.left = p[0] + 'px'; l.e.style.top = p[1] + 'px'; }
   const c = scene.getCamera(), showNames = design.siteVis('labels') && app.dataset.ui !== '0' && innerWidth >= 760 && !scene.exploded;
   for (const l of labels) {
     const vis = l.layer === null ? true : S.solo ? false : l.layer === 'sections*' ? showNames : showNames && design.siteVis(l.layer) && scene.vis[l.layer] !== false;      // a name follows what is drawn: none for a thing a view leaves out

@@ -199,7 +199,7 @@ export class SiteScene {
       const L = treeLobes(t); if (!L) continue;
       const gz = t.groundZ, h = t.heightM.value;
       let o = trunk.length; trunk.length += 6; this.w3(c[0], c[1], gz, trunk, o); this.w3(c[0], c[1], gz + L.cb + (t.form === 'conifer' ? 0 : L.ch * 0.3), trunk, o + 3);
-      this.treeHead.set(t.id, { x: c[0], y: c[1], z: gz + h });
+      this.treeHead.set(t.id, { x: c[0], y: c[1], z: gz + h, r: t.crownRadiusM.value, zm: gz + L.cb + L.ch / 2 });
       const R = rng(t.id + 'v');
       for (const [i, l] of L.lobes.entries()) {
         if (l.cone) { cone.push(l); this.treeOf.cone.push(t.id); continue; }
@@ -275,19 +275,44 @@ export class SiteScene {
     const lv = [['contours', 'Terrain', 0, ['ground', 'contours']], ['hardscape', 'Paths, lawns and planting', g, ['hardscape', 'softscape']], ['candidatePlantable', 'Plantable areas', g * 2, ['candidatePlantable', 'fixedElements']], ['buildings', 'Buildings', g * 3, ['buildings']], ['existingTrees', 'Existing trees', g * 3 + Math.min(34, top) + 10, ['existingTrees']]];
     const c = m.xy(b[0], b[3]); return lv.map(([key, label, dy, groups]) => ({ key, label, dy, groups, pos: [c[0], c[1], this.z0 + dy] }));
   }
-  setExplode(on) {
-    on = !!on; if (!!this.exploded === on) return; this.exploded = on; const L = this.explodeLevels();
-    for (const l of L) for (const n of l.groups) if (this.layers[n]) this.layers[n].position.y = on ? l.dy : 0;
-    if (this.plateG) { this.scene.remove(this.plateG); this.plateG.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); this.plateG = null; }
-    if (on) { const m = this.m, b = this.uvBox, g = new THREE.Group(); g.name = 'plates'; this.plateG = g; this.scene.add(g);
+  // lift: 0 = assembled, 1 = fully apart. setExplode(on) is the end state at once; explodeFly moves to it.
+  setExplode(on, lift) {
+    on = !!on; const k = lift ?? (on ? 1 : 0); if (!!this.exploded === on && k === (this.liftK || 0)) return; const was = !!this.exploded; this.exploded = on;
+    if (on && !this.plateG) { const m = this.m, b = this.uvBox, g = new THREE.Group(); g.name = 'plates'; this.plateG = g; this.scene.add(g);
       const ring = [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]].map(([u, v]) => m.xy(u, v));
-      for (const l of L.slice(1)) { const seg = [], pos = []; for (let i = 0; i < 4; i++) { const a = ring[i], q = ring[(i + 1) % 4], o = seg.length; seg.length += 6; this.w3(a[0], a[1], this.z0 + l.dy - 0.6, seg, o); this.w3(q[0], q[1], this.z0 + l.dy - 0.6, seg, o + 3); const t = [0, 0, 0]; this.w3(a[0], a[1], this.z0 + l.dy - 0.7, t, 0); pos.push(...t); }
+      for (const l of this.explodeLevels().slice(1)) { const lg = new THREE.Group(); lg.userData.dy = l.dy; g.add(lg); const seg = [], pos = [];      // each plate is drawn at its level's ground and lifted with it
+        for (let i = 0; i < 4; i++) { const a = ring[i], q = ring[(i + 1) % 4], o = seg.length; seg.length += 6; this.w3(a[0], a[1], this.z0 - 0.6, seg, o); this.w3(q[0], q[1], this.z0 - 0.6, seg, o + 3); const t = [0, 0, 0]; this.w3(a[0], a[1], this.z0 - 0.7, t, 0); pos.push(...t); }
         const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex([0, 1, 2, 0, 2, 3]);
-        const plate = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#FDFDFB', transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide })); plate.renderOrder = 1; g.add(plate); this._lines(g, 'contextThin', seg, { order: 6 }); }
+        const plate = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#FDFDFB', transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide })); plate.renderOrder = 1; lg.add(plate); this._lines(lg, 'contextThin', seg, { order: 6 }); }
       this._res(); }
-    this.paintGround(); this.requestRender();
+    if (!on && this.plateG) { this.scene.remove(this.plateG); this.plateG.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); this.plateG = null; }
+    this.setLift(on ? k : 0); if (was !== on) this.paintGround(); this.requestRender();
   }
-  explodePoints() { const pts = this.sitePoints(), L = this.explodeLevels(), top = L[L.length - 1]; for (const p of this.sitePoints()) pts.push([p[0], p[1], p[2] + top.dy]); return pts; }
+  setLift(k) {
+    this.liftK = k; for (const l of this.explodeLevels()) for (const n of l.groups) if (this.layers[n]) this.layers[n].position.y = l.dy * k;
+    if (this.plateG) for (const c of this.plateG.children) c.position.y = c.userData.dy * k;
+    this.requestRender();
+  }
+  // Exploded and back as one movement: the layers lift (or settle) while the camera follows. camAt(k, az, el) is the camera that
+  // frames the stack at lift k, so at every frame the whole stack is inside the free part of the canvas. A camera the user moved by
+  // hand is left gradually, never closer than the fit.
+  explodeFly(on, camAt, { el1, ms = 900, onEnd } = {}) {
+    this._cancelTween(); on = !!on; if (on) this.setExplode(true, this.liftK || 0);
+    const k0 = this.liftK || 0, k1 = on ? 1 : 0, from = this.getCamera(), moved = !!this._userMoved, daz = ((camAt(k1).az - from.az + 540) % 360) - 180, el0 = from.el;
+    const done = () => { this._tweenEnd = null; if (on) this.setLift(1); else this.setExplode(false); this.setCamera(camAt(k1, from.az + daz, el1)); this._after(); if (onEnd) onEnd(); };
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || ms <= 0 || this.opts.noMotion || k0 === k1) { done(); return; }
+    const t0 = performance.now(); this._tweenEnd = done;
+    const step = (now) => {
+      const t = Math.max(0, Math.min(1, (now - t0) / ms)), e = ease(t), k = k0 + (k1 - k0) * e; this.setLift(k);
+      const c = camAt(k, from.az + daz * e, el0 + (el1 - el0) * e);
+      if (moved) { const w = (1 - e) * (1 - e); for (const q of ['x', 'y', 'z']) c[q] = c[q] + (from[q] - c[q]) * w; c.zoom = Math.min(c.zoom, Math.exp(Math.log(c.zoom) + (Math.log(from.zoom) - Math.log(c.zoom)) * w)); }
+      this.setCamera(c); this._render(); if (t < 1) this._tween = requestAnimationFrame(step); else { this._tween = null; done(); }
+    };
+    this._tween = requestAnimationFrame(step);
+  }
+  // the envelope of the stack at lift k: the site as assembled, and the same lifted by the top level
+  explodePoints(k = 1) { const pts = this.sitePoints(true), L = this.explodeLevels(), dy = L[L.length - 1].dy * k; for (const p of this.sitePoints(true)) pts.push([p[0], p[1], p[2] + dy]); return pts; }
   setLayer(id, on) { if (this.vis[id] === !!on) return; this.vis[id] = !!on; this.applyVisibility(); }
   // A QUIET GROUND (04 with no site layer shown): the terrain surface stays where it is and carries the beds; its edge lines and
   // skirt step out and a light 5 m grid, square to the mall, gives the scale. A way of drawing: no geometry changes.
@@ -448,11 +473,13 @@ export class SiteScene {
     return { az, el, zoom, x: ctr.x + this.cx, y: -ctr.z + this.cy, z: ctr.y + this.z0 };
   }
   extentPoints(geometry) { const pts = []; if (geometry) for (const r of this._ringsOf(geometry)) for (const q of r) pts.push([q[0], q[1], this.zAt(q[0], q[1])]); return pts; }
-  sitePoints() {
+  // all: every object of the site, whatever is shown now (a frame that does not jump while layers are switched or assembled)
+  sitePoints(all = false) {
     const m = this.m, b = this.uvBox, pts = [];
     for (const [u, v] of [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]]) { const p = m.xy(u, v); pts.push([p[0], p[1], this.zBase]); pts.push([p[0], p[1], this.zAt(p[0], p[1])]); }
-    if (this.vis.buildings) for (const bld of m.buildings) for (const p of bld.displayParts || bld.parts) for (const ring of this._ringsOf(p.geometry)) for (const q of ring) if (this.inBox(q[0], q[1], 1)) pts.push([q[0], q[1], bld.baseZ + p.heightM]);
-    if (this.vis.existingTrees) for (const [, h] of this.treeHead) pts.push([h.x, h.y, h.z]);
+    if (all || this.vis.buildings) for (const bld of m.buildings) for (const p of bld.displayParts || bld.parts) for (const ring of this._ringsOf(p.geometry)) for (const q of ring) if (this.inBox(q[0], q[1], 1)) pts.push([q[0], q[1], bld.baseZ + p.heightM]);
+    if (all || this.vis.existingTrees) for (const [, h] of this.treeHead) pts.push([h.x, h.y, h.z]);
+    if (all) for (const [, h] of this.treeHead) for (const [dx, dy] of [[-h.r, 0], [h.r, 0], [0, -h.r], [0, h.r]]) pts.push([h.x + dx, h.y + dy, h.zm, 'crown']);      // the crowns' reach, not only their tops
     pts.push(this.scaleBar.a, this.scaleBar.b);
     return pts;
   }
@@ -469,7 +496,7 @@ export class SiteScene {
     this._tween = requestAnimationFrame(step);
   }
   _after() { this.controls.update(); this._userMoved = false; this.requestRender(); }
-  _cancelTween() { if (this._tween) { cancelAnimationFrame(this._tween); this._tween = null; } }
+  _cancelTween() { if (this._tween) { cancelAnimationFrame(this._tween); this._tween = null; } if (this._tweenEnd) { const f = this._tweenEnd; this._tweenEnd = null; f(); } }      // a movement that is cut short still ends in its own state (an explode never stays half lifted)
   setView(view) { // axo | plan: same scene, same camera object
     this.view = view; const plan = view === 'plan';
     this.controls.enableRotate = !plan; this.controls.minPolarAngle = 0; this.controls.maxPolarAngle = plan ? 0.0006 : 86 * DEG;
