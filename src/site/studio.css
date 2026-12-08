@@ -317,3 +317,24 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 #ovwreal .rfoot button { border-radius: 5px; padding: 6px 14px; font-size: 12.5px; }
 #ovwreal .rfoot [data-ovw-generate]:disabled { opacity: 1; background: #e9ece5; border-color: #d9e0d5; color: #7c8878; cursor: not-allowed; }
 @media (max-width: 1080px) { #ovwreal { padding: 112px 20px 0 !important; } #ovwreal .rrow { grid-template-columns: 112px minmax(0, 1fr); } #ovwreal .rthumb { width: 112px; height: 82px; } #ovwreal .racts { grid-column: 2; } }
+
+/* 04 · one instance panel: what may be done with the plant sits in the Inspector, as one row of quiet buttons */
+.cx .plantacts { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
+.cx .plantacts button { border-radius: 5px; padding: 6px 11px; font-size: 12.5px; background: #fff; }
+.cx .plantacts button.on { background: var(--st-sel, #e7eee1); border-color: #aabca3; color: var(--st-green, #354a32); font-weight: 600; }
+.cx .movebox p { margin: 6px 0 0; display: flex; gap: 8px; align-items: baseline; }
+.cx .movebox .mk { flex: none; width: 12px; height: 12px; border-radius: 50%; transform: translateY(2px); }
+.cx .movebox .mk.from { border: 1.5px dashed #4a5a48; }
+.cx .movebox .mk.to { border: 2px solid #2f5931; }
+.cx .movebox .refused { display: block; color: #8a3b2b; background: #fbf1ec; border-radius: 4px; padding: 7px 9px; }
+.cx .movebox button { margin-top: 10px; border-radius: 5px; padding: 5px 11px; font-size: 12.5px; }
+/* replacements at a plant: the list never grows past the window */
+#cmppop .popbody.wide { max-height: min(62vh, 520px); overflow: auto; }
+.cx .crownbtn { display: inline-block; margin: 6px 0 2px; border-radius: 5px; padding: 5px 11px; font-size: 12.5px; background: #fff; }
+.cx .crownbtn.on { background: #e6edf1; border-color: #9db3c0; color: #2b4a5e; font-weight: 600; }
+.cx .crownkey { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; }
+.cx .crownkey span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.cx .crownkey .ck { display: inline-block; width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.cx .crownkey .ck.edge { border: 2px dashed #2b4a5e; }
+.cx .crownkey .ck.in { border: 1.5px solid #2b4a5e; width: 9px; height: 9px; }
+.cx .crownkey .ck.out { border: 1px solid #c3cbbf; width: 9px; height: 9px; }
