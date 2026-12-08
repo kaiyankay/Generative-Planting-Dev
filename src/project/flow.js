@@ -32,7 +32,7 @@ export function topBar(ui, current = stageOf(ui), ...right) {
   const side = document.createElement('div'); side.className = 'side'; let pv = null; try { pv = ui.provider.describe(); } catch { pv = null; }
   const st = document.createElement('span'); st.className = 'aistate'; st.dataset.aiState = pv && pv.live ? 'live' : 'offline'; st.textContent = pv && pv.live ? 'AI connected' : 'AI offline'; st.title = (pv && (pv.detail || pv.label)) || 'No model is connected. Nothing is sent anywhere.';
   if (space) { const back = document.createElement('a'); back.className = 'spaceback'; back.href = location.pathname; back.dataset.spaceBack = ''; back.title = 'Leave the example. Your own project is as you left it: the example is kept apart from it.'; back.textContent = 'My project'; side.append(back); }
-  brand.title = `Planting Intelligence · ${sm.textContent} · Start`; const pm = projectMenu(ui); if (pm) pm.querySelector('.pmbtn').title = sm.textContent;
+  brand.title = `Planting Intelligence · ${sm.textContent} · Start`; const pm = projectMenu(ui, current); if (pm) pm.querySelector('.pmbtn').title = sm.textContent;
   side.append(...[st, pm].filter(Boolean)); el.append(brand, flowNav(ui, current), side);
   // FINAL REFINEMENT: what a stage adds (Display / Fit / Reset, Undo / History / Schedule, the view of 01 and 02) is no longer in the
   // header, where it pushed the six stages sideways. It stands in one workspace tool row under the header, top right, on every stage.
@@ -51,7 +51,7 @@ export function workBar({ left = [], center = [], right = [] } = {}) {
 }
 // THE PROJECT MENU (R3.2): what is done to the project as a whole lives in one place on every stage, not in a tool panel of 02.
 // Export and import of the design file, the Spatial Design output, reset of the design, and the way to a new project.
-function projectMenu(ui) {
+function projectMenu(ui, current = null) {
   if (!ui.project || !ui.project.started) return null;
   const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
   const wrap = mk('div', 'pmenu'), btn = mk('button', 'pmbtn', 'Project ▾'), pop = mk('div', 'pmpop'); btn.type = 'button'; btn.dataset.projectMenu = ''; btn.setAttribute('aria-haspopup', 'menu'); btn.setAttribute('aria-expanded', 'false'); pop.setAttribute('role', 'menu'); pop.hidden = true;
@@ -62,7 +62,21 @@ function projectMenu(ui) {
     item('Spatial Planning output', 'The data handed to the next stage, with evidence and versions', () => ui.exportContract(), 'contract'),
     item('Reset design', 'Removes beds, your condition records and fields. Can be undone until you reload.', () => { ui.ws.resetAll(); ui.selBed = null; ui.mode = 'idle'; ui.hint('Design reset to the existing site.', 'info', { label: 'Undo', run: () => ui.undo() }); ui.refresh(); }, 'reset'),
     item('New project…', 'Back to Start. A saved project is only replaced after you confirm.', () => ui.setStage('intro'), 'new'),
+    // FINAL IMPLEMENTATION (05 Export): the files that are not among the six formats of Export stay here, at Design Review only
+    ...designData(ui, current, mk, item),
     mk('p', 'pmnote', ui.ws && ui.ws.storage ? 'Saved in this browser as you work; not uploaded.' : 'This window does not store the design: export it to keep it.'));
   btn.addEventListener('click', () => { const open = pop.hidden; if (open) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); document.addEventListener('pointerdown', away, true); } else close(); });
   wrap.append(btn, pop); return wrap;
+}
+
+// the further outputs of Design Review: written by the same code as before, offered where the project's files are
+function designData(ui, current, mk, item) {
+  const ov = current === 'overview' && ui.overview && ui.overview.D && ui.overview.D.plants.length ? ui.overview : null; if (!ov) return [];
+  return [mk('p', 'pmhead', 'Design data'),
+    item('Local XY · JSON', 'Beds and every plant with position, spread and height in local site metres', () => ov.exportAs('geometry'), 'ovw-geometry'),
+    item('Plant model · JSON', 'Every plant with its id, mix and coordinates', () => ov.exportAs('model'), 'ovw-model'),
+    item('Mix specification · JSON', 'The saved mixes this design is made from', () => ov.exportAs('mixes'), 'ovw-mixes'),
+    item('Bloom calendar · CSV', 'The months on record for flowering, by species', () => ov.exportAs('bloom'), 'ovw-bloom'),
+    item('Current view · PNG', 'The drawing as it is on screen now', () => ov.exportAs('png'), 'ovw-png'),
+    item('Design Tour', 'Plays the presentation tour of the site; its bar can record it', () => ov.run('tourGo'), 'ovw-tour')];
 }

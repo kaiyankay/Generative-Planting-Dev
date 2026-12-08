@@ -94,7 +94,7 @@ const f1 = (n) => Number(n).toFixed(1), f2 = (n) => Number(n).toFixed(2), n3 = (
 const word = (s) => String(s || '').replace(/[_-]+/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 const ringOf = (x, y, r, n = 28) => { const o = []; for (let i = 0; i <= n; i++) o.push([x + Math.cos((i / n) * 6.2832) * r, y + Math.sin((i / n) * 6.2832) * r]); return o; };
 const csvCell = (v) => { v = v === null || v === undefined ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-const EMPTY = () => ({ asg: [], plants: [], trial: 0, stale: 0, open: 0, beds: new Map(), species: new Map(), bedOf: new Map() });
+const EMPTY = () => ({ asg: [], plants: [], trial: 0, stale: 0, open: 0, left: [], beds: new Map(), species: new Map(), bedOf: new Map() });
 
 // How one member is drawn in one month (0..11). Only what is on record changes the drawing.
 export function lookOf(info, month) {
@@ -169,8 +169,8 @@ class OverviewUI {
     }
     this.file = document.createElement('input'); this.file.type = 'file'; this.file.accept = 'image/*'; this.file.hidden = true; this.file.id = 'ovwfile'; ui.app.append(this.file);
     this.file.addEventListener('change', () => { const f = this.file.files[0]; this.file.value = ''; if (f && this.pendingPhoto) this.attachPhoto(this.pendingPhoto, f); this.pendingPhoto = null; });
-    window.addEventListener('keydown', (e) => { if (!this.on) return; if (e.key === 'Escape') { if (this.modal) this.run('closeModal'); else if (this.displayOpen) this.run('display'); else if (this.tour && this.tour.active) this.run('tourExit'); else if (this.panel) this.run('panel', { panel: '' }); else if (this.layersOpen) this.run('layers'); } });
-    document.addEventListener('pointerdown', (e) => { if (this.on && this.displayOpen && !e.target.closest('[data-ovw-display]')) { this.displayOpen = false; this.renderBar(); } });
+    window.addEventListener('keydown', (e) => { if (!this.on) return; if (e.key === 'Escape') { if (this.modal) this.run('closeModal'); else if (this.reviewOpen) this.run('review'); else if (this.displayOpen) this.run('display'); else if (this.tour && this.tour.active) this.run('tourExit'); else if (this.panel) this.run('panel', { panel: '' }); else if (this.layersOpen) this.run('layers'); } });
+    document.addEventListener('pointerdown', (e) => { if (this.on && this.displayOpen && !e.target.closest('[data-ovw-display]')) { this.displayOpen = false; this.renderBar(); } if (this.on && this.reviewOpen && !e.target.closest('[data-ovw-reviewwrap]')) { this.reviewOpen = false; this.renderBar(); } });
     document.addEventListener('fullscreenchange', () => { if (this.on) { this.renderBar(); requestAnimationFrame(() => { this.ui.scene.resize(); this.ui.relayout(); }); } });
   }
 
@@ -220,7 +220,10 @@ class OverviewUI {
   read() {
     const P = this.P, D = EMPTY(); if (!P) { this.D = D; return D; }
     for (const a of P.plan.list) {
-      const st = P.stateOf(a.id).state; if (st === 'trial') { D.trial++; continue; } if (st === 'stale') { D.stale++; continue; } if (st !== 'placed') { if (st !== 'empty') D.open++; continue; }
+      const st = P.stateOf(a.id).state;
+      // FINAL IMPLEMENTATION (U10 / X07): what the committed design leaves out is kept by assignment, with its bed, recipe and count, for the one Review entry
+      if (st === 'trial' || st === 'stale' || (st !== 'placed' && st !== 'empty')) { const k = st === 'trial' || st === 'stale' ? st : 'open', r0 = P.result(a.id); D[k]++; D.left.push({ id: a.id, state: k, bedIds: a.bedIds || [], mixName: a.mixName || a.mixId, n: r0 && r0.ok ? r0.plants.length : 0 }); continue; }
+      if (st !== 'placed') continue;
       const r = P.result(a.id); if (!r || !r.ok || r.trial) continue; D.asg.push(a);
       for (const q of r.plants) { const bedId = q.bedId || a.bedIds[0], info = this.infoOf(q); D.plants.push(q); D.bedOf.set(q.id, bedId);
         let b = D.beds.get(bedId); if (!b) D.beds.set(bedId, b = { bedId, count: 0, species: new Set() }); b.count++; b.species.add(q.plantId);
@@ -230,6 +233,8 @@ class OverviewUI {
     this.D = D; return D;
   }
   // the beds that hold committed plants, in the order of the design
+  // X07: a bed whose only placement is out of date, a trial or not placed is named so under its outline; an empty bed has no name
+  labelBeds() { const P = this.P, D = this.D, m = new Map(); for (const x of D.left) for (const id of x.bedIds) if (!D.beds.has(id) && !m.has(id)) m.set(id, x.state === 'stale' ? 'out of date' : x.state === 'trial' ? 'trial only' : 'not placed'); this._leftBeds = m; return P ? P.out.beds.filter((b) => D.beds.has(b.bedId) || m.has(b.bedId)) : []; }
   bedsWith() { const P = this.P; return P ? P.out.beds.filter((b) => this.D.beds.has(b.bedId)) : []; }
   resolveFocus() {
     const o = this.o, D = this.D, has = (id) => !!id && D.beds.has(id);
@@ -284,7 +289,12 @@ class OverviewUI {
       case 'photo': this.pendingPhoto = d.id; return this.file.click();
       case 'photoOff': { const u = this.photos.get(d.id), ph = this.assets.photos[d.id]; if (u) URL.revokeObjectURL(u); this.photos.delete(d.id); if (ph && ph.att) ui.project.detach(ph.att); delete this.assets.photos[d.id]; const c = this.assets.confirmed[d.id]; if (c && c.ref === 'own') delete this.assets.confirmed[d.id]; this.refSel = d.id; return ui.project.touch('assets'); }
       case 'export': this.pause(); this.modal = 'export'; this.renderBar(); return this.renderModal();
-      case 'closeModal': this.modal = null; this.renderBar(); return this.renderModal();
+      case 'closeModal': { this.modal = null; this.renderBar(); this.renderModal(); const x = this.bar.querySelector('[data-ovw-open="export"]'); if (x) x.focus(); return; }      // X03: focus goes back to Export
+      case 'review': this.reviewOpen = !this.reviewOpen; return this.renderBar();
+      // the Review entry's way to repair: Planting Layout, on the bed of that placement, with it selected
+      case 'reviewGo': { const a = this.P && this.P.plan.get(d.id), c = this.cmp; this.reviewOpen = false; if (!a || !c) return; ui.setStage('composition'); setTimeout(() => { try { if (a.bedIds[0]) c.run('focus', { id: a.bedIds[0] }); c.asgId = a.id; ui.refresh(); } catch { /* Planting Layout opens where it was */ } }, 60); return; }
+      case 'reviewRecheck': { const c = this.cmp; this.reviewOpen = false; if (!c) return; ui.setStage('composition'); setTimeout(() => { try { c.run('recheckAsk'); } catch { /* the re-check stays in Planting Layout's own bar */ } }, 60); return; }
+      case 'realDone': return this.setView(this._sceneView || 'axo');
       case 'dl': return this.exportAs(d.what);
       default: return undefined;
     }
@@ -292,9 +302,13 @@ class OverviewUI {
   relayoutSoon() { requestAnimationFrame(() => { if (this.on) this.ui.relayout(); }); }
   setFocus(id) { const o = this.o; if (id !== 'site' && !this.D.beds.has(id)) return false; this.tourOff(); o.focus = id; o.scale = 'bed'; this.ui.project.save(); this.ui.applyAll(); this.fit(true); return true; }
   setView(v) {
-    if (!VIEWS.some((x) => x[0] === v)) return; const ui = this.ui, o = this.o; this.tourOff(); if (this.view !== 'realistic') this._sceneView = this.view; o.view = v; o.realistic = v === 'realistic'; ui.project.save();
+    if (!VIEWS.some((x) => x[0] === v)) return; const ui = this.ui, o = this.o, wasReal = this.view === 'realistic'; this.tourOff(); if (!wasReal) this._sceneView = this.view; if (v === 'realistic' && !wasReal) this._realBack = { view: this.view, cam: ui.scene.getCamera(), month: this.month }; o.view = v; o.realistic = v === 'realistic'; ui.project.save();
     if (v === 'realistic') { this.pause(); this.panel = null; this.sel = null; this.displayOpen = false; }      // its own page: the references of the plants and the state of the render
-    ui.S.view = v === 'plan' ? 'plan' : 'axo'; ui.S.viewUser = false; ui.applyAll(); this.fit(true);
+    ui.S.view = v === 'plan' ? 'plan' : 'axo'; ui.S.viewUser = false; ui.applyAll();
+    // X04: back from the Realistic View to the drawing it was opened from: its camera and its month, not a new framing
+    const B = wasReal && v !== 'realistic' ? this._realBack : null; if (wasReal) this._realBack = null;
+    if (B && B.view === v && B.cam) { if (B.month !== this.month) this.setMonth(B.month); ui.cam.target = null; ui.scene._cancelTween(); ui.scene.setCamera(B.cam); if (ui.scene._after) ui.scene._after(); return; }
+    this.fit(true);
   }
   setMonth(m) { if (!Number.isInteger(m) || m < 0 || m > 11) return; this.o.month = m; this.ui.project.save(); if (!this.on || !this.P) return; this.syncScene(); this.renderSeason(); if (this.panel) this.renderRight(); }
   play() { if (this.playing) return; this.playing = true; this.timer = setInterval(() => this.setMonth((this.month + 1) % 12), 900); this.renderSeason(); }
@@ -510,9 +524,9 @@ class OverviewUI {
   }
   // every frame: the standing forms face the viewer; the name of each planted bed sits below its outline
   afterRender() {
-    if (this.layer) this.layer.face(); const ui = this.ui, sc = ui.scene, beds = this.bedsWith(), host = ui.labelHost;
+    if (this.layer) this.layer.face(); const ui = this.ui, sc = ui.scene, beds = this.labelBeds(), host = ui.labelHost;
     for (const [id, e] of this._bl) if (!beds.some((b) => b.bedId === id)) { e.remove(); this._bl.delete(id); }
-    for (const b of beds) { let e = this._bl.get(b.bedId); if (!e) { e = document.createElement('div'); e.className = 'lab dz ovwbed'; host.append(e); this._bl.set(b.bedId, e); } const name = short(b.name || b.bedId); if (e.textContent !== name) e.textContent = name;
+    for (const b of beds) { let e = this._bl.get(b.bedId); if (!e) { e = document.createElement('div'); e.className = 'lab dz ovwbed'; host.append(e); this._bl.set(b.bedId, e); } const lo = this._leftBeds.get(b.bedId), name = short(b.name || b.bedId) + (lo ? ` · ${lo}` : ''); if (e.textContent !== name) e.textContent = name; e.dataset.left = lo ? '1' : '0';
       this._bp = this._bp || new Map(); const k = b.bedId + ':' + b.revision; let pts = this._bp.get(k); if (!pts) this._bp.set(k, pts = sc.extentPoints(b.geometry));
       let x0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const p of pts) { const s = sc.project(p[0], p[1], p[2]); if (s[0] < x0) x0 = s[0]; if (s[0] > x1) x1 = s[0]; if (s[1] > y1) y1 = s[1]; }
       const x = (x0 + x1) / 2, y = y1 + 13, ok = x > 30 && x < sc.w - 30 && y > 10 && y < sc.h - 6; e.style.display = ok ? '' : 'none'; if (ok) { e.style.left = x + 'px'; e.style.top = y + 'px'; e.dataset.sel = b.bedId === this.focus ? '1' : '0'; } }
@@ -529,16 +543,35 @@ class OverviewUI {
     if (this._fit !== this._fitDone) { this._fitDone = this._fit; setTimeout(() => { if (!this.on) return; const sv = this.view === 'plan' ? 'plan' : 'axo'; if (ui.S.view !== sv) { ui.S.view = sv; ui.applyAll(); } ui.scene.resize(); this.fit(false); }, 60); }
   }
   renderBar() {
-    const key = `${this.ui.project.started}`; if (this._headKey !== key || !this.head.firstChild) { this._headKey = key; this.head.replaceChildren(topBar(this.ui, 'overview')); }
+    const key = `${this.ui.project.started}|${this.D.plants.length > 0}`; if (this._headKey !== key || !this.head.firstChild) { this._headKey = key; this.head.replaceChildren(topBar(this.ui, 'overview')); }
     const D = this.D, f = this.focus, v = this.view, beds = this.bedsWith(), any = D.plants.length > 0, full = !!document.fullscreenElement;
     const T = this.tour, touring = !!(T && T.active), seg = [['plan', 'Plan'], ['axo', '3D']];
     // FINAL REFINEMENT (reference: Phase 05 Overview v3): the three outputs lead, left: Plan / 3D / Realistic View. Right: what serves
     // the drawing (Layers, zoom, Fit) and the way out (Export). The Design Tour is a presentation and lives in Export; while it
     // runs, the bar offers the way back. The figures of the design are one quiet line, not a statistics card.
     const tab = (k, n, on, extra = '') => `<button type="button" role="tab" aria-selected="${on}" aria-pressed="${on}" class="${on ? 'on' : ''}" ${extra}>${n}</button>`;
+    const fa = this.bar.contains(document.activeElement) ? document.activeElement : null, fk = fa ? ['ovwOpen', 'ovwView', 'ovwMode'].map((k) => fa.dataset[k] ? `[data-${k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}="${fa.dataset[k]}"]` : '').find(Boolean) : null;      // a control that had the focus keeps it when the bar is drawn again (X03)
     this.bar.innerHTML = `<div class="ovtabs" role="tablist" aria-label="Overview" data-ovw-viewseg>${seg.map(([k, n]) => tab(k, n, !this.real && v === k, `data-ov="view" data-view="${k}" data-ovw-view="${k}" ${any ? '' : ''}`)).join('')}${tab('real', 'Realistic View', this.real, `data-ov="mode" data-mode="real" data-ovw-mode="real" data-ovw-view="realistic" ${any ? '' : 'disabled'} title="The plant references a photo-level picture would be made from"`)}</div>
-<div class="ovtotal">${any ? `<small data-ovw-total>${plural(D.plants.length, 'plant')} · ${D.species.size} species · ${plural(beds.length, 'bed')}</small>` : ''}</div>
-<div class="viewmenu">${touring ? `<button type="button" class="on" aria-pressed="true" data-ov="tourGo" data-ovw-mode="tour" title="Leaves the tour: back to the view it started from">Leave tour</button>` : ''}${this.real ? '' : `<button type="button" data-ov="layers" data-ovw-open="layers" class="${this.layersOpen ? 'on' : ''}" aria-expanded="${this.layersOpen}" title="The site and the planting: show and hide. It changes no plant and no count.">Layers</button><span class="zoomset" role="group" aria-label="Camera"><button type="button" data-ov="zoom" data-k="0.8" aria-label="Zoom out">−</button><button type="button" data-ov="fit" title="The whole site">Fit</button><button type="button" data-ov="zoom" data-k="1.25" aria-label="Zoom in">+</button></span>`}<button type="button" class="xbtn ${this.modal === 'export' ? 'on' : ''}" aria-haspopup="dialog" aria-expanded="${this.modal === 'export'}" data-ov="mode" data-mode="export" data-ovw-mode="export" data-ovw-open="export" ${any ? '' : 'disabled'}>Export <span aria-hidden="true">↗</span></button></div>`;
+<div class="ovtotal"></div>
+<div class="viewmenu">${this.reviewHtml()}${touring ? `<button type="button" class="on" aria-pressed="true" data-ov="tourGo" data-ovw-mode="tour" title="Leaves the tour: back to the view it started from">Leave tour</button>` : ''}${this.real ? '' : `<button type="button" data-ov="layers" data-ovw-open="layers" class="${this.layersOpen ? 'on' : ''}" aria-expanded="${this.layersOpen}" title="The site and the planting: show and hide. It changes no plant and no count.">Layers</button><span class="zoomset" role="group" aria-label="Camera"><button type="button" data-ov="zoom" data-k="0.8" aria-label="Zoom out">−</button><button type="button" data-ov="fit" title="The whole site">Fit</button><button type="button" data-ov="zoom" data-k="1.25" aria-label="Zoom in">+</button></span>`}<button type="button" class="xbtn ${this.modal === 'export' ? 'on' : ''}" aria-haspopup="dialog" aria-expanded="${this.modal === 'export'}" data-ov="mode" data-mode="export" data-ovw-mode="export" data-ovw-open="export" ${any ? '' : 'disabled'}>Export <span aria-hidden="true">↗</span></button></div>`;
+    if (fk) { const n = this.bar.querySelector(fk); if (n) n.focus(); }
+  }
+  // ONE REVIEW ENTRY (U09 / U10 / N06 / X07). The bar carries no standing counts. What the committed design leaves out (placements
+  // made against an earlier state, trials, assignments without a placement) and the heights drawn at an estimate are one list,
+  // shown only when there is something in it: each row names the bed, the recipe and the count, and leads to the repair.
+  reviewItems() {
+    const D = this.D, P = this.P, out = []; if (!P) return out; const bn = (id) => { const b = P.out.beds.find((x) => x.bedId === id); return b ? short(b.name || b.bedId) : id; };
+    for (const x of D.left) out.push({ kind: x.state, id: x.id, bed: x.bedIds.map(bn).join(', ') || 'No bed', mix: short(x.mixName || ''), n: x.n });
+    if (D.plants.length && this.landscape && this.noHeight && !this.real && this.view !== 'plan') out.push({ kind: 'height', n: this.noHeight });
+    return out;
+  }
+  reviewHtml() {
+    const L = this.reviewItems(); if (!L.length || this.real) { this.reviewOpen = false; return ''; } const open = !!this.reviewOpen, stale = L.filter((x) => x.kind === 'stale').length;
+    const what = { stale: (x) => `${plural(x.n, 'plant')} made against an earlier state of the design · not drawn, not counted`, trial: (x) => `Trial placement${x.n ? ` of ${plural(x.n, 'plant')}` : ''} · not committed, not drawn`, open: () => 'No placement yet · nothing drawn' };
+    const rows = L.map((x) => x.kind === 'height'
+      ? `<li data-ovw-review="height"><div><b>${plural(x.n, 'species', 'species')} without a recorded height</b><small>${this.estimate ? 'Drawn standing at a visual estimate' : 'Drawn as ground foliage'} in this view only; nothing is written to the design.</small></div><button type="button" data-ov="estimate" data-ovw-estnote="${this.estimate ? 'estimate' : 'ground'}">${this.estimate ? 'Ground foliage' : 'Estimate'}</button></li>`
+      : `<li data-ovw-review="${x.kind}" data-id="${esc(x.id)}"><div><b>${esc(x.bed)} · ${esc(x.mix)}</b><small>${what[x.kind](x)}</small></div><button type="button" data-ov="reviewGo" data-id="${esc(x.id)}" data-ovw-reviewgo title="Opens Planting Layout on this bed with the placement selected">Open in Planting Layout</button></li>`).join('');
+    return `<span class="rvwrap" data-ovw-reviewwrap><button type="button" class="rvbtn ${open ? 'on' : ''}" data-ov="review" data-ovw-open="review" aria-haspopup="dialog" aria-expanded="${open}" title="What the drawing leaves out or shows at an estimate">Review <b data-ovw-reviewcount>${L.length}</b></button>${open ? `<div class="rvpop" role="dialog" aria-label="Review" data-ovw-reviewpop><p class="small">Design Review draws the committed design only.</p><ul>${rows}</ul>${stale ? `<button type="button" class="wide" data-ov="reviewRecheck" data-ovw-reviewrecheck>Re-check out-of-date placements…</button>` : ''}</div>` : ''}</span>`;
   }
   renderLeft() {
     const on = this.layersOpen && !this.real; this.left.hidden = !on; if (!on) { this.left.replaceChildren(); return; }
@@ -555,14 +588,14 @@ class OverviewUI {
   // the picture a render would be read from, the names, where the picture comes from, and what the designer may do with it.
   // A species with no picture says so and stays in the list with its drawn form; nothing is filled in to look complete.
   refsHtml(list, done) {
-    const R = new Map(list.map((s) => [s.plantId, this.refState(s.plantId)])), n = list.filter((s) => R.get(s.plantId).sys.photo).length, own = list.filter((s) => R.get(s.plantId).own).length, miss = list.filter((s) => R.get(s.plantId).kind !== 'own' && R.get(s.plantId).kind !== 'system').length;
+    const R = new Map(list.map((s) => [s.plantId, this.refState(s.plantId)])), n = list.filter((s) => R.get(s.plantId).kind === 'system').length, own = list.filter((s) => R.get(s.plantId).kind === 'own').length, miss = list.filter((s) => R.get(s.plantId).kind === 'form').length;      // X05 / N07: counted by the reference in use now, not by what the library holds
     const rows = list.map((s) => { const r = R.get(s.plantId), c = r.confirmed, id = esc(s.plantId), f = r.sys.photo, common = this.name(s), latin = s.info.latin || '';
       const thumb = r.own ? (r.ownUrl ? `<img src="${esc(r.ownUrl)}" alt="Your photo of ${esc(latin || common)}">` : '<span class="noimg">File no longer in this browser</span>') : r.sysOn ? `<a href="${esc(f.pageUrl)}" target="_blank" rel="noopener noreferrer" title="Open the file on Wikimedia Commons"><img src="${esc(thumbAt(f.thumbUrl))}" alt="${esc(f.taxon || latin)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.closest('.rthumb').classList.add('failed')"></a><span class="noimg fail">Image could not be loaded</span>` : `<span class="noimg" data-ovw-nophoto>${this.spec(s.info, lookOf(s.info, this.month), 'rspec')}<em>${f ? 'System photo set aside' : 'No photo on record'}</em></span>`;
       const credit = r.own ? `Your photo · ${esc(r.own.name)} · kept in this browser with the project` : r.sysOn ? `${f.cultivarPlant ? 'Species photo, not this cultivar · ' : ''}${esc(String(f.author || '').replace(/&amp;/g, '&'))} · ${f.licenceUrl ? `<a href="${esc(f.licenceUrl)}" target="_blank" rel="noopener noreferrer">${esc(f.licence)}</a>` : esc(f.licence)} · <a href="${esc(f.pageUrl)}" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>` : 'Drawn form only: a render would have no photograph to read this plant from.';
       return `<li class="rrow" data-ovw-refplant="${id}" data-ovw-asset="${id}" data-ref-kind="${r.kind}" data-ref-confirmed="${c ? 1 : 0}"><div class="rthumb" data-plant-ref="${r.own ? 'own' : r.sysOn ? esc(f.level) : f ? 'off' : 'none'}">${thumb}</div>
 <div class="rname"><i>${esc(latin || common)}</i>${latin && common && common !== latin ? `<span>${esc(common)}</span>` : ''}<small>${credit}</small><small class="rcount" data-ovw-refstate>${plural(s.count, 'plant')} · ${c ? `confirmed (${c.ref === 'own' ? 'your photo' : c.ref === 'system' ? 'system photo' : 'drawn form'})` : 'not confirmed'}</small></div>
-<div class="racts"><button type="button" data-ov="confirm" data-id="${id}" data-ovw-confirm="${id}" class="${c ? 'on' : ''}" aria-pressed="${!!c}">${c ? 'Confirmed ✓' : 'Confirm'}</button><button type="button" data-ov="photo" data-id="${id}" data-ovw-upload="${id}">${r.own ? 'Replace' : 'Use my photo'}</button>${r.own ? `<button type="button" class="quiet" data-ov="photoOff" data-id="${id}" data-ovw-photooff>Remove</button>` : f ? (r.sysOn ? `<button type="button" class="quiet" data-ov="sysOff" data-id="${id}" data-ovw-sysoff title="Sets the system photo aside for this project">Remove</button>` : `<button type="button" class="quiet" data-ov="sysOn" data-id="${id}" data-ovw-syson>Restore</button>`) : ''}</div></li>`; }).join('');
-    return `<div class="rhead"><p class="small" data-ovw-photorefs="${n}"><span data-ovw-assetcount><b>${done}</b> of ${list.length} confirmed</span> · ${n} with a system photo${own ? ` · ${own} with yours` : ''}${miss ? ` · <span class="rmiss" data-ovw-missing="${miss}">${miss} without a photo</span>` : ''}</p>${done < list.length ? `<button type="button" data-ov="confirmAll" data-ovw-confirmall>Confirm all</button>` : ''}</div><ul class="rrows" data-ovw-assets>${rows}</ul>`;
+<div class="racts"><button type="button" data-ov="confirm" data-id="${id}" data-ovw-confirm="${id}" class="${c ? 'on' : ''}" aria-pressed="${!!c}">${c ? 'Confirmed ✓' : 'Confirm'}</button><button type="button" data-ov="photo" data-id="${id}" data-ovw-upload="${id}">${r.own ? 'Replace' : 'Use my photo'}</button>${r.own ? `<button type="button" class="quiet" data-ov="photoOff" data-id="${id}" data-ovw-photooff>Remove photo</button>` : f ? (r.sysOn ? `<button type="button" class="quiet" data-ov="sysOff" data-id="${id}" data-ovw-sysoff title="Sets the system photo aside for this project; the drawn form is used">Remove photo</button>` : `<button type="button" class="quiet" data-ov="sysOn" data-id="${id}" data-ovw-syson title="Uses the system photo again">Restore photo</button>`) : ''}</div></li>`; }).join('');
+    return `<div class="rhead"><p class="small" data-ovw-photorefs="${n}"><span data-ovw-assetcount><b>${done}</b> of ${list.length} confirmed</span> · in use: ${n ? `${n} system photo${n === 1 ? '' : 's'}` : 'no system photo'}${own ? ` · ${own} of yours` : ''}${miss ? ` · <span class="rmiss" data-ovw-missing="${miss}">${miss} drawn form only</span>` : ''}</p>${done < list.length ? `<button type="button" data-ov="confirmAll" data-ovw-confirmall>Confirm all</button>` : ''}</div><ul class="rrows" data-ovw-assets>${rows}</ul>`;
   }
   // THE REALISTIC VIEW. It covers the drawing with what a photo-level picture would be made from: the references of the plants, confirmed
   // by the designer, and the committed design as it stands. The view is the one the 3D holds; a site photo is optional. No image
@@ -574,7 +607,7 @@ class OverviewUI {
     el.innerHTML = `<div class="rwrap"><header><h2>Plant references</h2><p class="lead" data-ovw-realdesign>What a photo-level picture of this design would be read from: ${D.plants.length.toLocaleString()} plants of ${list.length} species, as committed, in ${MONTHS[this.month]}. The view is the one the 3D holds.</p>
 <p class="small rsite" data-ovw-realstep="scene">${shot ? `<span class="rphoto" data-ovw-sitephoto="${esc(shot.id)}">${surl ? `<img src="${esc(surl)}" alt="">` : ''}Site photo, optional: <b>${esc(shot.name)}</b>${shot.credit ? ` · ${esc(shot.credit)}` : ''}</span>${shots.length > 1 ? `<span class="rpick" role="group" aria-label="Site photo to use">${shots.map((a) => `<button type="button" data-ov="sitePhoto" data-id="${esc(a.id)}" class="${a === shot ? 'on' : ''}" aria-pressed="${a === shot}">${esc(a.name)}</button>`).join('')}</span>` : ''}` : `<span data-ovw-sitephoto="">A site photo is optional. <button type="button" class="link" data-ov="stage" data-stage="intro">Attach one in the Intro</button></span>`}</p></header>
 <section data-ovw-realstep="references">${this.refsHtml(list, done)}</section>
-<footer class="rfoot" data-ovw-realstep="render"><p data-ovw-realstate="unavailable"><b>Rendering integration planned.</b> No image generation is connected to this build: nothing is sent, and no picture is made up.</p><button type="button" data-ov="view" data-view="axo" data-ovw-realdone>Done</button><button type="button" class="primary" disabled data-ovw-generate title="Not available in this build">Render</button></footer></div>`;
+<footer class="rfoot" data-ovw-realstep="render"><p data-ovw-realstate="unavailable"><b>Rendering integration planned.</b> No image generation is connected to this build: nothing is sent, and no picture is made up.</p><button type="button" data-ov="realDone" data-ovw-realdone title="Back to the drawing the Realistic View was opened from">Done</button><button type="button" class="primary" disabled data-ovw-generate title="Not available in this build">Render</button></footer></div>`;
     el.scrollTop = top;
   }
   renderRight() {
@@ -613,23 +646,36 @@ ${this.assetRows(list)}
     const D = this.D, el = this.noteEl, parts = [], out = [D.trial ? plural(D.trial, 'trial placement') : null, D.stale ? plural(D.stale, 'out-of-date assignment') : null, D.open ? plural(D.open, 'assignment') + ' without a placement' : null].filter(Boolean);
     if (!D.plants.length) parts.push(`<div class="ncard" data-ovw-empty><h2>No committed planting yet</h2><p>Overview shows what Composition has placed and kept: plants with positions, through the year.${out.length ? ` Not shown: ${out.join(', ')}.` : ''}</p><button type="button" class="primary" data-ov="stage" data-stage="composition" data-ovw-go="composition">Go to Planting Layout</button></div>`);
     else {
-      if (this.landscape && this.noHeight && !this.real && this.view !== 'plan') { const n = this.noHeight; parts.push(`<div class="npill" data-ovw-estnote="${this.estimate ? 'estimate' : 'ground'}" title="No height is on record for ${plural(n, 'species', 'species')}. For this drawing only they ${this.estimate ? 'stand at a visual estimate' : 'lie as ground foliage'}; nothing is written to the design.">${plural(n, 'species', 'species')} ${this.estimate ? 'at an estimated height' : 'as ground foliage'} · <button type="button" class="link" data-ov="estimate">${this.estimate ? 'Ground foliage' : 'Estimate'}</button></div>`); }
-      if (out.length) parts.push(`<div class="npill" data-ovw-left-out>Committed design only · not shown: ${out.join(', ')}. <button type="button" class="link" data-ov="stage" data-stage="composition">Composition</button></div>`);
+      /* what was said here as two pills (heights at an estimate; what is not shown) is the bar's one Review entry */
     }
     el.hidden = !parts.length; el.dataset.empty = D.plants.length ? '0' : '1'; el.innerHTML = parts.join('');
   }
+  // EXPORT (final implementation, reference 03_Design_Review: four equal cards, six formats). 2D Drawings writes the plan as it is
+  // drawn now (Community or Individual), Planting Data the schedule, Design Report opens the existing printable page. DXF, OBJ
+  // and IFC are named as the intended handoff and are off: nothing is written for them. Local XY, the model, the mix
+  // specification, the bloom calendar, the view as PNG and the Design Tour stay in the Project menu of this stage.
+  // The pictures of 2D and 3D are artwork of the kind of file; the schedule card is read from this design.
   renderModal() {
-    const el = this.modalEl, on = this.modal === 'export' && this.on; el.hidden = !on; if (!on) { el.innerHTML = ''; return; }
-    const D = this.D, b = (what, label, tip = '') => `<button type="button" data-ov="dl" data-what="${what}" data-ovw-dl="${what}" title="${esc(tip)}">${label}</button>`;
-    // four groups, as the work goes on from here: drawings for CAD, the schedule for ordering, the data for Rhino and scripts, the
-    // presentation. Only what this build really writes is offered; DWG / DXF and a mesh file are named as not written.
-    const row = (cls, title, what, btns, note = '') => `<section class="xrow" data-ovw-class="${cls}"><div class="xt"><h3>${title}</h3><p>${what}</p>${note ? `<small class="xnote">${note}</small>` : ''}</div><div class="btns">${btns}</div></section>`;
-    el.innerHTML = `<div class="modal-back"><div class="modal xport" role="dialog" aria-modal="true" aria-label="Export the design"><h2>Export the design</h2><p class="minor" data-ovw-exportscope>The committed design: ${plural(D.plants.length, 'plant')} of ${D.species.size} species in ${plural(D.beds.size, 'bed')}.</p>
-<div class="xrows">${row('drawings', 'Drawings', 'Community and Individual plan, 1 unit = 1 m, with legend and scale.', b('community', 'Community Plan · SVG', 'Groups of one species with their counts and a legend that adds up to the schedule. 1 unit = 1 m.') + b('plan', 'Individual Plan · SVG', 'Every plant at its position and spread. 1 unit = 1 m.') + (this.real ? '' : b('png', 'Current view · PNG', 'The model canvas as it stands now')) + b('print', 'Printable page', 'Plan, schedule, mixes and bloom calendar on one page; opens in a new tab to print or save as PDF'), '<span data-ovw-na="cad">SVG opens in CAD and Illustrator. DWG / DXF are not written by this build.</span>')}
-${row('schedule', 'Planting schedule', 'Species with quantities, and the months on record for flowering.', b('schedule', 'Schedule · CSV') + b('bloom', 'Bloom calendar · CSV'))}
-${row('data', 'Design data', 'For Rhino, scripts and detailed design: the same plants, ids and positions as the drawings.', b('mixes', 'Mix specification · JSON') + b('geometry', 'Local XY · JSON', 'Beds and every plant with position, spread and height in local site metres') + b('model', 'Model · JSON', 'Every plant with its id, mix and coordinates'), '<span data-ovw-na="mesh">A mesh file (GLB / OBJ) is not written yet.</span>')}
-${row('presentation', 'Presentation', 'The Design Tour: the whole site, a bed, its community, a close-up.', `<button type="button" data-ov="tourGo" data-ovw-mode="tour" data-ovw-tourplay>Play Design Tour</button>` + b('tour', 'Record tour · WebM', 'Plays the tour once and saves it as a video file'))}</div>
-<div class="actions"><small>Files are written by this browser; nothing is uploaded. Working design, not construction documents.</small><button type="button" data-ov="closeModal" data-ovw-closemodal>Close</button></div></div></div>`;
+    const el = this.modalEl, on = this.modal === 'export' && this.on; el.hidden = !on; if (!on) { el.innerHTML = ''; this._xKey = null; return; }
+    const D = this.D, cp = this.planDraw === 'community', key = [D.plants.length, D.species.size, cp, this.month].join('|'); if (this._xKey === key && el.firstChild) return; this._xKey = key;
+    const dl = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v6.2M3.4 5.2 6 7.8l2.6-2.6M2 10.2h8" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const fmt = (ext, what, tip) => what ? `<button type="button" class="xfmt" data-ov="dl" data-what="${what}" data-ovw-dl="${what}" data-ovw-format="${ext}" title="${esc(tip)}"><span>${ext}</span>${dl}</button>` : `<button type="button" class="xfmt off" aria-disabled="true" data-ovw-format="${ext}" data-ovw-future="${ext}" aria-label="${ext}: ${esc(tip)}" title="${esc(tip)}"><span>${ext}</span>${dl}</button>`;
+    const card = (cls, title, art, btns) => `<section class="xcard" data-ovw-class="${cls}"><div class="xart" aria-hidden="true">${art}</div><h3>${title}</h3><div class="xfmts">${btns}</div></section>`;
+    const img = (f) => `<img src="${new URL(`./art/${f}`, import.meta.url).href}" alt="" decoding="async">`;
+    const sp = this.speciesList(), top = sp.slice(0, 5), bloom = (info) => `<span class="xbl">${MON.map((x, i) => `<i class="${info.flowering && info.flowering[i] ? 'f' : ''}"></i>`).join('')}</span>`;
+    const sched = `<div class="xsheet"><b>Plant schedule</b><table><thead><tr><th>Species</th><th>Qty.</th><th>Spread</th><th>Bloom</th></tr></thead><tbody>${top.map((x) => { const rs = [...x.radii].filter((r) => typeof r === 'number'), r = rs.length ? Math.max(...rs) : null; return `<tr><td><i style="background:${esc(x.info.color || '#a8b8a0')}"></i>${esc(this.name(x))}</td><td>${x.count.toLocaleString('en')}</td><td>${r ? f1(r * 2) + ' m' : '–'}</td><td>${bloom(x.info)}</td></tr>`; }).join('')}</tbody></table><small><span>${plural(sp.length, 'species', 'species')}</span><span>${plural(D.plants.length, 'plant')}</span></small></div>`;
+    const lines = (n) => Array.from({ length: n }, () => '<i class="ln"></i>').join('');
+    const report = `<div class="xreport"><div class="xpage"><small>Planting Intelligence</small><b>Planting<br>design</b>${img('export-plan.svg')}${lines(3)}</div><div class="xpage"><small>Planting Intelligence</small><b>Plant<br>community</b>${img('export-3d.svg')}${lines(3)}</div></div>`;
+    el.innerHTML = `<div class="modal-back"><div class="modal xport xcards" role="dialog" aria-modal="true" aria-labelledby="ovwxh" tabindex="-1" data-ovw-export><header class="xhead"><h2 id="ovwxh">Export</h2><button type="button" class="xclose" data-ov="closeModal" data-ovw-closemodal aria-label="Close">×</button></header>
+<div class="xgrid">${card('drawings', '2D Drawings', img('export-plan.svg'), fmt('.svg', cp ? 'community' : 'plan', `The ${cp ? 'Community' : 'Individual'} plan as drawn now, of the whole committed design: 1 unit = 1 m, with legend and scale. Layers that are hidden are still in the file.`) + fmt('.dxf', null, 'Planned: DXF is not written by this build.'))}
+${card('model', '3D & BIM', img('export-3d.svg'), fmt('.obj', null, 'Planned: OBJ is not written by this build.') + fmt('.ifc', null, 'Planned: IFC is not written by this build.'))}
+${card('schedule', 'Planting Data', sched, fmt('.csv', 'schedule', 'The planting schedule: every species with its quantity, spread and the months on record for flowering.'))}
+${card('report', 'Design Report', report, fmt('.pdf', 'print', 'Opens the printable page of this design in a new tab: plan, schedule, mixes and bloom calendar. Print it or save it as PDF there. It is not yet the full report with 3D and seasonal views.'))}</div></div></div>`;
+    const dlg = el.querySelector('[role="dialog"]');
+    if (!el._trap) { el._trap = true; el.addEventListener('keydown', (e) => {      // X03: Tab and Shift+Tab stay in the dialog
+      if (e.key !== 'Tab' || this.modal !== 'export') return; const f = [...el.querySelectorAll('button, a[href], [tabindex]:not([tabindex="-1"])')].filter((x) => !x.disabled && x.offsetParent !== null); if (!f.length) return;
+      const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && (i === f.length - 1 || i < 0)) { e.preventDefault(); f[0].focus(); } }); }
+    if (dlg && !dlg.contains(document.activeElement)) dlg.focus();
   }
 
   // ================================================================ export: the committed design, written by this browser
