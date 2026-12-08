@@ -338,3 +338,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .cx .crownkey .ck.edge { border: 2px dashed #2b4a5e; }
 .cx .crownkey .ck.in { border: 1.5px solid #2b4a5e; width: 9px; height: 9px; }
 .cx .crownkey .ck.out { border: 1px solid #c3cbbf; width: 9px; height: 9px; }
+
+/* 03 Customize: the Concept plan label stays on the first line when the brush Review opens under the arrangement bar */
+.mx .custom .cphead { align-items: flex-start; }
+.mx .custom .cphead > .cap { line-height: 30px; }
