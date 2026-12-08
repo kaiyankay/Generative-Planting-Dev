@@ -1,5 +1,5 @@
 {
- "version": "03.2-f1fc862847da",
+ "version": "03.2-aaa3292f3455",
  "generatedFrom": "src/design/assistant.js + src/mix/tools.js (MODEL_TOOLS)",
  "generatedBy": "tools/phase02_2/export_tool_schemas.py",
  "note": "Generated. The version is a digest of the definitions; regenerate after changing the tools of the page.",
@@ -1043,6 +1043,16 @@
         "members"
        ],
        "properties": {
+        "system": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 80,
+         "description": "optional: the id of the planting system (role structure) this mix is an instance of, e.g. struct:matrix-based. Checked against the knowledge base."
+        },
+        "direction": {
+         "type": "object",
+         "description": "optional: which direction of the system this candidate takes (id, name, idea, differs); kept, not checked"
+        },
         "name": {
          "type": "string",
          "minLength": 1,
