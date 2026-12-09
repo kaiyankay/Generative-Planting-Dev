@@ -1,0 +1,2841 @@
+{
+ "product": "6cab752",
+ "viewport": [
+  1920,
+  1080
+ ],
+ "dpr": 2,
+ "stepMs": 12.5,
+ "cameras": {
+  "home": {
+   "az": 292,
+   "el": 37.99999999999999,
+   "zoom": 4.266616523723646,
+   "x": -15.479278832914277,
+   "y": 19.066635177586765,
+   "z": 89.81
+  },
+  "assembled": {
+   "az": 292,
+   "el": 37.99999999999999,
+   "zoom": 4.266616523723646,
+   "x": -15.479278832914277,
+   "y": 19.066635177586765,
+   "z": 89.81
+  }
+ },
+ "baseDefault": {
+  "buildings": true,
+  "hardscape": true,
+  "softscape": true,
+  "existingTrees": true,
+  "fixedElements": true,
+  "candidatePlantable": true,
+  "contours": true,
+  "sections": false,
+  "labels": true
+ },
+ "entry": {
+  "box": [
+   550,
+   169.5,
+   820,
+   73
+  ],
+  "photo": [
+   550,
+   253.5,
+   82.8,
+   26
+  ],
+  "ref": [
+   636.8,
+   253.5,
+   82.6,
+   26
+  ],
+  "drawing": [
+   723.4,
+   253.5,
+   71.3,
+   26
+  ],
+  "card": [
+   535,
+   321.5,
+   272.7,
+   130
+  ],
+  "example": [
+   1230.3,
+   469.5,
+   144.7,
+   16
+  ]
+ },
+ "ui": {
+  "views": [
+   872.8,
+   64.5,
+   174.5,
+   32
+  ],
+  "explode": [
+   968.5,
+   64.5,
+   78.8,
+   32
+  ],
+  "btn3d": [
+   925.1,
+   64.5,
+   39.3,
+   32
+  ],
+  "plan": [
+   872.8,
+   64.5,
+   48.4,
+   32
+  ],
+  "leftcol": [
+   18,
+   124,
+   252,
+   252
+  ],
+  "insp": [
+   1614,
+   124,
+   288,
+   635.1
+  ],
+  "next": [
+   1754.5,
+   64.5,
+   137.5,
+   32
+  ],
+  "nav": [
+   294.4,
+   0,
+   82.1,
+   57
+  ]
+ },
+ "labels": {
+  "contours": {
+   "text": "Terrain",
+   "box": [
+    1380.5,
+    659.4,
+    72.5,
+    20
+   ]
+  },
+  "hardscape": {
+   "text": "Paths, lawns and planting",
+   "box": [
+    1249.6,
+    596.7,
+    203.4,
+    20
+   ]
+  },
+  "candidatePlantable": {
+   "text": "Plantable areas",
+   "box": [
+    1319.4,
+    534.1,
+    133.6,
+    20
+   ]
+  },
+  "buildings": {
+   "text": "Buildings",
+   "box": [
+    1367.8,
+    471.4,
+    85.2,
+    20
+   ]
+  },
+  "existingTrees": {
+   "text": "Existing trees",
+   "box": [
+    1336,
+    350.1,
+    117,
+    20
+   ]
+  }
+ },
+ "layersTree": {
+  "trees": [
+   67,
+   273,
+   192,
+   23
+  ],
+  "treesEye": [
+   43,
+   273.5,
+   22,
+   22
+  ],
+  "terrain": [
+   67,
+   181,
+   192,
+   23
+  ]
+ },
+ "inspector": {
+  "src": [
+   1800.3,
+   199.9,
+   84.7,
+   22
+  ],
+  "geo": [
+   1631,
+   199.9,
+   84.7,
+   22
+  ],
+  "forPlanting": [
+   1629,
+   232,
+   258,
+   81
+  ],
+  "panel": [
+   1614,
+   124,
+   288,
+   532.7
+  ]
+ },
+ "clicks": {
+  "photo": [
+   601.3,
+   283.4
+  ],
+  "ref": [
+   688,
+   283.4
+  ],
+  "drawing": [
+   767.6,
+   283.4
+  ],
+  "card": [
+   685,
+   415.1
+  ],
+  "explode": [
+   1033.1,
+   90.1
+  ],
+  "labTrees": [
+   1441.3,
+   364.5
+  ],
+  "src": [
+   1861.3,
+   219.7
+  ],
+  "eye": [
+   55.1,
+   292.2
+  ],
+  "terrain": [
+   153.4,
+   200.6
+  ],
+  "geo": [
+   1690.3,
+   201.8
+  ],
+  "whole": [
+   1713.6,
+   153.3
+  ],
+  "btn3d": [
+   955.8,
+   90.1
+  ],
+  "plan": [
+   910.6,
+   90.1
+  ],
+  "next": [
+   1850.8,
+   91.7
+  ]
+ },
+ "planFrames": 55,
+ "frames": {
+  "e01_start": {
+   "note": "Start page as it opens",
+   "mouse": [
+    1700,
+    950
+   ],
+   "cam": {
+    "az": 292,
+    "el": 37.99999999999999,
+    "zoom": 4.736365601289918,
+    "x": -12.776165831085974,
+    "y": 13.599653441761308,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": null
+  },
+  "e01_hover_photo": {
+   "note": "pointer on photo (hover only, nothing is attached)",
+   "mouse": [
+    601.3,
+    283.4
+   ],
+   "cam": {
+    "az": 292,
+    "el": 37.99999999999999,
+    "zoom": 4.736365601289918,
+    "x": -12.776165831085974,
+    "y": 13.599653441761308,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": null
+  },
+  "e01_hover_ref": {
+   "note": "pointer on ref (hover only, nothing is attached)",
+   "mouse": [
+    688,
+    283.4
+   ],
+   "cam": {
+    "az": 292,
+    "el": 37.99999999999999,
+    "zoom": 4.736365601289918,
+    "x": -12.776165831085974,
+    "y": 13.599653441761308,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": null
+  },
+  "e01_hover_drawing": {
+   "note": "pointer on drawing (hover only, nothing is attached)",
+   "mouse": [
+    767.6,
+    283.4
+   ],
+   "cam": {
+    "az": 292,
+    "el": 37.99999999999999,
+    "zoom": 4.736365601289918,
+    "x": -12.776165831085974,
+    "y": 13.599653441761308,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": null
+  },
+  "e01_hover_card": {
+   "note": "pointer on the Main Mall card",
+   "mouse": [
+    685,
+    415.1
+   ],
+   "cam": {
+    "az": 292,
+    "el": 37.99999999999999,
+    "zoom": 4.736365601289918,
+    "x": -12.776165831085974,
+    "y": 13.599653441761308,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": null
+  },
+  "s02_home": {
+   "note": "Site Setup · Main Mall assembled · 3D · whole site",
+   "mouse": [
+    1700,
+    950
+   ],
+   "cam": {
+    "az": 292,
+    "el": 37.99999999999999,
+    "zoom": 4.264857073408542,
+    "x": -15.508475426368008,
+    "y": 19.016381619304255,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "s01_clean_all": {
+   "note": "clean display (ui=0), every default layer",
+   "mouse": [
+    1700,
+    950
+   ],
+   "cam": {
+    "az": 292,
+    "el": 37.99999999999999,
+    "zoom": 4.266616523723646,
+    "x": -15.479278832914277,
+    "y": 19.066635177586765,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": null
+  },
+  "s01_layer_contours": {
+   "note": "clean display, only Terrain",
+   "mouse": [
+    1700,
+    950
+   ],
+   "cam": {
+    "az": 292,
+    "el": 37.99999999999999,
+    "zoom": 4.266616523723646,
+    "x": -15.479278832914277,
+    "y": 19.066635177586765,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": false,
+    "hardscape": false,
+    "softscape": false,
+    "existingTrees": false,
+    "fixedElements": false,
+    "candidatePlantable": false,
+    "contours": true,
+    "sections": false,
+    "labels": false
+   },
+   "insp": null
+  },
+  "s01_layer_buildings": {
+   "note": "clean display, only Buildings",
+   "mouse": [
+    1700,
+    950
+   ],
+   "cam": {
+    "az": 292,
+    "el": 37.99999999999999,
+    "zoom": 4.266616523723646,
+    "x": -15.479278832914277,
+    "y": 19.066635177586765,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": false,
+    "softscape": false,
+    "existingTrees": false,
+    "fixedElements": false,
+    "candidatePlantable": false,
+    "contours": false,
+    "sections": false,
+    "labels": false
+   },
+   "insp": null
+  },
+  "s01_layer_hardscape": {
+   "note": "clean display, only Paths",
+   "mouse": [
+    1700,
+    950
+   ],
+   "cam": {
+    "az": 292,
+    "el": 37.99999999999999,
+    "zoom": 4.266616523723646,
+    "x": -15.479278832914277,
+    "y": 19.066635177586765,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": false,
+    "hardscape": true,
+    "softscape": false,
+    "existingTrees": false,
+    "fixedElements": false,
+    "candidatePlantable": false,
+    "contours": false,
+    "sections": false,
+    "labels": false
+   },
+   "insp": null
+  },
+  "s01_layer_softscape": {
+   "note": "clean display, only Lawns and planting",
+   "mouse": [
+    1700,
+    950
+   ],
+   "cam": {
+    "az": 292,
+    "el": 37.99999999999999,
+    "zoom": 4.266616523723646,
+    "x": -15.479278832914277,
+    "y": 19.066635177586765,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": false,
+    "hardscape": false,
+    "softscape": true,
+    "existingTrees": false,
+    "fixedElements": false,
+    "candidatePlantable": false,
+    "contours": false,
+    "sections": false,
+    "labels": false
+   },
+   "insp": null
+  },
+  "s01_layer_existingTrees": {
+   "note": "clean display, only Existing trees",
+   "mouse": [
+    1700,
+    950
+   ],
+   "cam": {
+    "az": 292,
+    "el": 37.99999999999999,
+    "zoom": 4.266616523723646,
+    "x": -15.479278832914277,
+    "y": 19.066635177586765,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": false,
+    "hardscape": false,
+    "softscape": false,
+    "existingTrees": true,
+    "fixedElements": false,
+    "candidatePlantable": false,
+    "contours": false,
+    "sections": false,
+    "labels": false
+   },
+   "insp": null
+  },
+  "s01_layer_fixedElements": {
+   "note": "clean display, only Fixed elements",
+   "mouse": [
+    1700,
+    950
+   ],
+   "cam": {
+    "az": 292,
+    "el": 37.99999999999999,
+    "zoom": 4.266616523723646,
+    "x": -15.479278832914277,
+    "y": 19.066635177586765,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": false,
+    "hardscape": false,
+    "softscape": false,
+    "existingTrees": false,
+    "fixedElements": true,
+    "candidatePlantable": false,
+    "contours": false,
+    "sections": false,
+    "labels": false
+   },
+   "insp": null
+  },
+  "s01_layer_candidatePlantable": {
+   "note": "clean display, only Plantable areas",
+   "mouse": [
+    1700,
+    950
+   ],
+   "cam": {
+    "az": 292,
+    "el": 37.99999999999999,
+    "zoom": 4.266616523723646,
+    "x": -15.479278832914277,
+    "y": 19.066635177586765,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": false,
+    "hardscape": false,
+    "softscape": false,
+    "existingTrees": false,
+    "fixedElements": false,
+    "candidatePlantable": true,
+    "contours": false,
+    "sections": false,
+    "labels": false
+   },
+   "insp": null
+  },
+  "s02_home_check": {
+   "note": "back to the UI after the sheets (must equal s02_home)",
+   "mouse": [
+    1700,
+    950
+   ],
+   "cam": {
+    "az": 292,
+    "el": 37.99999999999999,
+    "zoom": 4.264857073408542,
+    "x": -15.508475426368008,
+    "y": 19.016381619304255,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "s02_hover_exploded": {
+   "note": "pointer on Exploded (same aim as Round 02B)",
+   "mouse": [
+    1033.1,
+    90.1
+   ],
+   "cam": {
+    "az": 292,
+    "el": 37.99999999999999,
+    "zoom": 4.264857073408542,
+    "x": -15.508475426368008,
+    "y": 19.016381619304255,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "s02_exploded": {
+   "note": "exploded · pointer still on Exploded (seam with Round 02B ex_ / exploded.png)",
+   "mouse": [
+    1033.1,
+    90.1
+   ],
+   "cam": {
+    "az": 292,
+    "el": 30.00000000000002,
+    "zoom": 3.6169814317189193,
+    "x": -102.29069244238842,
+    "y": 54.5653688197043,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "s02_hover_lab_trees": {
+   "note": "pointer on the real \"Existing trees\" level label",
+   "mouse": [
+    1441.3,
+    364.5
+   ],
+   "cam": {
+    "az": 292,
+    "el": 30.00000000000002,
+    "zoom": 3.6169814317189193,
+    "x": -102.29069244238842,
+    "y": 54.5653688197043,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "s02_trees": {
+   "note": "Existing trees selected from the exploded label · Layers row + Inspector (Geometry: For planting · Canopy)",
+   "mouse": [
+    1441.3,
+    364.5
+   ],
+   "cam": {
+    "az": 292,
+    "el": 30.00000000000002,
+    "zoom": 3.6169814317189193,
+    "x": -102.29069244238842,
+    "y": 54.5653688197043,
+    "z": 89.81
+   },
+   "obj": "existingTrees",
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Existing trees\nwhole site\nClick a tree on the model to read it.\n–\nGeometry\nProperties\nSource\n\nFor planting · Canopy\nCrowns give Canopy coverage and shade. Under Trees is offered only where a crown is recorded.\n\nTrees on record\t\n143\n54 taxa · 0 without a recorded taxon\n\nHeight\t\n2.0–32.5 m\nfield record or LiDAR, per tree in its own read\n\nCrown radius\t\n0.4–14.6 m\n\nRoot zones\t\nunknown\nno root survey; "
+  },
+  "s02_trees_rest": {
+   "note": "Existing trees selected · pointer at rest",
+   "mouse": [
+    1180,
+    1010
+   ],
+   "cam": {
+    "az": 292,
+    "el": 30.00000000000002,
+    "zoom": 3.6169814317189193,
+    "x": -102.29069244238842,
+    "y": 54.5653688197043,
+    "z": 89.81
+   },
+   "obj": "existingTrees",
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Existing trees\nwhole site\nClick a tree on the model to read it.\n–\nGeometry\nProperties\nSource\n\nFor planting · Canopy\nCrowns give Canopy coverage and shade. Under Trees is offered only where a crown is recorded.\n\nTrees on record\t\n143\n54 taxa · 0 without a recorded taxon\n\nHeight\t\n2.0–32.5 m\nfield record or LiDAR, per tree in its own read\n\nCrown radius\t\n0.4–14.6 m\n\nRoot zones\t\nunknown\nno root survey; "
+  },
+  "s03_hover_src": {
+   "note": "pointer on Source",
+   "mouse": [
+    1861.3,
+    219.7
+   ],
+   "cam": {
+    "az": 292,
+    "el": 30.00000000000002,
+    "zoom": 3.6169814317189193,
+    "x": -102.29069244238842,
+    "y": 54.5653688197043,
+    "z": 89.81
+   },
+   "obj": "existingTrees",
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Existing trees\nwhole site\nClick a tree on the model to read it.\n–\nGeometry\nProperties\nSource\n\nFor planting · Canopy\nCrowns give Canopy coverage and shade. Under Trees is offered only where a crown is recorded.\n\nTrees on record\t\n143\n54 taxa · 0 without a recorded taxon\n\nHeight\t\n2.0–32.5 m\nfield record or LiDAR, per tree in its own read\n\nCrown radius\t\n0.4–14.6 m\n\nRoot zones\t\nunknown\nno root survey; "
+  },
+  "s03_trees_src": {
+   "note": "Existing trees · Source: the records it comes from",
+   "mouse": [
+    1861.3,
+    219.7
+   ],
+   "cam": {
+    "az": 292,
+    "el": 30.00000000000002,
+    "zoom": 3.6169814317189193,
+    "x": -102.29069244238842,
+    "y": 54.5653688197043,
+    "z": 89.81
+   },
+   "obj": "existingTrees",
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Existing trees\nwhole site\nClick a tree on the model to read it.\n–\nGeometry\nProperties\nSource\nRecords\n2\nUBC Vancouver campus trees\nODC PDDL 1.0\n2026-11-28\nCity of Vancouver LiDAR 2022\nOpen Government Licence - Vancouver\n2026-11-28\n\nSource manifest lists every record with its checksum and licence.\n\nImport / input",
+   "srcPanel": [
+    1614,
+    124,
+    288,
+    340
+   ]
+  },
+  "s03_hover_eye": {
+   "note": "pointer on the Existing trees eye",
+   "mouse": [
+    55.1,
+    292.2
+   ],
+   "cam": {
+    "az": 292,
+    "el": 30.00000000000002,
+    "zoom": 3.6169814317189193,
+    "x": -102.29069244238842,
+    "y": 54.5653688197043,
+    "z": 89.81
+   },
+   "obj": "existingTrees",
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Existing trees\nwhole site\nClick a tree on the model to read it.\n–\nGeometry\nProperties\nSource\nRecords\n2\nUBC Vancouver campus trees\nODC PDDL 1.0\n2026-11-28\nCity of Vancouver LiDAR 2022\nOpen Government Licence - Vancouver\n2026-11-28\n\nSource manifest lists every record with its checksum and licence.\n\nImport / input"
+  },
+  "s03_trees_hidden": {
+   "note": "Existing trees hidden (display only) · the selection returns to the whole site",
+   "mouse": [
+    55.1,
+    292.2
+   ],
+   "cam": {
+    "az": 292,
+    "el": 30.00000000000002,
+    "zoom": 3.6169814317189193,
+    "x": -102.29069244238842,
+    "y": 54.5653688197043,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": false,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nRecords\n10\nUBC Vancouver landscape, soft and hard\nODC Public Domain Dedication and License 1.0\n2026-11-28\nUBC Vancouver campus trees\nODC PDDL 1.0\n2026-11-28\nUBC Vancouver buildings\nODC PDDL 1.0\n2026-11-28\nUBC Vancouver water features\nODC PDDL 1.0\n2026-11-28\nUBC Vancouver bollards\nODC PDDL 1.0\n2026-11-28\nUBC Vancouver roads, simplified centre l"
+  },
+  "s03_trees_shown": {
+   "note": "Existing trees shown again",
+   "mouse": [
+    55.1,
+    292.2
+   ],
+   "cam": {
+    "az": 292,
+    "el": 30.00000000000002,
+    "zoom": 3.6169814317189193,
+    "x": -102.29069244238842,
+    "y": 54.5653688197043,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nRecords\n10\nUBC Vancouver landscape, soft and hard\nODC Public Domain Dedication and License 1.0\n2026-11-28\nUBC Vancouver campus trees\nODC PDDL 1.0\n2026-11-28\nUBC Vancouver buildings\nODC PDDL 1.0\n2026-11-28\nUBC Vancouver water features\nODC PDDL 1.0\n2026-11-28\nUBC Vancouver bollards\nODC PDDL 1.0\n2026-11-28\nUBC Vancouver roads, simplified centre l"
+  },
+  "s03_hover_terrain": {
+   "note": "pointer on Terrain in Layers",
+   "mouse": [
+    153.4,
+    200.6
+   ],
+   "cam": {
+    "az": 292,
+    "el": 30.00000000000002,
+    "zoom": 3.6169814317189193,
+    "x": -102.29069244238842,
+    "y": 54.5653688197043,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nRecords\n10\nUBC Vancouver landscape, soft and hard\nODC Public Domain Dedication and License 1.0\n2026-11-28\nUBC Vancouver campus trees\nODC PDDL 1.0\n2026-11-28\nUBC Vancouver buildings\nODC PDDL 1.0\n2026-11-28\nUBC Vancouver water features\nODC PDDL 1.0\n2026-11-28\nUBC Vancouver bollards\nODC PDDL 1.0\n2026-11-28\nUBC Vancouver roads, simplified centre l"
+  },
+  "s03_terrain_src": {
+   "note": "Terrain selected · Source tab still open",
+   "mouse": [
+    153.4,
+    200.6
+   ],
+   "cam": {
+    "az": 292,
+    "el": 30.00000000000002,
+    "zoom": 3.6169814317189193,
+    "x": -102.29069244238842,
+    "y": 54.5653688197043,
+    "z": 89.81
+   },
+   "obj": "contours",
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Terrain\nwhole site\n–\nGeometry\nProperties\nSource\nRecords\n2\nCity of Vancouver LiDAR 2022\nOpen Government Licence - Vancouver\n2026-11-28\nHRDEM mosaic by LiDAR project: BC-Lower_Mainland_2016, 1 m DTM and DSM\nOpen Government Licence - Canada 2.0\n2026-11-28\nSurvey method\n\nSource manifest lists every record with its checksum and licence.\n\nImport / input"
+  },
+  "s03_hover_geo": {
+   "note": "pointer on Geometry",
+   "mouse": [
+    1690.3,
+    201.8
+   ],
+   "cam": {
+    "az": 292,
+    "el": 30.00000000000002,
+    "zoom": 3.6169814317189193,
+    "x": -102.29069244238842,
+    "y": 54.5653688197043,
+    "z": 89.81
+   },
+   "obj": "contours",
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Terrain\nwhole site\n–\nGeometry\nProperties\nSource\nRecords\n2\nCity of Vancouver LiDAR 2022\nOpen Government Licence - Vancouver\n2026-11-28\nHRDEM mosaic by LiDAR project: BC-Lower_Mainland_2016, 1 m DTM and DSM\nOpen Government Licence - Canada 2.0\n2026-11-28\nSurvey method\n\nSource manifest lists every record with its checksum and licence.\n\nImport / input"
+  },
+  "s03_terrain": {
+   "note": "Terrain · Geometry: For planting · Slope and elevation",
+   "mouse": [
+    1690.3,
+    201.8
+   ],
+   "cam": {
+    "az": 292,
+    "el": 30.00000000000002,
+    "zoom": 3.6169814317189193,
+    "x": -102.29069244238842,
+    "y": 54.5653688197043,
+    "z": 89.81
+   },
+   "obj": "contours",
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Terrain\nwhole site\n–\nGeometry\nProperties\nSource\n\nFor planting · Slope and elevation\nSlope is read from this surface in 02 Conditions, and every plant in 04 and 05 stands on it.\n\nElevation\t\n84.35–92.09 m\nmean 89.81 m · CGVD2013\n\nSurface model\t\nCity of Vancouver LiDAR 2022, 0.5 m\n0.5 m cells\n\nContours\t\nevery 0.25 m\n\nProposed grading\t\nnone assembled\nBring contours or a mesh under Import / input to as",
+   "forPlanting": [
+    1629,
+    214,
+    258,
+    65
+   ]
+  },
+  "s03_hover_whole": {
+   "note": "pointer on \"whole site\"",
+   "mouse": [
+    1713.6,
+    153.3
+   ],
+   "cam": {
+    "az": 292,
+    "el": 30.00000000000002,
+    "zoom": 3.6169814317189193,
+    "x": -102.29069244238842,
+    "y": 54.5653688197043,
+    "z": 89.81
+   },
+   "obj": "contours",
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Terrain\nwhole site\n–\nGeometry\nProperties\nSource\n\nFor planting · Slope and elevation\nSlope is read from this surface in 02 Conditions, and every plant in 04 and 05 stands on it.\n\nElevation\t\n84.35–92.09 m\nmean 89.81 m · CGVD2013\n\nSurface model\t\nCity of Vancouver LiDAR 2022, 0.5 m\n0.5 m cells\n\nContours\t\nevery 0.25 m\n\nProposed grading\t\nnone assembled\nBring contours or a mesh under Import / input to as"
+  },
+  "s03_whole": {
+   "note": "back to the whole site (Assembly)",
+   "mouse": [
+    1713.6,
+    153.3
+   ],
+   "cam": {
+    "az": 292,
+    "el": 30.00000000000002,
+    "zoom": 3.6169814317189193,
+    "x": -102.29069244238842,
+    "y": 54.5653688197043,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "s04_hover_3d": {
+   "note": "pointer on 3D (seam with Round 02B hover_3d / as_000)",
+   "mouse": [
+    955.8,
+    90.1
+   ],
+   "cam": {
+    "az": 292,
+    "el": 30.00000000000002,
+    "zoom": 3.6169814317189193,
+    "x": -102.26480023085183,
+    "y": 54.62945429208439,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "s04_assembled": {
+   "note": "reassembled · pointer still on 3D (seam with Round 02B as_ / assembled.png)",
+   "mouse": [
+    955.8,
+    90.1
+   ],
+   "cam": {
+    "az": 292,
+    "el": 37.99999999999999,
+    "zoom": 4.266616523723646,
+    "x": -15.479278832914277,
+    "y": 19.066635177586765,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "s04_hover_plan": {
+   "note": "pointer on Plan",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 292,
+    "el": 37.99999999999999,
+    "zoom": 4.266616523723646,
+    "x": -15.479278832914277,
+    "y": 19.066635177586765,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_000": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 292,
+    "el": 37.99999999999999,
+    "zoom": 4.266616523723646,
+    "x": -15.479278832914277,
+    "y": 19.066635177586765,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_001": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 292.6078196043053,
+    "el": 38.243369338989254,
+    "zoom": 4.069402752717802,
+    "x": -15.303372395130417,
+    "y": 19.133759795097532,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_002": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 302.07663145959094,
+    "el": 42.03465620422363,
+    "zoom": 3.4902346951895518,
+    "x": -13.34700226657423,
+    "y": 20.4140078004434,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_003": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 311.07136343401714,
+    "el": 45.636122756958,
+    "zoom": 3.2243754609803146,
+    "x": -12.08633437067529,
+    "y": 21.980795791830094,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_004": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 319.60419093383405,
+    "el": 49.052643997192376,
+    "zoom": 3.0474974880040704,
+    "x": -10.6305259529775,
+    "y": 23.171898303235018,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_005": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 327.6872893652916,
+    "el": 52.289094924926765,
+    "zoom": 2.9257199507912506,
+    "x": -8.637127802502093,
+    "y": 25.526475179860103,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_006": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 327.6872893652916,
+    "el": 52.289094924926765,
+    "zoom": 2.9257199507912506,
+    "x": -8.637127802502093,
+    "y": 25.526475179860103,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_007": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 335.3328341346397,
+    "el": 55.35035054016114,
+    "zoom": 2.8449271286160505,
+    "x": -3.182135283253717,
+    "y": 30.700656603186854,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_008": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 342.5530006481285,
+    "el": 58.241285842895515,
+    "zoom": 2.7969584871509348,
+    "x": -0.20429703079201333,
+    "y": 30.117143752814115,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_009": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 349.3599643120079,
+    "el": 60.96677583312987,
+    "zoom": 2.776122112513167,
+    "x": 2.466285793588323,
+    "y": 28.608995503418928,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_010": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 355.7659005325279,
+    "el": 63.53169551086424,
+    "zoom": 2.777979278394533,
+    "x": 4.576955849620807,
+    "y": 27.129509862149078,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_011": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 355.7659005325279,
+    "el": 63.53169551086424,
+    "zoom": 2.777979278394533,
+    "x": 4.576955849620807,
+    "y": 27.129509862149078,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_012": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 1.7829847159385395,
+    "el": 65.94091987609863,
+    "zoom": 2.7988424118720796,
+    "x": 6.289832931307622,
+    "y": 26.563260320229702,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_013": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 7.423392268489806,
+    "el": 68.19932392883301,
+    "zoom": 2.8355437063411157,
+    "x": 7.746003597234353,
+    "y": 25.696751004895084,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_014": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 12.699298596431731,
+    "el": 70.31178266906738,
+    "zoom": 2.885318363840613,
+    "x": 8.91875048533368,
+    "y": 24.626948916862005,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_015": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 17.62287910601424,
+    "el": 72.28317109680177,
+    "zoom": 2.9457395061544838,
+    "x": 9.80745720653302,
+    "y": 23.439541276237584,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_016": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 17.62287910601424,
+    "el": 72.28317109680177,
+    "zoom": 2.9457395061544838,
+    "x": 9.80745720653302,
+    "y": 23.439541276237584,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_017": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 22.206309203487365,
+    "el": 74.11836421203614,
+    "zoom": 3.01467704933957,
+    "x": 10.429749224505931,
+    "y": 22.205524189271223,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_018": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 26.461764295101148,
+    "el": 75.8222370147705,
+    "zoom": 3.0902677255113296,
+    "x": 10.814656895170362,
+    "y": 20.980305465413345,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_019": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 30.401419787105567,
+    "el": 77.39966450500488,
+    "zoom": 3.1708902211646026,
+    "x": 10.997118449777494,
+    "y": 19.804482213907686,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_020": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 34.037451085750604,
+    "el": 78.85552168273924,
+    "zoom": 3.255142651024499,
+    "x": 11.013862702405739,
+    "y": 18.705592252451655,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_021": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 37.38203359728618,
+    "el": 80.19468354797363,
+    "zoom": 3.3418211817335934,
+    "x": 10.900545038261797,
+    "y": 17.70031205305387,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_022": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 37.38203359728618,
+    "el": 80.19468354797363,
+    "zoom": 3.3418211817335934,
+    "x": 10.900545038261797,
+    "y": 17.70031205305387,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_023": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 40.44734272796245,
+    "el": 81.42202510070794,
+    "zoom": 3.42989940026664,
+    "x": 10.689929319462925,
+    "y": 16.796737152677814,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_024": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 43.24555388402939,
+    "el": 82.54242134094237,
+    "zoom": 3.518508387658217,
+    "x": 10.41088538738656,
+    "y": 15.99651713800303,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_025": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 45.78884247173687,
+    "el": 83.56074726867679,
+    "zoom": 3.6069176097905458,
+    "x": 10.060627176935384,
+    "y": 15.324842143334875,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_026": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 48.08938389733504,
+    "el": 84.48187788391118,
+    "zoom": 3.694516777873384,
+    "x": 9.638916366376847,
+    "y": 14.805676335727687,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_027": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 48.08938389733504,
+    "el": 84.48187788391118,
+    "zoom": 3.694516777873384,
+    "x": 9.638916366376847,
+    "y": 14.805676335727687,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_028": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 50.15935356707382,
+    "el": 85.3106881866455,
+    "zoom": 3.7807988173805835,
+    "x": 9.223512893704802,
+    "y": 14.369497501260476,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_029": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 52.0109268872032,
+    "el": 86.05205317687987,
+    "zoom": 3.8653440453257955,
+    "x": 9.082712667895622,
+    "y": 14.192184487260944,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_030": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 53.656279263973204,
+    "el": 86.71084785461431,
+    "zoom": 3.9478056074522603,
+    "x": 8.979464946769243,
+    "y": 14.064727332802775,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_031": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 55.10758610363388,
+    "el": 87.29194721984852,
+    "zoom": 4.027896176739811,
+    "x": 8.882097113744784,
+    "y": 13.957863478664038,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_032": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 55.10758610363388,
+    "el": 87.29194721984852,
+    "zoom": 4.027896176739811,
+    "x": 8.882097113744784,
+    "y": 13.957863478664038,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_033": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 56.37702281243514,
+    "el": 87.80022627258289,
+    "zoom": 4.1053758653856285,
+    "x": 8.792338293250008,
+    "y": 13.86889524886413,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_034": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 57.47676479662704,
+    "el": 88.24056001281734,
+    "zoom": 4.180041253759562,
+    "x": 8.71128330945934,
+    "y": 13.795360381781428,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_035": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 58.41898746245954,
+    "el": 88.61782344055158,
+    "zoom": 4.251715388908066,
+    "x": 8.639517290098308,
+    "y": 13.73505844561478,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_036": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 59.21586621618269,
+    "el": 88.93689155578639,
+    "zoom": 4.3202385462697634,
+    "x": 8.577221118617235,
+    "y": 13.68605373755777,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_037": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 59.879576464046465,
+    "el": 89.2026393585202,
+    "zoom": 4.3854594712875725,
+    "x": 8.61094865822182,
+    "y": 13.497237276604286,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_038": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 59.879576464046465,
+    "el": 89.2026393585202,
+    "zoom": 4.3854594712875725,
+    "x": 8.61094865822182,
+    "y": 13.497237276604286,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_039": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 60.42229361230079,
+    "el": 89.41994184875482,
+    "zoom": 4.447226704445262,
+    "x": 8.827061465602862,
+    "y": 13.004374800974478,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_040": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 60.856193067195875,
+    "el": 89.59367402648871,
+    "zoom": 4.505379409517735,
+    "x": 8.99308131780969,
+    "y": 12.607480851027372,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_041": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 61.193450234981526,
+    "el": 89.72871089172249,
+    "zoom": 4.559736800502314,
+    "x": 9.117948144964469,
+    "y": 12.297299116437769,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_042": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 61.44624052190778,
+    "el": 89.82992744445718,
+    "zoom": 4.610084643722351,
+    "x": 9.209135928315513,
+    "y": 12.063863549950124,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_043": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 61.44624052190778,
+    "el": 89.82992744445718,
+    "zoom": 4.610084643722351,
+    "x": 9.209135928315513,
+    "y": 12.063863549950124,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_044": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 61.62673933422468,
+    "el": 89.902198684692,
+    "zoom": 4.656156025884928,
+    "x": 9.27298062977579,
+    "y": 11.896703095893734,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_045": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 61.7471220781822,
+    "el": 89.95039961243354,
+    "zoom": 4.69760061709376,
+    "x": 9.314973917733381,
+    "y": 11.784997095364607,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_046": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 61.819564160030325,
+    "el": 89.97135211023566,
+    "zoom": 4.733928823241182,
+    "x": 9.339994479653793,
+    "y": 11.717651100652885,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_047": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 61.85624098601909,
+    "el": 89.97135211023566,
+    "zoom": 4.764391848491032,
+    "x": 9.352567406062526,
+    "y": 11.683475540077666,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_048": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 61.85624098601909,
+    "el": 89.97135211023566,
+    "zoom": 4.764391848491032,
+    "x": 9.352567406062526,
+    "y": 11.683475540077666,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_049": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 61.86932796239853,
+    "el": 89.97135211023566,
+    "zoom": 4.787642700823408,
+    "x": 9.357043068128633,
+    "y": 11.67127716926043,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_050": {
+   "note": "Plan move",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 4.799417661135303,
+    "x": 9.357614492799355,
+    "y": 11.669718515734166,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_051": {
+   "note": "move ended",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 4.799417661135303,
+    "x": 9.357614492799355,
+    "y": 11.669718515734166,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_052": {
+   "note": "move ended",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 4.799417661135303,
+    "x": 9.357614492799355,
+    "y": 11.669718515734166,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_053": {
+   "note": "move ended",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 4.799417661135303,
+    "x": 9.357614492799355,
+    "y": 11.669718515734166,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "plan_054": {
+   "note": "move ended",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 4.799417661135303,
+    "x": 9.357614492799355,
+    "y": 11.669718515734166,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "s04_plan": {
+   "note": "Plan · pointer still on Plan",
+   "mouse": [
+    910.6,
+    90.1
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 4.799417661135303,
+    "x": 9.357614492799355,
+    "y": 11.669718515734166,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  },
+  "s04_hover_next": {
+   "note": "pointer on \"Spatial Planning →\" (chapter 02 opens with this click)",
+   "mouse": [
+    1850.8,
+    91.7
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 4.799417661135303,
+    "x": 9.357614492799355,
+    "y": 11.669718515734166,
+    "z": 89.81
+   },
+   "obj": null,
+   "base": {
+    "buildings": true,
+    "hardscape": true,
+    "softscape": true,
+    "existingTrees": true,
+    "fixedElements": true,
+    "candidatePlantable": true,
+    "contours": true,
+    "sections": false,
+    "labels": true
+   },
+   "insp": "Whole site\nMain Mall demo\n–\nAssembly\nProperties\nSource\nSite\t\nUBC Main Mall, Sections 3-5\nAgricultural Road to University Boulevard / Martha Piper Plaza North\n\nPlantable area\t\n1871 m²\n7 areas in 3 sections\n\nGround\t\n84.3–92.1 m\nmean 89.8 m · CGVD2013\n\nObjects\t\n4 buildings · 143 trees\n16 paved surfaces · 91 soft surfaces · 21 fixed elements\nWhat the model is made of\nTerrain\nSlope and elevation\nrecord"
+  }
+ },
+ "s23At": "2026-12-09T00:38:18.094Z"
+}

@@ -1,8 +1,8 @@
 {
-  "name": "pi-animation-round02b",
+  "name": "pi-film-production-01",
   "private": true,
   "type": "module",
-  "description": "Planting Intelligence \u00b7 Animation Round 02B: three independent action tests (A site assembly, B conditions \u00d7 beds \u2192 zones, C palette + brush stroke). Real tool frames as video plates, HyperFrames compositions, GSAP, Playwright capture.",
+  "description": "Planting Intelligence · Film Production 01: Chapter 01 (Intro, Site Setup) and Chapter 02 (Spatial Planning) of the 7-minute demo film. Real tool frames as video plates, HyperFrames compositions, GSAP, Playwright capture.",
   "scripts": {},
   "dependencies": {
     "gsap": "3.15.1",

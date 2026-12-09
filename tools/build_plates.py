@@ -5,7 +5,7 @@ A plate is the sequence of real screenshots laid on film time at 30 fps: a still
 sequence ("seq") shows its captured frames in order, one film frame each, or spread evenly over "dur" seconds. Nothing is
 interpolated or drawn: every film frame of a plate is one captured screenshot (optionally cropped with "crop", CSS px).
 
-Usage: python3 -I tools/build_plates.py [a b c]   (needs ffmpeg on PATH: source tools/env.sh)
+Usage: python3 -I tools/build_plates.py [e01 s01 …]   (no argument: every timeline/<shot>.json)   (needs ffmpeg on PATH: source tools/env.sh)
 Writes assets/plates/<plate id>.mp4 and timeline/<shot>.frames.json (film frame -> source file, for checking).
 """
 import json, os, subprocess, sys, tempfile, shutil
@@ -39,17 +39,20 @@ def frame_list(plate, fps):
                     if f0 + j < n_total:
                         out[f0 + j] = (files[k], s.get("crop"))
                 t = at + nfr / fps
+                f1 = f0 + nfr
             else:
                 for j, f in enumerate(files):
                     if f0 + j < n_total:
                         out[f0 + j] = (f, s.get("crop"))
                 t = at + len(files) / fps
+                f1 = f0 + len(files)
             if nxt is not None and round((nxt - st0) * fps) < round((t - st0) * fps):
                 raise SystemExit(f"{plate['id']}: segment {i} ({s['seq']}) runs to {t:.3f}s, past the next entry at {nxt}s")
             # a sequence that ends early holds its last frame until the next entry
             hold_to = round(((nxt if nxt is not None else end) - st0) * fps)
-            last = out[min(n_total - 1, round((t - st0) * fps) - 1)]
-            for j in range(round((t - st0) * fps), min(hold_to, n_total)):
+            # f1 counts from f0, so rounding of a half-frame start cannot leave a hole
+            last = out[min(n_total - 1, f1 - 1)]
+            for j in range(f1, min(hold_to, n_total)):
                 out[j] = last
         else:
             stop = round(((nxt if nxt is not None else end) - st0) * fps)
@@ -72,7 +75,7 @@ def frame_list(plate, fps):
 
 
 def build(shot):
-    tl_path = os.path.join(ROOT, "timeline", f"shot-{shot}.json")
+    tl_path = os.path.join(ROOT, "timeline", f"{shot}.json")
     tl = json.load(open(tl_path))
     fps = tl.get("fps", 30)
     table = {}
@@ -101,7 +104,18 @@ def build(shot):
                 if not os.path.exists(src):
                     raise SystemExit(f"missing frame {src}")
                 if not crop:
-                    return src
+                    # frames of other sizes (Round 02B's 1x frames in a 2x plate) are brought to the plate size once, here
+                    key = ("fit", f)
+                    if key not in cache:
+                        from PIL import Image
+                        im = Image.open(src)
+                        if im.size == (w, h):
+                            cache[key] = src
+                        else:
+                            dst = os.path.join(tmp, f"fit_{len(cache):04d}.png")
+                            im.convert("RGB").resize((w, h), Image.LANCZOS).save(dst)
+                            cache[key] = dst
+                    return cache[key]
                 key = (f, json.dumps(crop))
                 if key not in cache:
                     dst = os.path.join(tmp, f"crop_{len(cache):04d}.png")
@@ -127,9 +141,10 @@ def build(shot):
             print(f"{plate['id']}: {len(frames)} frames ({len(frames) / fps:.2f} s) -> {plate['out']} ({size:.1f} MB)")
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
-    json.dump(table, open(os.path.join(ROOT, "timeline", f"shot-{shot}.frames.json"), "w"), indent=0)
+    json.dump(table, open(os.path.join(ROOT, "timeline", f"{shot}.frames.json"), "w"), indent=0)
 
 
 if __name__ == "__main__":
-    for s in (sys.argv[1:] or ["a", "b", "c"]):
+    ids = sys.argv[1:] or [f[:-5] for f in sorted(os.listdir(os.path.join(ROOT, "timeline"))) if f.endswith(".json") and not f.endswith(".frames.json")]
+    for s in ids:
         build(s)

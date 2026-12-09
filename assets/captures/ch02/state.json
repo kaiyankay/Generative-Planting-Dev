@@ -1,0 +1,4153 @@
+{
+ "product": "6cab752",
+ "viewport": [
+  1920,
+  1080
+ ],
+ "dpr": 2,
+ "sheetCamera": {
+  "az": 61.870999999999924,
+  "el": 89.97135211023566,
+  "zoom": 10.45074400271463,
+  "x": 2.675319734353909,
+  "y": 7.789779257446752,
+  "z": 89.81
+ },
+ "clicks": {
+  "next": {
+   "at": [
+    1850.8,
+    91.7
+   ],
+   "box": [
+    1754.5,
+    64.5,
+    137.5,
+    32
+   ]
+  },
+  "sun": {
+   "at": [
+    110.2,
+    362.2
+   ],
+   "box": [
+    73,
+    332.8,
+    93,
+    36.8
+   ]
+  },
+  "canopy": {
+   "at": [
+    205.2,
+    362.2
+   ],
+   "box": [
+    168,
+    332.8,
+    93,
+    36.8
+   ]
+  },
+  "slope": {
+   "at": [
+    205.2,
+    424.2
+   ],
+   "box": [
+    168,
+    406.3,
+    93,
+    22.4
+   ]
+  },
+  "moisture": {
+   "at": [
+    205.2,
+    398.9
+   ],
+   "box": [
+    168,
+    369.5,
+    93,
+    36.8
+   ]
+  },
+  "beds": {
+   "at": [
+    133.5,
+    96.9
+   ],
+   "box": [
+    115.5,
+    57,
+    30,
+    47
+   ]
+  },
+  "import": {
+   "at": [
+    1022.9,
+    148.4
+   ],
+   "box": [
+    950,
+    128,
+    104.2,
+    24
+   ]
+  },
+  "add": {
+   "at": [
+    1064.1,
+    451.9
+   ],
+   "box": [
+    1011.7,
+    429.8,
+    87.3,
+    26
+   ]
+  },
+  "zones": {
+   "at": [
+    216.1,
+    96.9
+   ],
+   "box": [
+    194,
+    57,
+    36.8,
+    47
+   ]
+  },
+  "b05": {
+   "at": [
+    862.5,
+    494.7
+   ],
+   "local": [
+    2.0989499999999994,
+    18.061999999999998
+   ]
+  },
+  "all1": {
+   "at": [
+    1667.5,
+    208.7
+   ],
+   "box": [
+    1629,
+    190,
+    64.1,
+    22
+   ]
+  },
+  "b03": {
+   "at": [
+    492.5,
+    496.2
+   ],
+   "local": [
+    -14.719911,
+    49.21125
+   ]
+  },
+  "b03light": {
+   "at": [
+    1770.8,
+    324.6
+   ],
+   "box": [
+    1733.9,
+    307,
+    49.2,
+    22
+   ]
+  },
+  "all2": {
+   "at": [
+    1667.5,
+    208.7
+   ],
+   "box": [
+    1629,
+    190,
+    64.1,
+    22
+   ]
+  },
+  "b04": {
+   "at": [
+    596.1,
+    561.4
+   ],
+   "local": [
+    -15.547066666666666,
+    37.5347724
+   ]
+  },
+  "b04spatial": {
+   "at": [
+    1830.5,
+    324.6
+   ],
+   "box": [
+    1787.1,
+    307,
+    57.9,
+    22
+   ]
+  },
+  "all3": {
+   "at": [
+    1667.5,
+    208.7
+   ],
+   "box": [
+    1629,
+    190,
+    64.1,
+    22
+   ]
+  }
+ },
+ "b04Ui": {
+  "scope": [
+   1629,
+   268,
+   124.8,
+   22
+  ],
+  "schemes": {
+   "global": [
+    1629,
+    307,
+    100.9,
+    22
+   ],
+   "light": [
+    1733.9,
+    307,
+    49.2,
+    22
+   ],
+   "spatial": [
+    1787.1,
+    307,
+    57.9,
+    22
+   ]
+  },
+  "insp": [
+   1614,
+   124,
+   288,
+   406.3
+  ],
+  "work": [
+   18,
+   294,
+   252,
+   320.7
+  ]
+ },
+ "counts": {
+  "beds": 11,
+  "habitat": {
+   "total": 31,
+   "beds": {
+    "bed.001": [
+     {
+      "priority": "habitat",
+      "label": "Sun 3 – < 6 h · Open sky",
+      "areaM2": 66.9
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun ≥ 6 h · Open sky",
+      "areaM2": 1.2
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun 3 – < 6 h · Under crown",
+      "areaM2": 25.5
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun ≥ 6 h · Under crown",
+      "areaM2": 0.6
+     }
+    ],
+    "bed.002": [
+     {
+      "priority": "habitat",
+      "label": "Sun 3 – < 6 h · Open sky",
+      "areaM2": 55.8
+     }
+    ],
+    "bed.003": [
+     {
+      "priority": "habitat",
+      "label": "Sun 3 – < 6 h · Open sky",
+      "areaM2": 15.4
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun ≥ 6 h · Open sky",
+      "areaM2": 60.9
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun 3 – < 6 h · Under crown",
+      "areaM2": 1.1
+     }
+    ],
+    "bed.004": [
+     {
+      "priority": "habitat",
+      "label": "Sun 3 – < 6 h · Open sky",
+      "areaM2": 98.4
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun ≥ 6 h · Open sky",
+      "areaM2": 87.6
+     }
+    ],
+    "bed.005": [
+     {
+      "priority": "habitat",
+      "label": "Sun 3 – < 6 h · Open sky",
+      "areaM2": 17.1
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun ≥ 6 h · Open sky",
+      "areaM2": 9.3
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun 3 – < 6 h · Under crown",
+      "areaM2": 36.3
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun ≥ 6 h · Under crown",
+      "areaM2": 4.1
+     }
+    ],
+    "bed.006": [
+     {
+      "priority": "habitat",
+      "label": "Sun < 3 h · Open sky",
+      "areaM2": 41.3
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun 3 – < 6 h · Open sky",
+      "areaM2": 91.9
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun ≥ 6 h · Open sky",
+      "areaM2": 0
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun < 3 h · Under crown",
+      "areaM2": 11.7
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun 3 – < 6 h · Under crown",
+      "areaM2": 18
+     }
+    ],
+    "bed.007": [
+     {
+      "priority": "habitat",
+      "label": "Sun < 3 h · Open sky",
+      "areaM2": 40.2
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun 3 – < 6 h · Open sky",
+      "areaM2": 105.8
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun ≥ 6 h · Open sky",
+      "areaM2": 1.3
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun < 3 h · Under crown",
+      "areaM2": 23.3
+     }
+    ],
+    "bed.008": [
+     {
+      "priority": "habitat",
+      "label": "Sun 3 – < 6 h · Open sky",
+      "areaM2": 31.2
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun ≥ 6 h · Open sky",
+      "areaM2": 34.4
+     }
+    ],
+    "bed.009": [
+     {
+      "priority": "habitat",
+      "label": "Sun 3 – < 6 h · Open sky",
+      "areaM2": 33.2
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun ≥ 6 h · Open sky",
+      "areaM2": 7.5
+     }
+    ],
+    "bed.010": [
+     {
+      "priority": "habitat",
+      "label": "Sun 3 – < 6 h · Open sky",
+      "areaM2": 0
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun ≥ 6 h · Open sky",
+      "areaM2": 95.6
+     }
+    ],
+    "bed.011": [
+     {
+      "priority": "habitat",
+      "label": "Sun 3 – < 6 h · Open sky",
+      "areaM2": 25.4
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun ≥ 6 h · Open sky",
+      "areaM2": 75.7
+     }
+    ]
+   }
+  },
+  "flyB05": 46,
+  "flyB03": 46,
+  "flyB04": 47,
+  "b04before": [
+   {
+    "priority": "habitat",
+    "label": "Sun 3 – < 6 h · Open sky",
+    "areaM2": 98.4
+   },
+   {
+    "priority": "habitat",
+    "label": "Sun ≥ 6 h · Open sky",
+    "areaM2": 87.6
+   }
+  ],
+  "b04after": [
+   {
+    "priority": "spatial",
+    "label": "Path < 1 m · Open sky",
+    "areaM2": 32.5
+   },
+   {
+    "priority": "spatial",
+    "label": "Path ≥ 1 m · Open sky",
+    "areaM2": 153.5
+   }
+  ],
+  "final": {
+   "total": 31,
+   "beds": {
+    "bed.001": [
+     {
+      "priority": "habitat",
+      "label": "Sun 3 – < 6 h · Open sky",
+      "areaM2": 66.9
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun ≥ 6 h · Open sky",
+      "areaM2": 1.2
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun 3 – < 6 h · Under crown",
+      "areaM2": 25.5
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun ≥ 6 h · Under crown",
+      "areaM2": 0.6
+     }
+    ],
+    "bed.002": [
+     {
+      "priority": "spatial",
+      "label": "Path < 1 m · Open sky",
+      "areaM2": 15.3
+     },
+     {
+      "priority": "spatial",
+      "label": "Path ≥ 1 m · Open sky",
+      "areaM2": 40.5
+     }
+    ],
+    "bed.003": [
+     {
+      "priority": "light",
+      "label": "Sun 3 – < 6 h",
+      "areaM2": 16.5
+     },
+     {
+      "priority": "light",
+      "label": "Sun ≥ 6 h",
+      "areaM2": 60.9
+     }
+    ],
+    "bed.004": [
+     {
+      "priority": "spatial",
+      "label": "Path < 1 m · Open sky",
+      "areaM2": 32.5
+     },
+     {
+      "priority": "spatial",
+      "label": "Path ≥ 1 m · Open sky",
+      "areaM2": 153.5
+     }
+    ],
+    "bed.005": [
+     {
+      "priority": "habitat",
+      "label": "Sun 3 – < 6 h · Open sky",
+      "areaM2": 17.1
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun ≥ 6 h · Open sky",
+      "areaM2": 9.3
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun 3 – < 6 h · Under crown",
+      "areaM2": 36.3
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun ≥ 6 h · Under crown",
+      "areaM2": 4.1
+     }
+    ],
+    "bed.006": [
+     {
+      "priority": "habitat",
+      "label": "Sun < 3 h · Open sky",
+      "areaM2": 41.3
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun 3 – < 6 h · Open sky",
+      "areaM2": 91.9
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun ≥ 6 h · Open sky",
+      "areaM2": 0
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun < 3 h · Under crown",
+      "areaM2": 11.7
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun 3 – < 6 h · Under crown",
+      "areaM2": 18
+     }
+    ],
+    "bed.007": [
+     {
+      "priority": "habitat",
+      "label": "Sun < 3 h · Open sky",
+      "areaM2": 40.2
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun 3 – < 6 h · Open sky",
+      "areaM2": 105.8
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun ≥ 6 h · Open sky",
+      "areaM2": 1.3
+     },
+     {
+      "priority": "habitat",
+      "label": "Sun < 3 h · Under crown",
+      "areaM2": 23.3
+     }
+    ],
+    "bed.008": [
+     {
+      "priority": "spatial",
+      "label": "Path < 1 m · Open sky",
+      "areaM2": 9.2
+     },
+     {
+      "priority": "spatial",
+      "label": "Path ≥ 1 m · Open sky",
+      "areaM2": 56.3
+     }
+    ],
+    "bed.009": [
+     {
+      "priority": "spatial",
+      "label": "Path < 1 m · Open sky",
+      "areaM2": 14.5
+     },
+     {
+      "priority": "spatial",
+      "label": "Path ≥ 1 m · Open sky",
+      "areaM2": 26.2
+     }
+    ],
+    "bed.010": [
+     {
+      "priority": "light",
+      "label": "Sun 3 – < 6 h",
+      "areaM2": 0
+     },
+     {
+      "priority": "light",
+      "label": "Sun ≥ 6 h",
+      "areaM2": 95.6
+     }
+    ],
+    "bed.011": [
+     {
+      "priority": "light",
+      "label": "Sun 3 – < 6 h",
+      "areaM2": 25.4
+     },
+     {
+      "priority": "light",
+      "label": "Sun ≥ 6 h",
+      "areaM2": 75.7
+     }
+    ]
+   }
+  },
+  "priorities": {
+   "bed.001": "habitat",
+   "bed.002": "spatial",
+   "bed.003": "light",
+   "bed.004": "spatial",
+   "bed.005": "habitat",
+   "bed.006": "habitat",
+   "bed.007": "habitat",
+   "bed.008": "spatial",
+   "bed.009": "spatial",
+   "bed.010": "light",
+   "bed.011": "light"
+  }
+ },
+ "frames": {
+  "z00_plan": {
+   "note": "Site Setup · Plan (the end of chapter 01)",
+   "mouse": [
+    1700,
+    950
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 4.799417661135303,
+    "x": 9.357614492799355,
+    "y": 11.669718515734166,
+    "z": 89.81
+   },
+   "step": "site",
+   "selBed": null,
+   "zones": 0,
+   "insp": null
+  },
+  "z00_hover_next": {
+   "note": "pointer on \"Spatial Planning →\"",
+   "mouse": [
+    1850.8,
+    91.7
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 4.799417661135303,
+    "x": 9.357614492799355,
+    "y": 11.669718515734166,
+    "z": 89.81
+   },
+   "step": "site",
+   "selBed": null,
+   "zones": 0,
+   "insp": null
+  },
+  "z00_cond_default": {
+   "note": "Conditions at the camera 02 opens with (reference only)",
+   "mouse": [
+    1850.8,
+    91.7
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 9.899325283975935,
+    "x": 11.631983235045567,
+    "y": 28.028693229821172,
+    "z": 89.81
+   },
+   "step": "conditions",
+   "selBed": null,
+   "zones": 0,
+   "insp": "Conditions\nWhole site · 1871 m²\n–\nHabitat\nEdit rules\n\nSoil unknown\n\nHow this is classed\n01\nSun < 3 h · Open sky\n117 m²\n6 %\n02\nSun 3 – < 6 h · Open sky\n895 m²\n48 %\n03\nSun ≥ 6 h · Open sky\n633 m²\n34 %\n04\nSun < 3 h · Under crown\n42.8 m²\n2 %\n05\nSun 3 – < 6 h · Under crown\n168 m²\n9 %\n06\nSun ≥ 6 h · Under crown\n13.9 m²\n1 %\nValues on this ground\nsun 5.3 h · slope 2.7 %\n+"
+  },
+  "z01_cond": {
+   "note": "Conditions · Habitat classification · sheet camera",
+   "mouse": [
+    1180,
+    1010
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "conditions",
+   "selBed": null,
+   "zones": 0,
+   "insp": "Conditions\nWhole site · 1871 m²\n–\nHabitat\nEdit rules\n\nSoil unknown\n\nHow this is classed\n01\nSun < 3 h · Open sky\n117 m²\n6 %\n02\nSun 3 – < 6 h · Open sky\n895 m²\n48 %\n03\nSun ≥ 6 h · Open sky\n633 m²\n34 %\n04\nSun < 3 h · Under crown\n42.8 m²\n2 %\n05\nSun 3 – < 6 h · Under crown\n168 m²\n9 %\n06\nSun ≥ 6 h · Under crown\n13.9 m²\n1 %\nValues on this ground\nsun 5.3 h · slope 2.7 %\n+"
+  },
+  "z01_hover_sun": {
+   "note": "pointer on Sun exposure",
+   "mouse": [
+    110.2,
+    362.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "conditions",
+   "selBed": null,
+   "zones": 0,
+   "insp": "Conditions\nWhole site · 1871 m²\n–\nHabitat\nEdit rules\n\nSoil unknown\n\nHow this is classed\n01\nSun < 3 h · Open sky\n117 m²\n6 %\n02\nSun 3 – < 6 h · Open sky\n895 m²\n48 %\n03\nSun ≥ 6 h · Open sky\n633 m²\n34 %\n04\nSun < 3 h · Under crown\n42.8 m²\n2 %\n05\nSun 3 – < 6 h · Under crown\n168 m²\n9 %\n06\nSun ≥ 6 h · Under crown\n13.9 m²\n1 %\nValues on this ground\nsun 5.3 h · slope 2.7 %\n+"
+  },
+  "z01_sun": {
+   "note": "Conditions · Sun exposure (the real field)",
+   "mouse": [
+    110.2,
+    362.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "conditions",
+   "selBed": null,
+   "zones": 0,
+   "insp": "Conditions\nWhole site · 1871 m²\n–\nSun exposure\nhours of direct sun\nunder 3 h\n160 m²\n9 %\n3–6 h\n1063 m²\n57 %\n6 h and more\n647 m²\n35 %\n\nArea mean 5.3 h · 1.0–10.3 h in whole site.\n\nSource Computed by the site model from buildings, terrain and tree crowns, for the chosen day.\n\nDrawn in groups split at 3 h and 6 h (the limits of the current classification rule). Adjust limits\n\nBack to the classification\nValues on this ground\nsun 5.3 h · slope 2.7 %\n+\nHabitat\nEdit rules\n\nSoil unknown\n\nHow this is clas",
+   "legend": [
+    1614,
+    124,
+    288,
+    636
+   ]
+  },
+  "z01_hover_canopy": {
+   "note": "pointer on Canopy coverage",
+   "mouse": [
+    205.2,
+    362.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "conditions",
+   "selBed": null,
+   "zones": 0,
+   "insp": "Conditions\nWhole site · 1871 m²\n–\nSun exposure\nhours of direct sun\nunder 3 h\n160 m²\n9 %\n3–6 h\n1063 m²\n57 %\n6 h and more\n647 m²\n35 %\n\nArea mean 5.3 h · 1.0–10.3 h in whole site.\n\nSource Computed by the site model from buildings, terrain and tree crowns, for the chosen day.\n\nDrawn in groups split at 3 h and 6 h (the limits of the current classification rule). Adjust limits\n\nBack to the classification\nValues on this ground\nsun 5.3 h · slope 2.7 %\n+\nHabitat\nEdit rules\n\nSoil unknown\n\nHow this is clas"
+  },
+  "z01_canopy": {
+   "note": "Conditions · Canopy coverage (the real field)",
+   "mouse": [
+    205.2,
+    362.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "conditions",
+   "selBed": null,
+   "zones": 0,
+   "insp": "Conditions\nWhole site · 1871 m²\n–\nCanopy coverage\nclass\nOpen sky\n1646 m²\n88 %\nUnder crown\n225 m²\n12 %\n\nSource Existing tree crowns on record (trunk position and crown spread of the tree inventory).\n\nBack to the classification\nValues on this ground\nsun 5.3 h · slope 2.7 %\n+\nHabitat\nEdit rules\n\nSoil unknown\n\nHow this is classed\n01\nSun < 3 h · Open sky\n117 m²\n6 %\n02\nSun 3 – < 6 h · Open sky\n895 m²\n48 %\n03\nSun ≥ 6 h · Open sky\n633 m²\n34 %\n04\nSun < 3 h · Under crown\n42.8 m²\n2 %\n05\nSun 3 – < 6 h · Und",
+   "legend": [
+    1614,
+    124,
+    288,
+    535.3
+   ]
+  },
+  "z01_hover_slope": {
+   "note": "pointer on Slope",
+   "mouse": [
+    205.2,
+    424.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "conditions",
+   "selBed": null,
+   "zones": 0,
+   "insp": "Conditions\nWhole site · 1871 m²\n–\nCanopy coverage\nclass\nOpen sky\n1646 m²\n88 %\nUnder crown\n225 m²\n12 %\n\nSource Existing tree crowns on record (trunk position and crown spread of the tree inventory).\n\nBack to the classification\nValues on this ground\nsun 5.3 h · slope 2.7 %\n+\nHabitat\nEdit rules\n\nSoil unknown\n\nHow this is classed\n01\nSun < 3 h · Open sky\n117 m²\n6 %\n02\nSun 3 – < 6 h · Open sky\n895 m²\n48 %\n03\nSun ≥ 6 h · Open sky\n633 m²\n34 %\n04\nSun < 3 h · Under crown\n42.8 m²\n2 %\n05\nSun 3 – < 6 h · Und"
+  },
+  "z01_slope": {
+   "note": "Conditions · Slope (the real field)",
+   "mouse": [
+    205.2,
+    424.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "conditions",
+   "selBed": null,
+   "zones": 0,
+   "insp": "Conditions\nWhole site · 1871 m²\n–\nSlope\n%\nunder 2 %\n641 m²\n34 %\n2–5 %\n1101 m²\n59 %\n5–10 %\n128 m²\n7 %\n\nArea mean 2.7 % · 0.1–8.3 % in whole site.\n\nSource Derived from the terrain model of the site.\n\nDrawn in groups split at 2 % and 5 % and 10 %. Adjust limits\n\nBack to the classification\nValues on this ground\nsun 5.3 h · slope 2.7 %\n+\nHabitat\nEdit rules\n\nSoil unknown\n\nHow this is classed\n01\nSun < 3 h · Open sky\n117 m²\n6 %\n02\nSun 3 – < 6 h · Open sky\n895 m²\n48 %\n03\nSun ≥ 6 h · Open sky\n633 m²\n34 %\n",
+   "legend": [
+    1614,
+    124,
+    288,
+    619.3
+   ]
+  },
+  "z01_hover_moisture": {
+   "note": "pointer on Soil moisture",
+   "mouse": [
+    205.2,
+    398.9
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "conditions",
+   "selBed": null,
+   "zones": 0,
+   "insp": "Conditions\nWhole site · 1871 m²\n–\nSlope\n%\nunder 2 %\n641 m²\n34 %\n2–5 %\n1101 m²\n59 %\n5–10 %\n128 m²\n7 %\n\nArea mean 2.7 % · 0.1–8.3 % in whole site.\n\nSource Derived from the terrain model of the site.\n\nDrawn in groups split at 2 % and 5 % and 10 %. Adjust limits\n\nBack to the classification\nValues on this ground\nsun 5.3 h · slope 2.7 %\n+\nHabitat\nEdit rules\n\nSoil unknown\n\nHow this is classed\n01\nSun < 3 h · Open sky\n117 m²\n6 %\n02\nSun 3 – < 6 h · Open sky\n895 m²\n48 %\n03\nSun ≥ 6 h · Open sky\n633 m²\n34 %\n"
+  },
+  "z01_moisture": {
+   "note": "Conditions · Soil moisture (the real field)",
+   "mouse": [
+    205.2,
+    398.9
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "conditions",
+   "selBed": null,
+   "zones": 0,
+   "insp": "Conditions\nWhole site · 1871 m²\n–\nSoil moisture\nclass\nunknown\n1871 m²\n100 %\n\n100 % has no value. Unknown stays unknown: it is hatched on the map and never read as a favourable value.\n\nSource No survey exists. Unknown unless entered by hand or imported; demo values are marked as assumptions.\n\nManual input\nImport data\nBack to the classification\nValues on this ground\nsun 5.3 h · slope 2.7 %\n+\nHabitat\nEdit rules\n\nSoil unknown\n\nHow this is classed\n01\nSun < 3 h · Open sky\n117 m²\n6 %\n02\nSun 3 – < 6 h ·",
+   "legend": [
+    1614,
+    124,
+    288,
+    629
+   ]
+  },
+  "z01_moisture_rest": {
+   "note": "Soil moisture · pointer at rest",
+   "mouse": [
+    1180,
+    1010
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "conditions",
+   "selBed": null,
+   "zones": 0,
+   "insp": "Conditions\nWhole site · 1871 m²\n–\nSoil moisture\nclass\nunknown\n1871 m²\n100 %\n\n100 % has no value. Unknown stays unknown: it is hatched on the map and never read as a favourable value.\n\nSource No survey exists. Unknown unless entered by hand or imported; demo values are marked as assumptions.\n\nManual input\nImport data\nBack to the classification\nValues on this ground\nsun 5.3 h · slope 2.7 %\n+\nHabitat\nEdit rules\n\nSoil unknown\n\nHow this is classed\n01\nSun < 3 h · Open sky\n117 m²\n6 %\n02\nSun 3 – < 6 h ·"
+  },
+  "z02_hover_beds": {
+   "note": "pointer on Beds",
+   "mouse": [
+    133.5,
+    96.9
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "conditions",
+   "selBed": null,
+   "zones": 0,
+   "insp": "Conditions\nWhole site · 1871 m²\n–\nSoil moisture\nclass\nunknown\n1871 m²\n100 %\n\n100 % has no value. Unknown stays unknown: it is hatched on the map and never read as a favourable value.\n\nSource No survey exists. Unknown unless entered by hand or imported; demo values are marked as assumptions.\n\nManual input\nImport data\nBack to the classification\nValues on this ground\nsun 5.3 h · slope 2.7 %\n+\nHabitat\nEdit rules\n\nSoil unknown\n\nHow this is classed\n01\nSun < 3 h · Open sky\n117 m²\n6 %\n02\nSun 3 – < 6 h ·"
+  },
+  "z02_beds_empty": {
+   "note": "Beds · none yet",
+   "mouse": [
+    133.5,
+    96.9
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": null,
+   "zones": 0,
+   "insp": "Beds\nnone yet\nLawn without a bed stays lawn\n–\n\nNo bed yet. Draw one with the toolbar above the plan, or start from Presets."
+  },
+  "z02_hover_import": {
+   "note": "pointer on Import shape",
+   "mouse": [
+    1022.9,
+    148.4
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": null,
+   "zones": 0,
+   "insp": "Beds\nnone yet\nLawn without a bed stays lawn\n–\n\nNo bed yet. Draw one with the toolbar above the plan, or start from Presets."
+  },
+  "z02_preview": {
+   "note": "the import preview: 11 outlines from MainMall_Drift_Beds.geojson, nothing added yet",
+   "mouse": [
+    1022.9,
+    148.4
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": null,
+   "zones": 0,
+   "insp": "Beds\nnone yet\nLawn without a bed stays lawn\n–\n\nNo bed yet. Draw one with the toolbar above the plan, or start from Presets.",
+   "preview": [
+    1011.7,
+    429.8,
+    87.3,
+    26
+   ]
+  },
+  "z02_hover_add": {
+   "note": "pointer on \"Add 11 beds\"",
+   "mouse": [
+    1064.1,
+    451.9
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": null,
+   "zones": 0,
+   "insp": "Beds\nnone yet\nLawn without a bed stays lawn\n–\n\nNo bed yet. Draw one with the toolbar above the plan, or start from Presets."
+  },
+  "z02_added": {
+   "note": "11 beds added from MainMall_Drift_Beds.geojson",
+   "mouse": [
+    1064.1,
+    451.9
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": null,
+   "zones": 31,
+   "insp": "Beds\n11 · 1117 m²\nof 1871 m² plantable; the rest stays lawn\n–\nB01 North Wave\n94.3 m²\nLawn 01\nB02 North Wing\n55.8 m²\nLawn 01\nB03 Cairn Crossing Wave\n77.4 m²\nLawn 02 + Lawn 03 · 2 parts\nB04 Cairn Embrace\n186 m²\nLawn 02 + Lawn 03 · 2 parts\nB05 Cairn Tail\n66.8 m²\nLawn 03\nB06 Mid Wave North\n163 m²\nLawn 04\nB07 Mid Wave South\n171 m²\nLawn 04\nB08 Crossing Wing North\n65.5 m²\nLawn 05\nB09 Crossing Wing South\n40.7 m²\nLawn 05\nB10 Fountain Wing North\n95.6 m²\nLawn 06\nB11 Fountain Wing South\n101 m²\nLawn 06\nDesig"
+  },
+  "z02_added_rest": {
+   "note": "11 beds · pointer at rest",
+   "mouse": [
+    1180,
+    1010
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": null,
+   "zones": 31,
+   "insp": "Beds\n11 · 1117 m²\nof 1871 m² plantable; the rest stays lawn\n–\nB01 North Wave\n94.3 m²\nLawn 01\nB02 North Wing\n55.8 m²\nLawn 01\nB03 Cairn Crossing Wave\n77.4 m²\nLawn 02 + Lawn 03 · 2 parts\nB04 Cairn Embrace\n186 m²\nLawn 02 + Lawn 03 · 2 parts\nB05 Cairn Tail\n66.8 m²\nLawn 03\nB06 Mid Wave North\n163 m²\nLawn 04\nB07 Mid Wave South\n171 m²\nLawn 04\nB08 Crossing Wing North\n65.5 m²\nLawn 05\nB09 Crossing Wing South\n40.7 m²\nLawn 05\nB10 Fountain Wing North\n95.6 m²\nLawn 06\nB11 Fountain Wing South\n101 m²\nLawn 06\nDesig"
+  },
+  "z03_hover_zones": {
+   "note": "pointer on Zones",
+   "mouse": [
+    216.1,
+    96.9
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": null,
+   "zones": 31,
+   "insp": "Beds\n11 · 1117 m²\nof 1871 m² plantable; the rest stays lawn\n–\nB01 North Wave\n94.3 m²\nLawn 01\nB02 North Wing\n55.8 m²\nLawn 01\nB03 Cairn Crossing Wave\n77.4 m²\nLawn 02 + Lawn 03 · 2 parts\nB04 Cairn Embrace\n186 m²\nLawn 02 + Lawn 03 · 2 parts\nB05 Cairn Tail\n66.8 m²\nLawn 03\nB06 Mid Wave North\n163 m²\nLawn 04\nB07 Mid Wave South\n171 m²\nLawn 04\nB08 Crossing Wing North\n65.5 m²\nLawn 05\nB09 Crossing Wing South\n40.7 m²\nLawn 05\nB10 Fountain Wing North\n95.6 m²\nLawn 06\nB11 Fountain Wing South\n101 m²\nLawn 06\nDesig"
+  },
+  "z03_zones": {
+   "note": "Zones · Global Habitat · all beds",
+   "mouse": [
+    1180,
+    1010
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": null,
+   "zones": 31,
+   "insp": "Zones\n11 beds\nGlobal priority Habitat · conditions inside the beds\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nEnvironmental composition\n1117 m² · 6 classes\n01\nSun < 3 h · Open sky\n81.6 m²\n7 %\n02\nSun 3 – < 6 h · Open sky\n541 m²\n48 %\n03\nSun ≥ 6 h · Open sky\n373 m²\n33 %\n04\nSun < 3 h · Under crown\n35.0 m²\n3 %\n05\nS"
+  },
+  "z03_hover_b05": {
+   "note": "pointer on B05 Cairn Tail on the plan",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": null,
+   "zones": 31,
+   "insp": "Zones\n11 beds\nGlobal priority Habitat · conditions inside the beds\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nEnvironmental composition\n1117 m² · 6 classes\n01\nSun < 3 h · Open sky\n81.6 m²\n7 %\n02\nSun 3 – < 6 h · Open sky\n541 m²\n48 %\n03\nSun ≥ 6 h · Open sky\n373 m²\n33 %\n04\nSun < 3 h · Under crown\n35.0 m²\n3 %\n05\nS"
+  },
+  "b05fly_000": {
+   "note": "B05 selected · product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_001": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.770388762153694,
+    "x": 2.636714528104054,
+    "y": 8.055983909156824,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_002": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 11.814679295069501,
+    "x": 2.5181311742192447,
+    "y": 8.873682957705135,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_003": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 12.885938274693055,
+    "x": 2.406913660531863,
+    "y": 9.640590387329887,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_004": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 12.885938274693055,
+    "x": 2.406913660531863,
+    "y": 9.640590387329887,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_005": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 13.97634955553939,
+    "x": 2.3028258077971007,
+    "y": 10.358334787014597,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_006": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 15.07770027486078,
+    "x": 2.205631436770151,
+    "y": 11.028544745742789,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_007": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 16.181551082968458,
+    "x": 2.1150943682062064,
+    "y": 11.652848852497982,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_008": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 17.279410760548394,
+    "x": 2.0309784228604597,
+    "y": 12.232875696263697,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_009": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 18.362909445140954,
+    "x": 1.9530474214881037,
+    "y": 12.77025386602346,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_010": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 18.362909445140954,
+    "x": 1.9530474214881037,
+    "y": 12.77025386602346,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_011": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 19.423964992056458,
+    "x": 1.881065184844331,
+    "y": 13.266611950760787,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_012": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 20.454937528922958,
+    "x": 1.8147955336843344,
+    "y": 13.723578539459197,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_013": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 21.448767984113296,
+    "x": 1.7540022887633064,
+    "y": 14.142782221102216,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_014": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 22.39909722663505,
+    "x": 1.6984492708364405,
+    "y": 14.525851584673362,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_015": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 22.39909722663505,
+    "x": 1.6984492708364405,
+    "y": 14.525851584673362,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_016": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 23.300363394664966,
+    "x": 1.6479003006589281,
+    "y": 14.874415219156159,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_017": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 24.147875958319972,
+    "x": 1.602119198985963,
+    "y": 15.190101713534126,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_018": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 24.93786600988483,
+    "x": 1.5608697865727374,
+    "y": 15.474539656790782,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_019": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 25.667513158448266,
+    "x": 1.5239158841744445,
+    "y": 15.72935763790965,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_020": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 25.667513158448266,
+    "x": 1.5239158841744445,
+    "y": 15.72935763790965,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_021": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 26.33495019094348,
+    "x": 1.4910213125462766,
+    "y": 15.956184245874251,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_022": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 26.9392473225376,
+    "x": 1.4619498924434264,
+    "y": 16.15664806966811,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_023": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 27.480378380421804,
+    "x": 1.4364654446210865,
+    "y": 16.33237769827474,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_024": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 27.959171639864962,
+    "x": 1.4143317898344503,
+    "y": 16.485001720677666,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_025": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 28.377248261821524,
+    "x": 1.39531274883871,
+    "y": 16.616148725860413,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_026": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 28.377248261821524,
+    "x": 1.39531274883871,
+    "y": 16.616148725860413,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_027": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 28.73695137640914,
+    "x": 1.3791721423890584,
+    "y": 16.727447302806493,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_028": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 29.041268830699533,
+    "x": 1.3656737912406882,
+    "y": 16.820526040499434,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_029": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 29.293752490903383,
+    "x": 1.3545815161487922,
+    "y": 16.897013527922756,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_030": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 29.498436778895535,
+    "x": 1.345659137868563,
+    "y": 16.958538354059975,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_031": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 29.498436778895535,
+    "x": 1.345659137868563,
+    "y": 16.958538354059975,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_032": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 29.659758852693027,
+    "x": 1.3386704771551934,
+    "y": 17.00672910789462,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_033": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 29.782482531158898,
+    "x": 1.3333793547638761,
+    "y": 17.04321437841021,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_034": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 29.871627734666003,
+    "x": 1.329549591449804,
+    "y": 17.069622754590256,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_035": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 29.9324068834335,
+    "x": 1.3269450079681695,
+    "y": 17.08758282541829,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_036": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 29.9324068834335,
+    "x": 1.3269450079681695,
+    "y": 17.08758282541829,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_037": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 29.970169378895836,
+    "x": 1.3253294250741656,
+    "y": 17.098723179877833,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_038": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 29.990355003169814,
+    "x": 1.324466663522985,
+    "y": 17.1046724069524,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_039": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 29.998456817068714,
+    "x": 1.3241205440698198,
+    "y": 17.107059095625516,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_040": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 29.99999392520679,
+    "x": 1.3240548874698637,
+    "y": 17.1075118348807,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_041": {
+   "note": "product camera move",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 30.000000000000004,
+    "x": 1.3240546279955958,
+    "y": 17.107513624101998,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_042": {
+   "note": "move ended",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 30.000000000000004,
+    "x": 1.3240546279955958,
+    "y": 17.107513624101998,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_043": {
+   "note": "move ended",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 30.000000000000004,
+    "x": 1.3240546279955958,
+    "y": 17.107513624101998,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_044": {
+   "note": "move ended",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 30.000000000000004,
+    "x": 1.3240546279955958,
+    "y": 17.107513624101998,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "b05fly_045": {
+   "note": "move ended",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 30.000000000000004,
+    "x": 1.3240546279955958,
+    "y": 17.107513624101998,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "z03_b05": {
+   "note": "B05 · Read by Habitat · 4 classes (under crown included)",
+   "mouse": [
+    862.5,
+    494.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 30.000000000000004,
+    "x": 1.3240546279955958,
+    "y": 17.107513624101998,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "z03_b05_rest": {
+   "note": "B05 · pointer at rest",
+   "mouse": [
+    1180,
+    1010
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 30.000000000000004,
+    "x": 1.3240546279955958,
+    "y": 17.107513624101998,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "z04_hover_all1": {
+   "note": "pointer on All beds",
+   "mouse": [
+    1667.5,
+    208.7
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 30.000000000000004,
+    "x": 1.3240546279955958,
+    "y": 17.107513624101998,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.005",
+   "zones": 31,
+   "insp": "Zones\nB05 Cairn Tail\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n66.8 m² · 4 classes\n02\nSun 3 – < 6 h · Open sky\n17.1 m²\n26 %\n03\nSun ≥ 6 h · Open sky\n9.3 m²\n14 %\n05"
+  },
+  "z04_overview_a": {
+   "note": "All beds · sheet camera",
+   "mouse": [
+    1180,
+    1010
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": null,
+   "zones": 31,
+   "insp": "Zones\n11 beds\nGlobal priority Habitat · conditions inside the beds\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nEnvironmental composition\n1117 m² · 6 classes\n01\nSun < 3 h · Open sky\n81.6 m²\n7 %\n02\nSun 3 – < 6 h · Open sky\n541 m²\n48 %\n03\nSun ≥ 6 h · Open sky\n373 m²\n33 %\n04\nSun < 3 h · Under crown\n35.0 m²\n3 %\n05\nS"
+  },
+  "z04_hover_b03": {
+   "note": "pointer on B03 Cairn Crossing Wave on the plan",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": null,
+   "zones": 31,
+   "insp": "Zones\n11 beds\nGlobal priority Habitat · conditions inside the beds\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nEnvironmental composition\n1117 m² · 6 classes\n01\nSun < 3 h · Open sky\n81.6 m²\n7 %\n02\nSun 3 – < 6 h · Open sky\n541 m²\n48 %\n03\nSun ≥ 6 h · Open sky\n373 m²\n33 %\n04\nSun < 3 h · Under crown\n35.0 m²\n3 %\n05\nS"
+  },
+  "b03fly_000": {
+   "note": "B03 selected · product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_001": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_002": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 11.485087895348755,
+    "x": 1.6831627183926205,
+    "y": 11.777051015084847,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_003": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 12.5487357453277,
+    "x": 0.7520416454752525,
+    "y": 15.51903206975489,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_004": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 13.634028833852325,
+    "x": -0.11998113338371663,
+    "y": 19.02350942790031,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_005": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 14.732860351140355,
+    "x": -0.9348432671698079,
+    "y": 22.298270095964536,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_006": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 14.732860351140355,
+    "x": -0.9348432671698079,
+    "y": 22.298270095964536,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_007": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 15.83684305707696,
+    "x": -1.6944824048685434,
+    "y": 25.351101080391,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_008": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 16.93748315557823,
+    "x": -2.4008361954654442,
+    "y": 28.189789387623136,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_009": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 18.026354562986214,
+    "x": -3.055842287946032,
+    "y": 30.822122024104374,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_010": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 19.095267974464395,
+    "x": -3.661438331295825,
+    "y": 33.25588599627813,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_011": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 19.095267974464395,
+    "x": -3.661438331295825,
+    "y": 33.25588599627813,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_012": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 20.136429598405567,
+    "x": -4.219561974500349,
+    "y": 35.49886831058785,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_013": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 21.142585096641945,
+    "x": -4.732150866545123,
+    "y": 37.55885597347696,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_014": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 22.10714508872641,
+    "x": -5.201142656415666,
+    "y": 39.44363599138889,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_015": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 23.024289498283846,
+    "x": -5.6284749930975035,
+    "y": 41.16099537076707,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_016": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 23.889048984405235,
+    "x": -6.016085525576154,
+    "y": 42.71872111805493,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_017": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 23.889048984405235,
+    "x": -6.016085525576154,
+    "y": 42.71872111805493,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_018": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 24.6973626601604,
+    "x": -6.365911902837141,
+    "y": 44.124600239695894,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_019": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 25.446112208160095,
+    "x": -6.679891773865984,
+    "y": 45.386419742133405,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_020": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 26.133133322166067,
+    "x": -6.9599627876482035,
+    "y": 46.511966631810886,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_021": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 26.75720610561909,
+    "x": -7.208062593169323,
+    "y": 47.509027915171764,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_022": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 26.75720610561909,
+    "x": -7.208062593169323,
+    "y": 47.509027915171764,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_023": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 27.318026623878954,
+    "x": -7.426128839414863,
+    "y": 48.38539059865948,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_024": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 27.816162227664126,
+    "x": -7.616099175370344,
+    "y": 49.148841688717454,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_025": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 28.25299354006445,
+    "x": -7.779911250021289,
+    "y": 49.80716819178912,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_026": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 28.630646135508403,
+    "x": -7.919502712353216,
+    "y": 50.3681571143179,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_027": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 28.630646135508403,
+    "x": -7.919502712353216,
+    "y": 50.3681571143179,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_028": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 28.951914949148026,
+    "x": -8.036811211351651,
+    "y": 50.83959546274724,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_029": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.220184356643138,
+    "x": -8.133774396002112,
+    "y": 51.22927024352056,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_030": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.439346677441424,
+    "x": -8.21232991529012,
+    "y": 51.5449684630813,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_031": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.61372160081314,
+    "x": -8.274415418201198,
+    "y": 51.794477127872874,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_032": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.747978734538904,
+    "x": -8.321968553720865,
+    "y": 51.98558324433873,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_033": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.747978734538904,
+    "x": -8.321968553720865,
+    "y": 51.98558324433873,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_034": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.847065151597793,
+    "x": -8.356926970834644,
+    "y": 52.12607381892228,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_035": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.916139478889754,
+    "x": -8.381228318528057,
+    "y": 52.223735858066966,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_036": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.960513749939924,
+    "x": -8.396810245786625,
+    "y": 52.28635636821622,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_037": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.985603943933274,
+    "x": -8.405610401595865,
+    "y": 52.32172235581346,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_038": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.985603943933274,
+    "x": -8.405610401595865,
+    "y": 52.32172235581346,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_039": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.996889866790283,
+    "x": -8.409566434941306,
+    "y": 52.33762082730213,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_040": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.999884804130918,
+    "x": -8.410615994808463,
+    "y": 52.34183878912566,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_041": {
+   "note": "product camera move",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.870999999999526,
+    "el": 89.97135211023566,
+    "zoom": 29.99999999999999,
+    "x": -8.410656362495661,
+    "y": 52.342001018426565,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_042": {
+   "note": "move ended",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.870999999999526,
+    "el": 89.97135211023566,
+    "zoom": 29.99999999999999,
+    "x": -8.410656362495661,
+    "y": 52.342001018426565,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_043": {
+   "note": "move ended",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.870999999999526,
+    "el": 89.97135211023566,
+    "zoom": 29.99999999999999,
+    "x": -8.410656362495661,
+    "y": 52.342001018426565,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_044": {
+   "note": "move ended",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.870999999999526,
+    "el": 89.97135211023566,
+    "zoom": 29.99999999999999,
+    "x": -8.410656362495661,
+    "y": 52.342001018426565,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "b03fly_045": {
+   "note": "move ended",
+   "mouse": [
+    492.5,
+    496.2
+   ],
+   "cam": {
+    "az": 61.870999999999526,
+    "el": 89.97135211023566,
+    "zoom": 29.99999999999999,
+    "x": -8.410656362495661,
+    "y": 52.342001018426565,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "z04_b03_habitat": {
+   "note": "B03 · follows Global Habitat",
+   "mouse": [
+    1180,
+    1010
+   ],
+   "cam": {
+    "az": 61.870999999999526,
+    "el": 89.97135211023566,
+    "zoom": 29.99999999999999,
+    "x": -8.410656362495661,
+    "y": 52.342001018426565,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "z04_hover_b03_light": {
+   "note": "pointer on Light",
+   "mouse": [
+    1770.8,
+    324.6
+   ],
+   "cam": {
+    "az": 61.870999999999526,
+    "el": 89.97135211023566,
+    "zoom": 29.99999999999999,
+    "x": -8.410656362495661,
+    "y": 52.342001018426565,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 31,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n77.4 m² · 3 classes\n02\nSun 3 – < 6 h · Open sky\n15.4 m²\n20 %\n03\nSun ≥ 6 h · Open sky\n60.9 "
+  },
+  "z04_b03_light": {
+   "note": "B03 · its own priority: Light",
+   "mouse": [
+    1770.8,
+    324.6
+   ],
+   "cam": {
+    "az": 61.870999999999526,
+    "el": 89.97135211023566,
+    "zoom": 29.99999999999999,
+    "x": -8.410656362495661,
+    "y": 52.342001018426565,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 30,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Light\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nits own\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h)\n\nEnvironmental composition\n77.4 m² · 2 classes\nL01\nSun 3 – < 6 h\n16.5 m²\n21 %\nL02\nSun ≥ 6 h\n60.9 m²\n79 %\nDesign this bed →"
+  },
+  "z04_b03_light_rest": {
+   "note": "B03 · Light · pointer at rest",
+   "mouse": [
+    1180,
+    1010
+   ],
+   "cam": {
+    "az": 61.870999999999526,
+    "el": 89.97135211023566,
+    "zoom": 29.99999999999999,
+    "x": -8.410656362495661,
+    "y": 52.342001018426565,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 30,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Light\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nits own\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h)\n\nEnvironmental composition\n77.4 m² · 2 classes\nL01\nSun 3 – < 6 h\n16.5 m²\n21 %\nL02\nSun ≥ 6 h\n60.9 m²\n79 %\nDesign this bed →"
+  },
+  "z04_hover_all2": {
+   "note": "pointer on All beds",
+   "mouse": [
+    1667.5,
+    208.7
+   ],
+   "cam": {
+    "az": 61.870999999999526,
+    "el": 89.97135211023566,
+    "zoom": 29.99999999999999,
+    "x": -8.410656362495661,
+    "y": 52.342001018426565,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.003",
+   "zones": 30,
+   "insp": "Zones\nB03 Cairn Crossing Wave\nRead by Light\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nits own\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h)\n\nEnvironmental composition\n77.4 m² · 2 classes\nL01\nSun 3 – < 6 h\n16.5 m²\n21 %\nL02\nSun ≥ 6 h\n60.9 m²\n79 %\nDesign this bed →"
+  },
+  "z04_overview_b": {
+   "note": "All beds · B03 Light · sheet camera",
+   "mouse": [
+    1180,
+    1010
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": null,
+   "zones": 30,
+   "insp": "Zones\n11 beds\nGlobal priority Habitat · conditions inside the beds\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\n\nB03 Cairn Crossing Wave (Light) is read by its own priority. Classes are joined across beds only where the beds share one rule.\n\nEnvironmental composition\n1117 m² · 8 classes\n01\nSun < 3 h · Open sky\n8"
+  },
+  "z04_hover_b04": {
+   "note": "pointer on B04 Cairn Embrace on the plan",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": null,
+   "zones": 30,
+   "insp": "Zones\n11 beds\nGlobal priority Habitat · conditions inside the beds\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\n\nB03 Cairn Crossing Wave (Light) is read by its own priority. Classes are joined across beds only where the beds share one rule.\n\nEnvironmental composition\n1117 m² · 8 classes\n01\nSun < 3 h · Open sky\n8"
+  },
+  "b04fly_000": {
+   "note": "B04 selected · product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_001": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.897260645678193,
+    "x": 2.1636510428989375,
+    "y": 9.198581264261406,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_002": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 11.94051164950545,
+    "x": 1.0455460895291082,
+    "y": 12.277113385618382,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_003": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 13.00926022126703,
+    "x": -0.0028368609952504897,
+    "y": 15.163676564633924,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_004": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 13.00926022126703,
+    "x": -0.0028368609952504897,
+    "y": 15.163676564633924,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_005": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 14.095680246860328,
+    "x": -0.9837423801943137,
+    "y": 17.864450887983004,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_006": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 15.191580541774016,
+    "x": -1.899415039588256,
+    "y": 20.3856164423406,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_007": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 16.288574260440875,
+    "x": -2.7520994106972565,
+    "y": 22.733353314381684,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_008": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 17.37825167935569,
+    "x": -3.5440400650414907,
+    "y": 24.913841590781242,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_009": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 17.37825167935569,
+    "x": -3.5440400650414907,
+    "y": 24.913841590781242,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_010": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 18.452350690350464,
+    "x": -4.277481574141133,
+    "y": 26.933261358214242,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_011": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 19.502919678760385,
+    "x": -4.95466850951636,
+    "y": 28.797792703355658,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_012": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 20.522468020064736,
+    "x": -5.57784544268735,
+    "y": 30.513615712880473,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_013": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 21.504100163641795,
+    "x": -6.149256945174276,
+    "y": 32.08691047346365,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_014": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 21.504100163641795,
+    "x": -6.149256945174276,
+    "y": 32.08691047346365,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_015": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 22.441630132858432,
+    "x": -6.671147588497318,
+    "y": 33.523857071780185,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_016": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 23.329674203640796,
+    "x": -7.1457619441766465,
+    "y": 34.830635594505026,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_017": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 24.163720476874175,
+    "x": -7.575344583732443,
+    "y": 36.01342612831317,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_018": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 24.940174985623116,
+    "x": -7.962140078684881,
+    "y": 37.07840875987959,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_019": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 25.656384835099175,
+    "x": -8.308393000554137,
+    "y": 38.03176357587926,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_020": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 25.656384835099175,
+    "x": -8.308393000554137,
+    "y": 38.03176357587926,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_021": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 26.310639628760836,
+    "x": -8.616347920860388,
+    "y": 38.87967066298716,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_022": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 26.902153064417764,
+    "x": -8.88824941112381,
+    "y": 39.62831010787826,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_023": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 27.43102707570105,
+    "x": -9.126342042864579,
+    "y": 40.28386199722753,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_024": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 27.89820124171966,
+    "x": -9.33287038760287,
+    "y": 40.852506417709954,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_025": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 27.89820124171966,
+    "x": -9.33287038760287,
+    "y": 40.852506417709954,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_026": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 28.30539039415515,
+    "x": -9.51007901685886,
+    "y": 41.34042345600051,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_027": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 28.655013426166423,
+    "x": -9.660212502152724,
+    "y": 41.75379319877417,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_028": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 28.95011626618533,
+    "x": -9.785515415004642,
+    "y": 42.09879573270591,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_029": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.194291840476076,
+    "x": -9.888232326934787,
+    "y": 42.3816111444707,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_030": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.194291840476076,
+    "x": -9.888232326934787,
+    "y": 42.3816111444707,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_031": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.39159963174717,
+    "x": -9.970607809463335,
+    "y": 42.60841952074353,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_032": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.546487168339514,
+    "x": -10.034886434110463,
+    "y": 42.78540094819937,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_033": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.66371547023193,
+    "x": -10.083312772396345,
+    "y": 42.91873551351318,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_034": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.748290153502083,
+    "x": -10.118131395841163,
+    "y": 43.014603303359955,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_035": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.805399571018263,
+    "x": -10.141586875965086,
+    "y": 43.07918440441467,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_036": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.805399571018263,
+    "x": -10.141586875965086,
+    "y": 43.07918440441467,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_037": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.8403610585293,
+    "x": -10.155923784288294,
+    "y": 43.11865890335229,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_038": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.858576073754083,
+    "x": -10.163386692330963,
+    "y": 43.1392068868478,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_039": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.865494770639575,
+    "x": -10.16622017161327,
+    "y": 43.14700844157617,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_040": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.86659034824375,
+    "x": -10.166668793655388,
+    "y": 43.14824365421238,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_041": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.86659034824375,
+    "x": -10.166668793655388,
+    "y": 43.14824365421238,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_042": {
+   "note": "product camera move",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.866590571288892,
+    "x": -10.166668884987237,
+    "y": 43.14824390568075,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_043": {
+   "note": "move ended",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.866590571288892,
+    "x": -10.166668884987237,
+    "y": 43.14824390568075,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_044": {
+   "note": "move ended",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.866590571288892,
+    "x": -10.166668884987237,
+    "y": 43.14824390568075,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_045": {
+   "note": "move ended",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.866590571288892,
+    "x": -10.166668884987237,
+    "y": 43.14824390568075,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "b04fly_046": {
+   "note": "move ended",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.866590571288892,
+    "x": -10.166668884987237,
+    "y": 43.14824390568075,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "z04_b04_habitat_cursor": {
+   "note": "B04 · follows Global Habitat · pointer still on the bed",
+   "mouse": [
+    596.1,
+    561.4
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.866590571288892,
+    "x": -10.166668884987237,
+    "y": 43.14824390568075,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "z04_b04_habitat": {
+   "note": "B04 · follows Global Habitat",
+   "mouse": [
+    1180,
+    1010
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.866590571288892,
+    "x": -10.166668884987237,
+    "y": 43.14824390568075,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "z04_hover_b04_spatial": {
+   "note": "pointer on Spatial",
+   "mouse": [
+    1830.5,
+    324.6
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.866590571288892,
+    "x": -10.166668884987237,
+    "y": 43.14824390568075,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Habitat\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nfollows global\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\n02\nSun 3 – < 6 h · Open sky\n98.4 m²\n53 %\n03\nSun ≥ 6 h · Open sky\n87.6 m²\n47 %"
+  },
+  "z04_b04_spatial": {
+   "note": "B04 · its own priority: Spatial (pointer still on the chip)",
+   "mouse": [
+    1830.5,
+    324.6
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.866590571288892,
+    "x": -10.166668884987237,
+    "y": 43.14824390568075,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Spatial\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nits own\nGlobal · Habitat\nLight\nSpatial\n\nDistance to a path (1 m) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\nS01\nPath < 1 m · Open sky\n32.5 m²\n17 %\nS02\nPath ≥ 1 m · Open sky\n154 m²\n83 %\nDesi"
+  },
+  "z04_b04_spatial_rest": {
+   "note": "B04 · Spatial · pointer at rest",
+   "mouse": [
+    1180,
+    1010
+   ],
+   "cam": {
+    "az": 61.870999999999924,
+    "el": 89.97135211023566,
+    "zoom": 29.866590571288892,
+    "x": -10.166668884987237,
+    "y": 43.14824390568075,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.004",
+   "zones": 30,
+   "insp": "Zones\nB04 Cairn Embrace\nRead by Spatial\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nits own\nGlobal · Habitat\nLight\nSpatial\n\nDistance to a path (1 m) × Tree crowns\n\nEnvironmental composition\n186 m² · 2 classes\nS01\nPath < 1 m · Open sky\n32.5 m²\n17 %\nS02\nPath ≥ 1 m · Open sky\n154 m²\n83 %\nDesi"
+  },
+  "z04_hover_all3": {
+   "note": "pointer on All beds",
+   "mouse": [
+    1667.5,
+    208.7
+   ],
+   "cam": {
+    "az": 61.87100000000032,
+    "el": 89.97135211023566,
+    "zoom": 30.000000000000004,
+    "x": 30.295283617861774,
+    "y": -52.39829611754368,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": "bed.011",
+   "zones": 31,
+   "insp": "Zones\nB11 Fountain Wing South\nRead by Light\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\nPriority for this bed\nits own\nGlobal · Habitat\nLight\nSpatial\n\nSun exposure (3, 6 h)\n\nEnvironmental composition\n101 m² · 2 classes\nL01\nSun 3 – < 6 h\n25.4 m²\n25 %\nL02\nSun ≥ 6 h\n75.7 m²\n75 %\nDesign this bed →"
+  },
+  "z04_framework": {
+   "note": "All beds · mixed priorities (Habitat 4, Light 3, Spatial 4) · 31 zones",
+   "mouse": [
+    1180,
+    1010
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": null,
+   "zones": 31,
+   "insp": "Zones\n11 beds\nGlobal priority Habitat · conditions inside the beds\n–\nAll beds\nB01 North Wave\nB02 North Wing\nB03 Cairn Crossing Wave\nB04 Cairn Embrace\nB05 Cairn Tail\nB06 Mid Wave North\nB07 Mid Wave South\nB08 Crossing Wing North\nB09 Crossing Wing South\nB10 Fountain Wing North\nB11 Fountain Wing South\n\nB02 North Wing (Spatial), B03 Cairn Crossing Wave (Light), B04 Cairn Embrace (Spatial), B08 Crossing Wing North (Spatial), B09 Crossing Wing South (Spatial), B10 Fountain Wing North (Light), B11 Fount"
+  },
+  "z04_framework_sheet": {
+   "note": "clean display (ui=0) · the mixed-priority zones at the sheet camera",
+   "mouse": [
+    1180,
+    1010
+   ],
+   "cam": {
+    "az": 61.87099999999987,
+    "el": 89.97135211023566,
+    "zoom": 10.45074400271463,
+    "x": 2.675319734353909,
+    "y": 7.789779257446752,
+    "z": 89.81
+   },
+   "step": "beds",
+   "selBed": null,
+   "zones": 31,
+   "insp": "Zones11 bedsGlobal priority Habitat · conditions inside the beds–All bedsB01 North WaveB02 North WingB03 Cairn Crossing WaveB04 Cairn EmbraceB05 Cairn TailB06 Mid Wave NorthB07 Mid Wave SouthB08 Crossing Wing NorthB09 Crossing Wing SouthB10 Fountain Wing NorthB11 Fountain Wing SouthB02 North Wing (Spatial), B03 Cairn Crossing Wave (Light), B04 Cairn Embrace (Spatial), B08 Crossing Wing North (Spatial), B09 Crossing Wing South (Spatial), B10 Fountain Wing North (Light), B11 Fountain Wing South (L"
+  }
+ }
+}

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Planting Intelligence · Animation Round 02B · preview</title>
-<!-- Review page. The film plays inside <hyperframes-player> (the HyperFrames runtime, same version as the renders) at full speed,
-     driven by the composition's own seekable timeline. The controls sit outside the 1920×1080 frame and are not part of the film. -->
+<title>Planting Intelligence · Film Production 01 · preview</title>
+<!-- Review page. The film plays inside <hyperframes-player> (the HyperFrames runtime) at full speed, driven by the composition's own
+     seekable timeline. Everything on this page outside the 16:9 frame (controls, narration line, shot list) is not part of the film. -->
 <style>
   @font-face { font-family: 'Instrument Sans'; src: url('assets/fonts/instrument-sans/InstrumentSans-wdth-wght.ttf') format('truetype'); font-weight: 400 700; font-stretch: 75% 100%; }
   * { box-sizing: border-box; }
@@ -13,21 +13,29 @@
   main { max-width: 1400px; margin: 0 auto; padding: 28px 32px 56px; }
   header { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 18px; }
   h1 { font-size: 26px; font-weight: 550; letter-spacing: -0.02em; margin: 0; }
-  .sub { color: #677062; font-size: 14px; margin: 4px 0 0; }
-  nav { display: flex; gap: 6px; }
-  nav button, .ctl button { font: inherit; font-size: 14px; padding: 7px 14px; border: 1px solid #cfd7ca; background: #fff; color: #354a32; border-radius: 4px; cursor: pointer; }
+  .sub { color: #5c6957; font-size: 14px; margin: 4px 0 0; }
+  nav { display: flex; gap: 6px; flex-wrap: wrap; }
+  button { font: inherit; font-size: 14px; padding: 7px 14px; border: 1px solid #cfd7ca; background: #fff; color: #354a32; border-radius: 4px; cursor: pointer; }
   nav button[aria-pressed=true] { background: #354a32; color: #fff; border-color: #354a32; }
   .stage { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #fff; border: 1px solid #dce1d7; }
   hyperframes-player { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .ctl { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
   .ctl input[type=range] { flex: 1; accent-color: #354a32; }
-  .time { font-variant-numeric: tabular-nums; color: #62705d; font-size: 13px; min-width: 120px; text-align: right; }
-  .notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 28px; border-top: 1px solid #d9ded4; padding-top: 18px; }
+  .ctl label { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #3f4a3b; white-space: nowrap; }
+  .time { font-variant-numeric: tabular-nums; color: #4f5c4b; font-size: 13px; min-width: 128px; text-align: right; }
+  .vo { min-height: 52px; margin-top: 14px; padding: 12px 16px; background: #fff; border: 1px solid #dce1d7; border-radius: 4px; font-size: 17px; color: #30392e; }
+  .vo small { display: block; font-size: 12px; color: #5c6957; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 2px; }
+  .vo .idle { color: #5c6957; }
+  .shots { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
+  .shots button { font-size: 13px; padding: 5px 10px; }
+  .shots button.on { border-color: #354a32; background: #eef2ea; }
+  .notes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px; margin-top: 28px; border-top: 1px solid #d9ded4; padding-top: 18px; }
   .notes h2 { font-size: 15px; font-weight: 600; margin: 0 0 6px; }
-  .notes p { margin: 0 0 6px; font-size: 13.5px; color: #5c6957; }
-  footer { margin-top: 24px; font-size: 12.5px; color: #5c6957; }
+  .notes p, .notes li { margin: 0 0 6px; font-size: 13.5px; color: #4f5c4b; }
+  .notes ul { padding-left: 18px; margin: 0; }
+  footer { margin-top: 24px; font-size: 12.5px; color: #4f5c4b; }
   footer a { color: #354a32; }
-  @media (max-width: 800px) { .notes { grid-template-columns: 1fr; } header { display: block; } nav { margin-top: 10px; flex-wrap: wrap; } }
+  @media (max-width: 800px) { .notes { grid-template-columns: 1fr; } header { display: block; } nav { margin-top: 10px; } }
 </style>
 <script src="assets/vendor/hyperframes/hyperframes-player.global.js"></script>
 </head>
@@ -35,14 +43,13 @@
 <main>
   <header>
     <div>
-      <h1>Animation Round 02B · three action tests</h1>
-      <p class="sub">1920 × 1080 · 30 fps · real Planting Intelligence tool, product <span id="sha">6cab752</span> · not the 7-minute film</p>
+      <h1>Film Production 01 · Intro, Site Setup, Spatial Planning</h1>
+      <p class="sub">The first two chapters of the 7-minute Planting Intelligence product demo · 1920 × 1080 · 30 fps · real tool, product <span>6cab752</span></p>
     </div>
     <nav id="pick">
-      <button data-src="index.html" aria-pressed="true">All three</button>
-      <button data-src="compositions/shot-a.html">A · Site assembly</button>
-      <button data-src="compositions/shot-b.html">B · Conditions to zones</button>
-      <button data-src="compositions/shot-c.html">C · Palette + brush</button>
+      <button data-id="film" aria-pressed="true">Chapters 01 + 02</button>
+      <button data-id="ch01">Chapter 01 · Intro and Site Setup</button>
+      <button data-id="ch02">Chapter 02 · Spatial Planning</button>
     </nav>
   </header>
   <div class="stage"><hyperframes-player id="player" src="index.html"></hyperframes-player></div>
@@ -51,27 +58,46 @@
     <button id="restart">Restart</button>
     <input id="scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek">
     <span class="time" id="time">0.00 / 0.00 s</span>
+    <label><input type="checkbox" id="voice" checked> Guide voice</label>
   </div>
+  <div class="vo" id="vo" aria-live="off"><small>Narration</small><span class="idle">—</span></div>
+  <div class="shots" id="shots"></div>
   <section class="notes">
-    <div><h2>A · Site assembly · 13 s</h2><p>01 Site Setup on the merged product. A real click on Exploded lifts the layers; a real click on 3D reassembles them. Every frame is a screenshot of the tool; the 0.9 s move is sampled every 12.5 ms and shown one sample per film frame (slow motion of real frames). The camera is the product's own. The film adds the cursor on the recorded click points and a veil over the side panels.</p></div>
-    <div><h2>B · Conditions × Beds → Zones · 12 s</h2><p>Three clean sheets from the product's own clean display mode at one camera, centred on the planting strip: the conditions before any bed exists, the 11 imported beds, the zones. Then the real UI at the same camera: a click on B04 on the plan, and the product's own camera move onto it (sampled every 12.5 ms, slow motion of real frames). Then the real Design priority control for that bed: Habitat → Spatial. The zones change from sun classes to path-distance classes; before and after share one camera.</p></div>
-    <div><h2>C · Palette + Brush stroke · 13.6 s</h2><p>The tool's Composition Example (not the Main Mall design). A real pick of the Summer peak brush, then one stroke on Open Bed along the Round 01 logged path, captured as 60 real states with the mouse held down. The film's one camera move is a 1.5× push in and out while the cursor is still. It stops at the real preview: the tool says nothing is in the design yet, and the plant count stays 4,908.</p></div>
+    <div>
+      <h2>What you are watching</h2>
+      <ul>
+        <li>Every product picture is a screenshot of the real tool at the locked commit, driven by Playwright in an isolated profile. The explode and the reassembly reuse Round 02B's real frames; everything else was recorded for this round.</li>
+        <li>Diagrams say so on screen: S01 (each tile is the tool's own render of one layer) and the first half of Z03 (an outline and a mask drawn from the real bed geometry, followed by the tool's computed zones).</li>
+        <li>The film adds a pointer on the recorded click points, gentle push-ins, one outline around the control or block that matters, a veil over unrelated panels, and short words.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Voice</h2>
+      <p>Rendered MP4s with the guide voice, for any player: <a href="renders/film01_ch01-02.mp4">Chapters 01 + 02</a> · <a href="renders/film01_ch01.mp4">Chapter 01</a> · <a href="renders/film01_ch02.mp4">Chapter 02</a>. Narration: <a href="narration/script.md">script with timing</a> · <a href="narration/narration.srt">SRT</a>.</p>
+      <p>The guide voice is the local macOS voice "Samantha", used only to time the cut; it is not the final narration. The script and its timing are in <code>narration/</code> (narration.json, .srt, .md). Untick "Guide voice" to watch with sound effects only; the narration line above follows the timeline either way.</p>
+    </div>
   </section>
-  <footer>Round 02B review build · <a href="https://kaiyankay.github.io/Generative-Planting-Dev/preview/pi-final-implementation/">product preview (6cab752)</a> · HyperFrames 0.10.23 player and runtime (Apache-2.0) · GSAP (standard no-charge licence)</footer>
+  <footer>Film Production 01 review build · <a href="https://kaiyankay.github.io/Generative-Planting-Dev/preview/pi-final-implementation/">product preview (6cab752)</a> · <a href="https://kaiyankay.github.io/Generative-Planting-Dev/preview/animation-round02b/">Round 02B</a> · HyperFrames player and runtime (Apache-2.0) · GSAP (standard no-charge licence)</footer>
 </main>
 <script>
-  const P = document.getElementById('player'), play = document.getElementById('play'), scrub = document.getElementById('scrub'), time = document.getElementById('time');
-  let dragging = false;
+  const SRC = { film: ['index.html', 'compositions/film-nv.html'], ch01: ['compositions/ch01.html', 'compositions/ch01-nv.html'], ch02: ['compositions/ch02.html', 'compositions/ch02-nv.html'] };
+  const P = document.getElementById('player'), play = document.getElementById('play'), scrub = document.getElementById('scrub'), time = document.getElementById('time'), voice = document.getElementById('voice'), vo = document.getElementById('vo'), shotsEl = document.getElementById('shots');
+  let cur = 'film', dragging = false, M = null;
   const fmt = (v) => (v || 0).toFixed(2);
-  const show = () => { const d = P.duration || 0, t = P.currentTime || 0; time.textContent = `${fmt(t)} / ${fmt(d)} s`; if (!dragging && d) scrub.value = Math.round((t / d) * 1000); play.textContent = P.paused ? 'Play' : 'Pause'; };
+  const entry = () => (M ? (cur === 'film' ? M.film : M.chapters.find((c) => c.id === cur)) : null);
+  function drawShots() { const e = entry(); shotsEl.replaceChildren(); if (!e) return; for (const s of e.plan) { const sh = M.shots.find((x) => x.id === s.id); const b = document.createElement('button'); b.textContent = sh ? sh.title : s.id; b.dataset.t = s.start; b.dataset.end = s.start + (sh ? sh.duration : 0); b.onclick = () => { P.seek(+b.dataset.t); }; shotsEl.append(b); } }
+  const show = () => { const d = P.duration || 0, t = P.currentTime || 0; time.textContent = `${fmt(t)} / ${fmt(d)} s`; if (!dragging && d) scrub.value = Math.round((t / d) * 1000); play.textContent = P.paused ? 'Play' : 'Pause';
+    const e = entry(); if (e) { const l = e.narr.find((x) => t >= x.t && t < x.t + x.dur + 0.6); vo.innerHTML = '<small>Narration</small>' + (l ? l.text : '<span class="idle">—</span>'); for (const b of shotsEl.children) b.classList.toggle('on', t >= +b.dataset.t && t < +b.dataset.end); } };
   P.addEventListener('timeupdate', show); P.addEventListener('play', show); P.addEventListener('pause', show); P.addEventListener('ended', show); P.addEventListener('ready', show);
-  setInterval(show, 250);
+  setInterval(show, 200);
   play.onclick = () => { if (P.paused) { if (P.duration && P.currentTime >= P.duration - 0.05) P.seek(0); P.play(); } else P.pause(); };
   document.getElementById('restart').onclick = () => { P.seek(0); P.play(); };
   scrub.addEventListener('input', () => { dragging = true; if (P.duration) P.seek((scrub.value / 1000) * P.duration); });
   scrub.addEventListener('change', () => { dragging = false; });
-  for (const b of document.querySelectorAll('#pick button')) b.onclick = () => { for (const x of document.querySelectorAll('#pick button')) x.setAttribute('aria-pressed', String(x === b)); P.pause(); P.setAttribute('src', b.dataset.src); };
-  const q = new URLSearchParams(location.search).get('shot'); if (q) { const b = document.querySelector(`#pick button[data-src*="shot-${q}"]`); if (b) b.click(); }
+  const load = () => { P.pause(); P.setAttribute('src', SRC[cur][voice.checked ? 0 : 1]); drawShots(); };
+  voice.onchange = load;
+  for (const b of document.querySelectorAll('#pick button')) b.onclick = () => { for (const x of document.querySelectorAll('#pick button')) x.setAttribute('aria-pressed', String(x === b)); cur = b.dataset.id; load(); };
+  fetch('timeline/manifest.json').then((r) => r.json()).then((m) => { M = m; const q = new URLSearchParams(location.search).get('ch'); const b = q && document.querySelector(`#pick button[data-id="${q}"]`); if (b) b.click(); else drawShots(); });
 </script>
 </body>
 </html>

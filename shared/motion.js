@@ -2,7 +2,7 @@
 // Curves follow Stageshow (travel = cubic-bezier(0.45,0,0.1,1); arrival-from-nowhere = cubic-bezier(0.25,0.8,0.25,1))
 // and HyperFrames' motion reference (long-tailed arrivals, exits ~40 % shorter, camera power2.inOut).
 const G = window.gsap;
-if (window.CustomEase) { G.registerPlugin(window.CustomEase); window.CustomEase.create('travel', '0.45,0,0.1,1'); window.CustomEase.create('arrive', '0.25,0.8,0.25,1'); }
+if (window.CustomEase) { G.registerPlugin(window.CustomEase); window.CustomEase.create('travel', '0.45,0,0.1,1'); window.CustomEase.create('arrive', '0.25,0.8,0.25,1'); window.CustomEase.create('cam', '0.42,0,0.18,1'); }
 const cache = new Map();
 export const ease = (name, p) => { let f = cache.get(name); if (!f) cache.set(name, (f = G.parseEase(name))); return f(Math.max(0, Math.min(1, p))); };
 export const clamp01 = (x) => Math.max(0, Math.min(1, x));

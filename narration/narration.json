@@ -1,0 +1,138 @@
+{
+ "note": "English narration for Film Production 01 (E01, S01–S04, Z01–Z04). Drafted from Director Script V1 §3; wording adjusted to the picture, narrative unchanged. 'at' is seconds from the start of the shot. The guide voice (macOS 'Samantha', local, free) exists only to time the cut and is replaced by the final recorded narration.",
+ "voice": {
+  "engine": "macOS say",
+  "name": "Samantha",
+  "rate": 150
+ },
+ "lines": [
+  {
+   "shot": "e01",
+   "at": 0.8,
+   "text": "A project may begin with a description, a reference image or a drawing.",
+   "src": "voice/e01-1.wav",
+   "dur": 4.56,
+   "words": 13
+  },
+  {
+   "shot": "e01",
+   "at": 5.5,
+   "text": "For this demonstration, we start with Main Mall.",
+   "src": "voice/e01-2.wav",
+   "dur": 3.32,
+   "words": 8
+  },
+  {
+   "shot": "s01",
+   "at": 1.2,
+   "text": "Site information is organised into layers, each carrying a different kind of spatial information.",
+   "src": "voice/s01-1.wav",
+   "dur": 6.4,
+   "words": 14
+  },
+  {
+   "shot": "s02",
+   "at": 4.9,
+   "text": "Terrain defines the ground. Buildings and tree crowns affect light. Paths and existing elements constrain the planting space.",
+   "src": "voice/s02-1.wav",
+   "dur": 8.43,
+   "words": 18
+  },
+  {
+   "shot": "s03",
+   "at": 0.5,
+   "text": "Each layer can be inspected independently. The designer can see where its information comes from.",
+   "src": "voice/s03-1.wav",
+   "dur": 6.39,
+   "words": 15
+  },
+  {
+   "shot": "s03",
+   "at": 13.9,
+   "text": "It also states what the layer contributes to the model.",
+   "src": "voice/s03-2.wav",
+   "dur": 3.28,
+   "words": 10
+  },
+  {
+   "shot": "s04",
+   "at": 1.4,
+   "text": "Together, these layers form the site model that supports the next stage.",
+   "src": "voice/s04-1.wav",
+   "dur": 4.75,
+   "words": 12
+  },
+  {
+   "shot": "z01",
+   "at": 1.2,
+   "text": "The designer can read the conditions of the site before drawing or importing a planting bed.",
+   "src": "voice/z01-1.wav",
+   "dur": 5.26,
+   "words": 16
+  },
+  {
+   "shot": "z01",
+   "at": 8.9,
+   "text": "Where no survey exists, as for soil, the value stays unknown.",
+   "src": "voice/z01-2.wav",
+   "dur": 4.95,
+   "words": 11
+  },
+  {
+   "shot": "z02",
+   "at": 1.4,
+   "text": "Here, the planting boundaries were developed from a spatial concept and imported into the workspace.",
+   "src": "voice/z02-1.wav",
+   "dur": 6.34,
+   "words": 15
+  },
+  {
+   "shot": "z02",
+   "at": 9.8,
+   "text": "The sketch guides the design. The imported file carries the exact geometry.",
+   "src": "voice/z02-2.wav",
+   "dur": 5.28,
+   "words": 12
+  },
+  {
+   "shot": "z03",
+   "at": 0.6,
+   "text": "Conditions and beds together form zones. Each bed is divided by the conditions inside it.",
+   "src": "voice/z03-1.wav",
+   "dur": 5.97,
+   "words": 15
+  },
+  {
+   "shot": "z03",
+   "at": 9.9,
+   "text": "Here, existing tree crowns help define the habitat.",
+   "src": "voice/z03-2.wav",
+   "dur": 3.72,
+   "words": 8
+  },
+  {
+   "shot": "z04",
+   "at": 4.4,
+   "text": "In the flowering beds, light becomes the priority.",
+   "src": "voice/z04-1.wav",
+   "dur": 3.54,
+   "words": 8
+  },
+  {
+   "shot": "z04",
+   "at": 9.0,
+   "text": "Around the cairn, the relationship to paths becomes more important.",
+   "src": "voice/z04-2.wav",
+   "dur": 4.56,
+   "words": 10
+  },
+  {
+   "shot": "z04",
+   "at": 15.4,
+   "text": "Each bed can follow the global priority, or take its own.",
+   "src": "voice/z04-3.wav",
+   "dur": 4.22,
+   "words": 11
+  }
+ ]
+}

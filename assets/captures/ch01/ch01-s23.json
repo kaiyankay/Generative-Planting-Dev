@@ -1,0 +1,231 @@
+{
+ "capturedAt": "2026-12-09T00:38:18.098Z",
+ "product": "snapshot 6cab752",
+ "events": [
+  {
+   "kind": "click",
+   "t": 14.683,
+   "label": "Main Mall",
+   "x": 685,
+   "y": 415.1,
+   "box": [
+    535,
+    321.5,
+    272.7,
+    130
+   ]
+  },
+  {
+   "kind": "frame",
+   "t": 49.083,
+   "name": "s02_home",
+   "note": "Site Setup · Main Mall assembled · 3D · whole site"
+  },
+  {
+   "kind": "frame",
+   "t": 57.822,
+   "name": "s02_home_check",
+   "note": "back to the UI after the sheets (must equal s02_home)"
+  },
+  {
+   "kind": "frame",
+   "t": 59.614,
+   "name": "s02_hover_exploded",
+   "note": "pointer on Exploded (same aim as Round 02B)"
+  },
+  {
+   "kind": "click",
+   "t": 59.689,
+   "label": "Exploded",
+   "x": 1033.1,
+   "y": 90.1,
+   "box": [
+    968.5,
+    64.5,
+    78.8,
+    32
+   ]
+  },
+  {
+   "kind": "frame",
+   "t": 83.025,
+   "name": "s02_exploded",
+   "note": "exploded · pointer still on Exploded (seam with Round 02B ex_ / exploded.png)"
+  },
+  {
+   "kind": "frame",
+   "t": 85.1,
+   "name": "s02_hover_lab_trees",
+   "note": "pointer on the real \"Existing trees\" level label"
+  },
+  {
+   "kind": "click",
+   "t": 85.179,
+   "label": "Existing trees (level label)",
+   "x": 1441.3,
+   "y": 364.5,
+   "box": [
+    1336,
+    350.1,
+    117,
+    20
+   ]
+  },
+  {
+   "kind": "frame",
+   "t": 98.634,
+   "name": "s02_trees",
+   "note": "Existing trees selected from the exploded label · Layers row + Inspector (Geometry: For planting · Canopy)"
+  },
+  {
+   "kind": "frame",
+   "t": 103.75,
+   "name": "s02_trees_rest",
+   "note": "Existing trees selected · pointer at rest"
+  },
+  {
+   "kind": "frame",
+   "t": 107.984,
+   "name": "s03_hover_src",
+   "note": "pointer on Source"
+  },
+  {
+   "kind": "click",
+   "t": 108.312,
+   "label": "Source",
+   "x": 1861.3,
+   "y": 219.7,
+   "box": [
+    1800.3,
+    199.9,
+    84.7,
+    22
+   ]
+  },
+  {
+   "kind": "frame",
+   "t": 111.84,
+   "name": "s03_trees_src",
+   "note": "Existing trees · Source: the records it comes from"
+  },
+  {
+   "kind": "frame",
+   "t": 115.654,
+   "name": "s03_hover_eye",
+   "note": "pointer on the Existing trees eye"
+  },
+  {
+   "kind": "click",
+   "t": 115.747,
+   "label": "Hide Existing trees",
+   "x": 55.1,
+   "y": 292.2,
+   "box": [
+    43,
+    273.5,
+    22,
+    22
+   ]
+  },
+  {
+   "kind": "frame",
+   "t": 120.038,
+   "name": "s03_trees_hidden",
+   "note": "Existing trees hidden (display only) · the selection returns to the whole site"
+  },
+  {
+   "kind": "click",
+   "t": 120.057,
+   "label": "Show Existing trees",
+   "x": 55.1,
+   "y": 292.2,
+   "box": [
+    43,
+    273.5,
+    22,
+    22
+   ]
+  },
+  {
+   "kind": "frame",
+   "t": 126.042,
+   "name": "s03_trees_shown",
+   "note": "Existing trees shown again"
+  },
+  {
+   "kind": "frame",
+   "t": 131.746,
+   "name": "s03_hover_terrain",
+   "note": "pointer on Terrain in Layers"
+  },
+  {
+   "kind": "click",
+   "t": 131.782,
+   "label": "Terrain",
+   "x": 153.4,
+   "y": 200.6,
+   "box": [
+    67,
+    181,
+    192,
+    23
+   ]
+  },
+  {
+   "kind": "frame",
+   "t": 146.292,
+   "name": "s03_terrain_src",
+   "note": "Terrain selected · Source tab still open"
+  },
+  {
+   "kind": "frame",
+   "t": 148.446,
+   "name": "s03_hover_geo",
+   "note": "pointer on Geometry"
+  },
+  {
+   "kind": "click",
+   "t": 148.453,
+   "label": "Geometry",
+   "x": 1690.3,
+   "y": 201.8,
+   "box": [
+    1631,
+    182,
+    84.7,
+    22
+   ]
+  },
+  {
+   "kind": "frame",
+   "t": 150.73,
+   "name": "s03_terrain",
+   "note": "Terrain · Geometry: For planting · Slope and elevation"
+  },
+  {
+   "kind": "frame",
+   "t": 152.664,
+   "name": "s03_hover_whole",
+   "note": "pointer on \"whole site\""
+  },
+  {
+   "kind": "click",
+   "t": 152.682,
+   "label": "whole site",
+   "x": 1713.6,
+   "y": 153.3,
+   "box": [
+    1683.2,
+    139,
+    50.6,
+    15.9
+   ]
+  },
+  {
+   "kind": "frame",
+   "t": 157.149,
+   "name": "s03_whole",
+   "note": "back to the whole site (Assembly)"
+  }
+ ]
+}

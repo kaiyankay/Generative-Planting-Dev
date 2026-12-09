@@ -1,0 +1,124 @@
+{
+ "id": "s04",
+ "title": "S04 · Reassembly and transition",
+ "duration": 13.0,
+ "fps": 30,
+ "note": "Real frames. The reassembly is Round 02B's real move (2.67x slow motion of real frames), joined on identical states; the Plan move is this round's, sampled the same way. Chapter 02 opens with the click on Spatial Planning.",
+ "plates": [
+  {
+   "id": "s04",
+   "raw": "assets/captures",
+   "out": "assets/plates/s04.mp4",
+   "size": [
+    2880,
+    1620
+   ],
+   "dpr": 2,
+   "end": 13.0,
+   "gop": 60,
+   "crf": 16,
+   "segments": [
+    {
+     "at": 0,
+     "file": "raw/ch01/s03_whole.png"
+    },
+    {
+     "at": 0.8,
+     "file": "raw/ch01/s04_hover_3d.png"
+    },
+    {
+     "at": 1.25,
+     "seq": "r02b/shot-a/as_%03d.png",
+     "from": 0,
+     "to": 71
+    },
+    {
+     "at": 3.65,
+     "file": "raw/ch01/s04_assembled.png"
+    },
+    {
+     "at": 5.3,
+     "file": "raw/ch01/s04_hover_plan.png"
+    },
+    {
+     "at": 5.75,
+     "seq": "raw/ch01/plan_%03d.png",
+     "from": 0,
+     "to": 54
+    },
+    {
+     "at": 7.6,
+     "file": "raw/ch01/s04_plan.png"
+    },
+    {
+     "at": 10.4,
+     "file": "raw/ch01/s04_hover_next.png"
+    }
+   ]
+  }
+ ],
+ "rings": [
+  {
+   "rect": [
+    1754.5,
+    64.5,
+    137.5,
+    32
+   ],
+   "at": 10.6,
+   "out": 12.9,
+   "pad": 5
+  }
+ ],
+ "cursor": {
+  "show": 0,
+  "hide": 13.0,
+  "points": [
+   {
+    "t": 0,
+    "x": 1713.6,
+    "y": 153.3
+   },
+   {
+    "t": 0.8,
+    "x": 955.8,
+    "y": 90.1,
+    "dur": 0.7
+   },
+   {
+    "t": 5.3,
+    "x": 910.6,
+    "y": 90.1,
+    "dur": 0.5
+   },
+   {
+    "t": 10.4,
+    "x": 1850.8,
+    "y": 91.7,
+    "dur": 0.8
+   }
+  ],
+  "presses": [
+   1.2,
+   5.7
+  ]
+ },
+ "sfx": [
+  {
+   "src": "click.wav",
+   "at": 1.2,
+   "dur": 0.12,
+   "vol": 0.5
+  },
+  {
+   "src": "click.wav",
+   "at": 5.7,
+   "dur": 0.12,
+   "vol": 0.5
+  }
+ ],
+ "edges": {
+  "in": 0,
+  "out": 0
+ }
+}

@@ -1,0 +1,111 @@
+{
+ "id": "s01",
+ "title": "S01 · Site information layers",
+ "duration": 15.0,
+ "fps": 30,
+ "note": "Diagram. Each tile is a real render of the Main Mall model by the product with only that layer shown (clean display, home camera; capture/ch01_site.mjs). The words under each tile are the product's own (Inspector · What the model is made of). The tiles are brought onto one frame, which is the real assembled model; the real UI follows.",
+ "plates": [
+  {
+   "id": "s01",
+   "raw": "assets/captures",
+   "out": "assets/plates/s01.mp4",
+   "size": [
+    2880,
+    1620
+   ],
+   "dpr": 2,
+   "end": 15.0,
+   "gop": 60,
+   "crf": 16,
+   "segments": [
+    {
+     "at": 0,
+     "file": "raw/film/white.png"
+    },
+    {
+     "at": 10.6,
+     "file": "raw/ch01/s01_clean_all.png",
+     "dissolve": 0.8
+    },
+    {
+     "at": 12.3,
+     "file": "raw/ch01/s02_home.png",
+     "dissolve": 1.2
+    }
+   ]
+  }
+ ],
+ "tiles": {
+  "scale": 0.408,
+  "at": 0.9,
+  "step": 0.4,
+  "merge": [
+   8.6,
+   1.6
+  ],
+  "out": 10.7,
+  "items": [
+   {
+    "src": "assets/stills/s01/contours.jpg",
+    "label": "Terrain",
+    "role": "Slope and elevation",
+    "gx": 140,
+    "gy": 180
+   },
+   {
+    "src": "assets/stills/s01/buildings.jpg",
+    "label": "Buildings",
+    "role": "Shade",
+    "gx": 710,
+    "gy": 180
+   },
+   {
+    "src": "assets/stills/s01/hardscape.jpg",
+    "label": "Paths",
+    "role": "Edges",
+    "gx": 1280,
+    "gy": 180
+   },
+   {
+    "src": "assets/stills/s01/softscape.jpg",
+    "label": "Lawns and planting",
+    "role": "Plantable ground",
+    "gx": 140,
+    "gy": 592
+   },
+   {
+    "src": "assets/stills/s01/existingTrees.jpg",
+    "label": "Existing trees",
+    "role": "Canopy",
+    "gx": 710,
+    "gy": 592
+   },
+   {
+    "src": "assets/stills/s01/fixedElements.jpg",
+    "label": "Fixed elements",
+    "role": "Obstacles",
+    "gx": 1280,
+    "gy": 592
+   }
+  ],
+  "crop": [
+   331,
+   197,
+   1556,
+   986
+  ]
+ },
+ "texts": [
+  {
+   "cls": "tag",
+   "html": "Site information · layers by role<small>Diagram from the real Main Mall layers, each drawn alone by the tool</small>",
+   "style": "top:64px",
+   "at": 0.4,
+   "out": 8.4
+  }
+ ],
+ "edges": {
+  "in": 0,
+  "out": 0
+ }
+}

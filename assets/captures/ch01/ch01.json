@@ -1,0 +1,695 @@
+{
+ "capturedAt": "2026-12-09T00:15:06.888Z",
+ "product": "snapshot 6cab752",
+ "events": [
+  {
+   "kind": "frame",
+   "t": 18.531,
+   "name": "e01_start",
+   "note": "Start page as it opens"
+  },
+  {
+   "kind": "frame",
+   "t": 20.442,
+   "name": "e01_hover_photo",
+   "note": "pointer on photo (hover only, nothing is attached)"
+  },
+  {
+   "kind": "frame",
+   "t": 22.621,
+   "name": "e01_hover_ref",
+   "note": "pointer on ref (hover only, nothing is attached)"
+  },
+  {
+   "kind": "frame",
+   "t": 24.68,
+   "name": "e01_hover_drawing",
+   "note": "pointer on drawing (hover only, nothing is attached)"
+  },
+  {
+   "kind": "frame",
+   "t": 27.413,
+   "name": "e01_hover_card",
+   "note": "pointer on the Main Mall card"
+  },
+  {
+   "kind": "click",
+   "t": 27.561,
+   "label": "Main Mall",
+   "x": 685,
+   "y": 415.1,
+   "box": [
+    535,
+    321.5,
+    272.7,
+    130
+   ]
+  },
+  {
+   "kind": "frame",
+   "t": 64.459,
+   "name": "s02_home",
+   "note": "Site Setup · Main Mall assembled · 3D · whole site"
+  },
+  {
+   "kind": "frame",
+   "t": 67.111,
+   "name": "s01_clean_all",
+   "note": "clean display (ui=0), every default layer"
+  },
+  {
+   "kind": "frame",
+   "t": 70.739,
+   "name": "s01_layer_contours",
+   "note": "clean display, only Terrain"
+  },
+  {
+   "kind": "frame",
+   "t": 74.403,
+   "name": "s01_layer_buildings",
+   "note": "clean display, only Buildings"
+  },
+  {
+   "kind": "frame",
+   "t": 79.224,
+   "name": "s01_layer_hardscape",
+   "note": "clean display, only Paths"
+  },
+  {
+   "kind": "frame",
+   "t": 83.168,
+   "name": "s01_layer_softscape",
+   "note": "clean display, only Lawns and planting"
+  },
+  {
+   "kind": "frame",
+   "t": 87.256,
+   "name": "s01_layer_existingTrees",
+   "note": "clean display, only Existing trees"
+  },
+  {
+   "kind": "frame",
+   "t": 90.928,
+   "name": "s01_layer_fixedElements",
+   "note": "clean display, only Fixed elements"
+  },
+  {
+   "kind": "frame",
+   "t": 94.463,
+   "name": "s01_layer_candidatePlantable",
+   "note": "clean display, only Plantable areas"
+  },
+  {
+   "kind": "frame",
+   "t": 103.136,
+   "name": "s02_home_check",
+   "note": "back to the UI after the sheets (must equal s02_home)"
+  },
+  {
+   "kind": "frame",
+   "t": 105.127,
+   "name": "s02_hover_exploded",
+   "note": "pointer on Exploded (same aim as Round 02B)"
+  },
+  {
+   "kind": "click",
+   "t": 105.196,
+   "label": "Exploded",
+   "x": 1033.1,
+   "y": 90.1,
+   "box": [
+    968.5,
+    64.5,
+    78.8,
+    32
+   ]
+  },
+  {
+   "kind": "frame",
+   "t": 115.668,
+   "name": "s02_exploded",
+   "note": "exploded · pointer still on Exploded (seam with Round 02B ex_ / exploded.png)"
+  },
+  {
+   "kind": "frame",
+   "t": 117.768,
+   "name": "s02_hover_lab_trees",
+   "note": "pointer on the real \"Existing trees\" level label"
+  },
+  {
+   "kind": "click",
+   "t": 117.791,
+   "label": "Existing trees (level label)",
+   "x": 1417.7,
+   "y": 373.1,
+   "box": [
+    1335.8,
+    350.1,
+    117,
+    20
+   ]
+  },
+  {
+   "kind": "frame",
+   "t": 122.861,
+   "name": "s02_trees",
+   "note": "Existing trees selected from the exploded label · Layers row + Inspector (Geometry: For planting · Canopy)"
+  },
+  {
+   "kind": "frame",
+   "t": 125.345,
+   "name": "s02_trees_rest",
+   "note": "Existing trees selected · pointer at rest"
+  },
+  {
+   "kind": "frame",
+   "t": 127.635,
+   "name": "s03_hover_src",
+   "note": "pointer on Source"
+  },
+  {
+   "kind": "click",
+   "t": 127.662,
+   "label": "Source",
+   "x": 1861.3,
+   "y": 201.8,
+   "box": [
+    1800.3,
+    182,
+    84.7,
+    22
+   ]
+  },
+  {
+   "kind": "frame",
+   "t": 130.377,
+   "name": "s03_trees_src",
+   "note": "Existing trees · Source: the records it comes from"
+  },
+  {
+   "kind": "frame",
+   "t": 132.537,
+   "name": "s03_hover_eye",
+   "note": "pointer on the Existing trees eye"
+  },
+  {
+   "kind": "click",
+   "t": 132.563,
+   "label": "Hide Existing trees",
+   "x": 55.1,
+   "y": 292.2,
+   "box": [
+    43,
+    273.5,
+    22,
+    22
+   ]
+  },
+  {
+   "kind": "frame",
+   "t": 137.5,
+   "name": "s03_trees_hidden",
+   "note": "Existing trees hidden (display only) · the selection returns to the whole site"
+  },
+  {
+   "kind": "click",
+   "t": 137.52,
+   "label": "Show Existing trees",
+   "x": 55.1,
+   "y": 292.2,
+   "box": [
+    43,
+    273.5,
+    22,
+    22
+   ]
+  },
+  {
+   "kind": "frame",
+   "t": 142.671,
+   "name": "s03_trees_shown",
+   "note": "Existing trees shown again"
+  },
+  {
+   "kind": "frame",
+   "t": 145.871,
+   "name": "s03_hover_terrain",
+   "note": "pointer on Terrain in Layers"
+  },
+  {
+   "kind": "click",
+   "t": 145.914,
+   "label": "Terrain",
+   "x": 153.4,
+   "y": 200.6,
+   "box": [
+    67,
+    181,
+    192,
+    23
+   ]
+  },
+  {
+   "kind": "frame",
+   "t": 157.125,
+   "name": "s03_terrain_src",
+   "note": "Terrain selected · Source tab still open"
+  },
+  {
+   "kind": "frame",
+   "t": 159.339,
+   "name": "s03_hover_geo",
+   "note": "pointer on Geometry"
+  },
+  {
+   "kind": "click",
+   "t": 159.351,
+   "label": "Geometry",
+   "x": 1690.3,
+   "y": 201.8,
+   "box": [
+    1631,
+    182,
+    84.7,
+    22
+   ]
+  },
+  {
+   "kind": "frame",
+   "t": 162.004,
+   "name": "s03_terrain",
+   "note": "Terrain · Geometry: For planting · Slope and elevation"
+  },
+  {
+   "kind": "frame",
+   "t": 164.074,
+   "name": "s03_hover_whole",
+   "note": "pointer on \"whole site\""
+  },
+  {
+   "kind": "click",
+   "t": 164.105,
+   "label": "whole site",
+   "x": 1713.6,
+   "y": 153.3,
+   "box": [
+    1683.2,
+    139,
+    50.6,
+    15.9
+   ]
+  },
+  {
+   "kind": "frame",
+   "t": 170.195,
+   "name": "s03_whole",
+   "note": "back to the whole site (Assembly)"
+  },
+  {
+   "kind": "frame",
+   "t": 173.046,
+   "name": "s04_hover_3d",
+   "note": "pointer on 3D (seam with Round 02B hover_3d / as_000)"
+  },
+  {
+   "kind": "click",
+   "t": 173.154,
+   "label": "3D",
+   "x": 955.8,
+   "y": 90.1,
+   "box": [
+    925.1,
+    64.5,
+    39.3,
+    32
+   ]
+  },
+  {
+   "kind": "frame",
+   "t": 200.44,
+   "name": "s04_assembled",
+   "note": "reassembled · pointer still on 3D (seam with Round 02B as_ / assembled.png)"
+  },
+  {
+   "kind": "frame",
+   "t": 202.469,
+   "name": "s04_hover_plan",
+   "note": "pointer on Plan"
+  },
+  {
+   "kind": "click",
+   "t": 202.577,
+   "label": "Plan",
+   "x": 910.6,
+   "y": 90.1,
+   "box": [
+    872.8,
+    64.5,
+    48.4,
+    32
+   ]
+  },
+  {
+   "kind": "frame",
+   "t": 206.92,
+   "name": "plan_000",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 215.215,
+   "name": "plan_001",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 218.706,
+   "name": "plan_002",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 221.592,
+   "name": "plan_003",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 225.432,
+   "name": "plan_004",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 229.313,
+   "name": "plan_005",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 230.947,
+   "name": "plan_006",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 234.726,
+   "name": "plan_007",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 238.954,
+   "name": "plan_008",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 242.797,
+   "name": "plan_009",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 246.675,
+   "name": "plan_010",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 248.399,
+   "name": "plan_011",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 251.826,
+   "name": "plan_012",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 254.494,
+   "name": "plan_013",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 257.164,
+   "name": "plan_014",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 259.748,
+   "name": "plan_015",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 261.096,
+   "name": "plan_016",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 263.813,
+   "name": "plan_017",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 266.476,
+   "name": "plan_018",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 269.203,
+   "name": "plan_019",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 271.899,
+   "name": "plan_020",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 274.68,
+   "name": "plan_021",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 276.222,
+   "name": "plan_022",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 279.576,
+   "name": "plan_023",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 282.91,
+   "name": "plan_024",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 286.626,
+   "name": "plan_025",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 290.523,
+   "name": "plan_026",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 291.954,
+   "name": "plan_027",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 295.595,
+   "name": "plan_028",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 299.605,
+   "name": "plan_029",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 303.177,
+   "name": "plan_030",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 306.403,
+   "name": "plan_031",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 307.799,
+   "name": "plan_032",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 310.726,
+   "name": "plan_033",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 314.783,
+   "name": "plan_034",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 321.538,
+   "name": "plan_035",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 324.822,
+   "name": "plan_036",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 327.773,
+   "name": "plan_037",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 329.161,
+   "name": "plan_038",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 332.18,
+   "name": "plan_039",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 335.29,
+   "name": "plan_040",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 338.325,
+   "name": "plan_041",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 342.807,
+   "name": "plan_042",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 344.841,
+   "name": "plan_043",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 348.437,
+   "name": "plan_044",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 353.129,
+   "name": "plan_045",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 357.088,
+   "name": "plan_046",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 360.397,
+   "name": "plan_047",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 361.897,
+   "name": "plan_048",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 365.625,
+   "name": "plan_049",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 369.087,
+   "name": "plan_050",
+   "note": "Plan move"
+  },
+  {
+   "kind": "frame",
+   "t": 372.438,
+   "name": "plan_051",
+   "note": "move ended"
+  },
+  {
+   "kind": "frame",
+   "t": 373.887,
+   "name": "plan_052",
+   "note": "move ended"
+  },
+  {
+   "kind": "frame",
+   "t": 375.303,
+   "name": "plan_053",
+   "note": "move ended"
+  },
+  {
+   "kind": "frame",
+   "t": 376.739,
+   "name": "plan_054",
+   "note": "move ended"
+  },
+  {
+   "kind": "frame",
+   "t": 378.29,
+   "name": "s04_plan",
+   "note": "Plan · pointer still on Plan"
+  },
+  {
+   "kind": "frame",
+   "t": 380.126,
+   "name": "s04_hover_next",
+   "note": "pointer on \"Spatial Planning →\" (chapter 02 opens with this click)"
+  }
+ ]
+}

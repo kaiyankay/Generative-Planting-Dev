@@ -22,7 +22,7 @@ export function cursorTrack({ points, presses = [], show, hide, fades = [] }, t0
   return { points: P, moves, presses: presses.map((p) => p + t0), show: show + t0, hide: hide + t0, fades: fades.map((f) => ({ ...f, t: f.t + t0 })) };
 }
 
-export function cursorAt(track, t, { el, ring }) {
+export function cursorAt(track, t, { el, ring }, map = null) {
   if (!track) { el.style.opacity = '0'; ring.style.opacity = '0'; return; }
   const { points, moves, presses, show, hide, fades } = track;
   let x = points[0].x, y = points[0].y;
@@ -35,6 +35,7 @@ export function cursorAt(track, t, { el, ring }) {
     }
     break;
   }
+  if (map) [x, y] = map(x, y, t);      // through the shot's camera (a push in moves the pointer with the picture)
   let s = 1, ra = 0, rs = 0.6;
   for (const p of presses) {
     const d = t - p; if (d >= -0.03 && d < 0.15) s = 1 - 0.1 * Math.sin(Math.PI * clamp01((d + 0.03) / 0.18));
