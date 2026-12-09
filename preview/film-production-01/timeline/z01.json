@@ -1,0 +1,172 @@
+{
+ "id": "z01",
+ "title": "Z01 · Reading site conditions",
+ "duration": 14.5,
+ "fps": 30,
+ "note": "Real frames (capture/ch02_spatial.mjs). The click on Spatial Planning, then four real fields in Layers. 02 is shown at Round 02B's sheet camera (the product's own plan azimuth and elevation, centred on the strip); the film joins the click and that framing with a short dissolve. Soil moisture is the product's own unknown state.",
+ "plates": [
+  {
+   "id": "z01",
+   "raw": "assets/captures",
+   "out": "assets/plates/z01.mp4",
+   "size": [
+    2880,
+    1620
+   ],
+   "dpr": 2,
+   "end": 14.5,
+   "gop": 60,
+   "crf": 16,
+   "segments": [
+    {
+     "at": 0,
+     "file": "raw/ch02/z00_hover_next.png"
+    },
+    {
+     "at": 0.6,
+     "file": "raw/ch02/z01_cond.png",
+     "dissolve": 0.5
+    },
+    {
+     "at": 2.5,
+     "file": "raw/ch02/z01_hover_sun.png"
+    },
+    {
+     "at": 2.95,
+     "file": "raw/ch02/z01_sun.png"
+    },
+    {
+     "at": 4.6,
+     "file": "raw/ch02/z01_hover_canopy.png"
+    },
+    {
+     "at": 5.05,
+     "file": "raw/ch02/z01_canopy.png"
+    },
+    {
+     "at": 6.4,
+     "file": "raw/ch02/z01_hover_slope.png"
+    },
+    {
+     "at": 6.85,
+     "file": "raw/ch02/z01_slope.png"
+    },
+    {
+     "at": 8.2,
+     "file": "raw/ch02/z01_hover_moisture.png"
+    },
+    {
+     "at": 8.65,
+     "file": "raw/ch02/z01_moisture.png"
+    },
+    {
+     "at": 9.6,
+     "file": "raw/ch02/z01_moisture_rest.png"
+    }
+   ]
+  }
+ ],
+ "rings": [
+  {
+   "rect": [
+    1626,
+    186,
+    264,
+    94
+   ],
+   "at": 9.9,
+   "out": 14.3,
+   "pad": 6
+  }
+ ],
+ "cursor": {
+  "show": 0,
+  "hide": 14.5,
+  "points": [
+   {
+    "t": 0,
+    "x": 1850.8,
+    "y": 91.7
+   },
+   {
+    "t": 0.9,
+    "x": 1500,
+    "y": 760,
+    "dur": 0.4
+   },
+   {
+    "t": 2.5,
+    "x": 110.2,
+    "y": 362.2,
+    "dur": 0.8
+   },
+   {
+    "t": 4.6,
+    "x": 205.2,
+    "y": 362.2,
+    "dur": 0.5
+   },
+   {
+    "t": 6.4,
+    "x": 205.2,
+    "y": 424.2,
+    "dur": 0.5
+   },
+   {
+    "t": 8.2,
+    "x": 205.2,
+    "y": 398.9,
+    "dur": 0.5
+   },
+   {
+    "t": 9.6,
+    "x": 1180,
+    "y": 1010,
+    "dur": 0.7
+   }
+  ],
+  "presses": [
+   0.5,
+   2.9,
+   5.0,
+   6.8,
+   8.6
+  ]
+ },
+ "sfx": [
+  {
+   "src": "click.wav",
+   "at": 0.5,
+   "dur": 0.12,
+   "vol": 0.5
+  },
+  {
+   "src": "click.wav",
+   "at": 2.9,
+   "dur": 0.12,
+   "vol": 0.5
+  },
+  {
+   "src": "click.wav",
+   "at": 5.0,
+   "dur": 0.12,
+   "vol": 0.5
+  },
+  {
+   "src": "click.wav",
+   "at": 6.8,
+   "dur": 0.12,
+   "vol": 0.5
+  },
+  {
+   "src": "click.wav",
+   "at": 8.6,
+   "dur": 0.12,
+   "vol": 0.5
+  }
+ ],
+ "edges": {
+  "in": 0,
+  "out": 0
+ }
+}

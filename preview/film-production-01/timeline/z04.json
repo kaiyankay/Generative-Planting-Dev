@@ -1,0 +1,308 @@
+{
+ "id": "z04",
+ "title": "Z04 · Designer priorities",
+ "duration": 22.0,
+ "fps": 30,
+ "note": "Real frames: All beds → B03 on the plan → its own priority Light → All beds → B04 on the plan (its selected outline and name are held one second at the overview before the product's camera move plays) → Priority for this bed: Spatial. The other overrides of the design report (B02, B08, B09 Spatial; B10, B11 Light) were set by the same controls without recording; the last frame is that real state: 11 beds, 31 zones.",
+ "plates": [
+  {
+   "id": "z04",
+   "raw": "assets/captures",
+   "out": "assets/plates/z04.mp4",
+   "size": [
+    2880,
+    1620
+   ],
+   "dpr": 2,
+   "end": 22.0,
+   "gop": 60,
+   "crf": 16,
+   "segments": [
+    {
+     "at": 0,
+     "file": "raw/ch02/z03_b05_rest.png"
+    },
+    {
+     "at": 0.4,
+     "file": "raw/ch02/z04_hover_all1.png"
+    },
+    {
+     "at": 0.9,
+     "file": "raw/ch02/z04_overview_a.png",
+     "dissolve": 0.4
+    },
+    {
+     "at": 2.2,
+     "file": "raw/ch02/z04_hover_b03.png"
+    },
+    {
+     "at": 2.65,
+     "seq": "raw/ch02/b03fly_%03d.png",
+     "from": 0,
+     "to": 45
+    },
+    {
+     "at": 4.233,
+     "file": "raw/ch02/z04_b03_habitat.png"
+    },
+    {
+     "at": 5.033,
+     "file": "raw/ch02/z04_hover_b03_light.png"
+    },
+    {
+     "at": 5.483,
+     "file": "raw/ch02/z04_b03_light.png",
+     "dissolve": 0.15
+    },
+    {
+     "at": 6.083,
+     "file": "raw/ch02/z04_b03_light_rest.png"
+    },
+    {
+     "at": 6.933,
+     "file": "raw/ch02/z04_hover_all2.png"
+    },
+    {
+     "at": 7.383,
+     "file": "raw/ch02/z04_overview_b.png",
+     "dissolve": 0.4
+    },
+    {
+     "at": 8.7,
+     "file": "raw/ch02/z04_hover_b04.png"
+    },
+    {
+     "at": 9.15,
+     "file": "raw/ch02/b04fly_000.png"
+    },
+    {
+     "at": 10.15,
+     "seq": "raw/ch02/b04fly_%03d.png",
+     "from": 0,
+     "to": 46
+    },
+    {
+     "at": 11.767000000000001,
+     "file": "raw/ch02/z04_b04_habitat_cursor.png"
+    },
+    {
+     "at": 12.467,
+     "file": "raw/ch02/z04_b04_habitat.png"
+    },
+    {
+     "at": 13.217,
+     "file": "raw/ch02/z04_hover_b04_spatial.png"
+    },
+    {
+     "at": 13.667,
+     "file": "raw/ch02/z04_b04_spatial.png",
+     "dissolve": 0.15
+    },
+    {
+     "at": 14.317,
+     "file": "raw/ch02/z04_b04_spatial_rest.png"
+    },
+    {
+     "at": 17.3,
+     "file": "raw/ch02/z04_framework.png",
+     "dissolve": 0.6
+    }
+   ]
+  }
+ ],
+ "svg": [
+  {
+   "kind": "outline",
+   "cls": "bedfocus",
+   "src": "assets/captures/ch02/outlines.json",
+   "beds": [
+    "bed.003"
+   ],
+   "at": 1.5,
+   "out": 2.7
+  },
+  {
+   "kind": "outline",
+   "cls": "bedfocus",
+   "src": "assets/captures/ch02/outlines_b.json",
+   "beds": [
+    "bed.004"
+   ],
+   "at": 7.883,
+   "out": 9.15
+  }
+ ],
+ "veils": [
+  {
+   "rect": [
+    18,
+    294,
+    252,
+    321
+   ],
+   "at": 12.317,
+   "out": 16.9,
+   "op": 0.6
+  }
+ ],
+ "rings": [
+  {
+   "rect": [
+    1626,
+    282,
+    264,
+    50
+   ],
+   "at": 12.517,
+   "out": 13.617,
+   "pad": 6
+  },
+  {
+   "rect": [
+    1626,
+    374,
+    264,
+    92
+   ],
+   "at": 14.117,
+   "out": 16.9,
+   "pad": 6
+  }
+ ],
+ "texts": [
+  {
+   "cls": "caption",
+   "html": "11 beds · 31 zones <span class=\"q\">Habitat 4 · Light 3 · Spatial 4 · the other beds set with the same control</span>",
+   "at": 17.4,
+   "out": 21.8
+  }
+ ],
+ "cursor": {
+  "show": 0,
+  "hide": 22.0,
+  "points": [
+   {
+    "t": 0,
+    "x": 1180,
+    "y": 1010,
+    "dur": null
+   },
+   {
+    "t": 0.4,
+    "x": 1667.5,
+    "y": 208.7,
+    "dur": 0.7
+   },
+   {
+    "t": 2.2,
+    "x": 492.5,
+    "y": 496.2,
+    "dur": 0.8
+   },
+   {
+    "t": 4.233,
+    "x": 1180,
+    "y": 1010,
+    "dur": 0.5
+   },
+   {
+    "t": 5.033,
+    "x": 1770.8,
+    "y": 324.6,
+    "dur": 0.6
+   },
+   {
+    "t": 6.083,
+    "x": 1180,
+    "y": 1010,
+    "dur": 0.5
+   },
+   {
+    "t": 6.933,
+    "x": 1667.5,
+    "y": 208.7,
+    "dur": 0.6
+   },
+   {
+    "t": 7.483,
+    "x": 1180,
+    "y": 1010,
+    "dur": 0.5
+   },
+   {
+    "t": 8.7,
+    "x": 596.1,
+    "y": 561.4,
+    "dur": 0.9
+   },
+   {
+    "t": 12.467,
+    "x": 1180,
+    "y": 1010,
+    "dur": 0.6
+   },
+   {
+    "t": 13.217,
+    "x": 1830.5,
+    "y": 324.6,
+    "dur": 0.6
+   },
+   {
+    "t": 14.317,
+    "x": 1180,
+    "y": 1010,
+    "dur": 0.6
+   }
+  ],
+  "presses": [
+   0.8,
+   2.6,
+   5.433,
+   7.333,
+   9.1,
+   13.617
+  ]
+ },
+ "sfx": [
+  {
+   "src": "click.wav",
+   "at": 0.8,
+   "dur": 0.12,
+   "vol": 0.5
+  },
+  {
+   "src": "click.wav",
+   "at": 2.6,
+   "dur": 0.12,
+   "vol": 0.5
+  },
+  {
+   "src": "click.wav",
+   "at": 5.433,
+   "dur": 0.12,
+   "vol": 0.5
+  },
+  {
+   "src": "click.wav",
+   "at": 7.333,
+   "dur": 0.12,
+   "vol": 0.5
+  },
+  {
+   "src": "click.wav",
+   "at": 9.1,
+   "dur": 0.12,
+   "vol": 0.5
+  },
+  {
+   "src": "click.wav",
+   "at": 13.617,
+   "dur": 0.12,
+   "vol": 0.5
+  }
+ ],
+ "edges": {
+  "in": 0,
+  "out": 0.6
+ }
+}

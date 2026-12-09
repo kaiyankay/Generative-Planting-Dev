@@ -1,0 +1,213 @@
+{
+ "id": "z02",
+ "title": "Z02 · From spatial concept to planting beds",
+ "duration": 15.0,
+ "fps": 30,
+ "note": "Real frames: Beds → Import shape → the real file chooser (MainMall_Drift_Beds.geojson, unchanged; the dialog itself is not drawn by a headless browser, so the film names the chosen file) → the product's import preview → Add 11 beds. The concept sketch (MainMall_Drift_Concept.jpg) is a separate drawing, registered on the lawn strip by its outline for comparison; it is never imported.",
+ "plates": [
+  {
+   "id": "z02",
+   "raw": "assets/captures",
+   "out": "assets/plates/z02.mp4",
+   "size": [
+    2880,
+    1620
+   ],
+   "dpr": 2,
+   "end": 15.0,
+   "gop": 60,
+   "crf": 16,
+   "segments": [
+    {
+     "at": 0,
+     "file": "raw/ch02/z01_moisture_rest.png"
+    },
+    {
+     "at": 0.75,
+     "file": "raw/ch02/z02_hover_beds.png"
+    },
+    {
+     "at": 1.15,
+     "file": "raw/ch02/z02_beds_empty.png"
+    },
+    {
+     "at": 5.4,
+     "file": "raw/ch02/z02_hover_import.png"
+    },
+    {
+     "at": 6.9,
+     "file": "raw/ch02/z02_preview.png",
+     "dissolve": 0.25
+    },
+    {
+     "at": 9.0,
+     "file": "raw/ch02/z02_hover_add.png"
+    },
+    {
+     "at": 9.45,
+     "file": "raw/ch02/z02_added.png"
+    },
+    {
+     "at": 10.1,
+     "file": "raw/ch02/z02_added_rest.png"
+    }
+   ]
+  }
+ ],
+ "veils": [
+  {
+   "rect": [
+    0,
+    0,
+    1920,
+    1080
+   ],
+   "at": 1.5,
+   "out": 4.6,
+   "op": 0.86
+  }
+ ],
+ "stills": [
+  {
+   "id": "concept",
+   "src": "assets/stills/concept.jpg",
+   "rect": [
+    -39.55,
+    257.58,
+    2229.6,
+    563.4
+   ],
+   "show": [
+    {
+     "at": 1.6,
+     "out": 4.7,
+     "op": 1
+    }
+   ]
+  },
+  {
+   "id": "concept2",
+   "src": "assets/stills/concept.jpg",
+   "rect": [
+    -39.55,
+    257.58,
+    2229.6,
+    563.4
+   ],
+   "blend": "multiply",
+   "show": [
+    {
+     "at": 10.6,
+     "out": 13.8,
+     "op": 0.8
+    }
+   ]
+  }
+ ],
+ "texts": [
+  {
+   "cls": "tag",
+   "html": "Concept sketch<small>A drawing by the designer, not the imported file</small>",
+   "at": 1.8,
+   "out": 4.5
+  },
+  {
+   "cls": "chip",
+   "html": "<span class=\"q\">File chosen</span><b>MainMall_Drift_Beds.geojson</b>",
+   "style": "left:910px;top:182px",
+   "at": 5.95,
+   "out": 6.85
+  },
+  {
+   "cls": "tag",
+   "html": "Sketch over the imported beds<small>For comparison only · the beds come from the file</small>",
+   "at": 10.8,
+   "out": 13.6,
+   "style": "left:150px;top:790px"
+  }
+ ],
+ "rings": [
+  {
+   "rect": [
+    950,
+    128,
+    104.2,
+    24
+   ],
+   "at": 4.9,
+   "out": 6.0,
+   "pad": 5
+  }
+ ],
+ "cursor": {
+  "show": 0,
+  "hide": 15.0,
+  "points": [
+   {
+    "t": 0,
+    "x": 1180,
+    "y": 1010,
+    "dur": null
+   },
+   {
+    "t": 0.75,
+    "x": 133.5,
+    "y": 96.9,
+    "dur": 0.6
+   },
+   {
+    "t": 1.6,
+    "x": 1180,
+    "y": 1010,
+    "dur": 0.5
+   },
+   {
+    "t": 5.4,
+    "x": 1022.9,
+    "y": 148.4,
+    "dur": 0.9
+   },
+   {
+    "t": 9.0,
+    "x": 1064.1,
+    "y": 451.9,
+    "dur": 0.8
+   },
+   {
+    "t": 10.1,
+    "x": 1180,
+    "y": 1010,
+    "dur": 0.6
+   }
+  ],
+  "presses": [
+   1.1,
+   5.8,
+   9.4
+  ]
+ },
+ "sfx": [
+  {
+   "src": "click.wav",
+   "at": 1.1,
+   "dur": 0.12,
+   "vol": 0.5
+  },
+  {
+   "src": "click.wav",
+   "at": 5.8,
+   "dur": 0.12,
+   "vol": 0.5
+  },
+  {
+   "src": "click.wav",
+   "at": 9.4,
+   "dur": 0.12,
+   "vol": 0.5
+  }
+ ],
+ "edges": {
+  "in": 0,
+  "out": 0
+ }
+}

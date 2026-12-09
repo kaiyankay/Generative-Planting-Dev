@@ -1,0 +1,222 @@
+{
+ "id": "s03",
+ "title": "S03 · Inspect site information",
+ "duration": 20.0,
+ "fps": 30,
+ "note": "Real frames (capture/ch01_site.mjs): Source of Existing trees, its eye in Layers (hide, show: display only), Terrain in Layers, its Geometry (For planting · Slope and elevation), back to the whole site.",
+ "plates": [
+  {
+   "id": "s03",
+   "raw": "assets/captures",
+   "out": "assets/plates/s03.mp4",
+   "size": [
+    2880,
+    1620
+   ],
+   "dpr": 2,
+   "end": 20.0,
+   "gop": 60,
+   "crf": 16,
+   "segments": [
+    {
+     "at": 0,
+     "file": "raw/ch01/s02_trees_rest.png"
+    },
+    {
+     "at": 1.3,
+     "file": "raw/ch01/s03_hover_src.png"
+    },
+    {
+     "at": 1.75,
+     "file": "raw/ch01/s03_trees_src.png"
+    },
+    {
+     "at": 7.3,
+     "file": "raw/ch01/s03_hover_eye.png"
+    },
+    {
+     "at": 7.75,
+     "file": "raw/ch01/s03_trees_hidden.png"
+    },
+    {
+     "at": 9.35,
+     "file": "raw/ch01/s03_trees_shown.png"
+    },
+    {
+     "at": 10.9,
+     "file": "raw/ch01/s03_hover_terrain.png"
+    },
+    {
+     "at": 11.35,
+     "file": "raw/ch01/s03_terrain_src.png"
+    },
+    {
+     "at": 12.6,
+     "file": "raw/ch01/s03_hover_geo.png"
+    },
+    {
+     "at": 13.05,
+     "file": "raw/ch01/s03_terrain.png"
+    },
+    {
+     "at": 18.3,
+     "file": "raw/ch01/s03_hover_whole.png"
+    },
+    {
+     "at": 18.75,
+     "file": "raw/ch01/s03_whole.png"
+    }
+   ]
+  }
+ ],
+ "zoomFrom": [
+  640,
+  40,
+  1280
+ ],
+ "zoom": [
+  {
+   "at": 5.6,
+   "dur": 1.0,
+   "to": [
+    0,
+    0,
+    1920
+   ]
+  },
+  {
+   "at": 13.7,
+   "dur": 1.0,
+   "to": [
+    640,
+    40,
+    1280
+   ]
+  },
+  {
+   "at": 16.8,
+   "dur": 0.8,
+   "to": [
+    0,
+    0,
+    1920
+   ]
+  }
+ ],
+ "rings": [
+  {
+   "rect": [1626,230,264,128],
+   "at": 2.2,
+   "out": 5.4,
+   "pad": 6
+  },
+  {
+   "rect": [
+    1629,
+    214,
+    258,
+    65
+   ],
+   "at": 14.8,
+   "out": 16.7,
+   "pad": 6
+  }
+ ],
+ "cursor": {
+  "show": 0,
+  "hide": 20.0,
+  "points": [
+   {
+    "t": 0,
+    "x": 1180,
+    "y": 1010
+   },
+   {
+    "t": 1.3,
+    "x": 1861.3,
+    "y": 219.7,
+    "dur": 0.8
+   },
+   {
+    "t": 7.3,
+    "x": 55.1,
+    "y": 292.2,
+    "dur": 1.0
+   },
+   {
+    "t": 10.9,
+    "x": 153.4,
+    "y": 200.6,
+    "dur": 0.6
+   },
+   {
+    "t": 12.6,
+    "x": 1690.3,
+    "y": 201.8,
+    "dur": 0.9
+   },
+   {
+    "t": 13.55,
+    "x": 1180,
+    "y": 1010,
+    "dur": 0.5
+   },
+   {
+    "t": 18.3,
+    "x": 1713.6,
+    "y": 153.3,
+    "dur": 0.7
+   }
+  ],
+  "presses": [
+   1.7,
+   7.7,
+   9.3,
+   11.3,
+   13.0,
+   18.7
+  ]
+ },
+ "sfx": [
+  {
+   "src": "click.wav",
+   "at": 1.7,
+   "dur": 0.12,
+   "vol": 0.5
+  },
+  {
+   "src": "click.wav",
+   "at": 7.7,
+   "dur": 0.12,
+   "vol": 0.5
+  },
+  {
+   "src": "click.wav",
+   "at": 9.3,
+   "dur": 0.12,
+   "vol": 0.5
+  },
+  {
+   "src": "click.wav",
+   "at": 11.3,
+   "dur": 0.12,
+   "vol": 0.5
+  },
+  {
+   "src": "click.wav",
+   "at": 13.0,
+   "dur": 0.12,
+   "vol": 0.5
+  },
+  {
+   "src": "click.wav",
+   "at": 18.7,
+   "dur": 0.12,
+   "vol": 0.5
+  }
+ ],
+ "edges": {
+  "in": 0,
+  "out": 0
+ }
+}

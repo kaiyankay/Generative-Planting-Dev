@@ -1,0 +1,136 @@
+{
+ "id": "e01",
+ "title": "E01 · Project entry",
+ "duration": 9.0,
+ "fps": 30,
+ "note": "Real start page (capture/ch01_site.mjs). The pointer only hovers the three real entries; nothing is attached or typed. The Main Mall click is real; the product's response is shown at the end of S01.",
+ "plates": [
+  {
+   "id": "e01",
+   "raw": "assets/captures",
+   "out": "assets/plates/e01.mp4",
+   "size": [
+    2880,
+    1620
+   ],
+   "dpr": 2,
+   "end": 9.0,
+   "gop": 60,
+   "crf": 16,
+   "segments": [
+    {
+     "at": 0,
+     "file": "raw/ch01/e01_start.png"
+    },
+    {
+     "at": 1.75,
+     "file": "raw/ch01/e01_hover_photo.png"
+    },
+    {
+     "at": 2.55,
+     "file": "raw/ch01/e01_hover_ref.png"
+    },
+    {
+     "at": 3.3,
+     "file": "raw/ch01/e01_hover_drawing.png"
+    },
+    {
+     "at": 7.3,
+     "file": "raw/ch01/e01_hover_card.png"
+    }
+   ]
+  }
+ ],
+ "zoom": [
+  {
+   "at": 0.5,
+   "dur": 1.1,
+   "to": [
+    320,
+    0,
+    1280
+   ]
+  },
+  {
+   "at": 5.4,
+   "dur": 1.0,
+   "to": [
+    0,
+    0,
+    1920
+   ]
+  }
+ ],
+ "rings": [
+  {
+   "rect": [
+    550,
+    253.5,
+    245,
+    26
+   ],
+   "at": 1.5,
+   "out": 4.4,
+   "pad": 7
+  }
+ ],
+ "texts": [
+  {
+   "cls": "note",
+   "html": "Pictures and drawings are kept as references. <span class=\"q\">Nothing is recognised in a picture.</span>",
+   "style": "left:345px;top:770px",
+   "at": 3.4,
+   "out": 7.2
+  }
+ ],
+ "cursor": {
+  "show": 0.3,
+  "hide": 9.0,
+  "points": [
+   {
+    "t": 0.3,
+    "x": 1500,
+    "y": 760
+   },
+   {
+    "t": 1.75,
+    "x": 601.3,
+    "y": 283.4,
+    "dur": 0.9
+   },
+   {
+    "t": 2.55,
+    "x": 688,
+    "y": 283.4,
+    "dur": 0.5
+   },
+   {
+    "t": 3.3,
+    "x": 767.6,
+    "y": 283.4,
+    "dur": 0.5
+   },
+   {
+    "t": 7.3,
+    "x": 685,
+    "y": 415.1,
+    "dur": 0.8
+   }
+  ],
+  "presses": [
+   7.75
+  ]
+ },
+ "sfx": [
+  {
+   "src": "click.wav",
+   "at": 7.75,
+   "dur": 0.12,
+   "vol": 0.5
+  }
+ ],
+ "edges": {
+  "in": 0.5,
+  "out": 0.8
+ }
+}

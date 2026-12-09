@@ -1,0 +1,343 @@
+{
+ "chapters": [
+  {
+   "id": "ch01",
+   "title": "Chapter 01 · Intro and Site Setup",
+   "file": "compositions/ch01.html",
+   "duration": 74,
+   "plan": [
+    {
+     "id": "e01",
+     "start": 0
+    },
+    {
+     "id": "s01",
+     "start": 9
+    },
+    {
+     "id": "s02",
+     "start": 24
+    },
+    {
+     "id": "s03",
+     "start": 41
+    },
+    {
+     "id": "s04",
+     "start": 61
+    }
+   ],
+   "narr": [
+    {
+     "t": 0.8,
+     "dur": 4.56,
+     "text": "A project may begin with a description, a reference image or a drawing.",
+     "shot": "e01"
+    },
+    {
+     "t": 5.5,
+     "dur": 3.32,
+     "text": "For this demonstration, we start with Main Mall.",
+     "shot": "e01"
+    },
+    {
+     "t": 10.2,
+     "dur": 6.4,
+     "text": "Site information is organised into layers, each carrying a different kind of spatial information.",
+     "shot": "s01"
+    },
+    {
+     "t": 28.9,
+     "dur": 8.43,
+     "text": "Terrain defines the ground. Buildings and tree crowns affect light. Paths and existing elements constrain the planting space.",
+     "shot": "s02"
+    },
+    {
+     "t": 41.5,
+     "dur": 6.39,
+     "text": "Each layer can be inspected independently. The designer can see where its information comes from.",
+     "shot": "s03"
+    },
+    {
+     "t": 54.9,
+     "dur": 3.28,
+     "text": "It also states what the layer contributes to the model.",
+     "shot": "s03"
+    },
+    {
+     "t": 62.4,
+     "dur": 4.75,
+     "text": "Together, these layers form the site model that supports the next stage.",
+     "shot": "s04"
+    }
+   ]
+  },
+  {
+   "id": "ch02",
+   "title": "Chapter 02 · Spatial Planning",
+   "file": "compositions/ch02.html",
+   "duration": 65.3,
+   "plan": [
+    {
+     "id": "z01",
+     "start": 0
+    },
+    {
+     "id": "z02",
+     "start": 14.5
+    },
+    {
+     "id": "z03",
+     "start": 29.5
+    },
+    {
+     "id": "z04",
+     "start": 43.3
+    }
+   ],
+   "narr": [
+    {
+     "t": 1.2,
+     "dur": 5.26,
+     "text": "The designer can read the conditions of the site before drawing or importing a planting bed.",
+     "shot": "z01"
+    },
+    {
+     "t": 8.9,
+     "dur": 4.95,
+     "text": "Where no survey exists, as for soil, the value stays unknown.",
+     "shot": "z01"
+    },
+    {
+     "t": 15.9,
+     "dur": 6.34,
+     "text": "Here, the planting boundaries were developed from a spatial concept and imported into the workspace.",
+     "shot": "z02"
+    },
+    {
+     "t": 24.3,
+     "dur": 5.28,
+     "text": "The sketch guides the design. The imported file carries the exact geometry.",
+     "shot": "z02"
+    },
+    {
+     "t": 30.1,
+     "dur": 5.97,
+     "text": "Conditions and beds together form zones. Each bed is divided by the conditions inside it.",
+     "shot": "z03"
+    },
+    {
+     "t": 39.4,
+     "dur": 3.72,
+     "text": "Here, existing tree crowns help define the habitat.",
+     "shot": "z03"
+    },
+    {
+     "t": 47.7,
+     "dur": 3.54,
+     "text": "In the flowering beds, light becomes the priority.",
+     "shot": "z04"
+    },
+    {
+     "t": 52.3,
+     "dur": 4.56,
+     "text": "Around the cairn, the relationship to paths becomes more important.",
+     "shot": "z04"
+    },
+    {
+     "t": 58.7,
+     "dur": 4.22,
+     "text": "Each bed can follow the global priority, or take its own.",
+     "shot": "z04"
+    }
+   ]
+  }
+ ],
+ "shots": [
+  {
+   "id": "e01",
+   "title": "E01 · Project entry",
+   "duration": 9
+  },
+  {
+   "id": "s01",
+   "title": "S01 · Site information layers",
+   "duration": 15
+  },
+  {
+   "id": "s02",
+   "title": "S02 · Exploded site model",
+   "duration": 17
+  },
+  {
+   "id": "s03",
+   "title": "S03 · Inspect site information",
+   "duration": 20
+  },
+  {
+   "id": "s04",
+   "title": "S04 · Reassembly and transition",
+   "duration": 13
+  },
+  {
+   "id": "z01",
+   "title": "Z01 · Reading site conditions",
+   "duration": 14.5
+  },
+  {
+   "id": "z02",
+   "title": "Z02 · From spatial concept to planting beds",
+   "duration": 15
+  },
+  {
+   "id": "z03",
+   "title": "Z03 · Conditions × Beds → Zones",
+   "duration": 13.8
+  },
+  {
+   "id": "z04",
+   "title": "Z04 · Designer priorities",
+   "duration": 22
+  }
+ ],
+ "film": {
+  "file": "index.html",
+  "duration": 139.3,
+  "plan": [
+   {
+    "id": "e01",
+    "start": 0
+   },
+   {
+    "id": "s01",
+    "start": 9
+   },
+   {
+    "id": "s02",
+    "start": 24
+   },
+   {
+    "id": "s03",
+    "start": 41
+   },
+   {
+    "id": "s04",
+    "start": 61
+   },
+   {
+    "id": "z01",
+    "start": 74
+   },
+   {
+    "id": "z02",
+    "start": 88.5
+   },
+   {
+    "id": "z03",
+    "start": 103.5
+   },
+   {
+    "id": "z04",
+    "start": 117.3
+   }
+  ],
+  "narr": [
+   {
+    "t": 0.8,
+    "dur": 4.56,
+    "text": "A project may begin with a description, a reference image or a drawing.",
+    "shot": "e01"
+   },
+   {
+    "t": 5.5,
+    "dur": 3.32,
+    "text": "For this demonstration, we start with Main Mall.",
+    "shot": "e01"
+   },
+   {
+    "t": 10.2,
+    "dur": 6.4,
+    "text": "Site information is organised into layers, each carrying a different kind of spatial information.",
+    "shot": "s01"
+   },
+   {
+    "t": 28.9,
+    "dur": 8.43,
+    "text": "Terrain defines the ground. Buildings and tree crowns affect light. Paths and existing elements constrain the planting space.",
+    "shot": "s02"
+   },
+   {
+    "t": 41.5,
+    "dur": 6.39,
+    "text": "Each layer can be inspected independently. The designer can see where its information comes from.",
+    "shot": "s03"
+   },
+   {
+    "t": 54.9,
+    "dur": 3.28,
+    "text": "It also states what the layer contributes to the model.",
+    "shot": "s03"
+   },
+   {
+    "t": 62.4,
+    "dur": 4.75,
+    "text": "Together, these layers form the site model that supports the next stage.",
+    "shot": "s04"
+   },
+   {
+    "t": 75.2,
+    "dur": 5.26,
+    "text": "The designer can read the conditions of the site before drawing or importing a planting bed.",
+    "shot": "z01"
+   },
+   {
+    "t": 82.9,
+    "dur": 4.95,
+    "text": "Where no survey exists, as for soil, the value stays unknown.",
+    "shot": "z01"
+   },
+   {
+    "t": 89.9,
+    "dur": 6.34,
+    "text": "Here, the planting boundaries were developed from a spatial concept and imported into the workspace.",
+    "shot": "z02"
+   },
+   {
+    "t": 98.3,
+    "dur": 5.28,
+    "text": "The sketch guides the design. The imported file carries the exact geometry.",
+    "shot": "z02"
+   },
+   {
+    "t": 104.1,
+    "dur": 5.97,
+    "text": "Conditions and beds together form zones. Each bed is divided by the conditions inside it.",
+    "shot": "z03"
+   },
+   {
+    "t": 113.4,
+    "dur": 3.72,
+    "text": "Here, existing tree crowns help define the habitat.",
+    "shot": "z03"
+   },
+   {
+    "t": 121.7,
+    "dur": 3.54,
+    "text": "In the flowering beds, light becomes the priority.",
+    "shot": "z04"
+   },
+   {
+    "t": 126.3,
+    "dur": 4.56,
+    "text": "Around the cairn, the relationship to paths becomes more important.",
+    "shot": "z04"
+   },
+   {
+    "t": 132.7,
+    "dur": 4.22,
+    "text": "Each bed can follow the global priority, or take its own.",
+    "shot": "z04"
+   }
+  ]
+ }
+}

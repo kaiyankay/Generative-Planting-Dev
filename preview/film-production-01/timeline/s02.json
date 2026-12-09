@@ -1,0 +1,164 @@
+{
+ "id": "s02",
+ "title": "S02 · Exploded site model",
+ "duration": 17.0,
+ "fps": 30,
+ "note": "Real frames. The explode is Round 02B's real move (every 12.5 ms of product time, one per film frame: 2.67x slow motion), joined to this round's stills on identical states (tools/check_seams.py). The Existing trees level label is a real control: it selects the layer in Layers and the Inspector.",
+ "plates": [
+  {
+   "id": "s02",
+   "raw": "assets/captures",
+   "out": "assets/plates/s02.mp4",
+   "size": [
+    2880,
+    1620
+   ],
+   "dpr": 2,
+   "end": 17.0,
+   "gop": 60,
+   "crf": 16,
+   "segments": [
+    {
+     "at": 0,
+     "file": "raw/ch01/s02_home.png"
+    },
+    {
+     "at": 2.35,
+     "file": "raw/ch01/s02_hover_exploded.png"
+    },
+    {
+     "at": 4.6,
+     "seq": "r02b/shot-a/ex_%03d.png",
+     "from": 0,
+     "to": 70
+    },
+    {
+     "at": 7.0,
+     "file": "raw/ch01/s02_exploded.png"
+    },
+    {
+     "at": 11.2,
+     "file": "raw/ch01/s02_hover_lab_trees.png"
+    },
+    {
+     "at": 11.65,
+     "file": "raw/ch01/s02_trees.png"
+    },
+    {
+     "at": 12.6,
+     "file": "raw/ch01/s02_trees_rest.png"
+    }
+   ]
+  }
+ ],
+ "zoom": [
+  {
+   "at": 0.5,
+   "dur": 1.1,
+   "to": [
+    200,
+    0,
+    1280
+   ]
+  },
+  {
+   "at": 3.1,
+   "dur": 1.0,
+   "to": [
+    0,
+    0,
+    1920
+   ]
+  },
+  {
+   "at": 13.0,
+   "dur": 1.1,
+   "to": [
+    640,
+    40,
+    1280
+   ]
+  }
+ ],
+ "rings": [
+  {
+   "rect": [
+    872.8,
+    64.5,
+    174.5,
+    32
+   ],
+   "at": 1.5,
+   "out": 3.2,
+   "pad": 5
+  },
+  {
+   "rect": [
+    18,
+    270,
+    252,
+    29
+   ],
+   "at": 11.9,
+   "out": 12.9,
+   "pad": 2
+  },
+  {
+   "rect": [1626,229,264,87],
+   "at": 14.3,
+   "out": 16.9,
+   "pad": 6
+  }
+ ],
+ "cursor": {
+  "show": 0.3,
+  "hide": 17.0,
+  "points": [
+   {
+    "t": 0.3,
+    "x": 1500,
+    "y": 900
+   },
+   {
+    "t": 2.35,
+    "x": 1033.1,
+    "y": 90.1,
+    "dur": 0.9
+   },
+   {
+    "t": 11.2,
+    "x": 1441.3,
+    "y": 364.5,
+    "dur": 0.7
+   },
+   {
+    "t": 12.6,
+    "x": 1180,
+    "y": 1010,
+    "dur": 0.6
+   }
+  ],
+  "presses": [
+   4.55,
+   11.6
+  ]
+ },
+ "sfx": [
+  {
+   "src": "click.wav",
+   "at": 4.55,
+   "dur": 0.12,
+   "vol": 0.5
+  },
+  {
+   "src": "click.wav",
+   "at": 11.6,
+   "dur": 0.12,
+   "vol": 0.5
+  }
+ ],
+ "edges": {
+  "in": 0,
+  "out": 0
+ }
+}

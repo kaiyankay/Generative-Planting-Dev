@@ -1,0 +1,166 @@
+{
+ "id": "z03",
+ "title": "Z03 · Conditions × Beds → Zones",
+ "duration": 13.8,
+ "fps": 30,
+ "note": "Diagram, then real. Round 02B's clean sheets at the sheet camera: the conditions before any bed exists, then the zones the tool computed. Between them the film draws the real bed outlines (from the imported geometry, outlines.json) and a mask that leaves the conditions only inside the beds. Then the real UI: B05 on the plan, the product's own camera move (sampled every 12.5 ms, shown one per film frame), and its Habitat zones.",
+ "plates": [
+  {
+   "id": "z03",
+   "raw": "assets/captures",
+   "out": "assets/plates/z03.mp4",
+   "size": [
+    2880,
+    1620
+   ],
+   "dpr": 2,
+   "end": 13.8,
+   "gop": 60,
+   "crf": 16,
+   "segments": [
+    {
+     "at": 0,
+     "file": "raw/ch02/z02_added_rest.png"
+    },
+    {
+     "at": 0.2,
+     "file": "r02b/shot-b/sheet_conditions.png",
+     "dissolve": 0.6
+    },
+    {
+     "at": 4.9,
+     "file": "r02b/shot-b/sheet_zones.png",
+     "dissolve": 0.8
+    },
+    {
+     "at": 6.6,
+     "file": "raw/ch02/z03_zones.png",
+     "dissolve": 0.5
+    },
+    {
+     "at": 7.8,
+     "file": "raw/ch02/z03_hover_b05.png"
+    },
+    {
+     "at": 8.25,
+     "seq": "raw/ch02/b05fly_%03d.png",
+     "from": 0,
+     "to": 45
+    },
+    {
+     "at": 9.833,
+     "file": "raw/ch02/z03_b05.png"
+    },
+    {
+     "at": 10.533,
+     "file": "raw/ch02/z03_b05_rest.png"
+    }
+   ]
+  }
+ ],
+ "svg": [
+  {
+   "kind": "outline",
+   "src": "assets/captures/ch02/outlines.json",
+   "at": 1.5,
+   "draw": 1.4,
+   "out": 5.4
+  },
+  {
+   "kind": "mask",
+   "src": "assets/captures/ch02/outlines.json",
+   "at": 3.2,
+   "fin": 1.0,
+   "op": 0.86,
+   "out": 5.3,
+   "fout": 0.6
+  }
+ ],
+ "html_note": "formula line as in Round 02B",
+ "texts": [
+  {
+   "cls": "tag",
+   "html": "Diagram<small>Conditions from the tool · bed outlines from the imported file</small>",
+   "at": 0.4,
+   "out": 4.8
+  },
+  {
+   "cls": "caption",
+   "html": "Conditions <span class=\"q\">site information</span>",
+   "at": 0.6,
+   "out": 1.6
+  },
+  {
+   "cls": "caption",
+   "html": "Conditions × Beds <span class=\"q\">the designer's boundaries</span>",
+   "at": 1.6,
+   "out": 3.2,
+   "fin": 0.3
+  },
+  {
+   "cls": "caption",
+   "html": "Conditions × Beds → Zones <span class=\"q\">conditions inside each bed</span>",
+   "at": 3.2,
+   "out": 6.3,
+   "fin": 0.3
+  },
+  {
+   "cls": "tag",
+   "html": "Computed by the tool<small>Zones · Global priority Habitat</small>",
+   "at": 5.0,
+   "out": 6.4
+  }
+ ],
+ "rings": [
+  {
+   "rect": [
+    1626,
+    374,
+    264,
+    172
+   ],
+   "at": 10.4,
+   "out": 13.6,
+   "pad": 6
+  }
+ ],
+ "cursor": {
+  "show": 6.7,
+  "hide": 13.8,
+  "points": [
+   {
+    "t": 6.7,
+    "x": 1180,
+    "y": 1010,
+    "dur": null
+   },
+   {
+    "t": 7.8,
+    "x": 862.5,
+    "y": 494.7,
+    "dur": 0.8
+   },
+   {
+    "t": 10.533,
+    "x": 1180,
+    "y": 1010,
+    "dur": 0.6
+   }
+  ],
+  "presses": [
+   8.2
+  ]
+ },
+ "sfx": [
+  {
+   "src": "click.wav",
+   "at": 8.2,
+   "dur": 0.12,
+   "vol": 0.5
+  }
+ ],
+ "edges": {
+  "in": 0,
+  "out": 0
+ }
+}
