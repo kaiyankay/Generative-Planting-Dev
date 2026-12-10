@@ -1,3 +1,5 @@
+> **Archived 2026-12-10 · the product moved.** Planting Intelligence is released from [kaiyankay/planting-intelligence](https://github.com/kaiyankay/planting-intelligence): the Tool at <https://kaiyankay.github.io/planting-intelligence/> and the UBC Main Mall Example at <https://kaiyankay.github.io/planting-intelligence/example/>. That repository's `main` contains this repository's history up to the final product commit (d6b453f). This repository, its branches, tags and development previews are kept as an archive; the preview root at <https://kaiyankay.github.io/Generative-Planting-Dev/> now says where everything went.
+
 # Generative Planting Dev
 
 Current milestone: **Phase 01 — UBC Main Mall Sections 3–5 / Environmental Site Model**
