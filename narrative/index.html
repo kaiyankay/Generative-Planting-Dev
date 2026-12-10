@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>Planting Intelligence · Narrative</title>
+<link rel="stylesheet" href="css/system.css">
+<link rel="stylesheet" href="css/scenes.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="#workflow">Planting Intelligence</a>
+  <nav aria-label="Pages"></nav>
+  <div class="right">
+    <button type="button" data-open="notes" title="Speaker notes (N)">Notes</button>
+    <button type="button" data-open="refs" title="Sources (R)">Sources</button>
+    <a href="https://kaiyankay.github.io/Generative-Planting-Dev/preview/pi-final-implementation/" target="_blank" rel="noopener">Tool ↗</a>
+  </div>
+</header>
+
+<main id="deck">
+  <!-- 01 + 02 · one drawing, two pages -->
+  <div class="pair" id="pair-loop">
+    <div class="stick">
+      <div class="scene" id="loop-scene" data-scene data-mode="workflow">
+        <div class="head">
+          <h1><span data-for="workflow">Landscape workflow</span><span data-for="position">Research position</span></h1>
+          <p class="sub"><span data-for="workflow">Schematic garden</span><span data-for="position">Schematic garden. Drag the edge of the screen.</span></p>
+        </div>
+        <div class="fig" id="loop-fig"></div>
+        <p class="statement">Make planting decisions earlier, while the design can still change.</p>
+      </div>
+    </div>
+    <section class="snap" id="workflow" aria-label="Landscape workflow"></section>
+    <section class="snap" id="position" aria-label="Research position"></section>
+  </div>
+
+  <section class="snap scene" id="tools" data-scene aria-label="Tool reuse"></section>
+  <section class="snap scene" id="knowledge" data-scene aria-label="Knowledge reuse"></section>
+  <section class="snap scene" id="llm" data-scene aria-label="LLM"></section>
+  <section class="snap scene" id="demo" data-scene aria-label="UBC Main Mall"></section>
+  <section class="snap scene" id="conclusion" data-scene aria-label="AI-assisted planting design"></section>
+</main>
+
+<div class="pageno num" aria-hidden="true"></div>
+<div class="steps" hidden><div class="dots" role="group" aria-label="Steps on this page"></div><button type="button" class="replay" title="Replay this page (.)">Replay</button></div>
+
+<aside class="notes" aria-label="Speaker notes and sources">
+  <button type="button" class="close" aria-label="Close">×</button>
+  <div class="tabs"><button type="button" data-mode="notes">Notes</button><button type="button" data-mode="refs">Sources</button></div>
+  <div class="body"></div>
+</aside>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
